@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="nm_name_suggestions">
+        <item>بيب</item>
+        <item>رين</item>
+        <item>جونو</item>
+        <item>ريمي</item>
+        <item>تيلي</item>
+        <item>مايلو</item>
+        <item>سول</item>
+        <item>فيغ</item>
+    </string-array>
+    <string-array name="nm_weekdays">
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+        <item>الأحد</item>
+    </string-array>
+</resources>

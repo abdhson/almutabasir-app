@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bg_service_sessions">
+        <item quantity="other">%d جلسة</item>
+        <item quantity="one">%d جلسة</item>
+        <item quantity="two">%d جلستان</item>
+        <item quantity="few">%d جلسات</item>
+        <item quantity="many">%d جلسة</item>
+    </plurals>
+    <plurals name="chat_delete_from_here_dialog_body">
+        <item quantity="other">ستُحذف هذه الرسالة وكل ما يليها. المجموع %d رسالة. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="one">ستُحذف هذه الرسالة وكل ما يليها. المجموع %d رسالة. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="two">ستُحذف هذه الرسالة وكل ما يليها. المجموع %d رسالتان. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="few">ستُحذف هذه الرسالة وكل ما يليها. المجموع %d رسائل. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="many">ستُحذف هذه الرسالة وكل ما يليها. المجموع %d رسالة. لا يمكن التراجع عن ذلك.</item>
+    </plurals>
+    <plurals name="model_picker_models_count">
+        <item quantity="other">%d نموذج</item>
+        <item quantity="one">%d نموذج</item>
+        <item quantity="two">%d نموذجين</item>
+        <item quantity="few">%d نماذج</item>
+        <item quantity="many">%d نموذجًا</item>
+    </plurals>
+    <plurals name="model_picker_show_models">
+        <item quantity="other">عرض %d نموذج</item>
+        <item quantity="one">عرض %d نموذج</item>
+        <item quantity="two">عرض %d نموذجين</item>
+        <item quantity="few">عرض %d نماذج</item>
+        <item quantity="many">عرض %d نموذجًا</item>
+    </plurals>
+    <plurals name="nm_cloud_points_count">
+        <item quantity="other">%d نقطة</item>
+        <item quantity="zero">%d نقطة</item>
+        <item quantity="one">%d نقطة</item>
+        <item quantity="two">%d نقطتين</item>
+        <item quantity="few">%d نقاط</item>
+        <item quantity="many">%d نقطة</item>
+    </plurals>
+    <plurals name="nm_goal_every_hours">
+        <item quantity="other">تتم المتابعة كل %d ساعات</item>
+        <item quantity="one">تتم المتابعة كل ساعة</item>
+    </plurals>
+    <plurals name="nm_hub_service_devices">
+        <item quantity="other">‏%d أجهزة متصلة</item>
+        <item quantity="one">%d جهاز متصل</item>
+    </plurals>
+    <plurals name="nm_star_days_used">
+        <item quantity="other">استخدمت المُتَبَصِّر %1$d يومًا، تابعني على تيك توك أو تواصل معي على تلغرام.</item>
+        <item quantity="one">إذا أعجبك المُتَبَصِّر، تابعني على تيك توك أو تواصل معي على تلغرام.</item>
+    </plurals>
+    <plurals name="nm_star_tasks">
+        <item quantity="other">أنجزت %1$d مهام مع المُتَبَصِّر! تابعني على تيك توك أو تواصل معي على تلغرام.</item>
+        <item quantity="one">إذا أعجبك المُتَبَصِّر، تابعني على تيك توك أو تواصل معي على تلغرام.</item>
+    </plurals>
+</resources>

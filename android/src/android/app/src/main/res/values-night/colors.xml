@@ -2,8 +2,9 @@
 <resources>
     <!--
       T-android-shortcut-icons-blank: night-theme glyph color for the
-      app-icon shortcut adaptive icons — light glyph on the dark night
-      @color/ic_launcher_background (#2C3034). See values/colors.xml.
+      app-icon shortcut adaptive icons. The APK's night launcher background is
+      white, so the light glyph remains readable.
     -->
     <color name="shortcut_icon_fg">#E6E8EB</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
