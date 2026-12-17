@@ -66,6 +66,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +80,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.widget.Toast
+import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.backup.BackupExporter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.openminis.app.ui.settings.SettingsSwitch
 import com.openminis.app.R
 import com.openminis.app.backup.BackupCategory
@@ -230,6 +237,55 @@ private fun BackupTab(
     val destinations by vm.destinations.collectAsState()
     val historyRecords by vm.historyRecords.collectAsState()
     val lastResult by vm.lastResult.collectAsState()
+    val chatFiles by vm.chatFiles.collectAsState()
+    val coroutineScope = rememberCoroutineScope()
+    var localExporting by remember { mutableStateOf(false) }
+    // nanoMuse: local SAF export bypasses destinations and server delivery.
+    val localCopyLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri != null) {
+            localExporting = true
+            coroutineScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val maxFileBytes = when (maxFileSizeMB) {
+                            MAX_FILE_UNLIMITED -> null
+                            MAX_FILE_NO_FILES -> 0L
+                            else -> maxFileSizeMB.toLong() * 1024L * 1024L
+                        }
+                        val summary = BackupExporter(context, AppDatabase.getInstance(context)).export(
+                            options = BackupExporter.Options(
+                                categories = selected,
+                                maxFileBytes = maxFileBytes,
+                                chatFiles = chatFiles,
+                                includeCredentials = true,
+                                passphrase = passphrase.takeIf { encrypt },
+                            ),
+                        )
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Unable to open the selected document for writing.")
+                        output.use { destination ->
+                            summary.packageFile.inputStream().use { source -> source.copyTo(destination) }
+                        }
+                        summary.packageFile.delete()
+                    }
+                    Toast.makeText(context, context.getString(R.string.nm_backup_local_export_saved), Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            R.string.nm_backup_local_export_failed,
+                            error.localizedMessage ?: error.javaClass.simpleName,
+                        ),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                } finally {
+                    localExporting = false
+                }
+            }
+        }
+    }
 
     // Re-read destinations every time this tab appears: the user may have just
     // added one via "Manage Destinations…" and navigated back, and a stale
@@ -447,6 +503,17 @@ private fun BackupTab(
                 // The backup button reports progress in Backup History below,
                 // not in the control, so it keeps its icon while running.
                 busy = false,
+            )
+        }
+
+        MinisOutlinedButton(
+            onClick = { localCopyLauncher.launch("almutabasir-backup.almutabasirbak") },
+            enabled = !running && !localExporting && selected.isNotEmpty() && passphraseValid,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            Text(
+                if (localExporting) stringResource(R.string.nm_backup_local_exporting)
+                else stringResource(R.string.nm_backup_save_local_copy),
             )
         }
 

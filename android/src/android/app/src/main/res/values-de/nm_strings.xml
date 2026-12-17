@@ -1532,4 +1532,10 @@
     <string name="nm_wait_relay_retrying">Modell ausgelastet, automatischer Neuversuch (%1$d s)…</string>
     <string name="nm_wait_retrying">Modell ausgelastet, automatischer Neuversuch (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Modell ausgelastet, Neuversuch in %3$d s (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Lokale Kopie speichern</string>
+    <string name="nm_setup_skip_to_app">Zur App überspringen</string>
+    <string name="nm_backup_local_exporting">Lokales Backup wird erstellt…</string>
+    <string name="nm_backup_local_export_saved">Lokales Backup gespeichert</string>
+    <string name="nm_backup_local_export_failed">Lokales Backup konnte nicht gespeichert werden: %1$s</string>
 </resources>

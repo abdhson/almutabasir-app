@@ -1532,4 +1532,10 @@
     <string name="nm_wait_relay_retrying">Abala ang modelo, awtomatikong sumusubok muli (%1$d s)…</string>
     <string name="nm_wait_retrying">Abala ang modelo, awtomatikong sumusubok muli (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Abala ang modelo, susubok muli sa %3$d s (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Mag-save ng lokal na kopya</string>
+    <string name="nm_setup_skip_to_app">Lumaktaw papunta sa app</string>
+    <string name="nm_backup_local_exporting">Gumagawa ng lokal na backup…</string>
+    <string name="nm_backup_local_export_saved">Na-save ang lokal na backup</string>
+    <string name="nm_backup_local_export_failed">Hindi ma-save ang lokal na backup: %1$s</string>
 </resources>

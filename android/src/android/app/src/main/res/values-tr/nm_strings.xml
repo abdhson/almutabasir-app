@@ -1532,4 +1532,10 @@
     <string name="nm_wait_relay_retrying">Model meşgul, otomatik yeniden deneniyor (%1$d sn)…</string>
     <string name="nm_wait_retrying">Model meşgul, otomatik yeniden deneniyor (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Model meşgul, %3$d sn sonra yeniden deneniyor (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Yerel kopyayı kaydet</string>
+    <string name="nm_setup_skip_to_app">Uygulamaya geç</string>
+    <string name="nm_backup_local_exporting">Yerel yedek oluşturuluyor…</string>
+    <string name="nm_backup_local_export_saved">Yerel yedek kaydedildi</string>
+    <string name="nm_backup_local_export_failed">Yerel yedek kaydedilemedi: %1$s</string>
 </resources>

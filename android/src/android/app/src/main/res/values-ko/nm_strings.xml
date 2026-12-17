@@ -1528,4 +1528,10 @@
     <string name="nm_wait_relay_retrying">모델이 혼잡해 자동으로 다시 시도 중입니다 (%1$d초)…</string>
     <string name="nm_wait_retrying">모델이 혼잡해 자동으로 다시 시도 중입니다 (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">모델이 혼잡해 %3$d초 후 자동 재시도합니다 (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">로컬 사본 저장</string>
+    <string name="nm_setup_skip_to_app">앱으로 건너뛰기</string>
+    <string name="nm_backup_local_exporting">로컬 백업을 만드는 중…</string>
+    <string name="nm_backup_local_export_saved">로컬 백업을 저장했습니다</string>
+    <string name="nm_backup_local_export_failed">로컬 백업을 저장할 수 없습니다: %1$s</string>
 </resources>

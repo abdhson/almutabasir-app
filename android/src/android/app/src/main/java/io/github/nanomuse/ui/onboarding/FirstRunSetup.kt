@@ -464,6 +464,8 @@ private fun MeetPage(agentName: String, onStart: () -> Unit) {
         subtitle = stringResource(R.string.nm_setup_step_start_sub),
         primaryLabel = stringResource(R.string.nm_setup_start),
         onPrimary = onStart,
+        secondaryLabel = stringResource(R.string.nm_setup_skip_to_app), // nanoMuse: direct path into the home screen
+        onSecondary = onStart,
         finePrint = stringResource(R.string.nm_welcome_meet_fine_print),
     )
 }

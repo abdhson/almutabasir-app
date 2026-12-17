@@ -54,7 +54,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.nanomuse.app"
+        applicationId = "io.github.almutabasir.app" // nanoMuse: downstream Almutabasir app identity
         minSdk = 26
         targetSdk = 35
         versionCode = 58

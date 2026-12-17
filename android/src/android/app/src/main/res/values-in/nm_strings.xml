@@ -1528,4 +1528,10 @@
     <string name="nm_wait_relay_retrying">Model sibuk, mencoba ulang otomatis (%1$d dtk)…</string>
     <string name="nm_wait_retrying">Model sibuk, mencoba ulang otomatis (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Model sibuk, mencoba ulang dalam %3$d dtk (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Simpan salinan lokal</string>
+    <string name="nm_setup_skip_to_app">Lewati ke aplikasi</string>
+    <string name="nm_backup_local_exporting">Membuat cadangan lokal…</string>
+    <string name="nm_backup_local_export_saved">Cadangan lokal tersimpan</string>
+    <string name="nm_backup_local_export_failed">Cadangan lokal tidak dapat disimpan: %1$s</string>
 </resources>

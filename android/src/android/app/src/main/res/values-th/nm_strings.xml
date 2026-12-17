@@ -1528,4 +1528,10 @@
     <string name="nm_wait_relay_retrying">โมเดลไม่ว่าง กำลังลองใหม่อัตโนมัติ (%1$d วินาที)…</string>
     <string name="nm_wait_retrying">โมเดลไม่ว่าง กำลังลองใหม่อัตโนมัติ (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">โมเดลไม่ว่าง จะลองใหม่อัตโนมัติใน %3$d วินาที (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">บันทึกสำเนาในเครื่อง</string>
+    <string name="nm_setup_skip_to_app">ข้ามไปยังแอป</string>
+    <string name="nm_backup_local_exporting">กำลังสร้างข้อมูลสำรองในเครื่อง…</string>
+    <string name="nm_backup_local_export_saved">บันทึกข้อมูลสำรองในเครื่องแล้ว</string>
+    <string name="nm_backup_local_export_failed">บันทึกข้อมูลสำรองในเครื่องไม่ได้: %1$s</string>
 </resources>

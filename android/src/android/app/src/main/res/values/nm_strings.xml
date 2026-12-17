@@ -1511,4 +1511,10 @@
     <string name="nm_psync_delete_sub">Removes encrypted API provider copies from nanoMuse Cloud. Each device keeps what it already has; sync stays on.</string>
     <string name="nm_psync_delete_confirm">The synced API providers and encrypted keys are removed from nanoMuse Cloud. Providers configured on your devices stay as they are.</string>
     <string name="nm_psync_deleted">Synced API providers deleted.</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Save local copy</string>
+    <string name="nm_setup_skip_to_app">Skip to app</string>
+    <string name="nm_backup_local_exporting">Saving local backup…</string>
+    <string name="nm_backup_local_export_saved">Local backup saved</string>
+    <string name="nm_backup_local_export_failed">Could not save local backup: %1$s</string>
 </resources>

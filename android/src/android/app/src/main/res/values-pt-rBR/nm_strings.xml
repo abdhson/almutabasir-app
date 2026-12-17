@@ -1533,4 +1533,10 @@
     <string name="nm_wait_relay_retrying">Modelo ocupado, tentando novamente (%1$d s)…</string>
     <string name="nm_wait_retrying">Modelo ocupado, tentando novamente (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Modelo ocupado, tentando novamente em %3$d s (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Salvar cópia local</string>
+    <string name="nm_setup_skip_to_app">Pular para o aplicativo</string>
+    <string name="nm_backup_local_exporting">Criando cópia de segurança local…</string>
+    <string name="nm_backup_local_export_saved">Cópia local salva</string>
+    <string name="nm_backup_local_export_failed">Não foi possível salvar a cópia local: %1$s</string>
 </resources>

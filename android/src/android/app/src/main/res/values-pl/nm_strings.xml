@@ -1540,4 +1540,10 @@
     <string name="nm_wait_relay_retrying">Model zajęty, automatyczna ponowna próba (%1$d s)…</string>
     <string name="nm_wait_retrying">Model zajęty, automatyczna ponowna próba (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Model zajęty, ponowna próba za %3$d s (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Zapisz kopię lokalną</string>
+    <string name="nm_setup_skip_to_app">Przejdź do aplikacji</string>
+    <string name="nm_backup_local_exporting">Tworzenie lokalnej kopii zapasowej…</string>
+    <string name="nm_backup_local_export_saved">Zapisano lokalną kopię zapasową</string>
+    <string name="nm_backup_local_export_failed">Nie udało się zapisać lokalnej kopii zapasowej: %1$s</string>
 </resources>

@@ -1540,4 +1540,10 @@
     <string name="nm_wait_relay_retrying">Модель занята, автоматический повтор (%1$d с)…</string>
     <string name="nm_wait_retrying">Модель занята, автоматический повтор (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Модель занята, повтор через %3$d с (%1$d/%2$d)…</string>
+    <string name="nm_app_name">المتبصر</string>
+    <string name="nm_backup_save_local_copy">Сохранить локальную копию</string>
+    <string name="nm_setup_skip_to_app">Перейти в приложение</string>
+    <string name="nm_backup_local_exporting">Создание локальной резервной копии…</string>
+    <string name="nm_backup_local_export_saved">Локальная резервная копия сохранена</string>
+    <string name="nm_backup_local_export_failed">Не удалось сохранить локальную резервную копию: %1$s</string>
 </resources>
