@@ -33,7 +33,7 @@ internal class HandsShellBridgeCalls(private val user: Int) {
 
     private fun call(authority: String, method: String, key: String?, extras: Bundle?): Bundle? {
         val token = Binder()
-        val holder = acquire.invoke(manager, authority, user, token, "nanoMuse Hands") ?: return null
+        val holder = acquire.invoke(manager, authority, user, token, "ALMUTABASIR Hands") ?: return null
         return try {
             val provider = holder.javaClass.getField("provider").get(holder) ?: return null
             providerCall.invoke(provider, shell, authority, method, key, extras) as? Bundle

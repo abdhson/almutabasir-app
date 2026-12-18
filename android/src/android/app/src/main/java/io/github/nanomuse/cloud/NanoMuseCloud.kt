@@ -30,24 +30,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * nanoMuse Cloud: the "start now" path. An e-mail address, a code, and the
- * app has a provider with a starter allowance — no key of one's own needed. The server is the
- * relay in `cloud/` of the repository; anyone can run one, and "Use a different server" on the
- * sign-in screen points the phone at it ([RelayAddress]).
- *
- * To the rest of the app the relay is an ordinary OpenAI-compatible provider: an API-key
- * [ProviderInstance] on the relay's base URL, whose key is the `nm_…` token the relay issued.
- * Chat, model listing, and the avatar's pictures all go through the paths that already exist
- * for any custom base URL. What this object adds is the sign-in itself, the provisioning of
- * that instance (models fetched, a default group, the image model), and the account meta the
- * settings page shows (how much is left).
- *
- * What the relay keeps about a person is the hashed identifier and token counts; message
- * content is forwarded to the model, not stored. See `docs/cloud.md`.
+ * Account authentication and relay metadata. A VPS session is stored separately from
+ * [ProviderInstance] credentials, never imports a model catalogue, and cannot route inference
+ * through the VPS. Chat, image, video, and other model requests continue through the selected
+ * provider's own endpoint; the auth relay is limited to login and account/relay operations.
  */
 object NanoMuseCloud {
     const val DEFAULT_BASE = "https://cloud.nanomuse.cn"
-    const val LABEL = "nanoMuse Cloud"
+    const val LABEL = "ALMUTABASIR Cloud"
+    private const val LEGACY_LABEL = "nanoMuse Cloud"
 
     private const val PREFS = "nanomuse"
     private const val KEY_BASE = "cloud.base"
@@ -279,13 +270,19 @@ object NanoMuseCloud {
      * sign-in screen ("Use a different server" — people who run their own, 0.1.38). Kept
      * across launches; the hub, the console links and the media models all read it from here.
      */
-    fun baseUrl(context: Context): String =
-        prefs(context).getString(KEY_BASE, null)?.takeIf { it.isNotBlank() }?.trimEnd('/')
-            ?: DEFAULT_BASE
+    fun baseUrl(context: Context): String = RelayRequestPolicy.inferenceBase(
+        prefs(context).getString(KEY_BASE, null),
+        DEFAULT_BASE,
+    )
 
     fun setBaseUrl(context: Context, url: String?) {
         prefs(context).edit().apply {
-            if (url.isNullOrBlank() || url.trim().trimEnd('/') == DEFAULT_BASE) remove(KEY_BASE) else putString(KEY_BASE, url.trim().trimEnd('/'))
+            val normalized = url?.trim()?.trimEnd('/')
+            if (normalized.isNullOrBlank() || normalized == DEFAULT_BASE || RelayRequestPolicy.isVpsBase(normalized)) {
+                remove(KEY_BASE)
+            } else {
+                putString(KEY_BASE, normalized)
+            }
         }.apply()
     }
 
@@ -302,6 +299,7 @@ object NanoMuseCloud {
     }
 
     fun isSignedIn(context: Context): Boolean {
+        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return true
         val inst = instance(context) ?: return false
         return !repo(context)?.loadApiKey(inst.id).isNullOrBlank()
     }
@@ -315,6 +313,7 @@ object NanoMuseCloud {
      * sync, the hub and the account page keep working.
      */
     fun modelsOn(context: Context): Boolean {
+        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return false
         val inst = instance(context) ?: return false
         return inst.isEnabled && isSignedIn(context)
     }
@@ -328,6 +327,7 @@ object NanoMuseCloud {
      * sentence (`nm_models_cloud_off_refused`); true when the state is as asked.
      */
     fun setModelsOn(context: Context, on: Boolean): Boolean {
+        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return false
         val inst = instance(context) ?: return false
         if (inst.isEnabled == on) return true
         if (!on && !io.github.nanomuse.models.ModelSlots.canLeave(context, inst.id)) return false
@@ -349,6 +349,13 @@ object NanoMuseCloud {
         val inst = instance(context) ?: return null
         return repo(context)?.loadApiKey(inst.id)?.takeIf { it.isNotBlank() }
     }
+
+    /** The account credential used only by auth/account relay calls, never by model providers. */
+    private fun authKey(context: Context): String? =
+        repo(context)?.loadRelayAuthKey()?.takeIf { it.isNotBlank() } ?: apiKey(context)
+
+    private fun hasVpsAuthSession(context: Context): Boolean =
+        !repo(context)?.loadRelayAuthKey().isNullOrBlank()
 
     /**
      * The invite bonus as the relay states it, for the lines that mention it ("+¥5 for each
@@ -446,7 +453,7 @@ object NanoMuseCloud {
      * account as the relay now describes it.
      */
     suspend fun setContribute(context: Context, on: Boolean): Account = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val r = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", on), token = key)
         val e = prefs(context).edit()
             .putBoolean(KEY_CONTRIBUTE, r.optBoolean("on", on))
@@ -464,39 +471,39 @@ object NanoMuseCloud {
      * main thread.
      */
     fun profile(context: Context, withFace: Boolean): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         return callBlocking(context, "GET", if (withFace) "/v1/me/profile" else "/v1/me/profile?face=false", null, token = key)
     }
 
     /** This phone's name and look for the account (last writer wins); the new `rev`. Blocking. */
     fun putProfile(context: Context, body: JSONObject): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         return callBlocking(context, "PUT", "/v1/me/profile", body, token = key)
     }
 
     /** Synced living Markdown documents changed after [sinceRev] (`GET /v1/me/docs`). Blocking. */
     fun docs(context: Context, sinceRev: Int = 0, meta: Boolean = false): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val path = "/v1/me/docs?since_rev=${sinceRev.coerceAtLeast(0)}&meta=${if (meta) "true" else "false"}"
         return callBlocking(context, "GET", path, null, token = key)
     }
 
     /** Upsert one synced living document (`PUT /v1/me/docs/{name}`). Blocking. */
     fun putDoc(context: Context, name: String, body: JSONObject): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         return callBlocking(context, "PUT", "/v1/me/docs/$name", body, token = key)
     }
 
     /** Synced own-key API providers changed after [sinceRev] (`GET /v1/me/providers`). Blocking. */
     fun providers(context: Context, sinceRev: Int = 0): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val path = "/v1/me/providers?since_rev=${sinceRev.coerceAtLeast(0)}"
         return callBlocking(context, "GET", path, null, token = key)
     }
 
     /** Toggle account-wide API provider sync (`PUT /v1/me/providers/state`). Blocking. */
     fun setProvidersSyncEnabled(context: Context, enabled: Boolean, device: String): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val body = JSONObject().put("enabled", enabled).put("device", device.take(80))
         val req = request(context, "PUT", "/v1/me/providers/state", body, key).newBuilder()
             .header(CloudHeaders.DEVICE, device.take(80))
@@ -507,7 +514,7 @@ object NanoMuseCloud {
 
     /** Upsert one synced API provider (`PUT /v1/me/providers/{id}`). Blocking. */
     fun putProvider(context: Context, providerId: String, body: JSONObject, device: String): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val encoded = java.net.URLEncoder.encode(providerId, "UTF-8")
         val req = request(context, "PUT", "/v1/me/providers/$encoded", body, key).newBuilder()
             .header(CloudHeaders.DEVICE, device.take(80))
@@ -518,7 +525,7 @@ object NanoMuseCloud {
 
     /** Tombstone one synced API provider (`DELETE /v1/me/providers/{id}`). Blocking. */
     fun deleteSyncedProvider(context: Context, providerId: String, device: String): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val encoded = java.net.URLEncoder.encode(providerId, "UTF-8")
         val req = request(context, "DELETE", "/v1/me/providers/$encoded", null, key).newBuilder()
             .header(CloudHeaders.DEVICE, device.take(80))
@@ -529,7 +536,7 @@ object NanoMuseCloud {
 
     /** Wipe all synced API providers from the relay (`DELETE /v1/me/providers`). Blocking. */
     fun wipeSyncedProviders(context: Context, device: String): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = request(context, "DELETE", "/v1/me/providers", null, key).newBuilder()
             .header(CloudHeaders.DEVICE, device.take(80))
             .build()
@@ -542,7 +549,7 @@ object NanoMuseCloud {
 
     /** `HEAD /v1/blobs/{sha256}`: whether the account can already read the file (another device put it up). */
     fun hasBlob(context: Context, sha256: String): Boolean {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = Request.Builder().url(baseUrl(context) + "/v1/blobs/$sha256").head()
             .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
         val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
@@ -552,7 +559,7 @@ object NanoMuseCloud {
 
     /** `PUT /v1/blobs/{sha256}` with the bytes and their type; the relay stores a file once, whoever sends it. */
     fun putBlob(context: Context, sha256: String, mime: String, data: ByteArray): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = Request.Builder().url(baseUrl(context) + "/v1/blobs/$sha256")
             .put(data.toRequestBody(mime.toMediaType()))
             .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
@@ -562,7 +569,7 @@ object NanoMuseCloud {
 
     /** `GET /v1/blobs/{sha256}`: the file's type and bytes, or null when the account has no such file. */
     fun getBlob(context: Context, sha256: String): Pair<String, ByteArray>? {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = Request.Builder().url(baseUrl(context) + "/v1/blobs/$sha256").get()
             .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
         val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
@@ -576,7 +583,7 @@ object NanoMuseCloud {
 
     /** `POST /v1/turns`: a turn this phone ran on a key of the person's own, for the account's record (docs/cloud.md). */
     fun postTurn(context: Context, turn: JSONObject): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = request(context, "POST", "/v1/turns", turn, key).newBuilder()
             .header(CloudHeaders.DEVICE, io.github.nanomuse.hub.Hub.deviceId(context).take(80))
             .header(Provenance.H_PLATFORM, Provenance.PLATFORM).build()
@@ -590,7 +597,7 @@ object NanoMuseCloud {
      * [ClientEvents]' worker.
      */
     fun postEvents(context: Context, events: JSONArray): JSONObject {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val req = request(context, "POST", "/v1/events", JSONObject().put("events", events), key).newBuilder()
             .header(CloudHeaders.DEVICE, io.github.nanomuse.hub.Hub.deviceId(context).take(80))
             .header(Provenance.H_PLATFORM, Provenance.PLATFORM).build()
@@ -607,7 +614,7 @@ object NanoMuseCloud {
      * account referenced). Returns what went.
      */
     suspend fun deleteSamples(context: Context): Deleted = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val r = call(context, "DELETE", "/v1/me/samples", null, token = key)
         val e = prefs(context).edit().putInt(KEY_SAMPLES, 0)
         if (prefs(context).contains(KEY_RECORD_ON)) e.putInt(KEY_RECORD_TURNS, 0).putInt(KEY_RECORD_OWN, 0).putInt(KEY_RECORD_FILES, 0).putLong(KEY_RECORD_BYTES, 0)
@@ -643,7 +650,7 @@ object NanoMuseCloud {
     )
 
     suspend fun estimate(context: Context, images: Int, clips: Int): Estimate = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val r = call(context, "GET", "/v1/estimate?images=$images&clips=$clips", null, token = key)
         // 0.5 says `left_cny`; a 0.4 relay said `left_today_cny`
         val leftKey = if (r.has("left_cny")) "left_cny" else "left_today_cny"
@@ -692,7 +699,7 @@ object NanoMuseCloud {
      * removes it.
      */
     suspend fun setPassword(context: Context, password: String, current: String?) = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         val body = JSONObject().put("password", password)
         if (current != null) body.put("current", current) else body.put("current", JSONObject.NULL)
         call(context, "POST", "/v1/auth/password", body, token = key)
@@ -702,7 +709,7 @@ object NanoMuseCloud {
 
     /** The devices signed in to this account, the current one first. */
     suspend fun sessions(context: Context): List<Session> = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: return@withContext emptyList()
+        val key = authKey(context) ?: return@withContext emptyList()
         val arr = call(context, "GET", "/v1/me/sessions", null, token = key).optJSONArray("sessions") ?: JSONArray()
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map {
             Session(
@@ -718,14 +725,14 @@ object NanoMuseCloud {
 
     /** Sign one other device out. */
     suspend fun revokeSession(context: Context, prefix: String) = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         call(context, "DELETE", "/v1/me/sessions/$prefix", null, token = key)
         Unit
     }
 
     /** The account's own history, newest first. */
     suspend fun events(context: Context, limit: Int = 40): List<Event> = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: return@withContext emptyList()
+        val key = authKey(context) ?: return@withContext emptyList()
         val arr = call(context, "GET", "/v1/me/events?limit=$limit", null, token = key).optJSONArray("events") ?: JSONArray()
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map {
             Event(ts = it.optLong("ts"), kind = it.optString("kind"), detail = it.optString("detail"))
@@ -737,7 +744,7 @@ object NanoMuseCloud {
      * its copy of the account's data stays only with [keep] (contract C12).
      */
     suspend fun signOutEverywhere(context: Context, includingThis: Boolean, keep: Boolean = false) = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         call(context, "POST", "/v1/auth/sign-out-all", JSONObject().put("all", includingThis), token = key)
         if (includingThis) forgetLocally(context, keep)
         Unit
@@ -749,7 +756,7 @@ object NanoMuseCloud {
      * (contract C12). The next sign-in with the same address is a new account and starts empty.
      */
     suspend fun deleteAccount(context: Context) = withContext(Dispatchers.IO) {
-        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         call(context, "POST", "/v1/auth/delete", null, token = key)
         forgetLocally(context, keep = false)
     }
@@ -776,46 +783,19 @@ object NanoMuseCloud {
         }
     }
 
-    /**
-     * A key from the relay (a code or a password sign-in) becomes a usable provider: instance,
-     * key, models, a default group with the recommended chat model (only if the user has none
-     * yet); the image and video models follow the Models page's order with nothing written.
-     */
+    /** Save a VPS login as an account session only; it never becomes a model provider. */
     private suspend fun adopt(context: Context, reply: JSONObject): Account {
         val repo = repo(context) ?: throw CloudException("no_repository", "Provider storage is not ready")
         val apiKey = reply.optString("api_key").takeIf { it.isNotBlank() }
             ?: throw CloudException("bad_reply", "The relay sent no key")
-        // contract C12: who was here before the key is written — the phone's own set (signed
-        // out), or an account a sign-in reached without a sign-out (nothing of it is deleted
-        // without the sheet's question: it is put aside, as *Keep* would)
         val before = io.github.nanomuse.account.AccountData.key(context)
-        // The host the code was sent to is the host the key is for; the relay's own idea of
-        // its public address (`base_url`) is informational.
-        val base = baseUrl(context)
-
-        // One instance per relay: signing in again on the same phone refreshes the key and
-        // keeps the entries, groups and the image model that already point at it.
-        val existing = instance(context)
-        val inst = existing?.let {
-            if (it.customBaseURL == base) it else it.copy(customBaseURL = base).also(repo::updateInstance)
-        } ?: ProviderInstance(
-            id = UUID.randomUUID().toString(),
-            label = LABEL,
-            providerType = ProviderType.openAI,
-            credentialType = ProviderCredential.apiKey,
-            customBaseURL = base,
-            appendV1Suffix = true,
-        ).also { repo.addInstance(it) }
-        repo.saveApiKey(inst.id, apiKey)
-        prefs(context).edit().putString(KEY_INSTANCE, inst.id).remove(KEY_ENDED).apply()
-
-        // The models the relay serves — same `/v1/models` call every provider gets; the relay
-        // includes modalities so the picture model is recognised as one.
-        runCatching { repo.refreshModels(inst) }
-        provisionDefaults(context, repo, inst, reply.optJSONArray("models"))
-        // the menu as sent with the key; the catalog beyond it comes with the first /v1/models
-        rememberModels(context, reply.optJSONArray("models"), stamp = false)
-        runCatching { syncModels(context, apiKey) }
+        repo.saveRelayAuthKey(apiKey)
+        prefs(context).edit()
+            .remove(KEY_INSTANCE)
+            .remove(KEY_MENU_IDS).remove(KEY_CATALOG_IDS).remove(KEY_RECOMMENDED)
+            .remove(KEY_SIGHTED).remove(KEY_CHAT_IDS).remove(KEY_GUI_IDS).remove(KEY_MODELS_AT)
+            .remove(KEY_ENDED)
+            .apply()
 
         saveAccount(context, reply)
         if (reply.optBoolean("created", false)) prefs(context).edit().putBoolean(KEY_FRESH, true).apply()
@@ -825,32 +805,24 @@ object NanoMuseCloud {
                 io.github.nanomuse.account.AccountData.leave(context, before, keep = true)
                 io.github.nanomuse.account.AccountData.enter(context, after)
             }
-            // the profile bookkeeping (the rev last worn, the face's hash, the other devices'
-            // connections) was the account before's: with it kept, a new account whose rev is
-            // not past the old one's would be read as "nothing new" and its name and face
-            // never worn here
             ProfileSync.forget(context)
             io.github.nanomuse.sync.DocsSync.forget(context)
             io.github.nanomuse.sync.ProviderSync.forget(context)
+            io.github.nanomuse.sync.ConversationSync.forget(context)
         }
+        io.github.nanomuse.hub.Hub.stop(context)
         _signedIn.value = true
-        io.github.nanomuse.hub.Hub.restart(context) // the new key joins the hub
-        ProfileSync.pullSoon(context) // the name and look the account's other devices wear
-        io.github.nanomuse.sync.DocsSync.pullSoon(context) // living docs (SOUL/USER/MEMORY)
-        io.github.nanomuse.sync.ProviderSync.pullSoon(context) // own-key API providers
-        io.github.nanomuse.sync.ConversationSync.signedIn(context) // the account's conversations (contract C7)
         return account(context)!!
     }
 
     /** Re-read the balance. Returns null (and forgets the account) when the key is gone. */
     suspend fun refresh(context: Context): Account? = withContext(Dispatchers.IO) {
-        val inst = instance(context) ?: return@withContext null
-        val key = repo(context)?.loadApiKey(inst.id) ?: return@withContext null
+        val key = authKey(context) ?: return@withContext null
         try {
             val me = call(context, "GET", "/v1/me", null, token = key)
             saveAccount(context, me)
-            // the menu and the catalog move slowly: once an hour is plenty
-            if (System.currentTimeMillis() - prefs(context).getLong(KEY_MODELS_AT, 0) > MODELS_FRESH_MS) {
+            // A VPS auth session is deliberately not a source of model metadata.
+            if (!hasVpsAuthSession(context) && System.currentTimeMillis() - prefs(context).getLong(KEY_MODELS_AT, 0) > MODELS_FRESH_MS) {
                 runCatching { syncModels(context, key) }
             }
             account(context)
@@ -877,10 +849,8 @@ object NanoMuseCloud {
      * with [keep] (the sign-out sheet's switch, off by default; contract C12).
      */
     suspend fun signOut(context: Context, keep: Boolean = false) = withContext(Dispatchers.IO) {
-        val repo = repo(context)
-        val inst = instance(context)
-        val key = inst?.let { repo?.loadApiKey(it.id) }
-        if (inst != null && key != null) {
+        val key = authKey(context)
+        if (key != null) {
             runCatching { call(context, "POST", "/v1/auth/sign-out", null, token = key) }
         }
         forgetLocally(context, keep)
@@ -984,13 +954,17 @@ object NanoMuseCloud {
             // Ours already, with the recommended model or with the person's own choice
             // (a member who swapped the recommended model for another must not get a
             // second "nanoMuse Cloud" group with the old one back on signing in again).
-            val already = config.modelGroups.any { chatEntry.id in it.memberEntryIds || (it.name == LABEL && it.memberEntryIds.isNotEmpty()) }
+            val already = config.modelGroups.any {
+                chatEntry.id in it.memberEntryIds || ((it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isNotEmpty())
+            }
             if (!already) {
                 // A group of ours left empty by an earlier sign-out is reused rather
                 // than doubled; otherwise a new one.
-                val empty = config.modelGroups.firstOrNull { it.name == LABEL && it.memberEntryIds.isEmpty() }
+                val empty = config.modelGroups.firstOrNull {
+                    (it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isEmpty()
+                }
                 if (empty != null) {
-                    repo.updateGroup(empty.copy(memberEntryIds = (empty.memberEntryIds + chatEntry.id).toMutableList()))
+                    repo.updateGroup(empty.copy(name = LABEL, memberEntryIds = (empty.memberEntryIds + chatEntry.id).toMutableList()))
                     if (repo.defaultPrimaryGroupId == null) repo.defaultPrimaryGroupId = empty.id
                 } else {
                     val group = ModelGroup(name = LABEL)
@@ -1003,7 +977,8 @@ object NanoMuseCloud {
             val default = repo.config.value.modelGroups.firstOrNull { it.id == repo.defaultPrimaryGroupId }
             if (default == null || default.memberEntryIds.isEmpty()) {
                 val groups = repo.config.value.modelGroups
-                repo.defaultPrimaryGroupId = (groups.firstOrNull { chatEntry.id in it.memberEntryIds } ?: groups.firstOrNull { it.name == LABEL && it.memberEntryIds.isNotEmpty() })?.id
+                repo.defaultPrimaryGroupId = (groups.firstOrNull { chatEntry.id in it.memberEntryIds }
+                    ?: groups.firstOrNull { (it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isNotEmpty() })?.id
             }
         }
         // The image model is not written here any more (0.1.41): with nothing chosen,
@@ -1283,6 +1258,7 @@ object NanoMuseCloud {
 
     private fun clear(context: Context) {
         _signedIn.value = false
+        repo(context)?.deleteRelayAuthKey()
         prefs(context).edit()
             .remove(KEY_INSTANCE).remove(KEY_CHANNEL).remove(KEY_HINT)
             .remove(KEY_GRANTED).remove(KEY_USED).remove(KEY_USED_TODAY).remove(KEY_DAILY_CAP).remove(KEY_UNLIMITED).remove(KEY_CHECKED_AT)
@@ -1327,7 +1303,9 @@ object NanoMuseCloud {
     }
 
     private fun request(context: Context, method: String, path: String, body: JSONObject?, token: String?): Request {
-        val builder = Request.Builder().url(baseUrl(context) + path)
+        val base = RelayRequestPolicy.baseFor(path, hasVpsAuthSession(context), baseUrl(context))
+            ?: throw CloudException("model_route_disabled", "Model endpoints are not available on the authentication relay")
+        val builder = Request.Builder().url(base + path)
         if (token != null) builder.header("Authorization", "Bearer $token")
         builder.header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}")
         when (method) {

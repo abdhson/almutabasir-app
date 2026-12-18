@@ -118,7 +118,7 @@ class BackgroundTaskNotifier(
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_nanomuse) // nanoMuse: flat status-bar mark
+            .setSmallIcon(R.drawable.ic_stat_almutabasir) // nanoMuse: flat status-bar mark
             .setLargeIcon(io.github.nanomuse.identity.NanoMuseIdentity.face(context)) // nanoMuse: the agent is the sender
             .setContentTitle(title)
             .setContentText(body)

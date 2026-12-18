@@ -27,7 +27,7 @@ internal class AdbIdentity(val privateKey: PrivateKey, val certificate: X509Cert
         val buffer = ByteBuffer.allocate(524).order(ByteOrder.LITTLE_ENDIAN)
         buffer.putInt(64).putInt(r32.subtract(n.modInverse(r32)).toInt())
         buffer.put(EdPoint.toLe(n, 256)).put(EdPoint.toLe(rr, 256)).putInt(key.publicExponent.toInt())
-        return Base64.getEncoder().encodeToString(buffer.array()) + " nanoMuse"
+        return Base64.getEncoder().encodeToString(buffer.array()) + " ALMUTABASIR"
     }
 
     companion object {
@@ -47,7 +47,7 @@ internal class AdbIdentity(val privateKey: PrivateKey, val certificate: X509Cert
                         // RSA/NoPadding operation. The Keystore key still has sign/verify purposes only.
                         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                         .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-                        .setCertificateSubject(X500Principal("CN=nanoMuse"))
+                        .setCertificateSubject(X500Principal("CN=ALMUTABASIR"))
                         .setCertificateNotAfter(Date(4_102_444_800_000L))
                         .build()
                 )

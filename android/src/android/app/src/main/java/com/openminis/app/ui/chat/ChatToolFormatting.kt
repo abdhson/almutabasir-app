@@ -98,16 +98,16 @@ internal fun toolDisplayName(toolName: String): String = when (toolName) {
  * Mirrors iOS ToolLiveSheet.toolTitle so the wording matches per tool.
  */
 internal fun toolTitleLabel(toolName: String): String = when (toolName) {
-    "shell_execute" -> "nanoMuse is using Shell"
-    "file_read" -> "nanoMuse is reading File"
-    "file_write" -> "nanoMuse is using Editor"
-    "file_edit" -> "nanoMuse is editing File"
-    "browser_use" -> "nanoMuse is using Browser"
-    "hands_run" -> "nanoMuse is using Screen"
-    "read_image" -> "nanoMuse is reading Image"
-    "memory_write", "memory_get" -> "nanoMuse is using Memory"
-    "web_search" -> "nanoMuse is using Search"
-    else -> "nanoMuse is using ${toolDisplayName(toolName)}"
+    "shell_execute" -> "ALMUTABASIR is using Shell"
+    "file_read" -> "ALMUTABASIR is reading File"
+    "file_write" -> "ALMUTABASIR is using Editor"
+    "file_edit" -> "ALMUTABASIR is editing File"
+    "browser_use" -> "ALMUTABASIR is using Browser"
+    "hands_run" -> "ALMUTABASIR is using Screen"
+    "read_image" -> "ALMUTABASIR is reading Image"
+    "memory_write", "memory_get" -> "ALMUTABASIR is using Memory"
+    "web_search" -> "ALMUTABASIR is using Search"
+    else -> "ALMUTABASIR is using ${toolDisplayName(toolName)}"
 }
 
 // nanoMuse: the same label once the step is over (issue #67 — the sheet's bottom bar
@@ -116,16 +116,16 @@ internal fun toolTitleLabel(toolName: String): String = when (toolName) {
 internal fun toolTitleLabel(toolName: String, status: ToolBlockStatus?): String = when (status) {
     null, ToolBlockStatus.RUNNING, ToolBlockStatus.STREAMING, ToolBlockStatus.PENDING -> toolTitleLabel(toolName)
     ToolBlockStatus.SUCCESS -> when (toolName) {
-        "shell_execute" -> "nanoMuse used Shell"
-        "file_read" -> "nanoMuse read File"
-        "file_write" -> "nanoMuse used Editor"
-        "file_edit" -> "nanoMuse edited File"
-        "browser_use" -> "nanoMuse used Browser"
-        "hands_run" -> "nanoMuse used Screen"
-        "read_image" -> "nanoMuse read Image"
-        "memory_write", "memory_get" -> "nanoMuse used Memory"
-        "web_search" -> "nanoMuse used Search"
-        else -> "nanoMuse used ${toolDisplayName(toolName)}"
+        "shell_execute" -> "ALMUTABASIR used Shell"
+        "file_read" -> "ALMUTABASIR read File"
+        "file_write" -> "ALMUTABASIR used Editor"
+        "file_edit" -> "ALMUTABASIR edited File"
+        "browser_use" -> "ALMUTABASIR used Browser"
+        "hands_run" -> "ALMUTABASIR used Screen"
+        "read_image" -> "ALMUTABASIR read Image"
+        "memory_write", "memory_get" -> "ALMUTABASIR used Memory"
+        "web_search" -> "ALMUTABASIR used Search"
+        else -> "ALMUTABASIR used ${toolDisplayName(toolName)}"
     }
     ToolBlockStatus.FAILED -> "${toolDisplayName(toolName).replaceFirstChar { it.uppercase() }} failed"
     ToolBlockStatus.CANCELLED -> "${toolDisplayName(toolName).replaceFirstChar { it.uppercase() }} stopped"

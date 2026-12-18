@@ -63,7 +63,7 @@ internal object HandsDisplayBridge {
         val app = context.applicationContext
         val path = app.applicationInfo.sourceDir
         check(app.packageName == BuildConfig.APPLICATION_ID && path.matches(Regex("/[a-zA-Z0-9_./~+=-]+\\.apk"))) {
-            "The installed nanoMuse package could not be identified."
+            "The installed ALMUTABASIR package could not be identified."
         }
         val nonce = Base64.encodeToString(ByteArray(32).also(SecureRandom()::nextBytes),
             Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)

@@ -2452,6 +2452,17 @@ class ProviderRepository(private val context: Context) {
         return encryptedPrefs.getString("apikey_$instanceId", null)
     }
 
+    /** Store the account relay credential separately from model-provider credentials. */
+    fun saveRelayAuthKey(key: String) {
+        encryptedPrefs.edit().putString("relay_auth_key", key).apply()
+    }
+
+    fun loadRelayAuthKey(): String? = encryptedPrefs.getString("relay_auth_key", null)
+
+    fun deleteRelayAuthKey() {
+        encryptedPrefs.edit().remove("relay_auth_key").apply()
+    }
+
     /**
      * [T-empty-key-compat-endpoints] The credential the ROUTING layers should
      * use: the stored key, or "" for instances where an empty key is a valid

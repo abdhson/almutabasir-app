@@ -67,7 +67,7 @@ class HandsDisplayUserService(private val context: Context) : IHandsDisplay.Stub
             // DisplayManagerService matches the calling package to the actual binder UID.
             val shell = context.createPackageContext("com.android.shell", 0)
             val dm = shell.getSystemService(DisplayManager::class.java)
-            val screen = checkNotNull(dm.createVirtualDisplay("nanoMuse Hands", width, height, dpi, surface, FLAGS))
+            val screen = checkNotNull(dm.createVirtualDisplay("ALMUTABASIR Hands", width, height, dpi, surface, FLAGS))
             virtual = screen
             val display = screen.display
             val size = Point()

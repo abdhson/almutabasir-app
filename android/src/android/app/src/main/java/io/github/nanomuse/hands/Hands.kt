@@ -147,7 +147,7 @@ object Hands {
             if (backgroundScreen && !backgroundAndroidOk) add("background screen requires Android 14 or newer")
             else if (!androidOk) add("Android 11 or newer is required")
             if (!serviceOn) add("the accessibility service is off")
-            if (!overlayOk) add("nanoMuse may not draw over other apps")
+            if (!overlayOk) add("ALMUTABASIR may not draw over other apps")
             if (model == null) add("no model that can see pictures is configured")
             if (backgroundScreen && !secondaryDisplays) add("this device does not support activities on secondary displays")
             if (backgroundScreen && !backgroundBridgeReady) add("authorize the background screen connection in Screen Operation settings")
@@ -328,7 +328,7 @@ object Hands {
         val on = enabled(context)
         val r = readiness(context)
         return buildString {
-            append("## Apps without an API — the ladder (nanoMuse)\n")
+            append("## Apps without an API — the ladder (ALMUTABASIR)\n")
             append("Most everyday apps here (12306, 微信, 支付宝, 美团, 淘宝, 京东…) have no API. Climb in this order and say which rung you are on before you start: ")
             append("(1) a skill, a CLI or an MCP server; (2) the page fetched with the user's login or `browser_use`; (3) the phone's own screen, last. ")
             append("A task is rarely all screen. Find the number with a command and the button with the screen. The app checks permission before acting.\n")

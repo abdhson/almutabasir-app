@@ -18,6 +18,7 @@ object CloudRetry {
     /** Whether the card should offer the button for a turn that ran on [activeEntryId]'s provider. */
     fun offered(context: Context, activeEntryId: String?): Boolean {
         if (!NanoMuseCloud.isSignedIn(context)) return false
+        if (NanoMuseCloud.instance(context) == null) return false
         val repo = (context.applicationContext as? MinisApp)?.providerRepositoryOrNull ?: return false
         val cfg = repo.config.value
         val entry = activeEntryId?.let { id -> cfg.modelEntries.firstOrNull { it.id == id } }

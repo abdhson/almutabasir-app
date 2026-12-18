@@ -15,7 +15,7 @@ internal class HandsDisplayInputFailure(val reason: Reason) : IllegalStateExcept
     enum class Reason { REJECTED, PERMISSION, UNSUPPORTED, TARGET_CHANGED }
 
     companion object {
-        private const val PREFIX = "nanoMuse background input: "
+        private const val PREFIX = "ALMUTABASIR background input: "
         fun fromRemote(failure: IllegalStateException): HandsDisplayInputFailure? =
             Reason.entries.firstOrNull { failure.message == PREFIX + it.name }?.let(::HandsDisplayInputFailure)
     }
