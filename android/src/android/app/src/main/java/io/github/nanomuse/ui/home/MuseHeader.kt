@@ -41,7 +41,7 @@ import io.github.nanomuse.ui.avatar.AgentAvatarDisc
 import io.github.nanomuse.ui.avatar.AgentMood
 import io.github.nanomuse.ui.avatar.rememberAvatarSize
 
-/** The soft disc the face sits on — Muse draws its character on a pale circle. */
+/** A compatibility color accessor retained for avatar-related call sites. */
 @Composable
 fun avatarDiscColor(): Color = MuseTones.disc
 
@@ -78,13 +78,7 @@ fun MuseHeader(
         ) {
             val disc = size.disc
             if (disc != null) {
-                AgentAvatarDisc(
-                    mood = mood,
-                    discSize = disc,
-                    // named for TalkBack: the face is the way to the agent's page
-                    contentDescription = if (onAvatarClick != null) stringResource(R.string.nm_avatar_content_description) else null,
-                    onClick = onAvatarClick,
-                )
+                AlmutabasirBrandMark(size = disc, onClick = onAvatarClick)
             } else {
                 Spacer(Modifier.height(10.dp))
             }

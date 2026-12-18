@@ -131,12 +131,11 @@ object FirstRunSetup {
      * nothing could answer: no account *and* no provider of the person's own with a key
      * ([hasProviders]). An account is one way in, a key of one's own is the other; the sign-in
      * stays an invitation (sync, the devices, the free allowance), never a wall, so a phone
-     * with its own key works signed out. Otherwise the setup stays only for a brand-new
-     * install, no conversation yet, until *Start* has been tapped, so the last page is a real
-     * step and the hand-off into the first conversation is deliberate.
+     * with its own key works signed out. Once the user taps *Start* (or skips directly), `done`
+     * is authoritative and the home opens even without a provider or saved conversation.
      */
     fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean =
-        (!signedIn && !hasProviders) || (!hasSessions && !done)
+        !done && ((!signedIn && !hasProviders) || !hasSessions)
 
     enum class Stage { WELCOME, PASSWORD, SOURCE, MODELS, HANDS, MEET }
 
@@ -459,7 +458,7 @@ private fun HandsPage(onDone: () -> Unit) {
 @Composable
 private fun MeetPage(agentName: String, onStart: () -> Unit) {
     Page(
-        hero = { AgentAvatarDisc(mood = AgentMood.IDLE, discSize = 104.dp) },
+        hero = { io.github.nanomuse.ui.home.AlmutabasirBrandMark(size = 104.dp) },
         title = stringResource(R.string.nm_setup_step_start, agentName),
         subtitle = stringResource(R.string.nm_setup_step_start_sub),
         primaryLabel = stringResource(R.string.nm_setup_start),

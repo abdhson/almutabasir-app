@@ -20,30 +20,31 @@ object MuseTones {
 
     /** Cards, pills, round buttons, sheets, the drawer. */
     val surface: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1C1C1E) else Color.White
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF112846) else Color.White
 
     /** A selected row, the active segment, the disc under the face. */
     val fill: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF2A2A2E) else Color(0xFFF1F1F4)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1A3554) else Color(0xFFF1F1F4)
 
     /** The agent's message bubble and the composer pill (Muse: #E9EAEC on #FCFCFC). */
     val bubble: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF26262A) else Color(0xFFE9EAEC)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF173251) else Color(0xFFE9EAEC)
 
     /** The warm disc under the face (Muse's is a shade warmer than its greys). */
     val disc: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF2A2A2E) else Color(0xFFF1EFEB)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1A3554) else Color(0xFFF1EFEB)
 
     /** Hairlines and row separators. */
     val hairline: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF2A4564) else Color(0xFFE5E5EA)
 
     /** The grey canvas a page of white cards sits on (the feed). */
     val canvas: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF000000) else Color(0xFFF3F3F5)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF0B1F3A) else Color(0xFFF7F7F3)
 
-    /** Muse's action blue (the "Let's go" button). */
-    val action: Color = Color(0xFF0A66E4)
+    /** Almutabasir's warm-gold action color, contrast-adjusted for each theme. */
+    val action: Color
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFE8C783) else Color(0xFF8C641F)
 
     private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }

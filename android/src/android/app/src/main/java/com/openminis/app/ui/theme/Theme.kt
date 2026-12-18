@@ -15,54 +15,40 @@ import androidx.compose.ui.text.font.FontWeight // nanoMuse
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Accent: iOS blue, desaturated. [T-android-accent-blue-parity]
-//
-// Was a teal (#2E8B8B / #4DD9D9) that predated iOS settling on blue. The hue
-// now comes from iOS Assets.xcassets/AccentColor.colorset (sRGB components
-// r0.212 g0.525 b0.933 -> #3686EE light, r0.329 g0.565 b0.894 -> #5490E4 dark),
-// but iOS's saturation (84% / 73%) read as glaring on Android's darker
-// surfaces, so SATURATION is dialled back ~30% with hue and lightness kept:
-//   light  #3686EE  S84% L57%  ->  #528AD2  S59% L57%
-//   dark   #5490E4  S73% L61%  ->  #6A94CE  S51% L61%
-//
-// Lightness is deliberately NOT raised, which is the other way to "lighten".
-// It would have softened dark mode further but pushed light-mode contrast on
-// white from 3.62 to 2.62 — below WCAG AA's 4.5 for text. Desaturating keeps
-// dark mode at 5.93 (passing) and leaves light mode where it was.
-//
-// Names keep the `Teal` prefix only to avoid churning 90+ call sites; the
-// value is the contract, not the name.
-private val TealPrimary = Color(0xFF015CFB)
+// Almutabasir brand palette: deep navy surfaces and restrained warm-gold accents.
+// The legacy Teal-prefixed private names remain to avoid needless churn in this
+// file; their values now follow the imported brand identity.
+private val TealPrimary = Color(0xFF0B1F3A)
 private val TealOnPrimary = Color(0xFFFFFFFF)
-private val TealPrimaryContainer = Color(0xFFE5F0FF)
-private val TealOnPrimaryContainer = Color(0xFF012F80)
-private val TealSecondary = Color(0xFF4F5B6E)
+private val TealPrimaryContainer = Color(0xFFE8DFC7)
+private val TealOnPrimaryContainer = Color(0xFF1B2431)
+private val TealSecondary = Color(0xFF536987)
 private val TealOnSecondary = Color(0xFFFFFFFF)
-private val TealSecondaryContainer = Color(0xFFDCE6F5)
-private val TealOnSecondaryContainer = Color(0xFF101C2E)
-private val TealTertiary = Color(0xFF46617A)
+private val TealSecondaryContainer = Color(0xFFF1E5CC)
+private val TealOnSecondaryContainer = Color(0xFF17243A)
+private val TealTertiary = Color(0xFF9A7137)
 private val TealOnTertiary = Color(0xFFFFFFFF)
-private val TealTertiaryContainer = Color(0xFFCDE5FF)
-private val TealOnTertiaryContainer = Color(0xFF001D32)
-private val TealBackground = Color(0xFFF2F2F7)
+private val TealTertiaryContainer = Color(0xFFF3E8D1)
+private val TealOnTertiaryContainer = Color(0xFF35230D)
+private val TealBackground = Color(0xFFF7F7F3)
 private val TealOnBackground = Color(0xFF1C1C1E)
-private val TealSurface = Color(0xFFF2F2F7)
+private val TealSurface = Color(0xFFF7F7F3)
 private val TealOnSurface = Color(0xFF1C1C1E)
 private val TealSurfaceVariant = Color(0xFFE5E5EA)
 private val TealOnSurfaceVariant = Color(0xFF3C3C43)
 private val TealOutline = Color(0xFF6E6E73)
 
-private val TealDarkPrimary = Color(0xFF58A6FF)
-private val TealDarkOnPrimary = Color(0xFF00224D)
-private val TealDarkPrimaryContainer = Color(0xFF1A2B4A)
-private val TealDarkOnPrimaryContainer = Color(0xFFE5F0FF)
-private val TealDarkSecondary = Color(0xFFB8C6DA)
-private val TealDarkOnSecondary = Color(0xFF22304A)
-private val TealDarkSecondaryContainer = Color(0xFF334159)
-private val TealDarkOnSecondaryContainer = Color(0xFFDCE6F5)
-private val TealDarkBackground = Color(0xFF000000)
+private val TealDarkPrimary = Color(0xFFE8C783)
+private val TealDarkOnPrimary = Color(0xFF0B1F3A)
+private val TealDarkPrimaryContainer = Color(0xFF3A3020)
+private val TealDarkOnPrimaryContainer = Color(0xFFF7EEDB)
+private val TealDarkSecondary = Color(0xFFD8C69F)
+private val TealDarkOnSecondary = Color(0xFF252016)
+private val TealDarkSecondaryContainer = Color(0xFF443A28)
+private val TealDarkOnSecondaryContainer = Color(0xFFF1E5CC)
+private val TealDarkBackground = Color(0xFF0B1F3A)
 private val TealDarkOnBackground = Color(0xFFE5E5EA)
-private val TealDarkSurface = Color(0xFF000000)
+private val TealDarkSurface = Color(0xFF0B1F3A)
 private val TealDarkOnSurface = Color(0xFFE5E5EA)
 private val TealDarkSurfaceVariant = Color(0xFF3C3C43)
 private val TealDarkOnSurfaceVariant = Color(0xFFC7C7CC)
@@ -70,17 +56,17 @@ private val TealDarkOutline = Color(0xFF8E8E93)
 
 // Neutral grouped-card surfaces (iOS-style system-grouped background).
 // Override Material3's tonal `surfaceContainer*` so cards don't pick up the
-// teal primary tint.
-// Light: page = #F2F2F7 gray, card = white
-// Dark:  page = #000, card = #1C1C1E
-private val NeutralGroupedBg = Color(0xFFF2F2F7)
+// brand primary tint.
+// Light: page = warm ivory, card = white
+// Dark:  page = brand navy, card = raised navy
+private val NeutralGroupedBg = Color(0xFFF7F7F3)
 private val NeutralGroupedCard = Color(0xFFFFFFFF)
 private val NeutralGroupedCardElevated = Color(0xFFF7F7FA)
 private val NeutralOutline = Color(0xFFD1D1D6)
 
-private val NeutralDarkGroupedBg = Color(0xFF000000)
-private val NeutralDarkGroupedCard = Color(0xFF1C1C1E)
-private val NeutralDarkGroupedCardElevated = Color(0xFF2C2C2E)
+private val NeutralDarkGroupedBg = Color(0xFF0B1F3A)
+private val NeutralDarkGroupedCard = Color(0xFF112846)
+private val NeutralDarkGroupedCardElevated = Color(0xFF1A3554)
 private val NeutralDarkOutline = Color(0xFF38383A)
 
 private val LightColorScheme = lightColorScheme(

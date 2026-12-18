@@ -18,6 +18,11 @@ class FirstRunSetupTest {
     }
 
     @Test
+    fun `Start always opens the home even without a provider or saved conversation`() {
+        assertFalse(FirstRunSetup.needed(signedIn = false, hasProviders = false, hasSessions = false, done = true))
+    }
+
+    @Test
     fun `an existing install with conversations never sees the setup while signed in`() {
         assertFalse(FirstRunSetup.needed(signedIn = true, hasProviders = true, hasSessions = true, done = false))
         assertFalse(FirstRunSetup.needed(signedIn = true, hasProviders = true, hasSessions = true, done = true))
@@ -28,8 +33,8 @@ class FirstRunSetupTest {
         assertFalse(FirstRunSetup.needed(signedIn = false, hasProviders = true, hasSessions = true, done = true))
         // The account alone is enough too: the relay is a provider.
         assertFalse(FirstRunSetup.needed(signedIn = true, hasProviders = false, hasSessions = true, done = true))
-        // Nothing that could answer: the setup comes back.
-        assertTrue(FirstRunSetup.needed(signedIn = false, hasProviders = false, hasSessions = true, done = true))
+        // A completed setup is respected even if the user skips sign-in/providers.
+        assertFalse(FirstRunSetup.needed(signedIn = false, hasProviders = false, hasSessions = true, done = true))
     }
 
     @Test

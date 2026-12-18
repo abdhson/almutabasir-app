@@ -301,11 +301,11 @@ fun AppearanceScreen(
 
     val fontsModified = chatInputLevel != 0 || messageLevel != 0 || appBaseLevel != 0
 
-    val tilePurple = Color(0xFF5856D6)
-    val tileBlue = Color(0xFF015CFB)
-    val tileOrange = Color(0xFFFF9500)
-    val tileGreen = Color(0xFF34C759)
-    val tileTeal = Color(0xFF5AC8FA)
+    val tilePurple = Color(0xFF536987)
+    val tileBlue = Color(0xFF0B1F3A)
+    val tileOrange = Color(0xFF9A7137)
+    val tileGreen = Color(0xFF74866B)
+    val tileTeal = Color(0xFFC1A66B)
 
     SettingsScaffold(title = stringResource(R.string.appearance_title), onBack = onBack) {
 
