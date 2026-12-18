@@ -84,6 +84,8 @@
     <!-- T46: Session-list search bar -->
     <string name="search_chats_placeholder">Search chats…</string>
     <string name="search_no_results">No results for \"%1$s\"</string>
+    <string name="settings_hub_search_hint">Search settings</string>
+    <string name="settings_hub_search_label">Find a setting</string>
 
     <!-- T14: Per-tool stop button (rendered on RUNNING/STREAMING tool cards) -->
     <string name="stop_tool">Stop tool</string>

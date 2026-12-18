@@ -47,6 +47,8 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -64,6 +67,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,6 +82,12 @@ import com.openminis.app.BuildConfig
 import com.openminis.app.R
 import com.openminis.app.ui.components.openExternalUrl
 import com.openminis.app.i18n.uppercaseForDisplay
+
+private data class SettingsSearchTarget(
+    val title: String,
+    val keywords: String = "",
+    val onClick: () -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +141,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var showFeedbackSheet by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     // nanoMuse: Muse's settings page — the round back glyph, the title centred,
     // white cards of outlined-glyph rows on the grey canvas, no section headers
     // or subtitles. Every OpenMinis entry is kept; they are regrouped the way
@@ -143,6 +155,37 @@ fun SettingsScreen(
     val firstEntry = providerConfig?.let { cfg -> defaultGroup?.memberEntryIds?.firstNotNullOfOrNull { id -> cfg.modelEntries.firstOrNull { it.id == id } } }
     val firstInstance = providerConfig?.instances?.firstOrNull { it.id == firstEntry?.providerInstanceId }
     val modelLine = listOfNotNull(firstInstance?.let { io.github.nanomuse.models.ModelSlots.providerLabel(context, it) }, firstEntry?.model?.id).joinToString(" · ")
+    val searchTargets = listOf(
+        SettingsSearchTarget(stringResource(R.string.nm_models_title), "models model groups chat image video voice", onModelsClick),
+        SettingsSearchTarget(stringResource(R.string.settings_model_groups), "fallback load balancing", onModelGroupsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_cloud_title), "account cloud sign in allowance", onCloudClick),
+        SettingsSearchTarget(stringResource(R.string.settings_manage_providers), "provider api key credentials oauth", onProvidersClick),
+        SettingsSearchTarget(stringResource(R.string.settings_token_usage), "usage tokens statistics cost", onUsageClick),
+        SettingsSearchTarget(stringResource(R.string.settings_soul), "agent personality identity prompt", onSoulClick),
+        SettingsSearchTarget(stringResource(R.string.nm_avatar_title), "avatar face agent name", onAvatarClick),
+        SettingsSearchTarget(stringResource(R.string.settings_memory), "memory memories", onMemoryClick),
+        SettingsSearchTarget(stringResource(R.string.nm_sysfiles_title), "system files prompt documents", onSystemFilesClick),
+        SettingsSearchTarget(stringResource(R.string.settings_skills), "skills installed", onSkillsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_connectors_title), "connectors services mcp", onConnectorsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_hands_title), "hands permissions accessibility calendar clipboard contacts location photos", onHandsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_pc_title), "computers devices paired", onComputersClick),
+        SettingsSearchTarget(stringResource(R.string.nm_coding_title), "coding agents cursor codex claude code", onCodingClick),
+        SettingsSearchTarget(stringResource(R.string.settings_env_vars), "environment variables terminal shell", onEnvVarsClick),
+        SettingsSearchTarget(stringResource(R.string.settings_section_permissions), "permissions privacy access", onPermissionsClick),
+        SettingsSearchTarget(stringResource(R.string.bg_section_header), "background battery notifications autostart", onBackgroundClick),
+        SettingsSearchTarget(stringResource(R.string.settings_section_storage), "storage disk rootfs filesystem", onRootfsClick),
+        SettingsSearchTarget(stringResource(R.string.settings_shared_folders), "shared folders", onSharedFoldersClick),
+        SettingsSearchTarget(stringResource(R.string.settings_mount_external_folders), "external folders", onMountedFoldersClick),
+        SettingsSearchTarget(stringResource(R.string.settings_section_appearance), "appearance theme light dark font size display language", onAppearanceClick),
+        SettingsSearchTarget(stringResource(R.string.nm_data_title), "data controls privacy retention", onDataControlsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_access_settings_title), "app lock chat lock biometric", onLockSettingsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_network_title), "network proxy http endpoint", onNetworkClick),
+        SettingsSearchTarget(stringResource(R.string.settings_section_logs), "logs diagnostics export", onLogsClick),
+        SettingsSearchTarget(stringResource(R.string.nm_announcements_title), "announcements notices service", onAnnouncementsClick),
+        SettingsSearchTarget(stringResource(R.string.settings_about_minis), "about version open source", onAboutClick),
+        SettingsSearchTarget(stringResource(R.string.settings_privacy_policy), "privacy policy", onClick = { openExternalUrl(context, io.github.nanomuse.cloud.NanoMuseCloud.PRIVACY_URL) }),
+        SettingsSearchTarget(stringResource(R.string.settings_feedback), "feedback report bug", onClick = { openExternalUrl(context, buildBugReportUrl()) }),
+    )
     Scaffold(
         containerColor = io.github.nanomuse.ui.home.MuseTones.canvas,
         topBar = {
@@ -166,6 +209,23 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                singleLine = true,
+                label = { Text(stringResource(R.string.settings_hub_search_label)) },
+                placeholder = { Text(stringResource(R.string.settings_hub_search_hint)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings_back)) } }
+                } else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
+            Spacer(Modifier.height(12.dp))
+
+            if (searchQuery.isBlank()) {
 
             // -- The model (Muse: the plan card) --
             io.github.nanomuse.ui.muse.MuseCard {
@@ -340,6 +400,30 @@ fun SettingsScreen(
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 // nanoMuse: the installed build and the latest release, with Update when one is out.
                 io.github.nanomuse.ui.settings.VersionRow()
+            }
+            } else {
+                val results = searchTargets.filter { target ->
+                    SettingsSearchIndex.matches(target.title, target.keywords, searchQuery)
+                }
+                io.github.nanomuse.ui.muse.MuseCard {
+                    if (results.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.search_no_results, searchQuery),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                        )
+                    } else {
+                        results.forEachIndexed { index, target ->
+                            val matchedOption = SettingsSearchIndex.find(target.title, searchQuery)
+                            io.github.nanomuse.ui.muse.MuseRow(
+                                title = target.title,
+                                value = matchedOption?.takeIf { SettingsSearchIndex.normalize(it) != SettingsSearchIndex.normalize(target.title) },
+                                onClick = target.onClick,
+                            )
+                            if (index < results.lastIndex) io.github.nanomuse.ui.muse.MuseRowDivider()
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -639,4 +723,3 @@ private fun SettingsItem(
         }
     }
 }
-
