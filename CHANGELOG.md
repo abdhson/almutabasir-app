@@ -14,6 +14,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 - Restored the legacy Almutabasir theme and chat palettes, grouped Settings cards with visible row counts, and the evidenced card and icon-tile geometry.
+- Restored Arabic after English in the Appearance language picker with the Syrian flag vector, and restored six Ideas sections with 29 ideas in Arabic, English and Simplified Chinese, including the Palestine-flag idea.
 
 ### iOS
 

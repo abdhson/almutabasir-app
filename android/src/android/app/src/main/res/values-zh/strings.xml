@@ -1774,4 +1774,70 @@
     <string name="settings_hub_storage_backup">存储与备份</string>
     <string name="settings_hub_diagnostics_help">诊断与帮助</string>
     <string name="settings_terminal">终端</string>
+
+    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <string name="nm_ideas_section_travel_title" formatted="false">出行</string>
+    <string name="nm_ideas_item_palestine_free_title" formatted="false">巴勒斯坦是阿拉伯的，将永远是自由的阿拉伯土地</string>
+    <string name="nm_ideas_item_palestine_free_body" formatted="false">我可以帮你写一段简短而有人情味的信息，表达对巴勒斯坦的热爱，以及对自由与尊严的期盼。</string>
+    <string name="nm_ideas_item_pantry_meal_title" formatted="false">用家里现有的食材能做什么？</string>
+    <string name="nm_ideas_item_pantry_meal_body" formatted="false">告诉我厨房里有什么、你有多少时间，我会按你的口味推荐实用的做法。</string>
+    <string name="nm_ideas_item_daily_priorities_title" formatted="false">帮我按优先级安排今天的任务</string>
+    <string name="nm_ideas_item_daily_priorities_body" formatted="false">把任务、截止时间和可用时间告诉我，我会整理成一份切实可行的日程。</string>
+    <string name="nm_ideas_item_note_to_message_title" formatted="false">把我的零散想法整理成一条清楚的信息</string>
+    <string name="nm_ideas_item_note_to_message_body" formatted="false">把草稿要点发给我，我会按你选择的语气整理成清晰的信息，供你检查后再发送。</string>
+    <string name="nm_ideas_item_choice_compare_title" formatted="false">按我的关注点比较两个选择</string>
+    <string name="nm_ideas_item_choice_compare_body" formatted="false">告诉我有哪些选项、你最在意什么，我会清楚列出优缺点、费用和限制。</string>
+    <string name="nm_ideas_item_train_watch_title" formatted="false">告诉我你要去哪、哪天走，我盯着 12306 的余票和低价票。</string>
+    <string name="nm_ideas_item_train_watch_body" formatted="false">我会在沙盒里装好查询工具，按你说的频率查车次、席别和余票，有票或价格合适时马上通知你；订票和付款那一步留给你自己点。</string>
+    <string name="nm_ideas_item_trip_plan_title" formatted="false">说一个城市和几天，我给你排一份能直接照着走的行程。</string>
+    <string name="nm_ideas_item_trip_plan_body" formatted="false">我会查天气、开放时间和两点之间的路程，把每天的顺序排顺，写成一份文件放进资源库；你改一句，我就重排。</string>
+    <string name="nm_ideas_item_commute_brief_title" formatted="false">每天出门前，我告诉你今天的路况、天气和第一件事。</string>
+    <string name="nm_ideas_item_commute_brief_body" formatted="false">一条早间例程：查你所在城市的天气、通勤路线的路况，翻一下日历，把上午的安排浓缩成三句话推给你。</string>
+    <string name="nm_ideas_item_parcel_track_title" formatted="false">把快递单号发我，到哪了、什么时候到，我随时告诉你。</string>
+    <string name="nm_ideas_item_parcel_track_body" formatted="false">我会用快递查询接口跟踪包裹，有新的物流节点就更新你；派送当天提醒你留意电话。</string>
+    <string name="nm_ideas_section_work_title" formatted="false">工作</string>
+    <string name="nm_ideas_item_meeting_prep_title" formatted="false">开会前十分钟，我把这场会的背景和该问的问题整理好。</string>
+    <string name="nm_ideas_item_meeting_prep_body" formatted="false">读日历里的会议主题和参会人，翻我们聊过的相关内容和你放进资源库的资料，给你一页纸：目的、要点、三个值得问的问题。</string>
+    <string name="nm_ideas_item_weekly_review_title" formatted="false">每周五下午，我帮你回顾这一周做了什么，下周该抓什么。</string>
+    <string name="nm_ideas_item_weekly_review_body" formatted="false">从我们的对话、你的日历和我记下的备忘里，整理出本周完成的事、没做完的事和下周的三个重点，写成一份周报草稿。</string>
+    <string name="nm_ideas_item_inbox_triage_title" formatted="false">把一堆消息或邮件丢给我，我分好轻重缓急，写好回复草稿。</string>
+    <string name="nm_ideas_item_inbox_triage_body" formatted="false">粘贴文字或截图给我，我按“今天必须回、这周处理、只需知道”分类，把每条要回的先拟好一版，你改一改就能发。</string>
+    <string name="nm_ideas_item_doc_digest_title" formatted="false">长文档、PDF、网页，我读完给你三分钟版本。</string>
+    <string name="nm_ideas_item_doc_digest_body" formatted="false">把文件放进共享文件夹或把链接发我，我提炼结论、关键数字和你需要做的决定，问题可以接着追问。</string>
+    <string name="nm_ideas_section_life_title" formatted="false">生活</string>
+    <string name="nm_ideas_item_price_watch_title" formatted="false">想买的东西告诉我，降到你说的价格我立刻告诉你。</string>
+    <string name="nm_ideas_item_price_watch_body" formatted="false">我会定期去商品页看价格，记录走势；到价就通知你。下单和付款由你来点，我不会碰。</string>
+    <string name="nm_ideas_item_photo_sort_title" formatted="false">把相册挂给我，我按内容给截图和照片分类整理。</string>
+    <string name="nm_ideas_item_photo_sort_body" formatted="false">在「共享文件夹」里挂载相册后，我会看图识别内容（票据、聊天截图、风景、证件），归到对应文件夹，重要的信息顺手记下来。</string>
+    <string name="nm_ideas_item_meal_log_title" formatted="false">拍下你吃的，我帮你估热量、记下每一餐。</string>
+    <string name="nm_ideas_item_meal_log_body" formatted="false">发一张照片或一句话，我估算营养和热量，记进当天的日记；晚上给你一天的小结和明天的一个小建议。</string>
+    <string name="nm_ideas_item_subscriptions_title" formatted="false">帮你把每月自动扣费的订阅列出来，看看哪些该停。</string>
+    <string name="nm_ideas_item_subscriptions_body" formatted="false">把账单截图或消费记录给我，我列出所有周期性扣费、下一次扣款日和一年花多少；你决定停哪个，退订的步骤我一步步陪你走。</string>
+    <string name="nm_ideas_section_learn_title" formatted="false">学习</string>
+    <string name="nm_ideas_item_daily_words_title" formatted="false">每天早上五个新词，晚上考你一遍。</string>
+    <string name="nm_ideas_item_daily_words_body" formatted="false">你定语言和难度，我按主题挑词、给例句和记忆点，晚上出五道小题，错的第二天再来。</string>
+    <string name="nm_ideas_item_study_plan_title" formatted="false">有个想学会的东西？我陪你拆成每周能做完的小块。</string>
+    <string name="nm_ideas_item_study_plan_body" formatted="false">告诉我目标和每周能投入的时间，我排一份四到八周的计划，每周检查进度、调整难度，帮你坚持到最后。</string>
+    <string name="nm_ideas_item_explain_title" formatted="false">看不懂的概念发给我，我用你熟悉的东西讲明白。</string>
+    <string name="nm_ideas_item_explain_body" formatted="false">先问你已经懂什么，再从那里出发讲；讲完出两道题确认你真懂了，需要的话给你一张记忆卡。</string>
+    <string name="nm_ideas_item_reading_notes_title" formatted="false">读完一本书，我帮你整理成能重读的笔记。</string>
+    <string name="nm_ideas_item_reading_notes_body" formatted="false">你说重点和感受，或者把划线的句子发我，我整理成结构化笔记，存进资源库，并记住你的收获。</string>
+    <string name="nm_ideas_section_family_title" formatted="false">家庭与关系</string>
+    <string name="nm_ideas_item_birthdays_title" formatted="false">重要的人的生日和纪念日，我提前一周提醒，顺手想好礼物。</string>
+    <string name="nm_ideas_item_birthdays_body" formatted="false">把名字和日期告诉我，我记住；到日子前一周提醒你，并根据你说过的 TA 的喜好给几个礼物方向。</string>
+    <string name="nm_ideas_item_keep_in_touch_title" formatted="false">老朋友太久没联系？我每周提醒你该找谁聊聊，帮你开个头。</string>
+    <string name="nm_ideas_item_keep_in_touch_body" formatted="false">你给我一份想保持联系的名单，我按间隔轮着提醒，并根据上次聊的内容帮你写一句自然的开场。</string>
+    <string name="nm_ideas_item_family_calendar_title" formatted="false">把全家的安排告诉我，我帮你排进日历、发现冲突。</string>
+    <string name="nm_ideas_item_family_calendar_body" formatted="false">孩子的课、家人的门诊、周末的聚会，说一句我就写进日历，时间撞了我先提醒你。</string>
+    <string name="nm_ideas_item_gift_ideas_title" formatted="false">说说 TA 是什么样的人，我给你几个不落俗套的礼物点子。</string>
+    <string name="nm_ideas_item_gift_ideas_body" formatted="false">预算、关系、TA 最近在忙什么，三个问题之后我给你五个方向，每个附一句为什么合适。</string>
+    <string name="nm_ideas_section_more_title" formatted="false">更多点子</string>
+    <string name="nm_ideas_item_id_renewal_title" formatted="false">告诉我证件到期时间，我提前预约续签，把材料清单准备好。</string>
+    <string name="nm_ideas_item_id_renewal_body" formatted="false">护照、驾照、签证，我记下到期日，提前三个月提醒，列出所需材料和办理地点，能预约的帮你查好时段。</string>
+    <string name="nm_ideas_item_personality_quiz_title" formatted="false">每天两个小问题，一周后我告诉你我发现了什么样的你。</string>
+    <string name="nm_ideas_item_personality_quiz_body" formatted="false">问题很轻，回答很快；我把答案记下来，每周整理成一段关于你偏好和节奏的观察，方便我更懂你。</string>
+    <string name="nm_ideas_item_event_plan_title" formatted="false">说个场合，我帮你安排流程、拟好邀请。</string>
+    <string name="nm_ideas_item_event_plan_body" formatted="false">生日、团建、家宴，人数、预算和日期告诉我，我给你时间线、采购清单和一段可以直接发出去的邀请文字。</string>
+    <string name="nm_ideas_item_phone_cleanup_title" formatted="false">让我看看沙盒和共享文件夹里有什么，清掉没用的、整理有用的。</string>
+    <string name="nm_ideas_item_phone_cleanup_body" formatted="false">我列出占空间的大文件和重复文件，先给你看清单，你点头我再动；重要的整理进资源库。</string>
 </resources>

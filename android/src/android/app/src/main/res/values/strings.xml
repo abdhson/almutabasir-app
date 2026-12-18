@@ -1950,4 +1950,70 @@
     <string name="settings_hub_storage_backup">Storage and backup</string>
     <string name="settings_hub_diagnostics_help">Diagnostics and help</string>
     <string name="settings_terminal">Terminal</string>
+
+    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <string name="nm_ideas_section_travel_title" formatted="false">Travel</string>
+    <string name="nm_ideas_item_palestine_free_title" formatted="false">Palestine is Arab, and will remain Arab and free</string>
+    <string name="nm_ideas_item_palestine_free_body" formatted="false">I can help you write a short message expressing love for Palestine and hopes for freedom and dignity in humane language.</string>
+    <string name="nm_ideas_item_pantry_meal_title" formatted="false">What can I cook with what I have?</string>
+    <string name="nm_ideas_item_pantry_meal_body" formatted="false">Tell me what\'s in your kitchen and how much time you have; I\'ll suggest practical recipes that fit your preferences.</string>
+    <string name="nm_ideas_item_daily_priorities_title" formatted="false">Put today\'s tasks in priority order</string>
+    <string name="nm_ideas_item_daily_priorities_body" formatted="false">Share your tasks, deadlines and available time; I\'ll turn them into a realistic plan for the day.</string>
+    <string name="nm_ideas_item_note_to_message_title" formatted="false">Turn my notes into a clear message</string>
+    <string name="nm_ideas_item_note_to_message_body" formatted="false">Send your rough points and I\'ll shape them into a clear message in the tone you choose, ready for you to review.</string>
+    <string name="nm_ideas_item_choice_compare_title" formatted="false">Compare two options based on what matters to me</string>
+    <string name="nm_ideas_item_choice_compare_body" formatted="false">Tell me the options and your priorities; I\'ll lay out the pros, cons, costs and constraints clearly.</string>
+    <string name="nm_ideas_item_train_watch_title" formatted="false">Tell me where you\'re going and when; I\'ll watch for seats and lower fares.</string>
+    <string name="nm_ideas_item_train_watch_body" formatted="false">I set up the lookup tools in my sandbox, check trains, classes and availability as often as you like, and tell you the moment something opens up. Booking and paying stay in your hands.</string>
+    <string name="nm_ideas_item_trip_plan_title" formatted="false">Name a city and a number of days; I\'ll plan an itinerary you can follow as is.</string>
+    <string name="nm_ideas_item_trip_plan_body" formatted="false">Weather, opening hours and travel time between stops go into a day-by-day plan saved to your Library. Change one sentence and I\'ll rearrange the rest.</string>
+    <string name="nm_ideas_item_commute_brief_title" formatted="false">Before you leave each morning, I\'ll tell you the traffic, the weather and the first thing on your plate.</string>
+    <string name="nm_ideas_item_commute_brief_body" formatted="false">A morning routine: I check the weather where you are, the traffic on your commute, glance at your calendar and boil the morning down to three sentences.</string>
+    <string name="nm_ideas_item_parcel_track_title" formatted="false">Send me a tracking number; I\'ll tell you where the parcel is and when it lands.</string>
+    <string name="nm_ideas_item_parcel_track_body" formatted="false">I follow the shipment through the carrier\'s tracking, tell you about every new scan, and remind you to keep the phone nearby on delivery day.</string>
+    <string name="nm_ideas_section_work_title" formatted="false">Work</string>
+    <string name="nm_ideas_item_meeting_prep_title" formatted="false">Ten minutes before a meeting, I\'ll have the background and the questions ready.</string>
+    <string name="nm_ideas_item_meeting_prep_body" formatted="false">I read the meeting\'s title and attendees from your calendar, look through what we\'ve discussed and what you\'ve put in the Library, and hand you one page: purpose, talking points, three questions worth asking.</string>
+    <string name="nm_ideas_item_weekly_review_title" formatted="false">Every Friday afternoon, I\'ll review what you did this week and what next week needs.</string>
+    <string name="nm_ideas_item_weekly_review_body" formatted="false">From our conversations, your calendar and the notes I keep, I list what got done, what didn\'t, and three priorities for next week, as a draft you can send.</string>
+    <string name="nm_ideas_item_inbox_triage_title" formatted="false">Dump a pile of messages or emails on me; I\'ll sort them and draft the replies.</string>
+    <string name="nm_ideas_item_inbox_triage_body" formatted="false">Paste text or screenshots. I sort them into \'reply today\', \'this week\' and \'just so you know\', and draft each reply so you only need to edit and send.</string>
+    <string name="nm_ideas_item_doc_digest_title" formatted="false">Long documents, PDFs, web pages: I\'ll read them and give you the three-minute version.</string>
+    <string name="nm_ideas_item_doc_digest_body" formatted="false">Drop the file in a shared folder or send me the link. You get the conclusions, the key numbers and the decisions you need to make; ask follow-ups any time.</string>
+    <string name="nm_ideas_section_life_title" formatted="false">Everyday</string>
+    <string name="nm_ideas_item_price_watch_title" formatted="false">Tell me what you want to buy; the moment it hits your price, you\'ll know.</string>
+    <string name="nm_ideas_item_price_watch_body" formatted="false">I check the product page on a schedule, keep the price history, and notify you at your target. Ordering and paying are yours; I don\'t touch them.</string>
+    <string name="nm_ideas_item_photo_sort_title" formatted="false">Mount your photos and I\'ll sort screenshots and pictures by what\'s in them.</string>
+    <string name="nm_ideas_item_photo_sort_body" formatted="false">Once your gallery is mounted as a shared folder I look at each image (receipts, chat screenshots, landscapes, documents), file it into the right folder and note anything important.</string>
+    <string name="nm_ideas_item_meal_log_title" formatted="false">Photograph what you eat; I\'ll estimate the calories and keep the log.</string>
+    <string name="nm_ideas_item_meal_log_body" formatted="false">A photo or a sentence is enough: I estimate nutrition and calories, log it in the day\'s memory, and give you a summary each evening with one small suggestion for tomorrow.</string>
+    <string name="nm_ideas_item_subscriptions_title" formatted="false">Send me your bills; I\'ll list every subscription that charges you each month, and you decide which to stop.</string>
+    <string name="nm_ideas_item_subscriptions_body" formatted="false">Give me bill screenshots or statements. I list every recurring charge, its next date and the yearly total; you decide what to cancel and I walk you through each cancellation.</string>
+    <string name="nm_ideas_section_learn_title" formatted="false">Learning</string>
+    <string name="nm_ideas_item_daily_words_title" formatted="false">Five new words every morning, a quick quiz every night.</string>
+    <string name="nm_ideas_item_daily_words_body" formatted="false">You pick the language and level; I pick words by theme with examples and a memory hook, quiz you in the evening, and bring back the ones you missed.</string>
+    <string name="nm_ideas_item_study_plan_title" formatted="false">Something you want to learn? I\'ll break it into weekly chunks and keep you honest.</string>
+    <string name="nm_ideas_item_study_plan_body" formatted="false">Tell me the goal and the hours you can spare; I lay out four to eight weeks, check progress weekly, and adjust the pace so you actually finish.</string>
+    <string name="nm_ideas_item_explain_title" formatted="false">Send me a concept you don\'t get; I\'ll explain it with things you already know.</string>
+    <string name="nm_ideas_item_explain_body" formatted="false">I ask what you already understand and start from there, then check with two quick questions and leave you a flashcard if you want one.</string>
+    <string name="nm_ideas_item_reading_notes_title" formatted="false">Finished a book? I\'ll turn it into notes you\'ll actually reread.</string>
+    <string name="nm_ideas_item_reading_notes_body" formatted="false">Tell me the highlights, or send the passages you marked. I write structured notes into your Library and remember what stayed with you.</string>
+    <string name="nm_ideas_section_family_title" formatted="false">Family &amp; friends</string>
+    <string name="nm_ideas_item_birthdays_title" formatted="false">Birthdays and anniversaries: I remind you a week ahead, gift ideas included.</string>
+    <string name="nm_ideas_item_birthdays_body" formatted="false">Give me names and dates and I keep them. A week before each one I remind you, with a few gift directions based on what you\'ve told me about them.</string>
+    <string name="nm_ideas_item_keep_in_touch_title" formatted="false">Lost touch with old friends? Once a week I\'ll suggest who to reach out to, and how to start.</string>
+    <string name="nm_ideas_item_keep_in_touch_body" formatted="false">Give me a list of people you want to stay close to. I rotate through them and write a natural opening line based on what you last talked about.</string>
+    <string name="nm_ideas_item_family_calendar_title" formatted="false">Tell me the family\'s plans and I\'ll put them on the calendar and catch clashes.</string>
+    <string name="nm_ideas_item_family_calendar_body" formatted="false">Kids\' lessons, a parent\'s appointment, a weekend get-together: one sentence and it\'s in the calendar; if two things collide, I say so first.</string>
+    <string name="nm_ideas_item_gift_ideas_title" formatted="false">Describe the person and I\'ll give you gift ideas that aren\'t the obvious ones.</string>
+    <string name="nm_ideas_item_gift_ideas_body" formatted="false">Budget, relationship, what they\'re into lately: three questions, then five directions with one line each on why it fits.</string>
+    <string name="nm_ideas_section_more_title" formatted="false">More ideas</string>
+    <string name="nm_ideas_item_id_renewal_title" formatted="false">Tell me when your documents expire; I\'ll book the renewal and prep the paperwork list.</string>
+    <string name="nm_ideas_item_id_renewal_body" formatted="false">Passport, licence, visa: I note the dates, remind you three months ahead, list the documents and the office, and look up appointment slots where I can.</string>
+    <string name="nm_ideas_item_personality_quiz_title" formatted="false">Two small questions a day; after a week I\'ll tell you what I\'ve noticed about you.</string>
+    <string name="nm_ideas_item_personality_quiz_body" formatted="false">Light questions, quick answers. I keep them and, once a week, write a short observation about your preferences and rhythm so I understand you better.</string>
+    <string name="nm_ideas_item_event_plan_title" formatted="false">Name the occasion; I\'ll plan the run of show and draft the invitation.</string>
+    <string name="nm_ideas_item_event_plan_body" formatted="false">Birthday, team outing, family dinner: give me the headcount, budget and date, and you get a timeline, a shopping list and an invitation you can send as is.</string>
+    <string name="nm_ideas_item_phone_cleanup_title" formatted="false">Let me look through the sandbox and shared folders; I\'ll clear the junk and organise the rest.</string>
+    <string name="nm_ideas_item_phone_cleanup_body" formatted="false">I list the big files and duplicates, show you the list first and only act when you say so; anything worth keeping goes into the Library.</string>
 </resources>

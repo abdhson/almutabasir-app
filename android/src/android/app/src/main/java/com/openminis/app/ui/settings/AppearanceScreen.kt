@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
@@ -118,11 +119,12 @@ const val KEY_AUTO_GROUPING = "autoGroupingEnabled"  // Boolean, default true
 const val KEY_FONT_CHAT_INPUT = "font_chat_input"  // Int scale level -2..3
 const val KEY_FONT_MESSAGE = "font_message"        // Int scale level -2..3
 const val KEY_FONT_APP_BASE = "font_app_base"      // Int scale level -2..3
-// "" = system, else a BCP-47 tag: "en", "zh", "zh-Hant", "ja", "ko", "fr",
+// "" = system, else a BCP-47 tag: "en", "ar", "zh", "zh-Hant", "ja", "ko", "fr",
 // "de", "ru", "es". Region-qualified tags are stored in BCP-47 form so both
 // LocaleList.forLanguageTags (API 33+) and LocaleWrap.parseLocale (pre-33)
 // resolve them; every value here must also appear in res/xml/locales_config.xml
 // or Android will not offer the language in system per-app settings.
+// nanoMuse: Arabic is restored from the supplied Almutabasir APK reference.
 const val KEY_LANGUAGE = "app_language"
 
 /** True when Enter (without Shift) should send the message. iOS calls this
@@ -185,13 +187,20 @@ private val fontScaleLabelResIds = listOf(
 private val fontScaleValues = listOf(-2, -1, 0, 1, 2, 3)
 private val fontScaleMultipliers = listOf(0.88f, 0.94f, 1.0f, 1.06f, 1.12f, 1.21f)
 
-private data class LanguageOption(val code: String, val flag: String, val label: String)
+private data class LanguageOption(
+    val code: String,
+    val flag: String,
+    val label: String,
+    val flagRes: Int? = null,
+)
 // "System" label is resolved at call-site via stringResource so it follows
 // the user's chosen UI language. The remaining entries are language self-names
 // and stay as literals \u2014 Chinese is always "\u7B80\u4F53\u4E2D\u6587", regardless of UI locale.
 private val languageOptions = listOf(
     LanguageOption("", "\uD83C\uDF10", ""),
     LanguageOption("en", "\uD83C\uDDFA\uD83C\uDDF8", "English"),
+    // nanoMuse: APK reference order places Arabic after English; use its Syrian flag vector.
+    LanguageOption("ar", "", "العربية", R.drawable.ic_flag_syria_green),
     LanguageOption("zh", "\uD83C\uDDE8\uD83C\uDDF3", "简体中文"),
     // zh-Hant: values-zh-rTW has carried a Traditional Chinese translation
     // all along, but the picker never listed it and locales_config.xml never
@@ -872,7 +881,17 @@ fun AppearanceScreen(
                         }
                     },
                     leading = {
-                        Text(lang.flag, fontSize = 22.sp, modifier = Modifier.width(30.dp))
+                        // nanoMuse: restore the packaged vector flag while keeping other flags as emoji.
+                        val flagRes = lang.flagRes
+                        if (flagRes == null) {
+                            Text(lang.flag, fontSize = 22.sp, modifier = Modifier.width(30.dp))
+                        } else {
+                            Image(
+                                painter = painterResource(flagRes),
+                                contentDescription = null,
+                                modifier = Modifier.width(30.dp).height(20.dp),
+                            )
+                        }
                     },
                     showDivider = idx < languageOptions.size - 1,
                 )

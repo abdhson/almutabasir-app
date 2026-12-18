@@ -3278,4 +3278,70 @@
     <string name="webpreview_share">مشاركة</string>
     <string name="webpreview_stop">إيقاف التحميل</string>
     <string name="nm_sync_local_only">لا يزامن التطبيق سجل المحادثات ولا يرفعه كنسخة حساب؛ تُرسل الرسائل إلى خدمة النموذج المختارة فقط لمعالجة الطلب والرد.</string>
+
+    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <string name="nm_ideas_section_travel_title" formatted="false">السفر والتنقّل</string>
+    <string name="nm_ideas_item_palestine_free_title" formatted="false">فلسطين عربية، وستبقى عربية وحرّة</string>
+    <string name="nm_ideas_item_palestine_free_body" formatted="false">أصوغ لك رسالة قصيرة تعبّر عن محبة فلسطين والتطلع إلى الحرية والكرامة بلغة إنسانية.</string>
+    <string name="nm_ideas_item_pantry_meal_title" formatted="false">ماذا أطبخ مما لدي؟</string>
+    <string name="nm_ideas_item_pantry_meal_body" formatted="false">اذكر المكونات الموجودة لديك، وسأقترح وصفات عملية تناسب وقتك وما تفضّله.</string>
+    <string name="nm_ideas_item_daily_priorities_title" formatted="false">رتّب لي مهام اليوم حسب الأولوية</string>
+    <string name="nm_ideas_item_daily_priorities_body" formatted="false">أرسل قائمة مهامك والمواعيد النهائية والوقت المتاح، وسأرتبها لك في خطة يوم واقعية.</string>
+    <string name="nm_ideas_item_note_to_message_title" formatted="false">حوّل ملاحظاتي إلى رسالة مرتّبة</string>
+    <string name="nm_ideas_item_note_to_message_body" formatted="false">أرسل أفكارك كما هي، وسأحوّلها إلى رسالة واضحة بالنبرة التي تختارها، لتراجعها قبل إرسالها.</string>
+    <string name="nm_ideas_item_choice_compare_title" formatted="false">قارن بين خيارين حسب ما يهمني</string>
+    <string name="nm_ideas_item_choice_compare_body" formatted="false">أخبرني بالخيارين وأولوياتك، وسأعرض المزايا والعيوب والتكاليف والقيود بوضوح.</string>
+    <string name="nm_ideas_item_train_watch_title" formatted="false">أخبرني من أين وإلى أين ومتى، وأتابع لك توفر المقاعد والأسعار المناسبة.</string>
+    <string name="nm_ideas_item_train_watch_body" formatted="false">أجهّز أدوات البحث، وأتحقق من الرحلات والدرجات والمقاعد المتاحة حسب تفضيلك، ثم أخبرك عند ظهور خيار مناسب. يبقى الحجز والدفع بيدك.</string>
+    <string name="nm_ideas_item_trip_plan_title" formatted="false">اختر مدينة وعدد الأيام، وأرتب لك برنامجًا يوميًا جاهزًا للتعديل.</string>
+    <string name="nm_ideas_item_trip_plan_body" formatted="false">أراعي الطقس ومواعيد الزيارة والتنقل بين المحطات، وأرتبها في خطة يومية تحفظ في مكتبتك. غيّر ما تشاء وسأعيد تنظيم الباقي.</string>
+    <string name="nm_ideas_item_commute_brief_title" formatted="false">قبل خروجك صباحًا، أوجز لك الطقس والطريق وأهم ما ينتظرك اليوم.</string>
+    <string name="nm_ideas_item_commute_brief_body" formatted="false">روتين صباحي يتحقق من طقس منطقتك وحركة المرور في طريقك ويلقي نظرة على مواعيدك، ثم يختصر بداية يومك في نقاط واضحة.</string>
+    <string name="nm_ideas_item_parcel_track_title" formatted="false">أرسل رقم التتبع، وأساعدك في معرفة مكان الطرد وموعد وصوله.</string>
+    <string name="nm_ideas_item_parcel_track_body" formatted="false">أتحقق من معلومات شركة الشحن وأتابع تحديثات الطرد، ثم أذكّرك بالاستعداد في يوم التسليم.</string>
+    <string name="nm_ideas_section_work_title" formatted="false">العمل</string>
+    <string name="nm_ideas_item_meeting_prep_title" formatted="false">قبل الاجتماع بعشر دقائق، أجهّز لك الخلفية والأسئلة المهمة.</string>
+    <string name="nm_ideas_item_meeting_prep_body" formatted="false">أراجع عنوان الاجتماع والحضور في تقويمك وما ناقشناه أو حفظته في المكتبة، ثم أعد لك صفحة واحدة فيها الهدف والنقاط وثلاثة أسئلة مفيدة.</string>
+    <string name="nm_ideas_item_weekly_review_title" formatted="false">كل يوم جمعة، أراجع معك إنجازات الأسبوع وأولويات الأسبوع القادم.</string>
+    <string name="nm_ideas_item_weekly_review_body" formatted="false">أجمع ما أنجزته وما بقي مفتوحًا من محادثاتنا ومواعيدك وملاحظاتك، وأقترح ثلاث أولويات للأسبوع القادم في مسودة قابلة للإرسال.</string>
+    <string name="nm_ideas_item_inbox_triage_title" formatted="false">أرسل لي رسائلك، وأرتبها حسب الأولوية وأقترح ردودًا مناسبة.</string>
+    <string name="nm_ideas_item_inbox_triage_body" formatted="false">أرسل النص أو صورة الشاشة، وسأفرز الرسائل إلى عاجلة، وهذا الأسبوع، وللعلم فقط، ثم أكتب مسودة لكل رد تحتاجه لتراجعها قبل الإرسال.</string>
+    <string name="nm_ideas_item_doc_digest_title" formatted="false">أرسل مستندًا طويلًا أو رابطًا، وألخّص لك أهم ما فيه بسرعة.</string>
+    <string name="nm_ideas_item_doc_digest_body" formatted="false">أستخرج الخلاصات والأرقام المهمة والقرارات المطلوبة، ويمكنك أن تسألني عن أي تفصيل بعد الملخص.</string>
+    <string name="nm_ideas_section_life_title" formatted="false">الحياة اليومية</string>
+    <string name="nm_ideas_item_price_watch_title" formatted="false">أخبرني بما تريد شراءه، وأنبّهك عندما يصل سعره إلى هدفك.</string>
+    <string name="nm_ideas_item_price_watch_body" formatted="false">أتابع صفحة المنتج وفق جدول تختاره وأسجل تغير السعر، ثم أنبّهك عند الوصول إلى السعر المحدد. قرار الطلب والدفع يبقى لك.</string>
+    <string name="nm_ideas_item_photo_sort_title" formatted="false">رتّب صورك ولقطات الشاشة حسب محتواها.</string>
+    <string name="nm_ideas_item_photo_sort_body" formatted="false">بعد إتاحة مجلد الصور ضمن المجلدات المشتركة، أساعدك في تصنيف الإيصالات ولقطات المحادثات والمناظر والمستندات، وألخّص ما فعلته.</string>
+    <string name="nm_ideas_item_meal_log_title" formatted="false">صوّر وجبتك، وأقدّر مكوناتها وسعراتها لتدوينها.</string>
+    <string name="nm_ideas_item_meal_log_body" formatted="false">تكفي صورة أو وصف قصير لأقدّر القيم الغذائية بشكل تقريبي وأدوّن الوجبة في سجل اليوم، ثم أعد لك ملخصًا واقتراحًا بسيطًا للغد.</string>
+    <string name="nm_ideas_item_subscriptions_title" formatted="false">أرسل فواتيرك، وأساعدك في حصر الاشتراكات الشهرية ومواعيدها.</string>
+    <string name="nm_ideas_item_subscriptions_body" formatted="false">أراجع صور الفواتير أو كشوف الحساب لأجمع الرسوم المتكررة ومواعيدها وتكلفتها السنوية؛ أنت تقرر ما تريد إلغاءه.</string>
+    <string name="nm_ideas_section_learn_title" formatted="false">التعلّم</string>
+    <string name="nm_ideas_item_daily_words_title" formatted="false">خمس كلمات جديدة صباحًا واختبار قصير لمراجعتها مساءً.</string>
+    <string name="nm_ideas_item_daily_words_body" formatted="false">اختر اللغة والمستوى والموضوعات، وأقدّم كلمات مع أمثلة وروابط تذكّر، ثم أراجعها معك وأعيد الكلمات التي أخطأت بها.</string>
+    <string name="nm_ideas_item_study_plan_title" formatted="false">اختر مهارة تريد تعلمها، وأقسمها إلى خطوات أسبوعية قابلة للإنجاز.</string>
+    <string name="nm_ideas_item_study_plan_body" formatted="false">بعد معرفة مستواك والوقت المتاح، أرتب لك خطة من أربعة إلى ثمانية أسابيع وأراجع تقدمك أسبوعيًا لأعدل الوتيرة.</string>
+    <string name="nm_ideas_item_explain_title" formatted="false">أرسل مفهومًا غير واضح، وأشرحه انطلاقًا مما تعرفه.</string>
+    <string name="nm_ideas_item_explain_body" formatted="false">أسألك عما تفهمه مسبقًا، ثم أشرح الفكرة بأمثلة قريبة وأطرح سؤالين سريعين للتأكد من وضوحها.</string>
+    <string name="nm_ideas_item_reading_notes_title" formatted="false">أنهيت كتابًا؟ أساعدك في تحويل أهم ما فيه إلى ملاحظات منظمة.</string>
+    <string name="nm_ideas_item_reading_notes_body" formatted="false">أخبرني بما لفت انتباهك أو أرسل المقاطع التي علّمت عليها، وسأرتبها في ملاحظات تحفظها في مكتبتك.</string>
+    <string name="nm_ideas_section_family_title" formatted="false">العائلة والأصدقاء</string>
+    <string name="nm_ideas_item_birthdays_title" formatted="false">أعياد الميلاد والمناسبات المهمة: أذكّرك قبلها بأسبوع.</string>
+    <string name="nm_ideas_item_birthdays_body" formatted="false">أخبرني بالأسماء والتواريخ، فأحفظها وأذكّرك قبل أسبوع مع بعض أفكار الهدايا المناسبة لما تعرفه عنهم.</string>
+    <string name="nm_ideas_item_keep_in_touch_title" formatted="false">أصدقاء قدامى لم تتواصل معهم؟ أذكّرك بمن يستحق رسالة وأساعدك في بدايتها.</string>
+    <string name="nm_ideas_item_keep_in_touch_body" formatted="false">أرسل قائمة بمن تريد الحفاظ على التواصل معهم، وسأقترح كل أسبوع شخصًا لم تتواصل معه منذ مدة وأكتب لك افتتاحية طبيعية.</string>
+    <string name="nm_ideas_item_family_calendar_title" formatted="false">أخبرني بمواعيد العائلة، وأرتبها في التقويم وأنبّهك عند التعارض.</string>
+    <string name="nm_ideas_item_family_calendar_body" formatted="false">دروس الأبناء ومواعيد الأسرة والزيارات؛ أضيفها بعد تأكيدك، وأنبهك قبل إنشاء موعد إذا تعارض مع غيره.</string>
+    <string name="nm_ideas_item_gift_ideas_title" formatted="false">صِف الشخص والمناسبة، وأقترح هدايا تناسبه وتتجاوز الخيارات المعتادة.</string>
+    <string name="nm_ideas_item_gift_ideas_body" formatted="false">بعد أن أعرف ميزانيتك وعلاقتك بالشخص واهتماماته، أقدّم لك خمسة اقتراحات مع سبب ملاءمة كل منها.</string>
+    <string name="nm_ideas_section_more_title" formatted="false">المزيد من الأفكار</string>
+    <string name="nm_ideas_item_id_renewal_title" formatted="false">أخبرني بموعد انتهاء وثائقك، وأساعدك في تذكّر التجديد وتجهيز القائمة.</string>
+    <string name="nm_ideas_item_id_renewal_body" formatted="false">أسجل تواريخ انتهاء جواز السفر أو الرخصة أو التأشيرة، وأذكّرك قبلها بثلاثة أشهر وأبحث عن الأوراق والجهة ومواعيد المراجعة المتاحة.</string>
+    <string name="nm_ideas_item_personality_quiz_title" formatted="false">سؤالان خفيفان كل يوم، وملاحظة أسبوعية عمّا تعلمته عن تفضيلاتي.</string>
+    <string name="nm_ideas_item_personality_quiz_body" formatted="false">أطرح أسئلة قصيرة غير مكررة عن عاداتك واهتماماتك، وأحفظ إجاباتك لأكتب لك كل أسبوع ملاحظة موجزة عن إيقاعك وتفضيلاتك.</string>
+    <string name="nm_ideas_item_event_plan_title" formatted="false">أخبرني بالمناسبة، وأرتب لك جدولها وقائمة التحضير ونص الدعوة.</string>
+    <string name="nm_ideas_item_event_plan_body" formatted="false">بعد معرفة الموعد وعدد الحضور والميزانية، أعد لك تسلسلًا زمنيًا وقائمة مشتريات ودعوة جاهزة للمراجعة والإرسال.</string>
+    <string name="nm_ideas_item_phone_cleanup_title" formatted="false">أساعدك في مراجعة الملفات الكبيرة والمكررة وتنظيم مساحة العمل بأمان.</string>
+    <string name="nm_ideas_item_phone_cleanup_body" formatted="false">أعرض الملفات الكبيرة والمكررة والقديمة أولًا في قائمة واضحة؛ لا أحذف شيئًا قبل موافقتك، ويمكن نقل ما تريد الاحتفاظ به إلى المكتبة.</string>
 </resources>

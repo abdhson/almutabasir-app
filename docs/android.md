@@ -4,6 +4,8 @@ Bundled skills in Settings → Skills can be read, exported and switched off. Th
 
 Almutabasir-branded Android builds use the verified light and dark blue-teal palette and grouped Settings cards. The groups show counts for their visible rows; the local backup file is named `almutabasir-backup.almutabasirbak`. Conversation synchronization to the VPS is disabled in this build, and chat history remains on the phone.
 
+The language picker places Arabic after English and displays the bundled green Syrian flag vector. The Ideas tab restores six sections with 29 ideas and Arabic, English and Simplified Chinese titles and descriptions, including the Palestine-flag idea. Arabic is also available in Android's per-app language settings.
+
 Open **Settings → Permissions → Safety level** to choose Cautious, Balanced or
 Unattended. Fresh installations start in Unattended. An update keeps your
 previous safety level, and Reset All selects Balanced. In Unattended, tasks

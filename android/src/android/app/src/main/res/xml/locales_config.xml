@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en"/>
+    <!-- nanoMuse: Arabic restored from the Almutabasir reference APK. -->
+    <locale android:name="ar"/>
     <locale android:name="zh"/>
     <!-- zh-Hant carries a full Traditional Chinese translation in
          values-zh-rTW but was missing here, so Android never offered it in
