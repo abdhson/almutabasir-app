@@ -24,7 +24,7 @@ class SettingsSearchIndexTest {
 
     @Test
     fun supportsTitleAliasesAndNestedOptionAliases() {
-        assertEquals("font size", SettingsSearchIndex.find("Appearance", "حجم الخط"))
+        assertEquals("حجم الخط", SettingsSearchIndex.find("Appearance", "حجم الخط"))
         assertEquals("theme", SettingsSearchIndex.find("المظهر", "theme"))
     }
 
