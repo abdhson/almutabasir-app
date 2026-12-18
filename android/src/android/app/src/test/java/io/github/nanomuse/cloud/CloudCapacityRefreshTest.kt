@@ -22,6 +22,7 @@ class CloudCapacityRefreshTest {
     @Test fun `hourly refresh changes capacities without erasing other model metadata`() = runBlocking {
         val server = MockWebServer()
         server.start()
+        RelayRequestPolicy.testAuthBaseOverride = server.url("/").toString().trimEnd('/')
         try {
             server.enqueue(MockResponse().setBody("""{"data":[{"id":"test-relay-model","context_length":98304,"max_output_tokens":4096}]}"""))
             val old = LLMModel("test-relay-model", "Test", "Custom",
@@ -63,6 +64,9 @@ class CloudCapacityRefreshTest {
             assertEquals(98304, result.contextWindow)
             assertEquals(4096, result.maxOutputTokens)
             assertEquals(true, result.supportsReasoning)
-        } finally { server.shutdown() }
+        } finally {
+            RelayRequestPolicy.testAuthBaseOverride = null
+            server.shutdown()
+        }
     }
 }
