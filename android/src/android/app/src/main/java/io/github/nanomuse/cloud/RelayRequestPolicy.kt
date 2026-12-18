@@ -4,6 +4,9 @@ package io.github.nanomuse.cloud
 internal object RelayRequestPolicy {
     const val VPS_AUTH_BASE = "https://almutabasir.duckdns.org"
 
+    @Volatile
+    internal var testAuthBaseOverride: String? = null
+
     private val loginEndpoints = setOf(
         "/v1/auth/code",
         "/v1/auth/verify",
@@ -38,10 +41,11 @@ internal object RelayRequestPolicy {
      */
     fun baseFor(path: String, hasVpsAuthSession: Boolean, legacyBase: String): String? {
         val normalized = path.substringBefore('?').trimEnd('/').lowercase()
-        if (normalized in loginEndpoints) return VPS_AUTH_BASE
+        val authBase = testAuthBaseOverride ?: VPS_AUTH_BASE
+        if (normalized in loginEndpoints) return authBase
         if (hasVpsAuthSession) {
             val allowed = vpsAccountPrefixes.any { normalized == it || normalized.startsWith("$it/") }
-            return if (allowed && !isModelEndpoint(normalized)) VPS_AUTH_BASE else null
+            return if (allowed && !isModelEndpoint(normalized)) authBase else null
         }
         return legacyBase
     }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Assert.assertTrue
@@ -25,6 +26,14 @@ import org.junit.Test
  * is being asked for hangs up instead of parking an IO thread until the read timeout (#336).
  */
 class NanoMuseCloudCancelTest {
+
+    @After fun clearAuthBaseOverride() {
+        RelayRequestPolicy.testAuthBaseOverride = null
+    }
+
+    private fun useLocalAuthBase(url: String) {
+        RelayRequestPolicy.testAuthBaseOverride = url.trimEnd('/')
+    }
 
     /** A context whose preferences live in a map: enough for [NanoMuseCloud.baseUrl]. */
     private class PrefsContext : ContextWrapper(null) {
@@ -72,6 +81,7 @@ class NanoMuseCloudCancelTest {
     @Test fun `cancelling the code request hangs up on the relay at once`() = runBlocking {
         HoldingServer().use { server ->
             val context = PrefsContext()
+            useLocalAuthBase("http://127.0.0.1:${server.port}")
             NanoMuseCloud.setBaseUrl(context, "http://127.0.0.1:${server.port}")
             // on another thread: the latch waits below block this one
             val job = launch(Dispatchers.Default) { NanoMuseCloud.requestCode(context, "someone") }
@@ -94,6 +104,7 @@ class NanoMuseCloudCancelTest {
     private suspend fun cancelDuringBodyRead(status: Int) = kotlinx.coroutines.coroutineScope {
         BodyHoldingServer(status).use { server ->
             val context = PrefsContext()
+            useLocalAuthBase("http://127.0.0.1:${server.port}")
             NanoMuseCloud.setBaseUrl(context, "http://127.0.0.1:${server.port}")
             val job = launch(Dispatchers.Default) {
                 try {
@@ -124,6 +135,7 @@ class NanoMuseCloudCancelTest {
                 """{"error":{"code":"limited","message":"fixture limit","retry_after":3,"paused":true}}""",
             ))
             val context = PrefsContext()
+            useLocalAuthBase(server.url("/").toString())
             NanoMuseCloud.setBaseUrl(context, server.url("/").toString().trimEnd('/'))
             try {
                 NanoMuseCloud.requestCode(context, "someone")
