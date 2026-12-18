@@ -36,25 +36,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * The conversations, the same on every device of the account (contract C7). The relay keeps
- * their text; this object decides when the phone talks to it — [SyncEngine] decides what is
- * said. On by default once signed in; Settings → Data controls turns it off (the relay then
- * deletes what it kept).
- *
- * - **Push** at once when the person sends a message ([sent], from the view model's send
- *   path — contract C8), two seconds after any other row is written, a chat renamed or deleted
- *   (the hooks in `ChatRepository`), and when the app goes to the background.
- * - **Pull** when the app comes to the foreground, on the hub's `sync` frame (another device
- *   pushed), and every minute while in the foreground.
- * - 409 `sync_off` turns the local switch off; 401 stops everything until the next sign-in;
- *   a network error waits for the next trigger.
- *
- * Contract C9 (0.1.38): side chats stay on the phone unless "Also sync side chats" is on
- * ([sideChats], per device, off by default); the first pull after a sign-in asks for the tail
- * and is applied off the main thread, in one write, before this phone's own history goes up.
- * Presence: [sent] tells the other devices a turn started here, [turnEnded] that it ended;
- * their `working` frames land in [working], which the chat shows as "kwai is working…" under
- * the last line that device wrote. [remoteRows] are the rows this phone did not write.
+ * Cross-device conversation synchronization is intentionally disabled for Almutabasir:
+ * chat rows remain in the local database and are not uploaded to the VPS. [active] is a
+ * hard-false gate, so the private [run] path returns before creating [SyncEngine] or
+ * [RelaySyncApi]. The legacy transport/model remains for compatibility and unit tests only;
+ * do not enable this path without an explicit product decision.
  */
 object ConversationSync {
     private const val TAG = "ConversationSync"
@@ -181,7 +167,7 @@ object ConversationSync {
         // conversation are the engine's (SyncEngine.ensureAccount)
     }
 
-    /** Signed in, and the switch is on, and the relay has not refused the key. */
+    /** Hard-disabled while chat history is local-only; sign-in never enables conversation sync. */
     fun active(context: Context): Boolean = false
 
     // ── triggers ──────────────────────────────────────────────────────────

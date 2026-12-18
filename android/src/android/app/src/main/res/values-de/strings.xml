@@ -1768,4 +1768,13 @@
     <string name="chat_input_placeholder_hint_5">ALMUTABASIR kann die ↩︎-Taste auf Senden oder Zeilenumbruch stellen</string>
     <string name="compact_progress">Wird verdichtet… %1$d s vergangen</string>
     <string name="compact_progress_split">Wird verdichtet… %1$d s · Zusammenfassung in Segmenten (%2$d/%3$d)</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">Personalisierung</string>
+    <string name="settings_hub_models_services">Modelle und Dienste</string>
+    <string name="settings_hub_memory_data">Gedächtnis und Daten</string>
+    <string name="settings_hub_privacy_security">Datenschutz und Sicherheit</string>
+    <string name="settings_hub_storage_backup">Speicher und Sicherung</string>
+    <string name="settings_hub_diagnostics_help">Diagnose und Hilfe</string>
+    <string name="settings_terminal">Terminal</string>
 </resources>

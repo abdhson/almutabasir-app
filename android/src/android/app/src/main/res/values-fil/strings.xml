@@ -1766,4 +1766,13 @@
     <string name="selection_copy_as_rich_text">Kopyahin bilang Rich Text</string>
     <string name="selection_copy_as_plain_text">Kopyahin bilang Plain Text</string>
     <string name="chat_input_placeholder_hint_5">Puwedeng ipadala o mag-bagong linya ang Enter</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">Pagpapasadya</string>
+    <string name="settings_hub_models_services">Mga modelo at serbisyo</string>
+    <string name="settings_hub_memory_data">Memorya at datos</string>
+    <string name="settings_hub_privacy_security">Privacy at seguridad</string>
+    <string name="settings_hub_storage_backup">Imbakan at backup</string>
+    <string name="settings_hub_diagnostics_help">Diagnostics at tulong</string>
+    <string name="settings_terminal">Terminal</string>
 </resources>

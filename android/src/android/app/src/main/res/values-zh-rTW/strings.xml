@@ -1793,4 +1793,13 @@
     <string name="chat_input_placeholder_hint_5">ALMUTABASIR 可以把 ↩︎ 鍵設為傳送或換行</string>
     <string name="compact_progress">正在壓縮… 已進行 %1$d 秒</string>
     <string name="compact_progress_split">正在壓縮… %1$d 秒 · 分段摘要中（%2$d/%3$d）</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">個人化</string>
+    <string name="settings_hub_models_services">模型與服務</string>
+    <string name="settings_hub_memory_data">記憶與資料</string>
+    <string name="settings_hub_privacy_security">隱私與安全</string>
+    <string name="settings_hub_storage_backup">儲存空間與備份</string>
+    <string name="settings_hub_diagnostics_help">診斷與說明</string>
+    <string name="settings_terminal">終端機</string>
 </resources>

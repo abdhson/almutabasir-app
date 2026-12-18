@@ -1766,4 +1766,13 @@
     <string name="selection_copy_as_rich_text">Salin sebagai Teks Berformat</string>
     <string name="selection_copy_as_plain_text">Salin sebagai Teks Biasa</string>
     <string name="chat_input_placeholder_hint_5">Kekunci Enter boleh hantar atau baris baharu</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">Pemperibadian</string>
+    <string name="settings_hub_models_services">Model dan perkhidmatan</string>
+    <string name="settings_hub_memory_data">Memori dan data</string>
+    <string name="settings_hub_privacy_security">Privasi dan keselamatan</string>
+    <string name="settings_hub_storage_backup">Storan dan sandaran</string>
+    <string name="settings_hub_diagnostics_help">Diagnostik dan bantuan</string>
+    <string name="settings_terminal">Terminal</string>
 </resources>

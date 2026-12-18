@@ -1941,4 +1941,13 @@
     <string name="compact_progress">Compacting… %1$d s elapsed</string>
     <string name="compact_progress_split">Compacting… %1$d s · summarizing in segments (%2$d/%3$d)</string>
     <string name="nm_sync_local_only">The app does not sync or upload chat history; prompts are sent to the selected model service only to generate replies.</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">Personalization</string>
+    <string name="settings_hub_models_services">Models and services</string>
+    <string name="settings_hub_memory_data">Memory and data</string>
+    <string name="settings_hub_privacy_security">Privacy and security</string>
+    <string name="settings_hub_storage_backup">Storage and backup</string>
+    <string name="settings_hub_diagnostics_help">Diagnostics and help</string>
+    <string name="settings_terminal">Terminal</string>
 </resources>

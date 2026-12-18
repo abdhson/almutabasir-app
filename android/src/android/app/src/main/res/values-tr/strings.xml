@@ -1766,4 +1766,13 @@
     <string name="selection_copy_as_rich_text">Zengin Metin Olarak Kopyala</string>
     <string name="selection_copy_as_plain_text">Düz Metin Olarak Kopyala</string>
     <string name="chat_input_placeholder_hint_5">Enter tuşu gönderebilir ya da satır ekler</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">Kişiselleştirme</string>
+    <string name="settings_hub_models_services">Modeller ve hizmetler</string>
+    <string name="settings_hub_memory_data">Bellek ve veriler</string>
+    <string name="settings_hub_privacy_security">Gizlilik ve güvenlik</string>
+    <string name="settings_hub_storage_backup">Depolama ve yedekleme</string>
+    <string name="settings_hub_diagnostics_help">Tanılama ve yardım</string>
+    <string name="settings_terminal">Terminal</string>
 </resources>

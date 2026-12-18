@@ -1766,4 +1766,13 @@
     <string name="selection_copy_as_rich_text">คัดลอกเป็นข้อความจัดรูปแบบ</string>
     <string name="selection_copy_as_plain_text">คัดลอกเป็นข้อความธรรมดา</string>
     <string name="chat_input_placeholder_hint_5">ตั้งปุ่ม Enter ให้ส่งหรือขึ้นบรรทัดใหม่ได้</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">การปรับแต่ง</string>
+    <string name="settings_hub_models_services">โมเดลและบริการ</string>
+    <string name="settings_hub_memory_data">หน่วยความจำและข้อมูล</string>
+    <string name="settings_hub_privacy_security">ความเป็นส่วนตัวและความปลอดภัย</string>
+    <string name="settings_hub_storage_backup">พื้นที่จัดเก็บและการสำรองข้อมูล</string>
+    <string name="settings_hub_diagnostics_help">การวินิจฉัยและความช่วยเหลือ</string>
+    <string name="settings_terminal">เทอร์มินัล</string>
 </resources>

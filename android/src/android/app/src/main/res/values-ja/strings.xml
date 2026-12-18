@@ -1765,4 +1765,13 @@
     <string name="chat_input_placeholder_hint_5">ALMUTABASIR なら ↩︎ キーを送信か改行かに変更できます</string>
     <string name="compact_progress">圧縮中… %1$d 秒経過</string>
     <string name="compact_progress_split">圧縮中… %1$d 秒 · 分割して要約中（%2$d/%3$d）</string>
+
+    <!-- Almutabasir Settings category labels and terminal entry. -->
+    <string name="settings_hub_personalization">パーソナライズ</string>
+    <string name="settings_hub_models_services">モデルとサービス</string>
+    <string name="settings_hub_memory_data">メモリとデータ</string>
+    <string name="settings_hub_privacy_security">プライバシーとセキュリティ</string>
+    <string name="settings_hub_storage_backup">ストレージとバックアップ</string>
+    <string name="settings_hub_diagnostics_help">診断とヘルプ</string>
+    <string name="settings_terminal">ターミナル</string>
 </resources>
