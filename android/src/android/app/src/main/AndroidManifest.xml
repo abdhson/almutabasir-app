@@ -246,6 +246,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Google AccountManager OAuth UI for the narrow Drive file scope. -->
+        <activity
+            android:name=".backup.drive.GoogleDriveConnectActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Minis" />
+
         <!-- T-android-dynamic-app-icon: launcher-icon aliases. Exactly
              ONE of these three is enabled at any time; AppIconRepository
              flips the enabled state in response to a Settings → App Icon
@@ -546,6 +552,21 @@
         <receiver
             android:name=".scheduled.ScheduledTaskAlarmReceiver"
             android:exported="false" />
+
+        <!-- Google Drive backups use explicit, non-exported alarm receivers. -->
+        <receiver
+            android:name=".backup.drive.DriveBackupReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".backup.drive.DriveBackupBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- nanoMuse: reply only to a pairing prompt opened in screen settings. -->
         <receiver android:name="io.github.nanomuse.ui.hands.HandsPairingReplyReceiver" android:exported="false" />

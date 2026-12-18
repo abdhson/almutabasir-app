@@ -176,6 +176,11 @@ fun SettingsScreen(
         SettingsSearchTarget(stringResource(R.string.settings_section_storage), "storage disk rootfs filesystem", onRootfsClick),
         SettingsSearchTarget(stringResource(R.string.settings_shared_folders), "shared folders", onSharedFoldersClick),
         SettingsSearchTarget(stringResource(R.string.settings_mount_external_folders), "external folders", onMountedFoldersClick),
+        SettingsSearchTarget(
+            stringResource(R.string.settings_backup_restore),
+            "backup restore export import local copy google drive drive encryption schedule automatic daily weekly monthly النسخ الاحتياطي استعادة حفظ نسخة محلية جوجل درايف التشفير الجدولة",
+            onBackupClick,
+        ),
         SettingsSearchTarget(stringResource(R.string.settings_section_appearance), "appearance theme light dark font size display language", onAppearanceClick),
         SettingsSearchTarget(stringResource(R.string.nm_data_title), "data controls privacy retention", onDataControlsClick),
         SettingsSearchTarget(stringResource(R.string.nm_access_settings_title), "app lock chat lock biometric", onLockSettingsClick),

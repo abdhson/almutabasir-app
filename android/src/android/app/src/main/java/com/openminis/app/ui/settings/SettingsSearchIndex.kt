@@ -66,6 +66,12 @@ object SettingsSearchIndex {
             "background", "battery", "notifications", "autostart", "الخلفية", "البطارية", "الإشعارات", "تشغيل تلقائي",
         )),
         Page(listOf("Storage", "التخزين"), listOf("storage", "disk", "التخزين", "مساحة", "rootfs", "filesystem")),
+        Page(listOf("Backup & Restore", "Backup and restore", "النسخ الاحتياطي والاستعادة", "نسخ احتياطي", "استعادة"), listOf(
+            "backup", "restore", "export", "import", "local backup", "save local copy", "حفظ نسخة محلية",
+            "google drive", "drive", "سحابة", "نسخ إلى درايف", "استعادة من Drive", "encrypt backup",
+            "backup encryption", "التشفير", "عبارة المرور", "scheduled backup", "automatic backup", "جدولة النسخ",
+            "نسخ تلقائي", "يومي", "أسبوعي", "شهري", "backup schedule",
+        )),
         Page(listOf("Shared folders", "المجلدات المشتركة"), listOf(
             "shared folders", "folders", "مجلدات مشتركة", "مجلدات", "external folders", "مجلدات خارجية",
         )),

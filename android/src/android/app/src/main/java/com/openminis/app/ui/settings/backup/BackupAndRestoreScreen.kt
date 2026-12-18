@@ -81,9 +81,16 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.widget.Toast
+import android.app.Activity
+import android.content.Intent
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.backup.BackupExporter
+import com.openminis.app.backup.drive.DriveBackupScheduler
+import com.openminis.app.backup.drive.DriveBackupSettings
+import com.openminis.app.backup.drive.GoogleDriveBackupClient
+import com.openminis.app.backup.drive.GoogleDriveConnectActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.openminis.app.ui.settings.SettingsSwitch
@@ -247,6 +254,7 @@ private fun BackupTab(
         if (uri != null) {
             localExporting = true
             coroutineScope.launch {
+                var temporaryPackage: java.io.File? = null
                 try {
                     withContext(Dispatchers.IO) {
                         val maxFileBytes = when (maxFileSizeMB) {
@@ -263,12 +271,12 @@ private fun BackupTab(
                                 passphrase = passphrase.takeIf { encrypt },
                             ),
                         )
+                        temporaryPackage = summary.packageFile
                         val output = context.contentResolver.openOutputStream(uri)
                             ?: error("Unable to open the selected document for writing.")
                         output.use { destination ->
                             summary.packageFile.inputStream().use { source -> source.copyTo(destination) }
                         }
-                        summary.packageFile.delete()
                     }
                     Toast.makeText(context, context.getString(R.string.nm_backup_local_export_saved), Toast.LENGTH_LONG).show()
                 } catch (error: Exception) {
@@ -281,6 +289,7 @@ private fun BackupTab(
                         Toast.LENGTH_LONG,
                     ).show()
                 } finally {
+                    withContext(NonCancellable + Dispatchers.IO) { temporaryPackage?.delete() }
                     localExporting = false
                 }
             }
@@ -434,6 +443,16 @@ private fun BackupTab(
             }
         }
     }
+
+    GoogleDriveBackupSection(
+        vm = vm,
+        selected = selected,
+        encrypt = encrypt,
+        passphrase = passphrase,
+        confirm = confirm,
+        maxFileSizeMB = maxFileSizeMB,
+        chatFiles = chatFiles,
+    )
 
     // -- Destinations --
     // [T-android-backup-destination-gate] Inline list, mirroring iOS's
@@ -1684,3 +1703,246 @@ internal fun humanBytes(bytes: Long): String = when {
 // Max Per-File Size sentinel tags, matching iOS noFilesTag / unlimitedTag.
 internal const val MAX_FILE_NO_FILES = -1
 internal const val MAX_FILE_UNLIMITED = 0
+
+
+@Composable
+private fun GoogleDriveBackupSection(
+    vm: BackupViewModel,
+    selected: Set<BackupCategory>,
+    encrypt: Boolean,
+    passphrase: String,
+    confirm: String,
+    maxFileSizeMB: Int,
+    chatFiles: Boolean,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var accountName by rememberSaveable { mutableStateOf(DriveBackupSettings.account(context)) }
+    var frequency by rememberSaveable { mutableStateOf(DriveBackupSettings.frequency(context)) }
+    var frequencyExpanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val encryptedPassphraseReady = encrypt && passphrase.isNotBlank() && passphrase == confirm
+    val connected = !accountName.isNullOrBlank()
+    val connectLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            accountName = result.data?.getStringExtra(GoogleDriveConnectActivity.EXTRA_ACCOUNT)
+                ?: DriveBackupSettings.account(context)
+            status = null
+        } else {
+            status = result.data?.getStringExtra(GoogleDriveConnectActivity.EXTRA_ERROR)
+                ?: context.getString(R.string.drive_connect_failed)
+        }
+    }
+
+    SettingsSection(
+        header = stringResource(R.string.drive_section_title),
+        footer = stringResource(R.string.drive_section_footer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (connected) {
+                Text(
+                    stringResource(R.string.drive_connected_as, accountName.orEmpty()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                MinisTextButton(
+                    onClick = {
+                        DriveBackupSettings.setAccount(context, null)
+                        DriveBackupScheduler.set(context, DriveBackupSettings.Frequency.OFF)
+                        accountName = null
+                        frequency = DriveBackupSettings.Frequency.OFF
+                        status = null
+                    },
+                    enabled = !busy,
+                ) { Text(stringResource(R.string.drive_disconnect)) }
+            } else {
+                MinisOutlinedButton(
+                    onClick = {
+                        connectLauncher.launch(Intent(context, GoogleDriveConnectActivity::class.java))
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Cloud, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.drive_connect))
+                }
+            }
+
+            MinisOutlinedButton(
+                onClick = {
+                    if (!connected) {
+                        status = context.getString(R.string.drive_connect_failed)
+                        return@MinisOutlinedButton
+                    }
+                    if (!encryptedPassphraseReady || selected.isEmpty()) {
+                        status = context.getString(R.string.drive_schedule_requires_encryption)
+                        return@MinisOutlinedButton
+                    }
+                    val account = accountName.orEmpty()
+                    busy = true
+                    status = context.getString(R.string.drive_working)
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                var packageFile: java.io.File? = null
+                                try {
+                                    val maxBytes = when (maxFileSizeMB) {
+                                        MAX_FILE_UNLIMITED -> null
+                                        MAX_FILE_NO_FILES -> 0L
+                                        else -> maxFileSizeMB.toLong() * 1024L * 1024L
+                                    }
+                                    val summary = BackupExporter(context, AppDatabase.getInstance(context)).export(
+                                        BackupExporter.Options(
+                                            categories = selected,
+                                            maxFileBytes = maxBytes,
+                                            chatFiles = chatFiles,
+                                            includeCredentials = true,
+                                            passphrase = passphrase,
+                                        ),
+                                    )
+                                    packageFile = summary.packageFile
+                                    GoogleDriveBackupClient.upload(context, account, summary.packageFile)
+                                } finally {
+                                    packageFile?.delete()
+                                }
+                            }
+                            status = context.getString(R.string.drive_upload_success)
+                        } catch (error: Exception) {
+                            status = context.getString(
+                                R.string.drive_error,
+                                error.localizedMessage ?: error.javaClass.simpleName,
+                            )
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = connected && !busy && encryptedPassphraseReady && selected.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.drive_upload_now))
+            }
+
+            MinisOutlinedButton(
+                onClick = {
+                    val account = accountName.orEmpty()
+                    if (!connected) {
+                        status = context.getString(R.string.drive_connect_failed)
+                        return@MinisOutlinedButton
+                    }
+                    busy = true
+                    status = context.getString(R.string.drive_working)
+                    scope.launch {
+                        var downloaded: java.io.File? = null
+                        try {
+                            downloaded = withContext(Dispatchers.IO) {
+                                val remote = GoogleDriveBackupClient.latest(context, account)
+                                    ?: return@withContext null
+                                java.io.File(context.cacheDir, "drive-restore-${remote.id}.almutabasirbak").also {
+                                    GoogleDriveBackupClient.download(context, account, remote.id, it)
+                                }
+                            }
+                            if (downloaded == null) {
+                                status = context.getString(R.string.drive_no_backup)
+                            } else {
+                                vm.loadPackage(downloaded!!)
+                                status = context.getString(R.string.drive_restore_ready)
+                            }
+                        } catch (error: Exception) {
+                            downloaded?.delete()
+                            status = context.getString(
+                                R.string.drive_error,
+                                error.localizedMessage ?: error.javaClass.simpleName,
+                            )
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = connected && !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.drive_restore_latest))
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.drive_schedule),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Box {
+                    MinisTextButton(
+                        onClick = { frequencyExpanded = true },
+                        enabled = !busy,
+                    ) {
+                        Text(stringResource(driveFrequencyLabel(frequency)))
+                        Icon(Icons.Outlined.UnfoldMore, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    MinisMenu(
+                        expanded = frequencyExpanded,
+                        onDismissRequest = { frequencyExpanded = false },
+                        alignEnd = true,
+                        offset = DpOffset(0.dp, 4.dp),
+                    ) {
+                        DriveBackupSettings.Frequency.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(driveFrequencyLabel(option))) },
+                                trailingIcon = if (option == frequency) {
+                                    { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                } else null,
+                                onClick = {
+                                    frequencyExpanded = false
+                                    if (option != DriveBackupSettings.Frequency.OFF &&
+                                        (!connected || !encryptedPassphraseReady)
+                                    ) {
+                                        status = context.getString(R.string.drive_schedule_requires_encryption)
+                                    } else {
+                                        runCatching {
+                                            if (option != DriveBackupSettings.Frequency.OFF) {
+                                                DriveBackupSettings.setScheduledPassphrase(context, passphrase)
+                                            }
+                                            DriveBackupScheduler.set(context, option)
+                                            frequency = option
+                                            status = context.getString(R.string.drive_schedule_saved)
+                                        }.onFailure { error ->
+                                            status = context.getString(
+                                                R.string.drive_error,
+                                                error.localizedMessage ?: error.javaClass.simpleName,
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            if (status != null) {
+                Text(
+                    status.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (status?.startsWith(context.getString(R.string.drive_error).substringBefore("%1$s")) == true)
+                        MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@androidx.annotation.StringRes
+private fun driveFrequencyLabel(frequency: DriveBackupSettings.Frequency): Int = when (frequency) {
+    DriveBackupSettings.Frequency.OFF -> R.string.drive_frequency_off
+    DriveBackupSettings.Frequency.DAILY -> R.string.drive_frequency_daily
+    DriveBackupSettings.Frequency.WEEKLY -> R.string.drive_frequency_weekly
+    DriveBackupSettings.Frequency.MONTHLY -> R.string.drive_frequency_monthly
+}

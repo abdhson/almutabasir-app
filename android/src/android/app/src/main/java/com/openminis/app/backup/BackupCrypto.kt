@@ -50,6 +50,9 @@ import java.util.Base64
 object BackupCrypto {
 
     const val SCHEME = "minisbak-enc/1"
+    const val ALMUTABASIR_SCHEME = "almutabasirbak-enc/1"
+    fun supportsScheme(scheme: String): Boolean =
+        scheme == SCHEME || scheme == ALMUTABASIR_SCHEME
     const val PBKDF2_ITERATIONS = 600_000
     const val SALT_BYTES = 16
 
@@ -77,18 +80,18 @@ object BackupCrypto {
      * The derived key set. Lives only for the duration of an export/import;
      * call [destroy] when finished — the passphrase itself is never persisted.
      */
-    class Keys internal constructor(kek: ByteArray) {
+    class Keys internal constructor(kek: ByteArray, private val namespace: String = "minisbak") {
         /** Everything under `data/` and `blobs/`. */
-        val dataKey: ByteArray = hkdfSha256(kek, "minisbak/data")
+        val dataKey: ByteArray = hkdfSha256(kek, "$namespace/data")
         /**
          * `secrets.json` only — the separate subkey is what makes "strip the
          * credentials from this package" a file removal, not a re-encrypt.
          */
-        val secretsKey: ByteArray = hkdfSha256(kek, "minisbak/secrets")
+        val secretsKey: ByteArray = hkdfSha256(kek, "$namespace/secrets")
         /** Authenticates manifest.json. */
-        val macKey: ByteArray = hkdfSha256(kek, "minisbak/mac")
+        val macKey: ByteArray = hkdfSha256(kek, "$namespace/mac")
         /** Answers "is this passphrase right?" without touching any payload. */
-        val verifierKey: ByteArray = hkdfSha256(kek, "minisbak/verify")
+        val verifierKey: ByteArray = hkdfSha256(kek, "$namespace/verify")
 
         init {
             kek.fill(0)
@@ -102,7 +105,7 @@ object BackupCrypto {
          */
         val verifier: String
             get() {
-                val mac = hmacSha256(verifierKey, "minisbak-v1".toByteArray(Charsets.UTF_8))
+                val mac = hmacSha256(verifierKey, "$namespace-v1".toByteArray(Charsets.UTF_8))
                 return Base64.getEncoder().encodeToString(mac.copyOf(16))
             }
 
@@ -119,7 +122,11 @@ object BackupCrypto {
      * Derive the key set from a passphrase. Deliberately synchronous and slow —
      * 600k PBKDF2 rounds are the point. Call off the main thread.
      */
-    fun deriveKeys(passphrase: String, kdf: BackupManifest.Encryption.KDF): Keys {
+    fun deriveKeys(
+        passphrase: String,
+        kdf: BackupManifest.Encryption.KDF,
+        namespace: String = "minisbak",
+    ): Keys {
         val salt = try {
             Base64.getDecoder().decode(kdf.salt)
         } catch (e: IllegalArgumentException) {
@@ -128,7 +135,7 @@ object BackupCrypto {
         return when (kdf.alg) {
             "pbkdf2-hmac-sha256" -> {
                 val iterations = kdf.iterations ?: PBKDF2_ITERATIONS
-                Keys(pbkdf2(passphrase, salt, iterations))
+                Keys(pbkdf2(passphrase, salt, iterations), namespace)
             }
             // "argon2id" would come from a future build that vendors Argon2;
             // refusing loudly is correct — see the header comment.

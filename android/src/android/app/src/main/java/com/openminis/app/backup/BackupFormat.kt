@@ -102,6 +102,16 @@ object Iso8601MillisNullableSerializer : KSerializer<Long?> {
 object BackupFormat {
     /** Format major version. An unrecognised value must refuse the package. */
     const val CURRENT = "minisbak/1"
+    /** Read-only compatibility for packages written by Almutabasir APK v10. */
+    const val ALMUTABASIR_FORMAT = "almutabasirbak/1"
+    const val ALMUTABASIR_ENCRYPTED_FORMAT = "almutabasirbak-enc/1"
+
+    fun supportsFormat(format: String): Boolean {
+        val major = format.substringBefore('/', "") + "/" +
+            format.substringAfter('/', "").substringBefore('.')
+        return major == CURRENT || major == ALMUTABASIR_FORMAT ||
+            major == ALMUTABASIR_ENCRYPTED_FORMAT
+    }
 
     /** File extension registered to the app for "open to import". */
     const val FILE_EXTENSION = "minisbak"

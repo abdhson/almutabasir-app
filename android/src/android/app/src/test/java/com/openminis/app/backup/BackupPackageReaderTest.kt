@@ -51,6 +51,25 @@ class BackupPackageReaderTest {
     }
 
     @Test
+    fun `reads APK v10 format and verifies its legacy encryption namespace`() {
+        writeManifest(
+            """
+            {"format":"almutabasirbak/1","encryption":{"scheme":"almutabasirbak-enc/1",
+             "kdf":{"alg":"pbkdf2-hmac-sha256","salt":"AAECAwQFBgcICQoLDA0ODw==","iterations":1000},
+             "verifier":"AfouAl7FqyPA3OjtlLZ/Rw=="}}
+            """.trimIndent(),
+        )
+        val keys = BackupPackageReader(root).unlock("APK compatibility passphrase")
+        assertEquals("AfouAl7FqyPA3OjtlLZ/Rw==", keys.verifier)
+    }
+
+    @Test
+    fun `accepts the legacy encrypted format marker when present`() {
+        writeManifest("""{"format":"almutabasirbak-enc/1","backup_id":"apk-encrypted"}""")
+        assertEquals("apk-encrypted", BackupPackageReader(root).readManifest().backupId)
+    }
+
+    @Test
     fun `integrity failures are listed, not thrown, so a partial restore stays possible`() {
         File(root, "data").mkdirs()
         File(root, "data/good.jsonl").writeText("good")

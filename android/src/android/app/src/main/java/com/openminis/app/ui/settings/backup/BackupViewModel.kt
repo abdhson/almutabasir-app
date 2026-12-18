@@ -566,6 +566,26 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
      * before anything is written to the device.
      */
     fun loadPackage(uri: Uri) {
+        loadPackageFrom { zip ->
+            getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                zip.outputStream().use { input.copyTo(it) }
+            } ?: throw IllegalStateException("Could not open the selected file.")
+        }
+    }
+
+    /** Load a downloaded Drive package through the same preflight path as a SAF document. */
+    fun loadPackage(file: File) {
+        loadPackageFrom { zip ->
+            require(file.isFile) { "The downloaded Drive backup is missing." }
+            try {
+                file.inputStream().use { input -> zip.outputStream().use { input.copyTo(it) } }
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    private fun loadPackageFrom(copyIntoCache: (File) -> Unit) {
         _isRunning.value = true
         _statusText.value = "Reading backup…"
         _report.value = null
@@ -573,9 +593,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val pending = withContext(Dispatchers.IO) {
                     val zip = File(getApplication<Application>().cacheDir, "restore-pick.minisbak")
-                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { inp ->
-                        zip.outputStream().use { inp.copyTo(it) }
-                    } ?: throw IllegalStateException("Could not open the selected file.")
+                    copyIntoCache(zip)
                     extractAndInspect(zip)
                 }
                 setPending(pending)

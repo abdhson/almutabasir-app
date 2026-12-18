@@ -35,8 +35,10 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun backupAndDriveAreNotIndexedAsSearchPages() {
-        assertNull(SettingsSearchIndex.find("Backup and restore", "backup"))
-        assertNull(SettingsSearchIndex.find("Google Drive", "drive"))
+    fun backupDriveAndScheduleTermsResolveToTheExistingBackupPage() {
+        assertEquals("backup", SettingsSearchIndex.find("Backup and restore", "backup"))
+        assertEquals("google drive", SettingsSearchIndex.find("النسخ الاحتياطي والاستعادة", "drive"))
+        assertEquals("جدولة النسخ", SettingsSearchIndex.find("Backup & Restore", "جدولة"))
+        assertTrue(SettingsSearchIndex.matches("Backup & Restore", "", "حفظ نسخة محلية"))
     }
 }

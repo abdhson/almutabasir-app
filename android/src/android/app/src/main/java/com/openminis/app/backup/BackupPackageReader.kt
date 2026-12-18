@@ -45,11 +45,9 @@ class BackupPackageReader(private val root: File) {
         }
         // §2.2 rule 1: an unrecognised format major version is refused outright
         // — never best-effort parsed.
-        val major = manifest.format.substringBefore('/', "") +
-            "/" + manifest.format.substringAfter('/', "").substringBefore('.')
-        if (major != BackupFormat.CURRENT) {
+        if (!BackupFormat.supportsFormat(manifest.format)) {
             throw BackupException(
-                "This backup was created by a newer version of nanoMuse (${manifest.format}). Please update the app."
+                "This backup uses an unsupported format (${manifest.format}). Please update the app."
             )
         }
         return manifest
@@ -91,12 +89,17 @@ class BackupPackageReader(private val root: File) {
     fun unlock(passphrase: String, manifest: BackupManifest = readManifest()): BackupCrypto.Keys {
         val encryption = manifest.encryption
             ?: throw BackupException("This package is not encrypted.")
-        if (encryption.scheme != BackupCrypto.SCHEME) {
+        if (!BackupCrypto.supportsScheme(encryption.scheme)) {
             throw BackupException(
                 "This backup uses an unsupported encryption scheme (${encryption.scheme}). Please update the app."
             )
         }
-        val keys = BackupCrypto.deriveKeys(passphrase, encryption.kdf)
+        val namespace = if (encryption.scheme == BackupCrypto.ALMUTABASIR_SCHEME) {
+            "almutabasirbak"
+        } else {
+            "minisbak"
+        }
+        val keys = BackupCrypto.deriveKeys(passphrase, encryption.kdf, namespace)
         if (!BackupCrypto.verifierMatches(encryption.verifier, keys)) {
             keys.destroy()
             throw BackupCrypto.WrongPassphraseException()
