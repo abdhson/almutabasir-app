@@ -57,8 +57,9 @@ object HandsApps {
     }
 
     /** A few names people use that are not the label on the icon. */
-    private fun alias(lower: String): Set<String>? = when (lower) {
+    internal fun alias(lower: String): Set<String>? = when (lower) {
         "wechat", "weixin", "微信" -> setOf("com.tencent.mm")
+        "whatsapp", "واتساب", "واتس اب", "واتسآب" -> setOf("com.whatsapp", "com.whatsapp.w4b")
         "alipay", "支付宝" -> setOf("com.eg.android.AlipayGphone")
         "taobao", "淘宝" -> setOf("com.taobao.taobao")
         "12306", "铁路12306", "railway 12306" -> setOf("com.MobileTicket")

@@ -6343,7 +6343,12 @@ fun ChatScreen(
                     }
                     val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
                     val skydiveStatus by io.github.nanomuse.hands.SkydiveVoiceController.status.collectAsState()
+                    val skydiveMicStatus by io.github.nanomuse.hands.SkydiveVoiceController.microphoneStatus.collectAsState()
+                    val skydiveTranscript by io.github.nanomuse.hands.SkydiveVoiceController.transcript.collectAsState()
+                    val skydiveStepStatus by io.github.nanomuse.hands.SkydiveVoiceController.stepStatus.collectAsState()
+                    val skydiveError by io.github.nanomuse.hands.SkydiveVoiceController.error.collectAsState()
                     val skydiveTts by io.github.nanomuse.hands.SkydiveVoiceController.ttsEnabled.collectAsState()
+                    val activeModelEntryId by viewModel.activeEntryId.collectAsState()
                     val skydiveScope = androidx.compose.runtime.rememberCoroutineScope()
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -6382,7 +6387,15 @@ fun ChatScreen(
                                                 }
                                                 com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
                                                 ComposerInputModePrefs.save(context, voice = false)
-                                                io.github.nanomuse.hands.SkydiveVoiceController.start(context, viewModel.activeSessionId)
+                                                io.github.nanomuse.hands.SkydiveVoiceController.start(
+                                                    context,
+                                                    viewModel.activeSessionId,
+                                                    activeModelEntryId,
+                                                )
+                                            } else {
+                                                io.github.nanomuse.hands.SkydiveVoiceController.reportStartupError(
+                                                    "لم يُمنح إذن الميكروفون؛ اسمح به لتشغيل Skydive.",
+                                                )
                                             }
                                         }
                                     }
@@ -6400,14 +6413,33 @@ fun ChatScreen(
                             )
                         }
                     }
-                    if (skydiveActive) {
-                        Text(
-                            text = skydiveStatus,
-                            color = ChatColors.secondaryText,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
+                    if (skydiveActive || skydiveError.isNotBlank()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                Text(
+                                    text = "الميكروفون: $skydiveMicStatus",
+                                    color = if (skydiveActive) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    text = if (skydiveTranscript.isBlank()) skydiveStatus else "المسموع: $skydiveTranscript",
+                                    color = ChatColors.secondaryText,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                )
+                                if (skydiveStepStatus.isNotBlank()) {
+                                    Text("الخطوة: $skydiveStepStatus", color = ChatColors.secondaryText, fontSize = 12.sp, maxLines = 2)
+                                }
+                                if (skydiveError.isNotBlank()) {
+                                    Text("الخطأ: $skydiveError", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, maxLines = 3)
+                                }
+                            }
+                        }
                     } else if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
                         com.openminis.app.ui.chat.voice.InlineVoiceInputPanel(
                             providerRepository = providerRepository,

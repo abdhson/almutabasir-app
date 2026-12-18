@@ -1,5 +1,6 @@
 package io.github.nanomuse.hands
 
+import com.openminis.app.data.model.LLMError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -14,6 +15,7 @@ class SkydiveVoiceTest {
         assertEquals("volume_down", SkydiveVoiceController.fastIntent("volume down")?.type)
         assertEquals("volume_mute", SkydiveVoiceController.fastIntent("mute")?.type)
         assertEquals("خرائط", SkydiveVoiceController.fastIntent("افتح خرائط")?.app)
+        assertEquals("واتساب", SkydiveVoiceController.fastIntent("افتح واتساب")?.app)
         assertNull(SkydiveVoiceController.fastIntent("ابحث عن مطعم قريب"))
     }
 
@@ -36,5 +38,45 @@ class SkydiveVoiceTest {
         assertThrows(IllegalArgumentException::class.java) {
             SkydiveVoiceController.parseActions("{\"actions\":[$tooMany]}")
         }
+    }
+
+    @Test fun `WhatsApp aliases resolve official and business packages`() {
+        val packages = HandsApps.alias("واتساب")
+        assertTrue(packages.orEmpty().contains("com.whatsapp"))
+        assertTrue(packages.orEmpty().contains("com.whatsapp.w4b"))
+        assertEquals(packages, HandsApps.alias("whatsapp"))
+    }
+
+    @Test fun `Gemini Flash and Groq are preferred but active model is the fallback`() {
+        assertTrue(SkydiveVoiceController.isPreferredFastModel("gemini-2.5-flash", "GEMINI", null))
+        assertTrue(SkydiveVoiceController.isPreferredFastModel("llama-3.3-70b", "OpenAI", "https://api.groq.com/openai/v1"))
+        assertEquals(false, SkydiveVoiceController.isPreferredFastModel("qwen-flash", "OpenAI", null))
+
+        val order = SkydiveVoiceController.planningEntryOrder(
+            listOf(
+                SkydiveVoiceController.PlanningChoice("active", preferred = false),
+                SkydiveVoiceController.PlanningChoice("groq", preferred = true),
+                SkydiveVoiceController.PlanningChoice("backup", preferred = false),
+            ),
+            activeEntryId = "active",
+        )
+        assertEquals(listOf("groq", "active", "backup"), order)
+        assertEquals(
+            listOf("active", "backup"),
+            SkydiveVoiceController.planningEntryOrder(
+                listOf(
+                    SkydiveVoiceController.PlanningChoice("active", preferred = false),
+                    SkydiveVoiceController.PlanningChoice("backup", preferred = false),
+                ),
+                activeEntryId = "active",
+            ),
+        )
+    }
+
+    @Test fun `rate limit retry waits once within the bound and never retries permanent quota`() {
+        assertEquals(12L, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 12)))
+        assertEquals(0L, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 0)))
+        assertEquals(null, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(isPermanentQuota = true)))
+        assertEquals(null, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 121)))
     }
 }

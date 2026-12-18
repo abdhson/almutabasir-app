@@ -796,13 +796,12 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         override fun onRmsChanged(rms: Float) { listener?.onRmsDb(rms) }
 
         /**
-         * [T-android-vad] Partials are BUFFERED, never forwarded.
+         * [T-android-vad] Partials are buffered for recovery and also forwarded
+         * to listeners so live voice surfaces can show the transcript.
          *
-         * This is the behavioural change that removes live streaming: text no
-         * longer appears word-by-word as you speak. It is held here and only
-         * committed once the utterance is complete, matching iOS, where the
-         * recognizer's partials likewise never reach the UI
-         * (VoiceProvider+System.swift:173-187 keeps them in a local `latestText`).
+         * Forwarding is incremental only; it does not commit the utterance.
+         * The last partial is still held here and committed only if the final
+         * callback is empty, preserving the recovery path for recognizer errors.
          *
          * Kept rather than disabled because it is the salvage path: some
          * recognizers fail to emit a final result on the first request or two
@@ -835,6 +834,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                 segmentTranscript.append(prev)
             }
             bufferedPartial = text
+            listener?.onPartial(text)
         }
 
         override fun onResults(results: Bundle?) {
