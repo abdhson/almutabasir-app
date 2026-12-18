@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- T-android-fgs-timeout-crash: switched from dataSync to mediaPlayback.
          dataSync has a hard 6h/24h cumulative cap on Android 14+, after
          which the system throws ForegroundServiceDidNotStopInTimeException
@@ -490,13 +491,12 @@
         </activity>
 
         <!-- Agent foreground service -->
-        <!-- T-android-fgs-timeout-crash: type=mediaPlayback to escape the
-             dataSync 6h cap. See FOREGROUND_SERVICE_MEDIA_PLAYBACK
-             permission comment above. -->
+        <!-- Keep mediaPlayback for existing agent sessions; Skydive promotes
+             this service to microphone only after the visible UI grants RECORD_AUDIO. -->
         <service
             android:name=".service.AgentForegroundService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="mediaPlayback|microphone" />
 
         <!-- Alarm broadcast receiver (also handles BOOT_COMPLETED for re-scheduling) -->
         <receiver

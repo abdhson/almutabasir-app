@@ -64,6 +64,7 @@ class AgentForegroundService : Service() {
 
         private const val EXTRA_SESSION_COUNT = "session_count"
         private const val EXTRA_TOOL_STATUS = "tool_status"
+        private const val EXTRA_SKYDIVE_MICROPHONE = "skydive_microphone"
         // nanoMuse: track the newest accepted launch until the service meets its foreground deadline.
         private const val EXTRA_START_TICKET = "nm_start_ticket"
         private val starts = io.github.nanomuse.chat.ForegroundServiceStarts()
@@ -74,6 +75,9 @@ class AgentForegroundService : Service() {
         // framework.jar (const-string "android.requestPromotedOngoing").
         private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
         private const val ACTION_STOP = "com.openminis.app.STOP_AGENT_SERVICE"
+        private const val ACTION_STOP_SKYDIVE = "com.openminis.app.STOP_SKYDIVE_VOICE"
+        @Volatile private var skydiveMicrophoneActive = false
+        internal fun isSkydiveMicrophoneActive(): Boolean = skydiveMicrophoneActive
 
         /**
          * Starts or updates the foreground service with current status.
@@ -90,6 +94,34 @@ class AgentForegroundService : Service() {
                 } else {
                     context.startService(intent)
                 }
+            }
+        }
+
+        /** Starts the shared foreground service with microphone type for visible Skydive mode. */
+        fun startSkydive(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                putExtra(EXTRA_SESSION_COUNT, maxOf(1, SessionActivityTracker.sessionCountForNotification()))
+                putExtra(EXTRA_TOOL_STATUS, "Skydive voice")
+                putExtra(EXTRA_SKYDIVE_MICROPHONE, true)
+            }
+            starts.start { ticket ->
+                intent.putExtra(EXTRA_START_TICKET, ticket)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+                else context.startService(intent)
+            }
+        }
+
+        /** Drops only Skydive's microphone type; other sessions stay in mediaPlayback. */
+        fun stopSkydive(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_STOP_SKYDIVE
+                putExtra(EXTRA_SESSION_COUNT, SessionActivityTracker.sessionCountForNotification())
+                putExtra(EXTRA_TOOL_STATUS, SessionActivityTracker.currentToolStatus.value)
+            }
+            starts.start { ticket ->
+                intent.putExtra(EXTRA_START_TICKET, ticket)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+                else context.startService(intent)
             }
         }
 
@@ -231,10 +263,15 @@ class AgentForegroundService : Service() {
             // keep firing in the background. SessionActivityTracker holds
             // the per-session cancel callbacks registered by each VM at
             // streamJob start.
+            skydiveMicrophoneActive = false
+            io.github.nanomuse.hands.SkydiveVoiceController.stopFromService()
             SessionActivityTracker.cancelAllActiveStreams()
             starts.stop { stopSelfResult(startId) } // nanoMuse: an overlapping status update may still be starting.
             return START_NOT_STICKY
         }
+
+        if (intent?.action == ACTION_STOP_SKYDIVE) skydiveMicrophoneActive = false
+        else if (intent?.getBooleanExtra(EXTRA_SKYDIVE_MICROPHONE, false) == true) skydiveMicrophoneActive = true
 
         val sessionCount = intent?.getIntExtra(EXTRA_SESSION_COUNT, 0) ?: 0
         val toolStatus = intent?.getStringExtra(EXTRA_TOOL_STATUS) ?: "Idle"
@@ -245,18 +282,28 @@ class AgentForegroundService : Service() {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                foregroundServiceTypes(),
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
 
+        val stopAfterSkydive = intent?.action == ACTION_STOP_SKYDIVE &&
+            !SessionActivityTracker.shouldRunService()
+        if (stopAfterSkydive) starts.stop { stopSelfResult(startId) }
         // nanoMuse: leaving the last chat while starting defers its stop until promotion completes.
         starts.promoted(ticket) { stopSelfResult(startId) }
-        return START_STICKY
+        return if (stopAfterSkydive) START_NOT_STICKY else START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun foregroundServiceTypes(): Int {
+        val playback = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        return if (skydiveMicrophoneActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            playback or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        } else playback
+    }
 
     /**
      * Swipe-from-recents handler. Default Service behaviour on some OEM
@@ -287,7 +334,7 @@ class AgentForegroundService : Service() {
         // longer a reason to keep alive — they explicitly dismissed
         // the app, so clear presence here and re-evaluate.
         SessionActivityTracker.clearPresence()
-        if (SessionActivityTracker.activeSessions.value.isEmpty()) {
+        if (!SessionActivityTracker.shouldRunService()) {
             Log.d(TAG, "onTaskRemoved with no active sessions, stopping self")
             starts.stop { stopSelf() } // nanoMuse: task removal can race with a queued cold start.
             return
@@ -298,14 +345,14 @@ class AgentForegroundService : Service() {
         // down. Without this, OEM ROMs sometimes downgrade us to a plain
         // background service and reclaim within ~60 s.
         val notification = buildNotification(
-            SessionActivityTracker.activeSessions.value.size,
-            SessionActivityTracker.currentToolStatus.value,
+            SessionActivityTracker.sessionCountForNotification(),
+            if (skydiveMicrophoneActive) "Skydive voice" else SessionActivityTracker.currentToolStatus.value,
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                foregroundServiceTypes(),
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
@@ -324,6 +371,10 @@ class AgentForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        if (skydiveMicrophoneActive) {
+            skydiveMicrophoneActive = false
+            io.github.nanomuse.hands.SkydiveVoiceController.stopFromService()
+        }
         releaseWakeLock()
         try {
             overlayController?.hide()
@@ -727,7 +778,9 @@ class AgentForegroundService : Service() {
         // uptime forever — the reported bug was a completed task whose dynamic
         // island kept ticking as though it were still running.
         val finishedAtMs = SessionActivityTracker.lastTaskFinishedAtMs.value
-        val isCompleted = finishedAtMs != null && SessionActivityTracker.activeSessions.value.isEmpty()
+        val isSkydiveActive = skydiveMicrophoneActive
+        val isCompleted = !isSkydiveActive && finishedAtMs != null && SessionActivityTracker.activeSessions.value.isEmpty()
+        val effectiveToolStatus = if (isSkydiveActive) "Skydive voice" else toolStatus
         val endMs = if (isCompleted) finishedAtMs!! else SystemClock.elapsedRealtime()
         // Anchor to the current run's start, not the service's. The service is
         // created once per presence window and outlives individual tasks, so
@@ -782,6 +835,7 @@ class AgentForegroundService : Service() {
         // through to the wrench (toolSmallIconRes' else branch) — a finished
         // task rendered exactly like a running one.
         val titleText = when {
+            isSkydiveActive -> "Skydive voice"
             isCompleted -> getString(R.string.bg_service_notification_title_completed)
             toolName != null -> toolDisplayLabel(toolName)
             // nanoMuse: "<name> is working", the way Muse phrases it.
@@ -791,7 +845,7 @@ class AgentForegroundService : Service() {
             getString(R.string.bg_service_notification_text_completed, sessionLabel, timeString)
         } else {
             getString(
-                R.string.bg_service_notification_text, sessionLabel, toolStatus, timeString,
+                R.string.bg_service_notification_text, sessionLabel, effectiveToolStatus, timeString,
             )
         }
 
@@ -834,6 +888,7 @@ class AgentForegroundService : Service() {
                 smallIcon = smallIconRes(toolName, isCompleted),
                 isToolRunning = isToolRunning,
                 isCompleted = isCompleted,
+                isSkydiveActive = isSkydiveActive,
                 contentIntent = pendingIntent,
                 stopIntent = stopPendingIntent,
             )
@@ -854,7 +909,7 @@ class AgentForegroundService : Service() {
 
         // [T-android-live-update-completed] Same rule as the promoted branch:
         // no Stop once there is nothing left to stop.
-        if (!isCompleted) {
+        if (!isCompleted || isSkydiveActive) {
             builder.addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
                 getString(R.string.bg_service_stop_action),
@@ -891,6 +946,7 @@ class AgentForegroundService : Service() {
         smallIcon: Int,
         isToolRunning: Boolean,
         isCompleted: Boolean,
+        isSkydiveActive: Boolean,
         contentIntent: PendingIntent,
         stopIntent: PendingIntent,
     ): Notification {
@@ -940,7 +996,7 @@ class AgentForegroundService : Service() {
         // has finished — there is nothing left to stop, and offering it invites
         // a tap that does nothing visible. Reported from a device screenshot
         // showing "任务已完成 ✓" above a live Stop button.
-        if (!isCompleted) {
+        if (!isCompleted || isSkydiveActive) {
             builder.addAction(
                 Notification.Action.Builder(
                     Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),

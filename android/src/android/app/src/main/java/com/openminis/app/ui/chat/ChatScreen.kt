@@ -6341,7 +6341,74 @@ fun ChatScreen(
                             onSend = { performSendOrEnqueue(inputText) },
                         )
                     }
-                    if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
+                    val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
+                    val skydiveStatus by io.github.nanomuse.hands.SkydiveVoiceController.status.collectAsState()
+                    val skydiveTts by io.github.nanomuse.hands.SkydiveVoiceController.ttsEnabled.collectAsState()
+                    val skydiveScope = androidx.compose.runtime.rememberCoroutineScope()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "الوضع العادي · كتابة",
+                            color = if (!skydiveActive) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .background(if (!skydiveActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else ChatColors.secondaryText.copy(alpha = 0.08f))
+                                .clickable {
+                                    if (skydiveActive) io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                    if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
+                                        com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                        com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                        ComposerInputModePrefs.save(context, voice = false)
+                                    }
+                                }.padding(horizontal = 11.dp, vertical = 7.dp),
+                        )
+                        Text(
+                            text = if (skydiveActive) "إيقاف Skydive" else "Skydive الصوتي السريع",
+                            color = if (skydiveActive) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .background(if (skydiveActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else ChatColors.secondaryText.copy(alpha = 0.08f))
+                                .clickable {
+                                    if (skydiveActive) {
+                                        io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                    } else {
+                                        skydiveScope.launch {
+                                            if (ensureMicPermissionFlow()) {
+                                                if (com.openminis.app.speech.SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
+                                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                                }
+                                                com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                                ComposerInputModePrefs.save(context, voice = false)
+                                                io.github.nanomuse.hands.SkydiveVoiceController.start(context, viewModel.activeSessionId)
+                                            }
+                                        }
+                                    }
+                                }.padding(horizontal = 11.dp, vertical = 7.dp),
+                        )
+                        if (skydiveActive) {
+                            Text(
+                                text = if (skydiveTts) "الرد: نطق" else "الرد: صامت",
+                                color = ChatColors.secondaryText,
+                                fontSize = 11.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                                    .background(ChatColors.secondaryText.copy(alpha = 0.08f))
+                                    .clickable { io.github.nanomuse.hands.SkydiveVoiceController.setTtsEnabled(context, !skydiveTts) }
+                                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                    if (skydiveActive) {
+                        Text(
+                            text = skydiveStatus,
+                            color = ChatColors.secondaryText,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    } else if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
                         com.openminis.app.ui.chat.voice.InlineVoiceInputPanel(
                             providerRepository = providerRepository,
                             inputText = inputText,
@@ -7463,5 +7530,3 @@ private fun ThinkingLevelSheet(
         }
     }
 }
-
-

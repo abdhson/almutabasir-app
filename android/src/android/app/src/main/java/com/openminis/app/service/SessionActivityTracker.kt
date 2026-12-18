@@ -17,10 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *    running. Drives the FG service so backgrounding the chat for a
  *    minute doesn't drop the process to adj=700 and get it reclaimed.
  *
- * The foreground service runs whenever EITHER set is non-empty, so
- * the user holds a stable adj=200 across reading, composing, and
- * streaming alike. It stops only when both are empty (user has
- * navigated back to Sessions list AND no stream is in flight).
+ * The foreground service runs whenever EITHER set is non-empty, or while
+ * Feed preparation / Skydive microphone capture is active. It stops only
+ * after all of those sources of work have ended.
  */
 object SessionActivityTracker {
 
@@ -207,13 +206,12 @@ object SessionActivityTracker {
     private var appContext: Context? = null
 
     /**
-     * The service should run iff at least one session is streaming OR
-     * the user is currently present in at least one chat. Both inputs
-     * are independently mutated, so we always recompute from the live
-     * state flows rather than tracking a derived flag.
+     * The service stays alive for streaming/presence, Feed preparation, or Skydive microphone capture.
+     * Recompute from live state rather than caching a derived flag.
      */
-    private fun shouldRunService(): Boolean =
-        _activeSessions.value.isNotEmpty() || _presentSessions.value.isNotEmpty() || feedPreparationStop != null // nanoMuse
+    internal fun shouldRunService(): Boolean =
+        _activeSessions.value.isNotEmpty() || _presentSessions.value.isNotEmpty() ||
+            feedPreparationStop != null || AgentForegroundService.isSkydiveMicrophoneActive()
 
     /**
      * T50: per-session stream-cancel callbacks. Each ChatViewModel
@@ -659,9 +657,9 @@ object SessionActivityTracker {
      * but idle. Two-bucket display keeps the count honest without
      * double-counting a session that's both present and streaming.
      */
-    private fun sessionCountForNotification(): Int =
+    internal fun sessionCountForNotification(): Int =
         if (_activeSessions.value.isNotEmpty()) _activeSessions.value.size
-        else maxOf(_presentSessions.value.size, if (feedPreparationStop != null) 1 else 0) // nanoMuse
+        else maxOf(_presentSessions.value.size, if (feedPreparationStop != null || AgentForegroundService.isSkydiveMicrophoneActive()) 1 else 0) // nanoMuse
 
     /**
      * Tool status fallback: when nothing is streaming, expose "In session"
