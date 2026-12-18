@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.openminis.app.R
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.data.model.AgentContentPart
+import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.logging.AppLogger
@@ -56,6 +57,27 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+
+// nanoMuse: a screen-model 429 gets one delayed retry, never three rapid attempts.
+internal const val HANDS_RATE_LIMIT_MAX_RETRIES = 1
+
+internal fun handsRateLimitDelayMillis(error: LLMError.RateLimited, retryIndex: Int): Long? {
+    if (error.isPermanentQuota) return null
+    val serverDelay = error.retryAfterS?.takeIf { it >= 0 }?.toLong()?.times(1_000L)
+    if (serverDelay != null) return serverDelay
+    val exponent = retryIndex.coerceIn(0, 3)
+    return (2_000L * (1L shl exponent)).coerceAtMost(30_000L)
+}
+
+private fun rateLimitedCause(error: Throwable): LLMError.RateLimited? {
+    var cause: Throwable? = error
+    repeat(8) {
+        val current = cause ?: return null
+        if (current is LLMError.RateLimited) return current
+        cause = current.cause
+    }
+    return null
+}
 
 /**
  * One task on the phone's screen, start to finish: screenshot → screen model → one action →
@@ -382,6 +404,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             var formatErrors = 0
             var blackScreens = 0
             var modelErrors = 0
+            var rateLimitRetries = 0
             var windowChanges = 0
             var interruptedLooks = 0
             // Refuse repeated input and short navigation cycles before dispatching gestures.
@@ -490,6 +513,35 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         steps--
                         continue
                     }
+                    val rateLimit = rateLimitedCause(t)
+                    if (rateLimit != null) {
+                        AppLogger.warning(TAG, "screen model rate limited: ${model.label}; retryAfterS=${rateLimit.retryAfterS}")
+                        if (rateLimit.isPermanentQuota) {
+                            return finish(
+                                Outcome.Failed("Screen model '${model.label}' quota is exhausted (rate limited). Choose another screen model."),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        if (rateLimitRetries >= HANDS_RATE_LIMIT_MAX_RETRIES) {
+                            val waitHint = rateLimit.retryAfterS?.takeIf { it > 0 }
+                                ?.let { " Wait at least ${it}s before retrying." }
+                                ?: " Try again later or choose another screen model."
+                            return finish(
+                                Outcome.Failed("Screen model '${model.label}' is still rate limited.$waitHint"),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        val delayMs = handsRateLimitDelayMillis(rateLimit, rateLimitRetries)
+                            ?: return finish(Outcome.Failed("Screen model '${model.label}' is rate limited; choose another model."),
+                                steps, runId, lastScreen, traceDir, log, model.label)
+                        val waitSeconds = (delayMs + 999L) / 1_000L
+                        log += "screen model rate limited; retrying after ${waitSeconds}s"
+                        steps--
+                        stopSignal.await(delayMs, TimeUnit.MILLISECONDS)
+                        checkRunning()
+                        rateLimitRetries++
+                        continue
+                    }
                     modelErrors++
                     AppLogger.warning(TAG, "model call failed: ${t.message}")
                     if (modelErrors >= 3) return finish(Outcome.Failed("the screen model failed three times: ${t.message}"), steps, runId, lastScreen, traceDir, log, model.label)
@@ -500,6 +552,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 }
                 val thoughtMs = System.currentTimeMillis() - thinkingFrom
                 checkRunning()
+                modelErrors = 0
+                rateLimitRetries = 0
                 if (background) {
                     // A pause during inference invalidates the old screenshot and its decision.
                     if (!inspection.current(checkNotNull(observation))) {

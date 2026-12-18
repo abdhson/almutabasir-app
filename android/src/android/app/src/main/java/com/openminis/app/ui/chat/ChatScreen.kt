@@ -6347,10 +6347,16 @@ fun ChatScreen(
                     val skydiveTranscript by io.github.nanomuse.hands.SkydiveVoiceController.transcript.collectAsState()
                     val skydiveStepStatus by io.github.nanomuse.hands.SkydiveVoiceController.stepStatus.collectAsState()
                     val skydiveError by io.github.nanomuse.hands.SkydiveVoiceController.error.collectAsState()
+                    val skydiveScreenModel by io.github.nanomuse.hands.SkydiveVoiceController.screenModelName.collectAsState()
                     val skydiveTts by io.github.nanomuse.hands.SkydiveVoiceController.ttsEnabled.collectAsState()
                     val activeModelEntryId by viewModel.activeEntryId.collectAsState()
                     val skydiveScope = androidx.compose.runtime.rememberCoroutineScope()
-                    // nanoMuse: pair Skydive toggle text and chip surfaces for contrast in both themes.
+                    // nanoMuse: keep Skydive controls and terminal readable in either app theme.
+                    val skydiveNavy = Color(0xFF0D1B2A)
+                    val skydiveGold = Color(0xFFD4AF37)
+                    val skydiveWhite = Color(0xFFFFFFFF)
+                    val skydiveSecondary = Color(0xFFCBD5E1)
+                    val skydiveListening = skydiveActive && skydiveMicStatus == "جاري الاستماع…"
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -6358,10 +6364,13 @@ fun ChatScreen(
                     ) {
                         Text(
                             text = "الوضع العادي · كتابة",
-                            color = if (!skydiveActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(50))
-                                .background(if (!skydiveActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            color = skydiveWhite,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                .background(skydiveNavy)
+                                .border(1.dp, skydiveGold.copy(alpha = 0.72f), RoundedCornerShape(10.dp))
                                 .clickable {
                                     if (skydiveActive) io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
                                     if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
@@ -6369,14 +6378,17 @@ fun ChatScreen(
                                         com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
                                         ComposerInputModePrefs.save(context, voice = false)
                                     }
-                                }.padding(horizontal = 11.dp, vertical = 7.dp),
+                                }.padding(horizontal = 5.dp, vertical = 10.dp),
                         )
                         Text(
                             text = if (skydiveActive) "إيقاف Skydive" else "Skydive الصوتي السريع",
-                            color = if (skydiveActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(50))
-                                .background(if (skydiveActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            color = if (skydiveActive) skydiveNavy else skydiveWhite,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                .background(if (skydiveActive) skydiveGold else skydiveNavy)
+                                .border(1.dp, skydiveGold, RoundedCornerShape(10.dp))
                                 .clickable {
                                     if (skydiveActive) {
                                         io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
@@ -6400,57 +6412,100 @@ fun ChatScreen(
                                             }
                                         }
                                     }
-                                }.padding(horizontal = 11.dp, vertical = 7.dp),
+                                }.padding(horizontal = 5.dp, vertical = 10.dp),
                         )
                         if (skydiveActive) {
                             Text(
                                 text = if (skydiveTts) "الرد: نطق" else "الرد: صامت",
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                fontSize = 11.sp,
-                                modifier = Modifier.clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                color = if (skydiveTts) skydiveNavy else skydiveWhite,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(0.78f).clip(RoundedCornerShape(10.dp))
+                                    .background(if (skydiveTts) skydiveGold else skydiveNavy)
+                                    .border(1.dp, skydiveGold, RoundedCornerShape(10.dp))
                                     .clickable { io.github.nanomuse.hands.SkydiveVoiceController.setTtsEnabled(context, !skydiveTts) }
-                                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                                    .padding(horizontal = 4.dp, vertical = 10.dp),
                             )
                         }
                     }
-                    // nanoMuse: pair status text with its surface and errors with their error container.
+                    // nanoMuse: terminal palette is explicit so status colors never invert with the theme.
                     if (skydiveActive || skydiveError.isNotBlank()) {
                         Surface(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                                .border(1.dp, skydiveGold.copy(alpha = 0.8f), RoundedCornerShape(14.dp)),
+                            shape = RoundedCornerShape(14.dp),
+                            color = skydiveNavy,
+                            contentColor = skydiveWhite,
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(
+                                        modifier = Modifier.size(9.dp)
+                                            .background(if (skydiveListening) Color(0xFF4ADE80) else skydiveSecondary.copy(alpha = 0.55f), CircleShape),
+                                    )
+                                    Text("الميكروفون", color = skydiveGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(skydiveMicStatus, color = if (skydiveListening) Color(0xFF4ADE80) else skydiveSecondary, fontSize = 13.sp, maxLines = 1)
+                                }
+                                Text("النص المسموع", color = skydiveGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = "الميكروفون: $skydiveMicStatus",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
+                                    text = skydiveTranscript.ifBlank { "بانتظار الكلام…" },
+                                    color = skydiveWhite,
+                                    fontSize = 18.sp,
+                                    lineHeight = 25.sp,
+                                    maxLines = 3,
                                 )
-                                Text(
-                                    text = if (skydiveTranscript.isBlank()) skydiveStatus else "المسموع: $skydiveTranscript",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp,
-                                    maxLines = 2,
-                                )
+                                Text("الحالة: $skydiveStatus", color = skydiveSecondary, fontSize = 12.sp, maxLines = 2)
                                 if (skydiveStepStatus.isNotBlank()) {
-                                    Text("الخطوة: $skydiveStepStatus", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2)
+                                    Text("الخطوة الحالية: $skydiveStepStatus", color = skydiveSecondary, fontSize = 13.sp, maxLines = 2)
                                 }
                                 if (skydiveError.isNotBlank()) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        color = Color(0xFF4A1B1F),
+                                        contentColor = Color(0xFFFFC4C0),
                                     ) {
                                         Text(
                                             "الخطأ: $skydiveError",
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            fontSize = 12.sp,
-                                            maxLines = 3,
-                                            modifier = Modifier.fillMaxWidth().padding(7.dp),
+                                            color = Color(0xFFFFC4C0),
+                                            fontSize = 13.sp,
+                                            maxLines = 4,
+                                            modifier = Modifier.fillMaxWidth().padding(9.dp),
                                         )
+                                    }
+                                    // nanoMuse: expose the screen-model cause and a direct route to its picker.
+                                    if (skydiveScreenModel.isNotBlank()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                "نموذج الشاشة: $skydiveScreenModel",
+                                                color = skydiveSecondary,
+                                                fontSize = 12.sp,
+                                                maxLines = 2,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                "تغيير النموذج",
+                                                color = skydiveNavy,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                                    .background(skydiveGold)
+                                                    .clickable {
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_VIEW, Uri.parse(io.github.nanomuse.hands.Hands.DEEP_LINK)),
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }

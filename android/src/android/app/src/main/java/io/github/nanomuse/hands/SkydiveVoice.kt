@@ -56,9 +56,12 @@ object SkydiveVoiceController {
     private const val KEY_TTS = "tts_enabled"
     private const val MAX_ACTIONS = 8
     private const val MAX_NODES = 100
+    private const val DUPLICATE_WINDOW_MS = 2_500L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val listening = AtomicBoolean(false)
     private var sessionJob: Job? = null
+    private var lastStartedUtteranceKey: String? = null
+    private var lastStartedAtMs = 0L
     private var recognitionStateJob: Job? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -80,6 +83,8 @@ object SkydiveVoiceController {
     val stepStatus: StateFlow<String> = _stepStatus.asStateFlow()
     private val _error = MutableStateFlow("")
     val error: StateFlow<String> = _error.asStateFlow()
+    private val _screenModelName = MutableStateFlow("")
+    val screenModelName: StateFlow<String> = _screenModelName.asStateFlow()
     private val _ttsEnabled = MutableStateFlow(false)
     val ttsEnabled: StateFlow<Boolean> = _ttsEnabled.asStateFlow()
 
@@ -112,8 +117,11 @@ object SkydiveVoiceController {
         selectedActiveEntryId = activeModelEntryId
         errorCount = 0
         _error.value = ""
+        _screenModelName.value = ""
         _transcript.value = ""
         _stepStatus.value = ""
+        lastStartedUtteranceKey = null
+        lastStartedAtMs = 0L
         _ttsEnabled.value = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TTS, false)
         _active.value = true
         _microphoneStatus.value = "جارٍ تهيئة الميكروفون…"
@@ -231,7 +239,11 @@ object SkydiveVoiceController {
 
     private fun speakIfEnabled(text: String) {
         if (!_ttsEnabled.value || !ttsReady || tts == null || text.isBlank()) return
-        // ASR is idle before the callback; the guard prevents re-arming until TTS finishes.
+        // nanoMuse: pause a concurrently re-armed capture before optional TTS to prevent self-triggering.
+        if (SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
+            SpeechRecognitionManager.cancelRecording()
+        }
+        listening.set(false)
         ttsSpeaking = true
         tts?.speak(text.take(180), TextToSpeech.QUEUE_FLUSH, null, "skydive-${System.nanoTime()}")
     }
@@ -245,14 +257,42 @@ object SkydiveVoiceController {
         }
         SpeechRecognitionManager.startRecording(
             onPartialOrFinal = { text, final ->
-                if (text.isNotBlank()) _transcript.value = text
+                if (text.isNotBlank() && sessionJob?.isActive != true) _transcript.value = text
                 if (!final || text.isBlank()) return@startRecording
                 listening.set(false)
                 errorCount = 0
+                if (isStopSessionCommand(text)) {
+                    stop()
+                    return@startRecording
+                }
+                if (isTaskStopCommand(text)) {
+                    if (sessionJob?.isActive == true) {
+                        interruptCurrentTaskFromVoice()
+                    } else {
+                        _status.value = "لا توجد مهمة قيد التنفيذ لإيقافها"
+                        _stepStatus.value = "جلسة Skydive ما زالت تستمع"
+                    }
+                    scheduleListenNext()
+                    return@startRecording
+                }
+                if (sessionJob?.isActive == true) {
+                    _status.value = "هناك مهمة قيد التنفيذ؛ لم أبدأ مهمة أخرى"
+                    _stepStatus.value = "قل «توقف» لإيقاف المهمة الحالية"
+                    scheduleListenNext()
+                    return@startRecording
+                }
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
+                    _status.value = "تم تجاهل العبارة المكررة"
+                    _stepStatus.value = "يمكنك نطق أمر جديد"
+                    scheduleListenNext()
+                    return@startRecording
+                }
+                lastStartedUtteranceKey = normalizedUtterance(text)
+                lastStartedAtMs = now
                 _error.value = ""
                 _status.value = "تم التعرف على الأمر"
                 _stepStatus.value = "جارٍ تحديد طريقة التنفيذ…"
-                sessionJob?.cancel()
                 sessionJob = scope.launch {
                     // SpeechRecognitionManager publishes IDLE just after this callback returns.
                     // Yield so any optional TTS begins only after the microphone is released.
@@ -270,6 +310,8 @@ object SkydiveVoiceController {
                         listenNext()
                     }
                 }
+                // nanoMuse: keep the recognition loop independent from the cancellable Hands job.
+                scheduleListenNext()
             },
             onError = { _, message ->
                 listening.set(false)
@@ -280,8 +322,12 @@ object SkydiveVoiceController {
                 errorCount++
                 if (_active.value) {
                     if (errorCount >= 3) {
-                        _error.value = "$reason — أوقفت الجلسة بعد 3 أخطاء متتالية"
-                        stop()
+                        _error.value = if (sessionJob?.isActive == true) {
+                            "$reason — توقف الاستماع مؤقتاً؛ تستمر مهمة Hands"
+                        } else {
+                            "$reason — أوقفت الجلسة بعد 3 أخطاء متتالية"
+                        }
+                        if (sessionJob?.isActive != true) stop()
                     } else {
                         _status.value = "سيُعاد الاستماع بعد خطأ: $reason"
                         scope.launch { delay(500); listenNext() }
@@ -291,10 +337,57 @@ object SkydiveVoiceController {
         )
     }
 
+    internal fun normalizedUtterance(raw: String): String =
+        raw.trim().lowercase(Locale.ROOT).replace(Regex("[\\p{P}\\s]+"), " ").trim()
+
+    internal fun shouldAcceptVoiceTask(
+        utterance: String,
+        taskInFlight: Boolean,
+        previousUtterance: String?,
+        previousAtMs: Long,
+        nowMs: Long,
+        duplicateWindowMs: Long = DUPLICATE_WINDOW_MS,
+    ): Boolean {
+        if (taskInFlight) return false
+        val current = normalizedUtterance(utterance)
+        if (current.isBlank()) return false
+        val previous = previousUtterance?.let(::normalizedUtterance)
+        return current != previous || nowMs - previousAtMs >= duplicateWindowMs
+    }
+
+    internal fun isTaskStopCommand(raw: String): Boolean = normalizedUtterance(raw) in setOf(
+        "توقف", "توقف المهمة", "وقف", "قف", "أوقف", "اوقف", "إيقاف", "الغاء", "إلغاء", "ألغ", "الغ",
+        "stop", "stop it", "stop now", "cancel", "cancel that", "abort", "halt",
+    )
+
+    internal fun isStopSessionCommand(raw: String): Boolean = normalizedUtterance(raw) in setOf(
+        "stop listening", "stop skydive", "أوقف الاستماع", "إيقاف الاستماع", "أوقف skydive", "إيقاف skydive",
+    )
+
+    private fun scheduleListenNext() {
+        scope.launch {
+            yield()
+            delay(180)
+            listenNext()
+        }
+    }
+
+    private fun interruptCurrentTaskFromVoice() {
+        approvalSessionId?.let { session ->
+            runCatching { Hands.stopCurrentForSession(session, "stopped by voice command") }
+        }
+        sessionJob?.cancel()
+        sessionJob = null
+        _error.value = ""
+        _status.value = "تم إيقاف المهمة؛ جلسة Skydive ما زالت تستمع"
+        _stepStatus.value = "يمكنك نطق أمر جديد"
+    }
+
     private suspend fun executeUtterance(utterance: String) {
         val ctx = appContext ?: return
         if (!_active.value) return
         _error.value = ""
+        _screenModelName.value = ""
         _status.value = "أفهم الأمر…"
         _stepStatus.value = "جارٍ تحليل الطلب…"
         vibrate(ctx)
@@ -330,19 +423,29 @@ object SkydiveVoiceController {
         try {
             val result = HandsChatTool.execute(context, sessionId, args.toString())
             if (!_active.value) return
+            val body = runCatching { JSONObject(result.output) }.getOrNull()
+            _screenModelName.value = body?.optString("model")
+                ?.takeIf { it.isNotBlank() && it != "null" }.orEmpty()
             if (result.success) {
                 _error.value = ""
                 _status.value = "اكتملت المهمة عبر Hands"
                 _stepStatus.value = "اكتمل تنفيذ الطلب"
                 speakIfEnabled("اكتملت المهمة")
             } else {
-                val body = runCatching { JSONObject(result.output) }.getOrNull()
                 val reason = sequenceOf(body?.optString("message"), body?.optString("question"), result.output.trim())
                     .firstOrNull { !it.isNullOrBlank() }.orEmpty().take(240)
                     .ifBlank { "لم تكتمل المهمة عبر Hands" }
-                _error.value = reason
-                _status.value = "توقفت المهمة عبر Hands"
-                _stepStatus.value = "تحقق من السبب قبل إعادة المحاولة"
+                val rateLimited = reason.contains("rate limited", ignoreCase = true)
+                val waitSeconds = Regex("Wait at least (\\d+)s", RegexOption.IGNORE_CASE)
+                    .find(reason)?.groupValues?.getOrNull(1)
+                _error.value = when {
+                    rateLimited && reason.contains("quota", ignoreCase = true) -> "انتهت حصة نموذج الشاشة. اختر نموذجاً آخر."
+                    rateLimited && waitSeconds != null -> "نموذج الشاشة يحدّ الطلب؛ أعد المحاولة بعد $waitSeconds ثانية."
+                    rateLimited -> "نموذج الشاشة يحدّ الطلب مؤقتاً؛ أعد المحاولة لاحقاً أو بدّل النموذج."
+                    else -> reason
+                }
+                _status.value = if (rateLimited) "تعذرت المهمة؛ جلسة Skydive ما زالت نشطة" else "توقفت المهمة عبر Hands"
+                _stepStatus.value = if (rateLimited) "يمكنك تغيير نموذج الشاشة أو إعادة المحاولة لاحقاً" else "تحقق من السبب قبل إعادة المحاولة"
                 speakIfEnabled("توقفت المهمة")
             }
         } catch (cancelled: CancellationException) {
@@ -402,7 +505,7 @@ object SkydiveVoiceController {
 
     private fun executeFastPath(context: Context, raw: String): String? {
         val text = raw.trim()
-        if (text.lowercase(Locale.ROOT) in setOf("توقف", "أوقف", "إيقاف", "stop", "cancel", "stop listening")) {
+        if (isStopSessionCommand(text)) {
             stop(context)
             return "تم إيقاف Skydive"
         }

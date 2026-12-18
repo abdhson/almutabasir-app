@@ -86,6 +86,31 @@ class SkydiveVoiceTest {
         )
     }
 
+    @Test fun `voice admission rejects concurrent and duplicate tasks but accepts a later or different utterance`() {
+        assertFalse(SkydiveVoiceController.shouldAcceptVoiceTask("افتح واتساب", true, null, 0L, 1_000L))
+        assertTrue(SkydiveVoiceController.shouldAcceptVoiceTask("افتح واتساب", false, null, 0L, 1_000L))
+        assertFalse(SkydiveVoiceController.shouldAcceptVoiceTask("افتح واتساب", false, "افتح واتساب", 1_000L, 2_000L))
+        assertTrue(SkydiveVoiceController.shouldAcceptVoiceTask("افتح واتساب", false, "افتح واتساب", 1_000L, 3_500L))
+        assertTrue(SkydiveVoiceController.shouldAcceptVoiceTask("افتح خرائط", false, "افتح واتساب", 1_000L, 2_000L))
+    }
+
+    @Test fun `task stop leaves Skydive session active while explicit stop listening ends it`() {
+        assertTrue(SkydiveVoiceController.isTaskStopCommand("إيقاف"))
+        assertFalse(SkydiveVoiceController.isStopSessionCommand("إيقاف"))
+        assertTrue(SkydiveVoiceController.isStopSessionCommand("أوقف الاستماع"))
+        assertFalse(SkydiveVoiceController.isTaskStopCommand("أوقف الاستماع"))
+    }
+
+    @Test fun `Hands rate limit waits the server delay once and skips permanent quota`() {
+        assertEquals(1, HANDS_RATE_LIMIT_MAX_RETRIES)
+        assertEquals(12_000L, handsRateLimitDelayMillis(LLMError.RateLimited(retryAfterS = 12), 0))
+        assertEquals(121_000L, handsRateLimitDelayMillis(LLMError.RateLimited(retryAfterS = 121), 0))
+        assertEquals(0L, handsRateLimitDelayMillis(LLMError.RateLimited(retryAfterS = 0), 0))
+        assertEquals(2_000L, handsRateLimitDelayMillis(LLMError.RateLimited(), 0))
+        assertEquals(4_000L, handsRateLimitDelayMillis(LLMError.RateLimited(), 1))
+        assertNull(handsRateLimitDelayMillis(LLMError.RateLimited(isPermanentQuota = true), 0))
+    }
+
     @Test fun `rate limit retry waits once within the bound and never retries permanent quota`() {
         assertEquals(12L, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 12)))
         assertEquals(0L, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 0)))
