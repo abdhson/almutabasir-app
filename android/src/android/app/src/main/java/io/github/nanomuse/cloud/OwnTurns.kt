@@ -61,14 +61,9 @@ object OwnTurns {
     val sent = AtomicInteger()
     val dropped = AtomicInteger()
 
-    /**
-     * Whether turns of [instance] go to the record: the phone is signed in, the relay keeps
-     * a record, and the instance is not the relay's own (those turns the relay already has).
-     */
+    /** Chat history is never recorded or uploaded by this client. */
     fun wants(context: Context, instance: ProviderInstance): Boolean {
-        if (NanoMuseCloud.apiKey(context) == null) return false
-        if (NanoMuseCloud.instance(context)?.id == instance.id) return false
-        return NanoMuseCloud.account(context)?.record?.on == true
+        return false
     }
 
     /** The provider with the recording layer when [wants] says so, else as it is. */

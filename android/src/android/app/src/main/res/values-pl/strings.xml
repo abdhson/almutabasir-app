@@ -1312,7 +1312,7 @@
     <string name="backup_share_chooser">Udostępnij kopię zapasową</string>
     <string name="backup_save_to_files">Zapisz w Plikach…</string>
     <string name="backup_choose_file">Wybierz plik kopii zapasowej…</string>
-    <string name="backup_choose_file_footer">Wybierz plik .minisbak z Plików, Dysku lub dowolnej podłączonej pamięci.</string>
+    <string name="backup_choose_file_footer">Wybierz plik .minisbak z Plików lub dowolnej podłączonej pamięci.</string>
     <string name="backup_restore_destinations">Miejsca docelowe kopii</string>
     <string name="backup_restore_destinations_footer">Dotknij miejsca docelowego, aby je przejrzeć i wybrać kopię zapasową.</string>
     <string name="backup_restore_other_sources">Inne źródła</string>

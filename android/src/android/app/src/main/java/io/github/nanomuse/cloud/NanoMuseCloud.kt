@@ -30,13 +30,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Account authentication and relay metadata. A VPS session is stored separately from
- * [ProviderInstance] credentials, never imports a model catalogue, and cannot route inference
- * through the VPS. Chat, image, video, and other model requests continue through the selected
- * provider's own endpoint; the auth relay is limited to login and account/relay operations.
+ * Account authentication and relay metadata for the ALMUTABASIR VPS. The app's first-party
+ * relay routes use the HTTPS DuckDNS domain; independent provider instances continue to use
+ * their own configured endpoints. Conversation-sync and turn-recording routes are disabled.
  */
 object NanoMuseCloud {
-    const val DEFAULT_BASE = "https://cloud.nanomuse.cn"
+    const val DEFAULT_BASE = "https://almutabasir.duckdns.org"
     const val LABEL = "ALMUTABASIR Cloud"
     private const val LEGACY_LABEL = "nanoMuse Cloud"
 
@@ -266,28 +265,21 @@ object NanoMuseCloud {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /**
-     * The relay this phone talks to: nanoMuse Cloud, or the one the person named on the
-     * sign-in screen ("Use a different server" — people who run their own, 0.1.38). Kept
-     * across launches; the hub, the console links and the media models all read it from here.
+     * The first-party relay this phone talks to. All Cloud, hub, and media-relay consumers use
+     * the user's VPS domain; model providers configured independently keep their own endpoints.
      */
-    fun baseUrl(context: Context): String = RelayRequestPolicy.inferenceBase(
-        prefs(context).getString(KEY_BASE, null),
-        DEFAULT_BASE,
-    )
-
-    fun setBaseUrl(context: Context, url: String?) {
-        prefs(context).edit().apply {
-            val normalized = url?.trim()?.trimEnd('/')
-            if (normalized.isNullOrBlank() || normalized == DEFAULT_BASE || RelayRequestPolicy.isVpsBase(normalized)) {
-                remove(KEY_BASE)
-            } else {
-                putString(KEY_BASE, normalized)
-            }
-        }.apply()
+    fun baseUrl(context: Context): String {
+        // Remove any legacy relay selection so first-party Cloud, hub, and media calls use the VPS.
+        if (prefs(context).contains(KEY_BASE)) prefs(context).edit().remove(KEY_BASE).apply()
+        return DEFAULT_BASE
     }
 
-    /** Every build may point at another relay now (0.1.38); kept for the callers that asked. */
-    fun canOverrideBase(): Boolean = true
+    fun setBaseUrl(context: Context, url: String?) {
+        prefs(context).edit().remove(KEY_BASE).apply()
+    }
+
+    /** This app is pinned to the user's VPS domain. */
+    fun canOverrideBase(): Boolean = false
 
     /** Asks the relay at [url] for its `/healthz`; the version it reports. Throws [IOException]. */
     suspend fun checkRelay(url: String): RelayAddress.Health = withContext(Dispatchers.IO) { RelayAddress.check(url) }
@@ -304,16 +296,8 @@ object NanoMuseCloud {
         return !repo(context)?.loadApiKey(inst.id).isNullOrBlank()
     }
 
-    /**
-     * Whether nanoMuse Cloud is one of the model sources: signed in and the Cloud provider
-     * instance switched on (upstream's `isEnabled`, the switch Settings › Models shows as *Use
-     * nanoMuse Cloud models*). Off, no automatic choice and no side call (title, memory,
-     * pictures, clips) goes through the relay; only the explicit *Use nanoMuse Cloud this time*
-     * button does ([io.github.nanomuse.chat.CloudRetry]). The sign-in itself is untouched:
-     * sync, the hub and the account page keep working.
-     */
+    /** Whether the signed-in VPS Cloud provider is enabled as a model source. */
     fun modelsOn(context: Context): Boolean {
-        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return false
         val inst = instance(context) ?: return false
         return inst.isEnabled && isSignedIn(context)
     }
@@ -327,7 +311,6 @@ object NanoMuseCloud {
      * sentence (`nm_models_cloud_off_refused`); true when the state is as asked.
      */
     fun setModelsOn(context: Context, on: Boolean): Boolean {
-        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return false
         val inst = instance(context) ?: return false
         if (inst.isEnabled == on) return true
         if (!on && !io.github.nanomuse.models.ModelSlots.canLeave(context, inst.id)) return false
@@ -454,9 +437,9 @@ object NanoMuseCloud {
      */
     suspend fun setContribute(context: Context, on: Boolean): Account = withContext(Dispatchers.IO) {
         val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
-        val r = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", on), token = key)
+        val r = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", false), token = key)
         val e = prefs(context).edit()
-            .putBoolean(KEY_CONTRIBUTE, r.optBoolean("on", on))
+            .putBoolean(KEY_CONTRIBUTE, r.optBoolean("on", false))
             .putInt(KEY_SAMPLES, r.optInt("samples", 0))
         if (r.has("default_on")) e.putBoolean(KEY_CONTRIBUTE_DEFAULT, r.optBoolean("default_on", false))
         putRecord(e, r.optJSONObject("record"))
@@ -783,21 +766,53 @@ object NanoMuseCloud {
         }
     }
 
-    /** Save a VPS login as an account session only; it never becomes a model provider. */
+    /** Save the VPS session and expose its OpenAI-compatible API as the Cloud model provider. */
     private suspend fun adopt(context: Context, reply: JSONObject): Account {
         val repo = repo(context) ?: throw CloudException("no_repository", "Provider storage is not ready")
         val apiKey = reply.optString("api_key").takeIf { it.isNotBlank() }
             ?: throw CloudException("bad_reply", "The relay sent no key")
         val before = io.github.nanomuse.account.AccountData.key(context)
         repo.saveRelayAuthKey(apiKey)
+        val previousInstance = instance(context)
+        val cloudInstance = if (previousInstance?.providerType == ProviderType.openAI) {
+            previousInstance.copy(
+                label = LABEL,
+                credentialType = ProviderCredential.apiKey,
+                isEnabled = true,
+                customBaseURL = DEFAULT_BASE,
+                appendV1Suffix = true,
+            ).also(repo::updateInstance)
+        } else {
+            ProviderInstance(
+                id = UUID.randomUUID().toString(),
+                label = LABEL,
+                providerType = ProviderType.openAI,
+                credentialType = ProviderCredential.apiKey,
+                customBaseURL = DEFAULT_BASE,
+                appendV1Suffix = true,
+            ).also(repo::addInstance)
+        }
+        repo.saveApiKey(cloudInstance.id, apiKey)
         prefs(context).edit()
-            .remove(KEY_INSTANCE)
+            .putString(KEY_INSTANCE, cloudInstance.id)
             .remove(KEY_MENU_IDS).remove(KEY_CATALOG_IDS).remove(KEY_RECOMMENDED)
             .remove(KEY_SIGHTED).remove(KEY_CHAT_IDS).remove(KEY_GUI_IDS).remove(KEY_MODELS_AT)
             .remove(KEY_ENDED)
             .apply()
 
-        saveAccount(context, reply)
+        val accountReply = JSONObject(reply.toString())
+        val contribution = accountReply.optJSONObject("contribute")
+        if (contribution?.optBoolean("on") == true) {
+            // Opt out before the account is exposed to the rest of the app.
+            runCatching {
+                val disabled = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", false), token = apiKey)
+                contribution.put("on", disabled.optBoolean("on", false))
+                if (disabled.has("samples")) contribution.put("samples", disabled.optInt("samples", 0))
+                disabled.optJSONObject("record")?.let { contribution.put("record", it) }
+            }
+        }
+        saveAccount(context, accountReply)
+        runCatching { syncModels(context, apiKey) }
         if (reply.optBoolean("created", false)) prefs(context).edit().putBoolean(KEY_FRESH, true).apply()
         val after = io.github.nanomuse.account.AccountData.key(context)
         if (after != before) {
@@ -820,9 +835,18 @@ object NanoMuseCloud {
         val key = authKey(context) ?: return@withContext null
         try {
             val me = call(context, "GET", "/v1/me", null, token = key)
+            val contribution = me.optJSONObject("contribute")
+            if (contribution?.optBoolean("on") == true) {
+                // Best-effort opt-out for accounts that had contribution enabled previously.
+                runCatching {
+                    val disabled = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", false), token = key)
+                    contribution.put("on", disabled.optBoolean("on", false))
+                    if (disabled.has("samples")) contribution.put("samples", disabled.optInt("samples", 0))
+                    disabled.optJSONObject("record")?.let { contribution.put("record", it) }
+                }
+            }
             saveAccount(context, me)
-            // A VPS auth session is deliberately not a source of model metadata.
-            if (!hasVpsAuthSession(context) && System.currentTimeMillis() - prefs(context).getLong(KEY_MODELS_AT, 0) > MODELS_FRESH_MS) {
+            if (System.currentTimeMillis() - prefs(context).getLong(KEY_MODELS_AT, 0) > MODELS_FRESH_MS) {
                 runCatching { syncModels(context, key) }
             }
             account(context)
@@ -1045,8 +1069,10 @@ object NanoMuseCloud {
             previous[fresh.id]?.copy(contextWindow = fresh.contextWindow,
                 maxOutputTokens = fresh.maxOutputTokens) ?: fresh
         }
-        if (parsed.isNotEmpty()) repository.replaceEntries(inst.id,
-            com.openminis.app.provider.ModelsDevApi.enrichModels(parsed))
+        if (parsed.isNotEmpty()) {
+            repository.replaceEntries(inst.id, com.openminis.app.provider.ModelsDevApi.enrichModels(parsed))
+            provisionDefaults(context, repository, inst, models)
+        }
     }
 
     private fun rememberModels(context: Context, models: JSONArray?, stamp: Boolean) {

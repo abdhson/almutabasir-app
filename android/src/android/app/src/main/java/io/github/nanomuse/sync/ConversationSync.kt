@@ -126,36 +126,19 @@ object ConversationSync {
     fun init(context: Context) {
         val ctx = context.applicationContext
         app = ctx
-        _enabled.value = prefs(ctx).getBoolean(KEY_ENABLED, true)
-        _mediaEnabled.value = prefs(ctx).getBoolean(KEY_MEDIA_ENABLED, true)
-        _sideChats.value = prefs(ctx).getBoolean(KEY_SIDE_CHATS, false)
-        ProcessLifecycleOwner.get().lifecycle.addObserver(
-            LifecycleEventObserver { _, event ->
-                when (event) {
-                    Lifecycle.Event.ON_START -> {
-                        syncSoon(ctx)
-                        startTicker(ctx)
-                    }
-                    Lifecycle.Event.ON_STOP -> {
-                        ticker?.cancel()
-                        ticker = null
-                        pushNow(ctx)
-                    }
-                    else -> {}
-                }
-            },
-        )
-        scope.launch {
-            lock.withLock {
-                runCatching {
-                    val store = RoomSyncStore(ctx)
-                    val account = accountKey(ctx)
-                    _hidden.value = SyncEngine.hidden(store, account) + AccountData.reconcile(ctx)
-                    _captions.value = SyncEngine.captions(store, Hub.deviceId(ctx), account)
-                    _remoteRows.value = SyncEngine.remoteRows(store, Hub.deviceId(ctx), account)
-                }
-            }
-        }
+        prefs(ctx).edit().putBoolean(KEY_ENABLED, false).putBoolean(KEY_MEDIA_ENABLED, false).putBoolean(KEY_SIDE_CHATS, false).apply()
+        _enabled.value = false
+        _mediaEnabled.value = false
+        _sideChats.value = false
+        _hidden.value = emptySet()
+        _captions.value = emptyMap()
+        _remoteRows.value = emptyMap()
+        _working.value = emptyMap()
+        pushJob?.cancel()
+        workingSent.clear()
+        stopSteps()
+        ticker?.cancel()
+        ticker = null
     }
 
     /**
@@ -184,11 +167,7 @@ object ConversationSync {
 
     /** Every chat has an owner and the hidden set is current (C12); after a sign-in, a sign-out, a restore. */
     suspend fun reconcileOwners(context: Context) {
-        val ctx = context.applicationContext
-        runCatching {
-            val store = RoomSyncStore(ctx)
-            _hidden.value = SyncEngine.hidden(store, accountKey(ctx)) + AccountData.reconcile(ctx)
-        }.onFailure { AppLogger.warning(TAG, "owners: ${it.message}") }
+        _hidden.value = emptySet()
     }
 
     /** The signed-in account is not the one the last sync ran for (C10): nothing of the old one is shown as the new one's. */
@@ -203,7 +182,7 @@ object ConversationSync {
     }
 
     /** Signed in, and the switch is on, and the relay has not refused the key. */
-    fun active(context: Context): Boolean = !halted && _enabled.value && NanoMuseCloud.isSignedIn(context)
+    fun active(context: Context): Boolean = false
 
     // ── triggers ──────────────────────────────────────────────────────────
 
@@ -336,9 +315,7 @@ object ConversationSync {
 
     /** The hub's `{"type": "sync", "what": "conversations", "from": …}`: another device pushed. */
     fun onFrame(context: Context, frame: JSONObject) {
-        if (frame.optString("from") == Hub.deviceId(context)) return // our own write coming back
-        if (frame.has("what") && frame.optString("what") != "conversations") return
-        pullSoon(context)
+        // Conversation frames are intentionally ignored; chats stay on this device.
     }
 
     /**
@@ -347,24 +324,7 @@ object ConversationSync {
      * fresh; a `false` from the device that said `true` clears it.
      */
     fun onWorkingFrame(context: Context, frame: JSONObject) {
-        val ctx = context.applicationContext
-        val from = frame.optString("from")
-        if (from.isBlank() || from == Hub.deviceId(ctx)) return
-        val cid = frame.optString("cid").takeIf { it.isNotBlank() } ?: return
-        val on = frame.optBoolean("working", true)
-        val presence = if (on) SyncJson.working(frame) else null
-        scope.launch {
-            val sessionId = runCatching { RoomSyncStore(ctx).conversationByCid(cid)?.sessionId }.getOrNull() ?: return@launch
-            if (sessionId in _hidden.value) return@launch // C10: another account's chat is not on this screen
-            _working.update { map ->
-                val cur = map[sessionId]
-                when {
-                    presence != null -> map + (sessionId to presence)
-                    cur != null && cur.from == from -> map - sessionId
-                    else -> map
-                }
-            }
-        }
+        // Presence frames are not consumed because there is no cross-device chat sync.
     }
 
     /** `GET /v1/sync/state` lists who is working: what the hub said while this phone was away. */
@@ -387,25 +347,7 @@ object ConversationSync {
      */
     fun signedIn(context: Context) {
         halted = false
-        val ctx = context.applicationContext
-        scope.launch {
-            run(ctx) {
-                // C10: the list is this account's from the first frame — another account's chats
-                // go out of sight before anything is pulled, and the home follows
-                it.accountSignedIn()
-                _hidden.value = it.hidden() + AccountData.reconcile(ctx)
-                val state = runCatching { it.state() }.getOrNull()
-                if (state != null) {
-                    setLocalEnabled(ctx, state.enabled)
-                    setLocalMediaEnabled(ctx, state.mediaEnabled)
-                }
-                if (_enabled.value) {
-                    applyPull(it.pull())
-                    if (state != null) seedPresence(it, state.working)
-                    it.push()
-                }
-            }
-        }
+        _hidden.value = emptySet()
     }
 
     /**
@@ -419,16 +361,18 @@ object ConversationSync {
         val ctx = context.applicationContext
         halted = false
         pushJob?.cancel()
-        prefs(ctx).edit().remove(KEY_ENABLED).remove(KEY_MEDIA_ENABLED).remove(KEY_SIDE_CHATS).apply()
-        _enabled.value = true
-        _mediaEnabled.value = true
+        prefs(ctx).edit().putBoolean(KEY_ENABLED, false).putBoolean(KEY_MEDIA_ENABLED, false).putBoolean(KEY_SIDE_CHATS, false).apply()
+        _enabled.value = false
+        _mediaEnabled.value = false
         _sideChats.value = false
+        _hidden.value = emptySet()
         _captions.value = emptyMap()
         _remoteRows.value = emptyMap()
         _working.value = emptyMap()
         workingSent.clear()
         stopSteps()
-        scope.launch { lock.withLock { reconcileOwners(ctx) } }
+        ticker?.cancel()
+        ticker = null
     }
 
     private fun startTicker(ctx: Context) {
@@ -445,25 +389,13 @@ object ConversationSync {
 
     /** The relay's view of the switch; also brings the local one in line. Throws [SyncException]. */
     suspend fun refreshState(context: Context): SyncState? = withContext(Dispatchers.IO) {
-        val ctx = context.applicationContext
-        val e = engine(ctx) ?: return@withContext null
-        val state = lock.withLock { e.state() }
-        setLocalEnabled(ctx, state.enabled)
-        setLocalMediaEnabled(ctx, state.mediaEnabled)
-        state
+        null
     }
 
     /** Off: the relay deletes everything of the account. On: this phone's chats go out again. Throws [SyncException]. */
     suspend fun setEnabled(context: Context, on: Boolean) = withContext(Dispatchers.IO) {
         val ctx = context.applicationContext
-        val e = engine(ctx) ?: throw SyncException(401, "bad_key", "Not signed in")
-        pushJob?.cancel()
-        lock.withLock { e.setEnabled(on) }
-        setLocalEnabled(ctx, on)
-        if (on) {
-            halted = false
-            syncSoon(ctx)
-        }
+        setLocalEnabled(ctx, false)
     }
 
     /**
@@ -473,42 +405,29 @@ object ConversationSync {
      */
     fun setSideChats(context: Context, on: Boolean) {
         val ctx = context.applicationContext
-        prefs(ctx).edit().putBoolean(KEY_SIDE_CHATS, on).apply()
-        _sideChats.value = on
-        if (!on || !active(ctx)) return
-        pushJob?.cancel()
-        scope.launch {
-            run(ctx) {
-                it.sideChatsTurnedOn()
-                applyPull(it.pull())
-                it.push()
-            }
-        }
+        prefs(ctx).edit().putBoolean(KEY_SIDE_CHATS, false).apply()
+        _sideChats.value = false
     }
 
     /** Toggle multi-device media/screenshot sync without disturbing synced text. */
     suspend fun setMediaEnabled(context: Context, on: Boolean) = withContext(Dispatchers.IO) {
         val ctx = context.applicationContext
-        val e = engine(ctx) ?: throw SyncException(401, "bad_key", "Not signed in")
-        val state = lock.withLock { e.setMediaEnabled(on) }
-        setLocalMediaEnabled(ctx, state.mediaEnabled)
+        setLocalMediaEnabled(ctx, false)
     }
 
     /** "Delete synced conversations": the relay's store goes; the switch and every device's chats stay. Throws [SyncException]. */
     suspend fun deleteSynced(context: Context) = withContext(Dispatchers.IO) {
-        val ctx = context.applicationContext
-        val e = engine(ctx) ?: throw SyncException(401, "bad_key", "Not signed in")
-        lock.withLock { e.wipe() }
+        Unit
     }
 
     private fun setLocalEnabled(ctx: Context, on: Boolean) {
-        prefs(ctx).edit().putBoolean(KEY_ENABLED, on).apply()
-        _enabled.value = on
+        prefs(ctx).edit().putBoolean(KEY_ENABLED, false).apply()
+        _enabled.value = false
     }
 
     private fun setLocalMediaEnabled(ctx: Context, on: Boolean) {
-        prefs(ctx).edit().putBoolean(KEY_MEDIA_ENABLED, on).apply()
-        _mediaEnabled.value = on
+        prefs(ctx).edit().putBoolean(KEY_MEDIA_ENABLED, false).apply()
+        _mediaEnabled.value = false
     }
 
     // ── internals ─────────────────────────────────────────────────────────
@@ -531,7 +450,9 @@ object ConversationSync {
     }
 
     private suspend fun run(ctx: Context, block: suspend (SyncEngine) -> Unit) {
+        if (!active(ctx)) return
         lock.withLock {
+            if (!active(ctx)) return
             val e = engine(ctx) ?: return
             try {
                 block(e)

@@ -178,7 +178,7 @@ fun SettingsScreen(
         SettingsSearchTarget(stringResource(R.string.settings_mount_external_folders), "external folders", onMountedFoldersClick),
         SettingsSearchTarget(
             stringResource(R.string.settings_backup_restore),
-            "backup restore export import local copy google drive drive encryption schedule automatic daily weekly monthly النسخ الاحتياطي استعادة حفظ نسخة محلية جوجل درايف التشفير الجدولة",
+            "backup restore export import local copy encryption schedule automatic daily weekly monthly النسخ الاحتياطي استعادة حفظ نسخة محلية التشفير الجدولة",
             onBackupClick,
         ),
         SettingsSearchTarget(stringResource(R.string.settings_section_appearance), "appearance theme light dark font size display language", onAppearanceClick),

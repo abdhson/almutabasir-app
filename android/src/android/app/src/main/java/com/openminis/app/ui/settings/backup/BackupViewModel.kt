@@ -573,18 +573,6 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Load a downloaded Drive package through the same preflight path as a SAF document. */
-    fun loadPackage(file: File) {
-        loadPackageFrom { zip ->
-            require(file.isFile) { "The downloaded Drive backup is missing." }
-            try {
-                file.inputStream().use { input -> zip.outputStream().use { input.copyTo(it) } }
-            } finally {
-                file.delete()
-            }
-        }
-    }
-
     private fun loadPackageFrom(copyIntoCache: (File) -> Unit) {
         _isRunning.value = true
         _statusText.value = "Reading backup…"

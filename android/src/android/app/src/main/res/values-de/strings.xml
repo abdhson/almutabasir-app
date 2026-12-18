@@ -1308,7 +1308,7 @@
     <string name="backup_share_chooser">Sicherung teilen</string>
     <string name="backup_save_to_files">In Dateien sichern…</string>
     <string name="backup_choose_file">Sicherungsdatei wählen…</string>
-    <string name="backup_choose_file_footer">Wählen Sie eine .minisbak-Datei aus Dateien, Drive oder einem verbundenen Speicher.</string>
+    <string name="backup_choose_file_footer">Wählen Sie eine .minisbak-Datei aus Dateien oder einem verbundenen Speicher.</string>
     <string name="backup_restore_destinations">Sicherungsziele</string>
     <string name="backup_restore_destinations_footer">Tippen Sie auf ein Ziel, um es zu durchsuchen und eine Sicherung auszuwählen.</string>
     <string name="backup_restore_other_sources">Weitere Quellen</string>
@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">L/S</string>
     <string name="mount_badge_locked">Gesperrt</string>
     <string name="mount_badge_readonly">Schreibgeschützt</string>
-    <string name="mount_only_on_device_supported">Nur lokale Ordner werden unterstützt (Cloud-Anbieter wie Google Drive werden nicht unterstützt).</string>
+    <string name="mount_only_on_device_supported">Nur lokale Ordner werden unterstützt (Cloud-Anbieter wie Cloud-Anbieter werden nicht unterstützt).</string>
     <string name="mount_all_files_access_required">„Zugriff auf alle Dateien" nicht erteilt</string>
     <string name="mount_all_files_access_required_desc">Ohne diese Berechtigung sieht die Shell nur Dateien, die diese App erstellt hat — Dateien anderer Apps (z. B. Obsidian) bleiben verborgen. Tippen, um sie in den Einstellungen zu erteilen.</string>
     <string name="mount_detail_title">Einbindung bearbeiten</string>

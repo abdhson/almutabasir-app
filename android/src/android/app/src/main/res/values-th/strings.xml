@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">อ่าน/เขียน</string>
     <string name="mount_badge_locked">ล็อกอยู่</string>
     <string name="mount_badge_readonly">อ่านอย่างเดียว</string>
-    <string name="mount_only_on_device_supported">รองรับเฉพาะโฟลเดอร์ในอุปกรณ์ (ไม่รองรับผู้ให้บริการคลาวด์ เช่น Google Drive)</string>
+    <string name="mount_only_on_device_supported">รองรับเฉพาะโฟลเดอร์ในอุปกรณ์ (ไม่รองรับผู้ให้บริการคลาวด์ เช่น cloud storage services)</string>
     <string name="mount_all_files_access_required">ยังไม่ได้ให้สิทธิ์เข้าถึงไฟล์ทั้งหมด</string>
     <string name="mount_all_files_access_required_desc">หากไม่มีสิทธิ์นี้ shell จะเห็นเฉพาะไฟล์ที่แอปนี้สร้างขึ้น — ไฟล์ที่แอปอื่นเขียนไว้ (เช่น Obsidian) จะถูกซ่อน แตะเพื่อให้สิทธิ์ในการตั้งค่า</string>
     <string name="mount_detail_title">แก้ไขการเมานต์</string>

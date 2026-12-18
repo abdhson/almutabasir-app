@@ -29,20 +29,20 @@ class MediaTest {
         assertFalse(VideoGen.speaksDashScope("https://openrouter.ai/api/v1"))
     }
 
-    @Test fun `public Cloud ignores retired cached media while self hosted relays follow their menu`() {
+    @Test fun `VPS Cloud ignores retired cached media while self hosted relays follow their menu`() {
         val candidates = listOf("Qwen/Qwen3.6-27B-FP8", "qwen-image-3.0", "wan2.2-i2v-flash")
         val oldMenu = listOf("qwen-image-3.0", "wan2.2-i2v-flash")
         val current = listOf("musesteamer-air-image", "ernie-wizshot-me")
-        assertEquals(current, RelayMediaPolicy.available("https://cloud.nanomuse.cn", oldMenu + current, candidates + current))
-        assertEquals(emptyList<String>(), RelayMediaPolicy.available("https://cloud.nanomuse.cn", emptyList(), current))
+        assertEquals(current, RelayMediaPolicy.available("https://almutabasir.duckdns.org", oldMenu + current, candidates + current))
+        assertEquals(emptyList<String>(), RelayMediaPolicy.available("https://almutabasir.duckdns.org", emptyList(), current))
         assertTrue(VideoGen.looksLikeVideoModel("ernie-wizshot-me"))
         assertEquals(
             emptyList<String>(),
-            RelayMediaPolicy.available("https://cloud.nanomuse.cn/", oldMenu, candidates),
+            RelayMediaPolicy.available("https://almutabasir.duckdns.org/", oldMenu, candidates),
         )
         assertEquals(
             emptyList<String>(),
-            RelayMediaPolicy.available("https://CLOUD.NANOMUSE.CN:443/v1", oldMenu, candidates),
+            RelayMediaPolicy.available("https://ALMUTABASIR.DUCKDNS.ORG:443/v1", oldMenu, candidates),
         )
         assertEquals(
             oldMenu,

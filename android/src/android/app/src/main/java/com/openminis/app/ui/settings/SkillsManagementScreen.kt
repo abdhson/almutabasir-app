@@ -1009,7 +1009,7 @@ private fun DetailDivider() {
  * `file_provider_paths.xml`, which FileProvider requires; a file outside a
  * declared root makes getUriForFile throw and the user only sees a failure.
  *
- * The zip is deliberately NOT deleted here. Consumers (Save to Files, Drive, a
+ * The zip is deliberately NOT deleted here. Consumers (Save to Files, a
  * chat app) read the URI asynchronously after the chooser closes, so deleting
  * on dismissal races them — the same trap iOS documented. SkillRepository
  * sweeps exports older than 24h before each new export instead.

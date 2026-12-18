@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">Baca/Tulis</string>
     <string name="mount_badge_locked">Berkunci</string>
     <string name="mount_badge_readonly">Baca sahaja</string>
-    <string name="mount_only_on_device_supported">Hanya folder pada peranti disokong (pembekal awan seperti Google Drive tidak disokong).</string>
+    <string name="mount_only_on_device_supported">Hanya folder pada peranti disokong (pembekal awan seperti cloud storage services tidak disokong).</string>
     <string name="mount_all_files_access_required">Capaian semua fail belum diberikan</string>
     <string name="mount_all_files_access_required_desc">Tanpa kebenaran ini, shell hanya akan melihat fail yang dicipta aplikasi ini — fail yang ditulis aplikasi lain (cth. Obsidian) akan tersembunyi. Ketik untuk memberikan kebenaran dalam Tetapan.</string>
     <string name="mount_detail_title">Edit Lekapan</string>

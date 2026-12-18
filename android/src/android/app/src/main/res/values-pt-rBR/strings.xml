@@ -1308,7 +1308,7 @@
     <string name="backup_share_chooser">Compartilhar backup</string>
     <string name="backup_save_to_files">Salvar em Arquivos…</string>
     <string name="backup_choose_file">Escolher arquivo de backup…</string>
-    <string name="backup_choose_file_footer">Escolha um arquivo .minisbak em Arquivos, no Drive ou em qualquer armazenamento conectado.</string>
+    <string name="backup_choose_file_footer">Escolha um arquivo .minisbak em Arquivos ou em qualquer armazenamento conectado.</string>
     <string name="backup_restore_destinations">Destinos de backup</string>
     <string name="backup_restore_destinations_footer">Toque em um destino para navegar por ele e escolher um backup.</string>
     <string name="backup_restore_other_sources">Outras origens</string>
@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">Leitura/gravação</string>
     <string name="mount_badge_locked">Bloqueada</string>
     <string name="mount_badge_readonly">Somente leitura</string>
-    <string name="mount_only_on_device_supported">Só há suporte a pastas do aparelho (provedores de nuvem, como o Google Drive, não são aceitos).</string>
+    <string name="mount_only_on_device_supported">Só há suporte a pastas do aparelho (provedores de nuvem, como o provedores de armazenamento em nuvem, não são aceitos).</string>
     <string name="mount_all_files_access_required">O acesso a todos os arquivos não foi concedido</string>
     <string name="mount_all_files_access_required_desc">Sem isso, o shell só enxerga os arquivos criados por este app — os arquivos gravados por outros apps (ex.: Obsidian) ficam ocultos. Toque para conceder o acesso nas Configurações.</string>
     <string name="mount_detail_title">Editar montagem</string>

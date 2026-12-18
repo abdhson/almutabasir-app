@@ -6,57 +6,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RelayRequestPolicyTest {
-    @Test fun `login entry points always use the VPS`() {
-        assertEquals(
-            RelayRequestPolicy.VPS_AUTH_BASE,
-            RelayRequestPolicy.baseFor("/v1/auth/login", false, "https://legacy.example"),
-        )
-        assertEquals(
-            RelayRequestPolicy.VPS_AUTH_BASE,
-            RelayRequestPolicy.baseFor("/v1/auth/code", false, "https://legacy.example"),
-        )
-        assertEquals(
-            RelayRequestPolicy.VPS_AUTH_BASE,
-            RelayRequestPolicy.baseFor("/v1/auth/verify", false, "https://legacy.example"),
-        )
-    }
-
-    @Test fun `VPS auth sessions use relay routes but reject model endpoints`() {
-        assertEquals(
-            RelayRequestPolicy.VPS_AUTH_BASE,
-            RelayRequestPolicy.baseFor("/v1/me/sessions", true, "https://legacy.example"),
-        )
-        assertEquals(
-            RelayRequestPolicy.VPS_AUTH_BASE,
-            RelayRequestPolicy.baseFor("/v1/auth/password", true, "https://legacy.example"),
-        )
+    @Test fun `all first party relay routes use the VPS domain`() {
         listOf(
-            "/v1/models",
-            "/v1/chat/completions",
-            "/v1/images/generations",
-            "/v1/videos/synthesis",
-            "/v1/turns",
-            "/v1/estimate?images=1",
-            "/v1/hub",
-            "/v1/unknown/model-route",
+            "/v1/auth/login", "/v1/auth/code", "/v1/auth/verify", "/v1/me/sessions",
+            "/v1/models", "/v1/chat/completions", "/v1/images/generations",
+            "/v1/videos/synthesis", "/v1/estimate?images=1", "/v1/hub", "/v1/unknown/route",
         ).forEach { path ->
-            assertNull(RelayRequestPolicy.baseFor(path, true, "https://legacy.example"))
+            assertEquals(path, RelayRequestPolicy.VPS_AUTH_BASE,
+                RelayRequestPolicy.baseFor(path, true, "https://legacy.example"))
         }
-        assertTrue(RelayRequestPolicy.isModelEndpoint("/v1/chat/completions"))
     }
 
-    @Test fun `legacy relay and direct inference bases remain unchanged`() {
-        assertEquals(
-            "https://legacy.example",
-            RelayRequestPolicy.baseFor("/v1/me", false, "https://legacy.example"),
-        )
+    @Test fun `chat sync recording and attachment endpoints are blocked`() {
+        listOf("/v1/sync", "/v1/sync/push", "/v1/sync/state", "/v1/turns", "/v1/turns/abc", "/v1/blobs/abc")
+            .forEach { path -> assertNull(path, RelayRequestPolicy.baseFor(path, true, "https://legacy.example")) }
+    }
+
+    @Test fun `independent providers keep their own endpoints and old cloud migrates`() {
         assertEquals(
             "https://custom-models.example/v1",
-            RelayRequestPolicy.inferenceBase("https://custom-models.example/v1", "https://cloud.nanomuse.cn"),
+            RelayRequestPolicy.inferenceBase("https://custom-models.example/v1", RelayRequestPolicy.VPS_AUTH_BASE),
         )
         assertEquals(
-            "https://cloud.nanomuse.cn",
-            RelayRequestPolicy.inferenceBase(RelayRequestPolicy.VPS_AUTH_BASE, "https://cloud.nanomuse.cn"),
+            RelayRequestPolicy.VPS_AUTH_BASE,
+            RelayRequestPolicy.inferenceBase("https://cloud.nanomuse.cn", RelayRequestPolicy.VPS_AUTH_BASE),
         )
+        assertEquals(
+            RelayRequestPolicy.VPS_AUTH_BASE,
+            RelayRequestPolicy.inferenceBase("https://cloud.nanomuse.cn/v1", RelayRequestPolicy.VPS_AUTH_BASE),
+        )
+        assertEquals(
+            RelayRequestPolicy.VPS_AUTH_BASE,
+            RelayRequestPolicy.inferenceBase(RelayRequestPolicy.VPS_AUTH_BASE, RelayRequestPolicy.VPS_AUTH_BASE),
+        )
+        assertTrue(RelayRequestPolicy.isModelEndpoint("/v1/chat/completions"))
     }
 }

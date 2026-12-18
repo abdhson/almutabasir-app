@@ -1,17 +1,11 @@
 package io.github.nanomuse.cloud
 
-/** Routing policy for the auth-only VPS and the app's independent model providers. */
+/** Routing policy for the self-hosted relay and the app's independent model providers. */
 internal object RelayRequestPolicy {
     const val VPS_AUTH_BASE = "https://almutabasir.duckdns.org"
 
     @Volatile
     internal var testAuthBaseOverride: String? = null
-
-    private val loginEndpoints = setOf(
-        "/v1/auth/code",
-        "/v1/auth/verify",
-        "/v1/auth/login",
-    )
 
     private val modelEndpointPrefixes = listOf(
         "/v1/models",
@@ -24,36 +18,29 @@ internal object RelayRequestPolicy {
         "/v1/video",
         "/v1/audio",
         "/v1/realtime",
-        "/v1/turns",
     )
 
-    private val vpsAccountPrefixes = listOf("/v1/me", "/v1/auth")
+    private val localConversationOnlyPrefixes = listOf("/v1/sync", "/v1/turns", "/v1/blobs")
 
     fun isModelEndpoint(path: String): Boolean {
-        val normalized = path.substringBefore('?').trimEnd('/').lowercase()
+        val normalized = normalize(path)
         return modelEndpointPrefixes.any { normalized == it || normalized.startsWith("$it/") }
     }
 
-    /**
-     * Login entry points always use the VPS. While a VPS auth session is active, only auth and
-     * account paths are allowed; model, hub, estimate, and unknown routes fail closed.
-     * Legacy sessions continue to use their selected relay.
-     */
+    /** All first-party relay paths use the VPS; conversation-sync and record endpoints fail closed. */
     fun baseFor(path: String, hasVpsAuthSession: Boolean, legacyBase: String): String? {
-        val normalized = path.substringBefore('?').trimEnd('/').lowercase()
-        val authBase = testAuthBaseOverride ?: VPS_AUTH_BASE
-        if (normalized in loginEndpoints) return authBase
-        if (hasVpsAuthSession) {
-            val allowed = vpsAccountPrefixes.any { normalized == it || normalized.startsWith("$it/") }
-            return if (allowed && !isModelEndpoint(normalized)) authBase else null
-        }
-        return legacyBase
+        val normalized = normalize(path)
+        if (localConversationOnlyPrefixes.any { normalized == it || normalized.startsWith("$it/") }) return null
+        return testAuthBaseOverride ?: VPS_AUTH_BASE
     }
 
-    /** A saved VPS address is never reused as an inference base by image/media selection code. */
+    /** Migrate legacy nanoMuse and saved VPS bases to the new VPS default. */
     fun inferenceBase(savedBase: String?, defaultBase: String): String {
         val normalized = savedBase?.trim()?.trimEnd('/')
-        return if (normalized.isNullOrBlank() || isVpsBase(normalized)) {
+        val bare = normalized?.removeSuffix("/v1")
+        return if (normalized.isNullOrBlank() || isVpsBase(normalized) ||
+            bare.equals("https://cloud.nanomuse.cn", ignoreCase = true)
+        ) {
             defaultBase
         } else {
             normalized
@@ -64,4 +51,6 @@ internal object RelayRequestPolicy {
         val normalized = url.trim().trimEnd('/').removeSuffix("/v1")
         return normalized.equals(VPS_AUTH_BASE, ignoreCase = true)
     }
+
+    private fun normalize(path: String): String = path.substringBefore('?').trimEnd('/').lowercase()
 }

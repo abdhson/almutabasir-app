@@ -1308,7 +1308,7 @@
     <string name="backup_share_chooser">Ibahagi ang backup</string>
     <string name="backup_save_to_files">I-save sa Files…</string>
     <string name="backup_choose_file">Pumili ng Backup File…</string>
-    <string name="backup_choose_file_footer">Pumili ng .minisbak na file mula sa Files, Drive, o anumang nakakonektang storage.</string>
+    <string name="backup_choose_file_footer">Pumili ng .minisbak na file mula sa Files o anumang nakakonektang storage.</string>
     <string name="backup_restore_destinations">Mga Destinasyon ng Backup</string>
     <string name="backup_restore_destinations_footer">I-tap ang isang destinasyon para tingnan ito at pumili ng backup.</string>
     <string name="backup_restore_other_sources">Iba Pang Pinagmulan</string>
@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">Basa/Sulat</string>
     <string name="mount_badge_locked">Naka-lock</string>
     <string name="mount_badge_readonly">Basa lang</string>
-    <string name="mount_only_on_device_supported">Mga folder lang sa device ang sinusuportahan (hindi sinusuportahan ang mga cloud provider gaya ng Google Drive).</string>
+    <string name="mount_only_on_device_supported">Mga folder lang sa device ang sinusuportahan (hindi sinusuportahan ang mga cloud provider gaya ng mga cloud provider).</string>
     <string name="mount_all_files_access_required">Hindi pa naibibigay ang access sa lahat ng file</string>
     <string name="mount_all_files_access_required_desc">Kung wala ito, ang mga file lang na ginawa ng app na ito ang makikita ng shell — matatago ang mga file na isinulat ng ibang app (hal. Obsidian). I-tap para ibigay ito sa Mga Setting.</string>
     <string name="mount_detail_title">I-edit ang Mount</string>

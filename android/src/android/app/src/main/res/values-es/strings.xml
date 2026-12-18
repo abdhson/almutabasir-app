@@ -1308,7 +1308,7 @@
     <string name="backup_share_chooser">Compartir copia de seguridad</string>
     <string name="backup_save_to_files">Guardar en Archivos…</string>
     <string name="backup_choose_file">Elegir archivo de copia…</string>
-    <string name="backup_choose_file_footer">Elige un archivo .minisbak desde Archivos, Drive o cualquier almacenamiento conectado.</string>
+    <string name="backup_choose_file_footer">Elige un archivo .minisbak desde Archivos o cualquier almacenamiento conectado.</string>
     <string name="backup_restore_destinations">Destinos de copia</string>
     <string name="backup_restore_destinations_footer">Toca un destino para explorarlo y elegir una copia.</string>
     <string name="backup_restore_other_sources">Otras fuentes</string>
@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">R/W</string>
     <string name="mount_badge_locked">Bloqueada</string>
     <string name="mount_badge_readonly">Solo lectura</string>
-    <string name="mount_only_on_device_supported">Solo se admiten carpetas del dispositivo (no se admiten proveedores en la nube como Google Drive).</string>
+    <string name="mount_only_on_device_supported">Solo se admiten carpetas del dispositivo (no se admiten proveedores en la nube como proveedores en la nube).</string>
     <string name="mount_all_files_access_required">Acceso a todos los archivos no concedido</string>
     <string name="mount_all_files_access_required_desc">Sin esto, la shell solo verá los archivos creados por esta app; los archivos escritos por otras apps (por ejemplo, Obsidian) quedarán ocultos. Toca para concederlo en Ajustes.</string>
     <string name="mount_detail_title">Editar montaje</string>

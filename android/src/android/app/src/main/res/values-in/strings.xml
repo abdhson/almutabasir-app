@@ -1313,7 +1313,7 @@
     <string name="backup_share_chooser">Bagikan cadangan</string>
     <string name="backup_save_to_files">Simpan ke Files…</string>
     <string name="backup_choose_file">Pilih Berkas Cadangan…</string>
-    <string name="backup_choose_file_footer">Pilih berkas .minisbak dari Files, Drive, atau penyimpanan mana pun yang terhubung.</string>
+    <string name="backup_choose_file_footer">Pilih berkas .minisbak dari Files atau penyimpanan mana pun yang terhubung.</string>
     <string name="backup_restore_destinations">Tujuan Cadangan</string>
     <string name="backup_restore_destinations_footer">Ketuk sebuah tujuan untuk menjelajahinya dan memilih cadangan.</string>
     <string name="backup_restore_other_sources">Sumber Lain</string>
@@ -1435,7 +1435,7 @@
     <string name="mount_badge_rw">Baca/Tulis</string>
     <string name="mount_badge_locked">Terkunci</string>
     <string name="mount_badge_readonly">Hanya-baca</string>
-    <string name="mount_only_on_device_supported">Hanya folder di perangkat yang didukung (penyedia cloud seperti Google Drive tidak didukung).</string>
+    <string name="mount_only_on_device_supported">Hanya folder di perangkat yang didukung (penyedia cloud seperti penyedia cloud tidak didukung).</string>
     <string name="mount_all_files_access_required">Akses semua berkas belum diberikan</string>
     <string name="mount_all_files_access_required_desc">Tanpa izin ini, shell hanya akan melihat berkas yang dibuat aplikasi ini — berkas yang ditulis aplikasi lain (mis. Obsidian) akan tersembunyi. Ketuk untuk memberikan izin di Pengaturan.</string>
     <string name="mount_detail_title">Edit Kaitan</string>

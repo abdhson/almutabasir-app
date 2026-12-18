@@ -1430,7 +1430,7 @@
     <string name="mount_badge_rw">Oku/Yaz</string>
     <string name="mount_badge_locked">Kilitli</string>
     <string name="mount_badge_readonly">Salt okunur</string>
-    <string name="mount_only_on_device_supported">Yalnızca cihazdaki klasörler desteklenir (Google Drive gibi bulut sağlayıcıları desteklenmez).</string>
+    <string name="mount_only_on_device_supported">Yalnızca cihazdaki klasörler desteklenir (cloud storage services gibi bulut sağlayıcıları desteklenmez).</string>
     <string name="mount_all_files_access_required">Tüm dosyalara erişim verilmedi</string>
     <string name="mount_all_files_access_required_desc">Bu izin olmadan shell yalnızca bu uygulamanın oluşturduğu dosyaları görür — başka uygulamaların yazdığı dosyalar (örn. Obsidian) gizli kalır. Ayarlar\'dan izin vermek için dokunun.</string>
     <string name="mount_detail_title">Bağlamayı Düzenle</string>

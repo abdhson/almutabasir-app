@@ -1386,29 +1386,6 @@
     <string name="backup_encrypt_footer_on">This passphrase encrypts the entire backup, including chats, files, and credentials. There is no way to recover a forgotten passphrase — the backup cannot be opened without it.</string>
     <string name="backup_encrypt_footer_off_creds">This backup contains your API keys, OAuth tokens and environment variable values, and it is NOT encrypted — anyone with the file can read them. Turn on encryption to protect it.</string>
     <string name="backup_encrypt_footer_off">Without encryption the backup is not protected — anyone with the file can read its contents.</string>
-    <string name="drive_section_title">Google Drive</string>
-    <string name="drive_section_footer">Backups uploaded to Google Drive must be encrypted. Access is limited to files created by this app.</string>
-    <string name="drive_connect_title">Connect Google Drive</string>
-    <string name="drive_connect_progress">Choose a Google account and approve access to backup files.</string>
-    <string name="drive_connect_failed">Could not connect to Google Drive.</string>
-    <string name="drive_connect">Connect Google account</string>
-    <string name="drive_disconnect">Disconnect</string>
-    <string name="drive_connected_as">Connected as %1$s</string>
-    <string name="drive_upload_now">Back up to Drive now</string>
-    <string name="drive_restore_latest">Find latest Drive backup</string>
-    <string name="drive_no_backup">No Drive backup was found.</string>
-    <string name="drive_working">Working with Google Drive…</string>
-    <string name="drive_upload_success">Encrypted backup uploaded to Google Drive.</string>
-    <string name="drive_restore_ready">Drive backup downloaded. Review its contents below before restoring.</string>
-    <string name="drive_schedule">Automatic Drive backup</string>
-    <string name="drive_schedule_footer">Choose how often an encrypted backup is uploaded. The passphrase is protected by Android Keystore on this device.</string>
-    <string name="drive_frequency_off">Off</string>
-    <string name="drive_frequency_daily">Daily</string>
-    <string name="drive_frequency_weekly">Weekly</string>
-    <string name="drive_frequency_monthly">Monthly</string>
-    <string name="drive_schedule_requires_encryption">Connect Google Drive, enable encryption, and enter a passphrase before scheduling.</string>
-    <string name="drive_schedule_saved">Drive backup schedule updated.</string>
-    <string name="drive_error">Google Drive operation failed: %1$s</string>
     <!-- Actions -->
     <string name="backup_start">Start Backup</string>
     <string name="backup_working">Working…</string>
@@ -1465,7 +1442,7 @@
     <string name="backup_save_to_files">Save to Files…</string>
     <!-- Restore -->
     <string name="backup_choose_file">Choose Backup File…</string>
-    <string name="backup_choose_file_footer">Pick a .minisbak file from Files, Drive, or any connected storage.</string>
+    <string name="backup_choose_file_footer">Pick a .minisbak file from Files or any connected storage.</string>
     <string name="backup_restore_destinations">Backup Destinations</string>
     <string name="backup_restore_destinations_footer">Tap a destination to browse it and pick a backup.</string>
     <string name="backup_restore_other_sources">Other Sources</string>
@@ -1589,7 +1566,7 @@
     <string name="mount_badge_rw">R/W</string>
     <string name="mount_badge_locked">Locked</string>
     <string name="mount_badge_readonly">Read-only</string>
-    <string name="mount_only_on_device_supported">Only on-device folders are supported (cloud providers like Google Drive are not supported).</string>
+    <string name="mount_only_on_device_supported">Only on-device folders are supported (cloud providers like cloud storage services are not supported).</string>
     <string name="mount_all_files_access_required">All files access not granted</string>
     <string name="mount_all_files_access_required_desc">Without this, the shell will only see files this app created — files written by other apps (e.g. Obsidian) will be hidden. Tap to grant in Settings.</string>
     <string name="mount_detail_title">Edit Mount</string>
@@ -1963,4 +1940,5 @@
     <!-- [T-android-compact-progress] Live status while a compaction runs. -->
     <string name="compact_progress">Compacting… %1$d s elapsed</string>
     <string name="compact_progress_split">Compacting… %1$d s · summarizing in segments (%2$d/%3$d)</string>
+    <string name="nm_sync_local_only">The app does not sync or upload chat history; prompts are sent to the selected model service only to generate replies.</string>
 </resources>

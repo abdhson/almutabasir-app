@@ -183,7 +183,7 @@
     <string name="backup_category_voice">تصحيحات الصوت</string>
     <string name="backup_choose_different">اختيار ملف آخر</string>
     <string name="backup_choose_file">اختيار ملف نسخة احتياطية…</string>
-    <string name="backup_choose_file_footer">اختر ملف .almutabasirbak من «الملفات» أو Drive أو أي مساحة تخزين متصلة.</string>
+    <string name="backup_choose_file_footer">اختر ملف .almutabasirbak من «الملفات» أو أي مساحة تخزين متصلة.</string>
     <string name="backup_choose_server">الاختيار من الخادم…</string>
     <string name="backup_confirm_passphrase">تأكيد عبارة المرور</string>
     <string name="backup_count_chats">%1$d رسالة · %2$d ملف · %3$s</string>
@@ -323,29 +323,6 @@
     <string name="backup_section_backup">النسخ الاحتياطي</string>
     <string name="backup_section_destinations">الوجهات</string>
     <string name="backup_section_encryption">التشفير</string>
-    <string name="drive_section_title">Google Drive</string>
-    <string name="drive_section_footer">يجب تشفير النسخ المرفوعة إلى Google Drive. يقتصر الوصول على الملفات التي ينشئها هذا التطبيق.</string>
-    <string name="drive_connect_title">ربط Google Drive</string>
-    <string name="drive_connect_progress">اختر حساب Google ووافق على الوصول إلى ملفات النسخ الاحتياطية.</string>
-    <string name="drive_connect_failed">تعذّر ربط Google Drive.</string>
-    <string name="drive_connect">ربط حساب Google</string>
-    <string name="drive_disconnect">إلغاء الربط</string>
-    <string name="drive_connected_as">متصل بالحساب %1$s</string>
-    <string name="drive_upload_now">نسخ احتياطي إلى Drive الآن</string>
-    <string name="drive_restore_latest">البحث عن أحدث نسخة على Drive</string>
-    <string name="drive_no_backup">لم يُعثر على نسخة احتياطية في Drive.</string>
-    <string name="drive_working">جارٍ الاتصال بـ Google Drive…</string>
-    <string name="drive_upload_success">رُفعت نسخة مشفّرة إلى Google Drive.</string>
-    <string name="drive_restore_ready">نُزّلت نسخة Drive. راجع محتوياتها أدناه قبل الاستعادة.</string>
-    <string name="drive_schedule">النسخ التلقائي إلى Drive</string>
-    <string name="drive_schedule_footer">اختر معدل رفع نسخة مشفّرة. تُحمى عبارة المرور بمخزن مفاتيح Android على هذا الجهاز.</string>
-    <string name="drive_frequency_off">متوقف</string>
-    <string name="drive_frequency_daily">يوميًا</string>
-    <string name="drive_frequency_weekly">أسبوعيًا</string>
-    <string name="drive_frequency_monthly">شهريًا</string>
-    <string name="drive_schedule_requires_encryption">اربط Google Drive، وفعّل التشفير، وأدخل عبارة مرور قبل جدولة النسخ.</string>
-    <string name="drive_schedule_saved">حُدّث جدول النسخ إلى Drive.</string>
-    <string name="drive_error">فشلت عملية Google Drive: %1$s</string>
     <string name="backup_section_include">تضمين</string>
     <string name="backup_section_restore">استعادة</string>
     <string name="backup_server_empty">لا توجد خوادم مُعدّة. أضف خادمًا ضمن «إدارة الوجهات».</string>
@@ -1049,7 +1026,7 @@
     <string name="mount_folders_info_banner">تُثبّت المجلدات المحددة تثبيتًا رابطًا في /var/almutabasir/mounts/&lt;name>. يمكن تثبيت ما يصل إلى 10 مجلدات في الوقت نفسه.</string>
     <string name="mount_folders_limit_reached">تم بلوغ الحد الأقصى للتثبيت (10)</string>
     <string name="mount_folders_title">المجلدات المُثبّتة</string>
-    <string name="mount_only_on_device_supported">تُدعم المجلدات الموجودة على الجهاز فقط (ولا تُدعم خدمات التخزين السحابي مثل Google Drive).</string>
+    <string name="mount_only_on_device_supported">تُدعم المجلدات الموجودة على الجهاز فقط (ولا تُدعم خدمات التخزين السحابي مثل خدمات التخزين السحابي).</string>
     <string name="mount_path_unavailable">المسار غير متاح</string>
     <string name="mount_picker_intro_continue">اختيار مجلد</string>
     <string name="mount_picker_intro_message">"لا يسمح Android بتثبيت وحدة التخزين الداخلية بالكامل — اختر مجلدًا محددًا داخلها، مثل Documents أو Download.
@@ -3300,4 +3277,5 @@
     <string name="webpreview_reload">إعادة التحميل</string>
     <string name="webpreview_share">مشاركة</string>
     <string name="webpreview_stop">إيقاف التحميل</string>
+    <string name="nm_sync_local_only">لا يزامن التطبيق سجل المحادثات ولا يرفعه كنسخة حساب؛ تُرسل الرسائل إلى خدمة النموذج المختارة فقط لمعالجة الطلب والرد.</string>
 </resources>

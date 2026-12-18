@@ -1307,7 +1307,7 @@
     <string name="backup_share_chooser">分享备份</string>
     <string name="backup_save_to_files">保存到文件…</string>
     <string name="backup_choose_file">选择备份文件…</string>
-    <string name="backup_choose_file_footer">从「文件」、云盘或任意已连接的存储中选择一个 .minisbak 文件。</string>
+    <string name="backup_choose_file_footer">从「文件」或任意已连接的存储中选择一个 .minisbak 文件。</string>
     <string name="backup_restore_destinations">备份目的地</string>
     <string name="backup_restore_destinations_footer">点击某个目的地即可浏览并选择备份。</string>
     <string name="backup_restore_other_sources">其他来源</string>
@@ -1429,7 +1429,7 @@
     <string name="mount_badge_rw">读写</string>
     <string name="mount_badge_locked">已锁定</string>
     <string name="mount_badge_readonly">只读</string>
-    <string name="mount_only_on_device_supported">仅支持设备本地文件夹（不支持 Google Drive 等云端服务商）。</string>
+    <string name="mount_only_on_device_supported">仅支持设备本地文件夹（不支持 云服务提供商 等云端服务商）。</string>
     <string name="mount_all_files_access_required">未授予「所有文件访问权限」</string>
     <string name="mount_all_files_access_required_desc">未开启时，shell 只能看到本应用创建的文件——其他应用（如 Obsidian）写入的文件会被隐藏。点此前往系统设置授权。</string>
     <string name="mount_detail_title">编辑挂载</string>

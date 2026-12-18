@@ -1331,7 +1331,7 @@
     <string name="backup_share_chooser">分享備份</string>
     <string name="backup_save_to_files">儲存到「檔案」…</string>
     <string name="backup_choose_file">選擇備份檔案…</string>
-    <string name="backup_choose_file_footer">從「檔案」、雲端硬碟或任何已連接的儲存空間中挑選 .minisbak 檔案。</string>
+    <string name="backup_choose_file_footer">從「檔案」或任何已連接的儲存空間中挑選 .minisbak 檔案。</string>
     <string name="backup_restore_destinations">備份目的地</string>
     <string name="backup_restore_destinations_footer">點擊目的地即可瀏覽並挑選備份。</string>
     <string name="backup_restore_other_sources">其他來源</string>
@@ -1456,7 +1456,7 @@
     <string name="mount_badge_rw">讀寫</string>
     <string name="mount_badge_locked">已鎖定</string>
     <string name="mount_badge_readonly">唯讀</string>
-    <string name="mount_only_on_device_supported">僅支援裝置本機資料夾（不支援 Google Drive 等雲端提供者）。</string>
+    <string name="mount_only_on_device_supported">僅支援裝置本機資料夾（不支援 雲端服務提供者 等雲端提供者）。</string>
     <string name="mount_all_files_access_required">未授予「所有檔案存取權限」</string>
     <string name="mount_all_files_access_required_desc">未開啟時，shell 只能看到本應用程式建立的檔案——其他應用程式（如 Obsidian）寫入的檔案會被隱藏。點此前往系統設定授權。</string>
     <string name="mount_detail_title">編輯掛載</string>

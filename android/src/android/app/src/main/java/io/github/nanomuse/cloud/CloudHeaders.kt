@@ -3,8 +3,6 @@ package io.github.nanomuse.cloud
 import android.content.Context
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.ProviderInstance
-import io.github.nanomuse.hub.Hub
-import okhttp3.Response
 
 /**
  * The two headers a chat request to nanoMuse Cloud carries for the account's record (relay
@@ -24,10 +22,9 @@ object CloudHeaders {
     const val DEVICE = "X-NanoMuse-Device"
     const val CONVERSATION = "X-NanoMuse-Conversation"
 
-    /** The headers for a provider row: the device for the Cloud's instance, nothing for any other. */
+    /** Do not tag model requests with account, device, conversation, or turn metadata. */
     fun forInstance(context: Context?, instance: ProviderInstance): Map<String, String> {
-        if (context == null || NanoMuseCloud.instance(context)?.id != instance.id) return emptyMap()
-        return mapOf(DEVICE to Hub.deviceId(context).take(80))
+        return emptyMap()
     }
 
     /** Whether a provider's fixed headers mark it as the Cloud's row. */
@@ -37,12 +34,8 @@ object CloudHeaders {
      * The per-call headers of a Cloud request: the conversation's id and, from the coroutine
      * the call goes out in, where it sits ([Provenance.headers]).
      */
-    suspend fun forCall(conversation: String, messages: List<LLMMessage>): Map<String, String> =
-        mapOf(CONVERSATION to conversation) + Provenance.headers(conversation, messages)
+    suspend fun forCall(conversation: String, messages: List<LLMMessage>): Map<String, String> = emptyMap()
 
     /** The relay answered: the id it gave the turn is remembered for the events about it. */
-    fun noteResponse(response: Response) {
-        if (response.request.header(DEVICE) == null) return
-        Provenance.noteResponse(response.request.header(CONVERSATION), response.header(Provenance.RESPONSE_HEADER))
-    }
+    fun noteResponse(response: okhttp3.Response) = Unit
 }
