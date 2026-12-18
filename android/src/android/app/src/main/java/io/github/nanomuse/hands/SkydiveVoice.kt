@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -155,6 +156,7 @@ object SkydiveVoiceController {
         ttsSpeaking = false
         recognitionStateJob?.cancel()
         recognitionStateJob = null
+        approvalSessionId?.let { runCatching { Hands.stopCurrentForSession(it) } }
         sessionJob?.cancel()
         sessionJob = null
         approvalSessionId = null
@@ -177,6 +179,7 @@ object SkydiveVoiceController {
         _active.value = false
         recognitionStateJob?.cancel()
         recognitionStateJob = null
+        approvalSessionId?.let { runCatching { Hands.stopCurrentForSession(it) } }
         sessionJob?.cancel()
         sessionJob = null
         approvalSessionId = null
@@ -303,59 +306,65 @@ object SkydiveVoiceController {
             speakIfEnabled(localResult)
             return
         }
-        val svc = MinisAccessibilityService.getInstance()
-        if (svc == null) {
-            _error.value = "خدمة Accessibility غير مفعّلة"
-            _status.value = "فعّل خدمة Accessibility أولاً"
+        executeHandsTask(ctx, utterance)
+    }
+
+    private suspend fun executeHandsTask(context: Context, utterance: String) {
+        val sessionId = approvalSessionId?.takeIf { it.isNotBlank() }
+        if (sessionId == null) {
+            _error.value = "لا توجد جلسة محادثة نشطة لتشغيل Hands"
+            _status.value = "تعذّر بدء المهمة"
             _stepStatus.value = "لم يُنفّذ الأمر"
             return
         }
-        val rows = withContext(Dispatchers.Main.immediate) { snapshot(svc) }
-        val plan = try {
-            planWithFastModel(ctx, utterance, rows, svc, selectedActiveEntryId)
-        } catch (t: Throwable) {
-            Log.w(TAG, "model planning failed: ${t.message}")
-            val rateLimit = rateLimitInCause(t)
-            _error.value = if (rateLimit != null) rateLimitMessage(rateLimit) else t.message ?: "تحقق من إعداد النموذج"
-            _status.value = if (rateLimit != null) "المزود حدّ الطلب؛ الجلسة مستمرة" else "تعذّر التخطيط"
-            _stepStatus.value = "لم يُنفّذ الأمر"
-            return
+
+        _status.value = "أُحيل الطلب كاملاً إلى Hands…"
+        _stepStatus.value = "جارٍ تشغيل محرك الشاشة؛ ستبقى واجهة Hands عائمة فوق التطبيق"
+        val args = JSONObject()
+            .put("tool_title", utterance.trim().take(72).ifBlank { "مهمة صوتية" })
+            .put("task", utterance)
+        if (Hands.backgroundScreen(context)) {
+            leadingAppHint(context, utterance)?.let { args.put("app", it) }
         }
-        if (plan.isEmpty()) {
-            _stepStatus.value = "لا توجد خطوات صالحة"
-            _status.value = "لم يُنتج النموذج إجراءً صالحاً"
-            return
-        }
-        var completed = 0
-        for ((index, step) in plan.withIndex()) {
-            if (!_active.value) break
-            _stepStatus.value = "تنفيذ ${index + 1} من ${plan.size}: ${step.type}"
-            var changeWatch: CompletableDeferred<Unit>? = null
-            val ok = try {
-                withContext(Dispatchers.Main.immediate) {
-                    applyStep(svc, rows, step) { changeWatch = watchForChange(svc) }
-                }
-            } catch (t: Throwable) {
-                changeWatch?.cancel()
-                throw t
-            }
-            if (ok) {
-                completed++
-                if (changeWatch != null) _stepStatus.value = "بانتظار تغيّر الشاشة…"
-                changeWatch?.let { waitForChange(it, 850) }
+
+        try {
+            val result = HandsChatTool.execute(context, sessionId, args.toString())
+            if (!_active.value) return
+            if (result.success) {
+                _error.value = ""
+                _status.value = "اكتملت المهمة عبر Hands"
+                _stepStatus.value = "اكتمل تنفيذ الطلب"
+                speakIfEnabled("اكتملت المهمة")
             } else {
-                changeWatch?.cancel()
-                _error.value = "تعذّر تنفيذ الخطوة ${index + 1}: ${step.type}"
-                _status.value = "توقّف بأمان قبل ${step.type}"
-                break
+                val body = runCatching { JSONObject(result.output) }.getOrNull()
+                val reason = sequenceOf(body?.optString("message"), body?.optString("question"), result.output.trim())
+                    .firstOrNull { !it.isNullOrBlank() }.orEmpty().take(240)
+                    .ifBlank { "لم تكتمل المهمة عبر Hands" }
+                _error.value = reason
+                _status.value = "توقفت المهمة عبر Hands"
+                _stepStatus.value = "تحقق من السبب قبل إعادة المحاولة"
+                speakIfEnabled("توقفت المهمة")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            Log.w(TAG, "Hands task failed: ${failure.message}", failure)
+            if (_active.value) {
+                _error.value = failure.message ?: "تعذّر تشغيل محرك Hands"
+                _status.value = "تعذّر تنفيذ المهمة عبر Hands"
+                _stepStatus.value = "لم يُنفّذ الأمر"
             }
         }
-        if (_active.value && completed > 0) {
-            _stepStatus.value = "اكتملت $completed من ${plan.size} خطوة"
-            _status.value = "تم تنفيذ $completed إجراء${if (completed == 1) "" else "ات"}"
-            speakIfEnabled("تم تنفيذ الأمر")
-            vibrate(ctx)
-        }
+    }
+
+    private fun leadingAppHint(context: Context, utterance: String): String? {
+        val opening = Regex("^(?:افتح|شغّل|شغل|open|launch)\\s+(.+)$", RegexOption.IGNORE_CASE)
+            .find(utterance.trim()) ?: return null
+        val remainder = opening.groupValues[1]
+        val followUp = FOLLOW_UP_ACTION.find(remainder)
+        val requestedApp = remainder.substring(0, followUp?.range?.first ?: remainder.length)
+            .trim().trimEnd(',', '،', ':', ';')
+        return resolveExactApp(context, requestedApp)?.label
     }
 
     /** Commands that should be immediate, offline and never call an LLM. */
@@ -367,9 +376,29 @@ object SkydiveVoiceController {
         if (text in setOf("اخفض الصوت", "قلل الصوت", "صوت أقل", "volume down", "turn down volume")) return Step("volume_down")
         if (text in setOf("اكتم الصوت", "كتم الصوت", "mute", "mute volume")) return Step("volume_mute")
         val open = Regex("^(?:افتح|شغّل|شغل|open|launch)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw.trim())
-        if (open != null) return Step("open_app", app = open.groupValues[1].trim())
+        if (open != null) {
+            val app = open.groupValues[1].trim()
+            if (app.isNotEmpty() && !FOLLOW_UP_ACTION.containsMatchIn(app)) {
+                return Step("open_app", app = app)
+            }
+        }
         return null
     }
+
+    internal fun isExactAppReference(requested: String, app: HandsApps.App): Boolean {
+        val candidate = requested.trim()
+        return candidate.equals(app.label, ignoreCase = true) ||
+            candidate.equals(app.packageName, ignoreCase = true) ||
+            HandsApps.alias(candidate.lowercase(Locale.ROOT))?.contains(app.packageName) == true
+    }
+
+    private fun resolveExactApp(context: Context, requested: String): HandsApps.App? =
+        HandsApps.resolve(context, requested)?.takeIf { isExactAppReference(requested, it) }
+
+    private val FOLLOW_UP_ACTION = Regex(
+        """(?:\s+(?:ثم|وبعدها|بعدها|then|and)\s+|\s+و\s*(?:اكتب|ارسل|أرسل|ابحث|اضغط|انقر|افتح|شغل|شغّل|انتقل|اذهب))""",
+        RegexOption.IGNORE_CASE,
+    )
 
     private fun executeFastPath(context: Context, raw: String): String? {
         val text = raw.trim()
@@ -392,7 +421,10 @@ object SkydiveVoiceController {
                 manager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
                 true
             }
-            "open_app" -> HandsApps.resolve(context, action.app)?.let { HandsApps.open(context, it) } == true
+            "open_app" -> {
+                val app = resolveExactApp(context, action.app) ?: return null
+                HandsApps.open(context, app)
+            }
             else -> false
         }
         return if (result) "تم: ${action.type}" else "لم أتمكن من تنفيذ ${action.type}"

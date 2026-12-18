@@ -2,6 +2,7 @@ package io.github.nanomuse.hands
 
 import com.openminis.app.data.model.LLMError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -17,6 +18,18 @@ class SkydiveVoiceTest {
         assertEquals("خرائط", SkydiveVoiceController.fastIntent("افتح خرائط")?.app)
         assertEquals("واتساب", SkydiveVoiceController.fastIntent("افتح واتساب")?.app)
         assertNull(SkydiveVoiceController.fastIntent("ابحث عن مطعم قريب"))
+        assertNull(SkydiveVoiceController.fastIntent("افتح واتساب واكتب بالمحادثة مرحبا"))
+        assertNull(SkydiveVoiceController.fastIntent("افتح واتساب ثم أرسل رسالة"))
+        assertNull(SkydiveVoiceController.fastIntent("open WhatsApp and type hello"))
+        assertNull(SkydiveVoiceController.fastIntent("رجوع ثم هوم"))
+    }
+
+    @Test fun `app fast path accepts only an exact installed app label package or alias`() {
+        val whatsapp = HandsApps.App("WhatsApp", "com.whatsapp")
+        assertTrue(SkydiveVoiceController.isExactAppReference("WhatsApp", whatsapp))
+        assertTrue(SkydiveVoiceController.isExactAppReference("com.whatsapp", whatsapp))
+        assertTrue(SkydiveVoiceController.isExactAppReference("واتساب", whatsapp))
+        assertFalse(SkydiveVoiceController.isExactAppReference("واتساب واكتب مرحبا", whatsapp))
     }
 
     @Test fun `compact JSON action chain is parsed with ids and ordered steps`() {
