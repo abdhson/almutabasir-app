@@ -1931,7 +1931,7 @@ private fun GoogleDriveBackupSection(
                 Text(
                     status.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status?.startsWith(context.getString(R.string.drive_error).substringBefore("%1$s")) == true)
+                    color = if (status?.startsWith(context.getString(R.string.drive_error).substringBefore("%1\$s")) == true)
                         MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
