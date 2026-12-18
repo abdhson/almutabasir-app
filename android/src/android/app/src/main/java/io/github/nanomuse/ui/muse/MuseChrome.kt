@@ -1,6 +1,8 @@
 package io.github.nanomuse.ui.muse
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -139,12 +141,65 @@ fun MuseDisc(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 fun MuseCard(modifier: Modifier = Modifier, inset: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         color = MuseTones.surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
+        tonalElevation = 0.dp,
+        shadowElevation = if (MuseTones.isDark) 0.dp else 3.dp,
+        border = BorderStroke(1.dp, MuseTones.hairline.copy(alpha = 0.8f)),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = inset),
     ) {
         Column(content = content)
+    }
+}
+
+/** Non-interactive category row used by the legacy SettingsGroup header. */
+@Composable
+fun MuseGroupHeader(title: String, icon: ImageVector, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 62.dp)
+            .padding(horizontal = 18.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MuseIconTile(icon)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = title,
+            fontSize = 16.sp,
+            lineHeight = 21.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = count.toString(),
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun MuseIconTile(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(MuseTones.fill)
+            .border(1.dp, MuseTones.hairline.copy(alpha = 0.65f), RoundedCornerShape(13.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MuseTones.action,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }
 
@@ -163,18 +218,13 @@ fun MuseRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 54.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .heightIn(min = 62.dp)
+            .padding(horizontal = 18.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(14.dp))
+            MuseIconTile(icon)
+            Spacer(Modifier.width(12.dp))
         }
         Text(
             text = title,
@@ -210,7 +260,7 @@ fun MuseRow(
 
 /** The hairline between two [MuseRow]s, inset past the glyph. */
 @Composable
-fun MuseRowDivider(inset: Dp = 52.dp) {
+fun MuseRowDivider(inset: Dp = 70.dp) {
     HorizontalDivider(
         modifier = Modifier.padding(start = inset),
         thickness = 0.6.dp,

@@ -6,20 +6,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Semantic chat colors mirroring iOS ChatColors (AIChatView.swift).
-// Resolved from LocalChatPalette, which is provided by MinisTheme.
-//
-// iOS reference:
-//   systemBackground        -> background
-//   secondarySystemBackground -> secondaryBg
-//   tertiarySystemFill      -> userBubble
-//   tertiarySystemGroupedBackground -> toolBg
-//   label                   -> primaryText
-//   secondaryLabel          -> secondaryText
-//   tertiaryLabel           -> tertiaryText
-//   quaternaryLabel         -> sendButtonDisabled
-//   separator               -> border
-//   systemGray6             -> inlineCodeBg / toolCapsuleBg
+// Semantic chat colors resolved from LocalChatPalette, provided by MinisTheme.
 @Immutable
 data class ChatPalette(
     val isDark: Boolean,
@@ -34,8 +21,6 @@ data class ChatPalette(
     val tertiaryText: Color,
     val disabledText: Color,
     val userBubble: Color,
-    // nanoMuse: the text ink on the user bubble, and the assistant's own pill
-    // (a touch off the background, both themes).
     val onUserBubble: Color,
     val assistantBubble: Color,
     val toolBg: Color,
@@ -62,102 +47,84 @@ data class ChatPalette(
     val fabAccent: Color,
 )
 
+// Exact LightChatPalette values recovered from the legacy APK's ChatColorsKt.
 val LightChatPalette = ChatPalette(
     isDark = false,
-    background = Color(0xFFF7F7F3),
-    secondaryBg = Color(0xFFECECE6),
+    background = Color(0xFFEEF3F8),
+    secondaryBg = Color(0xFFE5EDF5),
     inputBg = Color.White,
-    inputIconBg = Color(0xFFECECE6),
-    inputIconBorder = Color.Transparent,
-    inputBorder = Color(0x4D3C3C43),
-    primaryText = Color(0xFF000000),
-    secondaryText = Color(0x993C3C43),
-    tertiaryText = Color(0x4D3C3C43),
-    disabledText = Color(0x2E3C3C43),
-    // nanoMuse: the user's own message is a black pill with white ink (white
-    // pill, black ink in the dark theme below). scripts/rebrand.py writes these.
-    userBubble = Color(0xFF000000),
-    onUserBubble = Color(0xFFFFFFFF),
-    assistantBubble = Color(0xFFECECE6),
-    toolBg = Color(0xFFECECE6),
-    toolBorder = Color(0x14000000),
-    toolCapsuleBg = Color(0xFFECECE6),
-    separator = Color(0x4D3C3C43),
-    sendButton = Color(0xFF000000),
-    sendButtonDisabled = Color(0x2E3C3C43),
-    codeBlockBg = Color(0xFF000000),
-    codeBlockText = Color(0xFFE5E5EA),
-    inlineCodeBg = Color(0xFFECECE6),
-    inlineCodeText = Color(0xFF8C641F),
-    link = Color(0xFF8C641F),
-    blockquoteBar = Color(0x808C641F),
-    thinking = Color(0xFF8C641F),
+    inputIconBg = Color(0xFFE8F0F7),
+    inputIconBorder = Color(0xFFD1DFEC),
+    inputBorder = Color(0x66738AA0),
+    primaryText = Color(0xFF122236),
+    secondaryText = Color(0xFF536A83),
+    tertiaryText = Color(0xFF7F92A6),
+    disabledText = Color(0xFF9EADBA),
+    userBubble = Color(0xFF1D6FC1),
+    onUserBubble = Color.White,
+    assistantBubble = Color(0xFFF9FBFD),
+    toolBg = Color(0xFFE6EEF6),
+    toolBorder = Color(0xFFD1DFEC),
+    toolCapsuleBg = Color(0xFFF2F6FA),
+    separator = Color(0xFFD2DEE9),
+    sendButton = Color(0xFF1D6FC1),
+    sendButtonDisabled = Color(0xFF9EADBA),
+    codeBlockBg = Color(0xFF0E1B2B),
+    codeBlockText = Color(0xFFEAF3FC),
+    inlineCodeBg = Color(0xFFDDE9F4),
+    inlineCodeText = Color(0xFF155895),
+    link = Color(0xFF146EBA),
+    blockquoteBar = Color(0x801D6FC1),
+    thinking = Color(0xFF1D6FC1),
     warningBg = Color(0x14FF9500),
     warningText = Color(0x73000000),
-    tableBorder = Color(0x1F000000),
+    tableBorder = Color(0xFFD5E0EA),
     inputShadow = Color.Transparent,
-    toastBg = Color(0x2E8C641F),
-    thumbnailBorder = Color(0x33808080),
-    sheetHeaderBg = Color(0xFFFFFFFF),
-    sheetHeaderBorder = Color(0x1A000000),
-    fabAccent = Color(0xFF8C641F),
+    toastBg = Color(0x301D6FC1),
+    thumbnailBorder = Color(0x558196AA),
+    sheetHeaderBg = Color.White,
+    sheetHeaderBorder = Color(0xFFD5E0EA),
+    fabAccent = Color(0xFF1D6FC1),
 )
 
-// T153: Android-specific dark palette tweaks. iOS borrows the system
-// palette (#1C1C1E / #2C2C2E etc.) which reads as "layered dark grey"
-// on a 1000+ nit display, but on a typical Android phone (Pixel 6 ≈
-// 500 nits, mid-range OEMs even less) those layers crush together
-// into a single near-black wash and the user can't tell tool capsules
-// from background or input from message list. Lift the non-background
-// layers ~6-10% so the contrast survives the brightness gap; the pure
-// `background` itself stays #000 because every other color is keyed
-// to "darker than this".
+// Exact DarkChatPalette values recovered from the legacy APK's ChatColorsKt.
 val DarkChatPalette = ChatPalette(
     isDark = true,
-    background = Color(0xFF0B1F3A),
-    secondaryBg = Color(0xFF112846),
-    inputBg = Color(0xFF173251),
-    inputIconBg = Color(0xFF112846),
-    inputIconBorder = Color(0xFF595959),
-    inputBorder = Color(0x40545458),
-    primaryText = Color(0xFFFFFFFF),
-    secondaryText = Color(0x99EBEBF5),
-    tertiaryText = Color(0x4DEBEBF5),
-    disabledText = Color(0x2EEBEBF5),
-    // nanoMuse: the user's own message is a white pill with black ink; the
-    // assistant's pill is a touch off the pure-black wash. (Replaces the earlier
-    // opaque slate-blue user bubble.) scripts/rebrand.py writes these.
-    userBubble = Color(0xFFFFFFFF),
-    onUserBubble = Color(0xFF000000),
-    assistantBubble = Color(0xFF112846),
-    toolBg = Color(0xFF1A3554),
-    toolBorder = Color(0x40545458),
-    toolCapsuleBg = Color(0xFF173251),
-    separator = Color(0x99545458),
-    sendButton = Color(0xFFFFFFFF),
-    sendButtonDisabled = Color(0x2EEBEBF5),
-    codeBlockBg = Color(0xFF10243D),
-    codeBlockText = Color(0xFFE5E5EA),
-    // [T-inline-code-dark-bg-android] Lifted into the T153 ramp — the old
-    // #1C1C1E chip was invisible on the #000 chat background (the comment
-    // block above explains why non-background layers need the ~6-10% lift;
-    // this one was missed). #34343A sits between inputBg (#2C2C30) and
-    // toolBg (#3A3A3F), clearly above codeBlockBg (#262626) so small inline
-    // chips read against both the wash and fenced blocks.
-    inlineCodeBg = Color(0xFF1A3554),
-    inlineCodeText = Color(0xFFE8C783),
-    link = Color(0xFFE8C783),
-    blockquoteBar = Color(0x80E8C783),
-    thinking = Color(0xFFE8C783),
+    background = Color(0xFF081321),
+    secondaryBg = Color(0xFF112338),
+    inputBg = Color(0xFF162B40),
+    inputIconBg = Color(0xFF1A3046),
+    inputIconBorder = Color(0xFF38536D),
+    inputBorder = Color(0x80516D88),
+    primaryText = Color(0xFFF1F6FC),
+    secondaryText = Color(0xFFB3C5D7),
+    tertiaryText = Color(0xFF8298AE),
+    disabledText = Color(0xFF667D94),
+    userBubble = Color(0xFF1B68AE),
+    onUserBubble = Color.White,
+    assistantBubble = Color(0xFF14263A),
+    toolBg = Color(0xFF20374E),
+    toolBorder = Color(0xFF3A536D),
+    toolCapsuleBg = Color(0xFF172B40),
+    separator = Color(0xFF324A62),
+    sendButton = Color(0xFF68B9FF),
+    sendButtonDisabled = Color(0xFF526A81),
+    codeBlockBg = Color(0xFF0B1726),
+    codeBlockText = Color(0xFFDCEAF7),
+    inlineCodeBg = Color(0xFF243A50),
+    inlineCodeText = Color(0xFF8DCFFF),
+    link = Color(0xFF8DCFFF),
+    blockquoteBar = Color(0x8068B9FF),
+    thinking = Color(0xFF68B9FF),
     warningBg = Color(0x14FF9F0A),
     warningText = Color(0x73FFFFFF),
-    tableBorder = Color(0xFF38383A),
-    inputShadow = Color(0x80000000),
-    toastBg = Color(0x2EE8C783),
-    thumbnailBorder = Color(0x20545458),
-    sheetHeaderBg = Color(0xFF2C2C2E),
-    sheetHeaderBorder = Color(0x33FFFFFF),
-    fabAccent = Color(0xFFE8C783),
+    tableBorder = Color(0xFF344B63),
+    inputShadow = Color(0x66000000),
+    toastBg = Color(0x3368B9FF),
+    thumbnailBorder = Color(0x664B647D),
+    sheetHeaderBg = Color(0xFF14263A),
+    sheetHeaderBorder = Color(0x554B647D),
+    fabAccent = Color(0xFF68B9FF),
 )
 
 val LocalChatPalette = compositionLocalOf { LightChatPalette }

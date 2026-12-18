@@ -2,6 +2,8 @@
 
 Bundled skills in Settings → Skills can be read, exported and switched off. Their name, content and files are managed by the app, so Edit, Update and Delete are unavailable. To customize one, export it and import a copy with a different name. The bundled `skill-creator` guide uses provider-neutral instructions.
 
+Almutabasir-branded Android builds use the verified light and dark blue-teal palette and grouped Settings cards. The groups show counts for their visible rows; the local backup file is named `almutabasir-backup.almutabasirbak`. Conversation synchronization to the VPS is disabled in this build, and chat history remains on the phone.
+
 Open **Settings → Permissions → Safety level** to choose Cautious, Balanced or
 Unattended. Fresh installations start in Unattended. An update keeps your
 previous safety level, and Reset All selects Balanced. In Unattended, tasks

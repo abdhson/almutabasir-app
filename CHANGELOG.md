@@ -13,6 +13,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 ### Desktop
 
 ### Android
+- Restored the legacy Almutabasir theme and chat palettes, grouped Settings cards with visible row counts, and the evidenced card and icon-tile geometry.
 
 ### iOS
 

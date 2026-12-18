@@ -18,33 +18,30 @@ object MuseTones {
     val isDark: Boolean
         @Composable @ReadOnlyComposable get() = dark
 
-    /** Cards, pills, round buttons, sheets, the drawer. */
+    /** Legacy Almutabasir surface used by cards and shell chrome. */
     val surface: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF112846) else Color.White
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF112338) else Color.White
 
-    /** A selected row, the active segment, the disc under the face. */
     val fill: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1A3554) else Color(0xFFF1F1F4)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1A3046) else Color(0xFFE5EDF5)
 
-    /** The agent's message bubble and the composer pill (Muse: #E9EAEC on #FCFCFC). */
     val bubble: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF173251) else Color(0xFFE9EAEC)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF14263A) else Color(0xFFF9FBFD)
 
-    /** The warm disc under the face (Muse's is a shade warmer than its greys). */
     val disc: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1A3554) else Color(0xFFF1EFEB)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF1D344B) else Color(0xFFE6EEF6)
 
-    /** Hairlines and row separators. */
     val hairline: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF2A4564) else Color(0xFFE5E5EA)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF2D455E) else Color(0xFFD5E0EA)
 
-    /** The grey canvas a page of white cards sits on (the feed). */
     val canvas: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF0B1F3A) else Color(0xFFF7F7F3)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF081321) else Color(0xFFEEF3F8)
 
-    /** Almutabasir's warm-gold action color, contrast-adjusted for each theme. */
     val action: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFE8C783) else Color(0xFF8C641F)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF68B9FF) else Color(0xFF1D6FC1)
+
+    val signal: Color
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF73D5D9) else Color(0xFF147F8D)
 
     private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }
