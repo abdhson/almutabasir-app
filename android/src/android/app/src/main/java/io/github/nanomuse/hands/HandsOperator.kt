@@ -743,9 +743,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 } catch (e: HandsAction.Companion.FormatError) {
                     formatErrors++
                     if (formatErrors >= 3) return finish(Outcome.Failed("the screen model did not answer in the action format (${e.message})"), steps, runId, lastScreen, traceDir, log, model.label)
-                    lastResult = "your reply could not be read (${e.message}); answer with `Thought:` and one JSON `Action:` only."
+                    val formatErrorResult = "your reply could not be read (${e.message}); answer with `Thought:` and one JSON `Action:` only."
+                    lastResult = formatErrorResult
                     log += "step $steps: unreadable reply"
-                    trace(traceDir, steps, "", reply, lastResult, lastScreen)
+                    trace(traceDir, steps, "", reply, formatErrorResult, lastScreen)
                     step(runId, steps, "unreadable", "failed", thoughtMs)
                     continue
                 }
