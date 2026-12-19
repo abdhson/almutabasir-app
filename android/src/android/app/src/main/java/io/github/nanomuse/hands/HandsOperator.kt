@@ -1361,20 +1361,22 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             if ((voiceSession || background || SafetyLevels.autoApprovesLocal) && ScreenWords.at(roots(svc), px, py) != approvedWords) return false
             return tap(svc, px, py, durationMs)
         }
-        fun perform(): Boolean = when (action) {
-            is HandsAction.LongPress -> {
-                capsule.stage?.hold(LONG_PRESS_MS)
-                tapTarget(LONG_PRESS_MS)
+        fun perform(): Boolean {
+            return when (action) {
+                is HandsAction.LongPress -> {
+                    capsule.stage?.hold(LONG_PRESS_MS)
+                    tapTarget(LONG_PRESS_MS)
+                }
+                is HandsAction.DoubleTap -> {
+                    val first = tapTarget(50)
+                    capsule.stage?.ripple(px, py)
+                    if (voiceSession) {
+                        if (voiceCommands.waitAndRestore(90L, TimeUnit.MILLISECONDS)) return false
+                    } else Thread.sleep(90)
+                    first && tapTarget(50)
+                }
+                else -> tapTarget(60)
             }
-            is HandsAction.DoubleTap -> {
-                val first = tapTarget(50)
-                capsule.stage?.ripple(px, py)
-                if (voiceSession) {
-                    if (voiceCommands.waitAndRestore(90L, TimeUnit.MILLISECONDS)) return false
-                } else Thread.sleep(90)
-                first && tapTarget(50)
-            }
-            else -> tapTarget(60)
         }
         if (background) return perform()
         capsule.dodge(px, py)
