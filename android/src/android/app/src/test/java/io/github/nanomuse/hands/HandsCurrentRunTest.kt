@@ -68,6 +68,17 @@ class HandsCurrentRunTest {
     }
 
     @Test
+    fun bargeInWakeupRestoresTheLatestCommandForTheSameRunToApply() {
+        val queue = HandsVoiceCommandQueue()
+        assertTrue(queue.replaceLatest("افتح واتساب"))
+        assertTrue(queue.replaceLatest("افتح تلكرام"))
+
+        assertTrue(queue.waitAndRestore(0L, java.util.concurrent.TimeUnit.MILLISECONDS))
+        assertEquals("افتح تلكرام", queue.poll())
+        assertEquals(null, queue.poll())
+    }
+
+    @Test
     fun voiceCommandQueueReplacesTheOldGoalWithTheLatestCommand() {
         val queue = HandsVoiceCommandQueue()
         assertTrue(queue.replaceLatest("افتح واتساب"))

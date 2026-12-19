@@ -101,6 +101,13 @@ internal class HandsVoiceCommandQueue {
     @Synchronized
     fun restoreIfEmpty(command: String): Boolean = commands.offer(command)
 
+    /** Wait for a barge-in before dispatch, then put it back for the run loop to apply. */
+    fun waitAndRestore(timeout: Long, unit: TimeUnit): Boolean {
+        val command = poll(timeout, unit) ?: return false
+        restoreIfEmpty(command)
+        return true
+    }
+
     fun clear() = commands.clear()
 }
 
@@ -1327,7 +1334,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             is HandsAction.DoubleTap -> {
                 val first = tapTarget(50)
                 capsule.stage?.ripple(px, py)
-                Thread.sleep(90)
+                if (voiceSession) {
+                    if (voiceCommands.waitAndRestore(90L, TimeUnit.MILLISECONDS)) return false
+                } else Thread.sleep(90)
                 first && tapTarget(50)
             }
             else -> tapTarget(60)
@@ -1335,18 +1344,22 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (background) return perform()
         capsule.dodge(px, py)
         capsule.stage?.aim(px, py, fxLabel(action))
-        Thread.sleep(AIM_MS)
+        if (voiceSession) {
+            if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
+        } else Thread.sleep(AIM_MS)
         return capsule.passThrough { perform() }.also { capsule.stage?.ripple(px, py) }
     }
 
     private fun tap(svc: MinisAccessibilityService, x: Int, y: Int, durationMs: Long): Boolean {
         checkRunning()
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.tap(x, y, durationMs)
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()); lineTo(x + 0.5f, y + 0.5f) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
 
     private fun swipe(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Boolean {
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         val path = Path().apply { moveTo(x1.toFloat(), y1.toFloat()); lineTo(x2.toFloat(), y2.toFloat()) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
@@ -1354,10 +1367,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     /** A swipe with its picture: the ring waits [AIM_MS] at the start, then travels with the finger. */
     private fun sweep(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long, label: String): Boolean {
         checkRunning()
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.swipe(x1, y1, x2, y2, durationMs)
         capsule.dodge(x1, y1)
         capsule.stage?.sweep(x1, y1, x2, y2, AIM_MS, durationMs, label)
-        Thread.sleep(AIM_MS)
+        if (voiceSession) {
+            if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
+        } else Thread.sleep(AIM_MS)
         return capsule.passThrough { swipe(svc, x1, y1, x2, y2, durationMs) }
     }
 
