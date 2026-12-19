@@ -520,6 +520,7 @@ object SkydiveVoiceController {
     internal fun normalizeArabic(raw: String): String = raw.trim().lowercase(Locale.ROOT)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+        .replace("ئي", "ي").replace("ؤو", "و")
         .replace('ؤ', 'و').replace('ئ', 'ي').replace('ة', 'ه').replace('ى', 'ي')
         .replace(Regex("[\\p{P}\\s]+"), " ").trim()
 

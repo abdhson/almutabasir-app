@@ -34,6 +34,7 @@ class SkydiveVoiceTest {
 
     @Test fun `Arabic normalization and compound app opening preserve the remaining instruction`() {
         assertEquals("افتح واتساب", SkydiveVoiceController.normalizedUtterance("إِفْتَح واتساب"))
+        assertEquals("الشاشه الرئيسيه", SkydiveVoiceController.normalizedUtterance("الشاشة الرئيسية"))
         val parsed = SkydiveVoiceController.openAppCommand("افتح واتساب واكتب بالمحادثة مرحبا")
         assertEquals("واتساب", parsed?.appName)
         assertEquals("اكتب بالمحادثة مرحبا", parsed?.remainder)
