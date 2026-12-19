@@ -2,6 +2,7 @@ package io.github.nanomuse.hands
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.media.AudioManager
@@ -62,15 +63,18 @@ object SkydiveVoiceController {
     private const val MAX_ACTIONS = 4
     private const val MAX_NODES = 100
     private const val DUPLICATE_WINDOW_MS = 2_500L
+    /** Real silence (ms) that must pass before an unconnected partial is treated as final. */
+    internal const val PARTIAL_SILENCE_HOLD_MS = 700L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val listening = AtomicBoolean(false)
     private var sessionJob: Job? = null
     private var lastStartedUtteranceKey: String? = null
     private var lastStartedAtMs = 0L
     private var recognitionStateJob: Job? = null
-    private var partialOpenJob: Job? = null
-    private var preopenedAppPackage: String? = null
-    private var preopenedAppAtMs = 0L
+    private var partialDispatchJob: Job? = null
+    private var partialDispatchKey: String? = null
+    /** Last turn's failure, kept visible until the next accepted utterance clears it. */
+    private var lastTurnError: String = ""
     private var cachedTreeService: MinisAccessibilityService? = null
     private var cachedTreeRows: List<NodeRow>? = null
     private var treeEventListener: ((MinisAccessibilityService.RecordedEvent) -> Unit)? = null
@@ -158,6 +162,7 @@ object SkydiveVoiceController {
         approvalSessionId = sessionId
         selectedActiveEntryId = activeModelEntryId
         errorCount = 0
+        lastTurnError = ""
         _error.value = ""
         _screenModelName.value = ""
         _transcript.value = ""
@@ -202,7 +207,9 @@ object SkydiveVoiceController {
                     }
                     _microphoneStatus.value = status
                     if (!Hands.active.value) {
-                        val detail = if (state == com.openminis.app.speech.RecognitionState.RECORDING) {
+                        val detail = if (state == com.openminis.app.speech.RecognitionState.RECORDING && lastTurnError.isNotBlank()) {
+                            "تعذّر: ${lastTurnError.take(140)} — قل أمراً جديداً أو «اخرج»"
+                        } else if (state == com.openminis.app.speech.RecognitionState.RECORDING) {
                             "$status · $WAITING_STATUS"
                         } else {
                             _stepStatus.value.ifBlank { if (state == com.openminis.app.speech.RecognitionState.IDLE) WAITING_STATUS else status }
@@ -230,8 +237,7 @@ object SkydiveVoiceController {
         _active.value = false
         configureFastSpeech(false)
         detachTreeInvalidationListener()
-        partialOpenJob?.cancel()
-        partialOpenJob = null
+        cancelPartialDispatch()
         ttsSpeaking = false
         recognitionStateJob?.cancel()
         recognitionStateJob = null
@@ -260,8 +266,7 @@ object SkydiveVoiceController {
         _active.value = false
         configureFastSpeech(false)
         detachTreeInvalidationListener()
-        partialOpenJob?.cancel()
-        partialOpenJob = null
+        cancelPartialDispatch()
         recognitionStateJob?.cancel()
         recognitionStateJob = null
         approvalSessionId?.let { runCatching { Hands.stopCurrentForSession(it) } }
@@ -314,25 +319,6 @@ object SkydiveVoiceController {
         }
     }
 
-    private fun scheduleProactiveOpen(partial: String) {
-        val command = openAppCommand(partial) ?: return
-        val context = appContext ?: return
-        val app = resolveLocalApp(context, command.appName) ?: return
-        partialOpenJob?.cancel()
-        val stableText = partial.trim()
-        partialOpenJob = scope.launch {
-            delay(300L)
-            if (!_active.value || _transcript.value.trim() != stableText || ttsSpeaking) return@launch
-            if (preopenedAppPackage == app.packageName) return@launch
-            if (HandsApps.open(context, app)) {
-                preopenedAppPackage = app.packageName
-                preopenedAppAtMs = android.os.SystemClock.elapsedRealtime()
-                _stepStatus.value = "فُتح ${app.label} استباقياً؛ أتابع سماع الأمر"
-                voiceCapsule?.voiceStatus("سمعت: ${stableText.take(80)}", listening = true)
-            }
-        }
-    }
-
     private fun initTts(context: Context) {
         if (tts != null) return
         tts = TextToSpeech(context) { result ->
@@ -361,7 +347,8 @@ object SkydiveVoiceController {
     internal fun capsuleForVoiceSession(sessionId: String?): HandsCapsule? =
         voiceCapsule?.takeIf { _active.value && approvalSessionId == sessionId }
 
-    private fun speakIfEnabled(text: String) {
+    private fun speakIfEnabled(text: String?) {
+        if (text == null) return
         if (!_ttsEnabled.value || !ttsReady || tts == null || text.isBlank()) return
         // nanoMuse: pause a concurrently re-armed capture before optional TTS to prevent self-triggering.
         if (SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
@@ -384,83 +371,48 @@ object SkydiveVoiceController {
             onPartialOrFinal = { text, final ->
                 if (text.isNotBlank()) {
                     _transcript.value = text
-                    voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}", listening = true)
-                    if (!final) scheduleProactiveOpen(text)
                 }
                 if (!final || text.isBlank()) return@startRecording
-                listening.set(false)
-                errorCount = 0
-                val taskInFlight = sessionJob?.isActive == true
-                val plan = planVoiceCommand(text, taskInFlight)
-                if (plan.route == VoiceCommandRoute.END_SESSION) {
-                    stop()
+                // A silence-dispatched partial: the same final must not run the command twice.
+                val dispatchedKey = partialDispatchKey
+                cancelPartialDispatch()
+                if (dispatchedKey != null &&
+                    normalizedUtterance(text).startsWith(dispatchedKey) &&
+                    android.os.SystemClock.elapsedRealtime() - lastStartedAtMs < DUPLICATE_WINDOW_MS
+                ) return@startRecording
+                if (normalizedUtterance(text).length < 2) {
+                    voiceCapsule?.voiceStatus("لم أسمع أمراً واضحاً؛ أنا أستمع…", listening = true)
+                    scheduleListenNext()
                     return@startRecording
                 }
-                val now = android.os.SystemClock.elapsedRealtime()
-                if (plan.route == VoiceCommandRoute.STOP_TASK) {
-                    if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
-                        _status.value = "تم تجاهل أمر الإيقاف المكرر"
-                        _stepStatus.value = WAITING_STATUS
-                        voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
-                        scheduleListenNext()
-                        return@startRecording
-                    }
-                    lastStartedUtteranceKey = normalizedUtterance(text)
-                    lastStartedAtMs = now
-                    if (taskInFlight) {
-                        val session = approvalSessionId
-                        val accepted = session != null && Hands.preemptCurrentForSession(session, text)
-                        if (accepted) {
-                            _error.value = ""
-                            _status.value = "تم إيقاف المهمة الحالية؛ الجلسة ما زالت تستمع"
-                            _stepStatus.value = WAITING_STATUS
-                        } else {
-                            _status.value = "تعذّر إيقاف المهمة الحالية؛ الجلسة ما زالت مفتوحة"
-                            _stepStatus.value = "يمكنك نطق أمر جديد أو الضغط على إيقاف لإنهاء الجلسة"
+                handleRecognizedUtterance(text, fromPartial = false)
+            },
+            onPartial = { text ->
+                if (!_active.value || text.isBlank()) return@startRecording
+                _transcript.value = text
+                when (partialVoiceDecision(text)) {
+                    PartialVoiceDecision.INTERRUPT_NOW -> {
+                        // The only thing a partial may execute: an explicit stop.
+                        cancelPartialDispatch()
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
+                            listening.set(false)
+                            if (SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
+                                runCatching { SpeechRecognitionManager.cancelRecording() }
+                            }
+                            handleStopTaskUtterance(text, now)
                         }
-                    } else {
-                        _status.value = "لا توجد مهمة نشطة لإيقافها"
-                        _stepStatus.value = WAITING_STATUS
                     }
-                    voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
-                    scheduleListenNext()
-                    return@startRecording
-                }
-                if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
-                    _status.value = "تم تجاهل الأمر الصوتي المكرر"
-                    _stepStatus.value = if (taskInFlight) "الكبسولة تواصل تنفيذ الأمر الحالي" else WAITING_STATUS
-                    if (!taskInFlight) voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
-                    scheduleListenNext()
-                    return@startRecording
-                }
-                lastStartedUtteranceKey = normalizedUtterance(text)
-                lastStartedAtMs = now
-                _error.value = ""
-                if (plan.route == VoiceCommandRoute.PREEMPT_HANDS) {
-                    val session = approvalSessionId
-                    val accepted = session != null && Hands.preemptCurrentForSession(session, text)
-                    if (accepted) {
-                        _status.value = "جارٍ تبديل الأمر داخل Hands"
-                        _stepStatus.value = "جاري التبديل: ${text.take(90)}…"
-                        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
-                    } else if (!Hands.active.value) {
-                        // The prior turn was a short local action, not a Hands run. Replace it
-                        // instead of losing the new utterance or returning to ChatScreen.
-                        sessionJob?.cancel()
-                        launchUtterance(text)
-                    } else {
-                        _status.value = "تعذّر توصيل المقاطعة إلى Hands"
-                        _stepStatus.value = "المهمة باقية؛ أعد الأمر بعد لحظة"
-                        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+                    PartialVoiceDecision.SILENCE_DISPATCH -> {
+                        voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}", listening = true)
+                        schedulePartialSilenceDispatch(text)
                     }
-                    scheduleListenNext()
-                    return@startRecording
+                    PartialVoiceDecision.IGNORE, PartialVoiceDecision.HOLD_FOR_FINAL -> {
+                        // Never act on a partial that may still grow with "و…" connectors.
+                        cancelPartialDispatch()
+                        voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}… أكمل", listening = true)
+                    }
                 }
-                _status.value = "تم التعرف على الأمر"
-                _stepStatus.value = "جارٍ تحديد طريقة التنفيذ…"
-                launchUtterance(text)
-                // nanoMuse: keep the recognition loop independent from the cancellable Hands job.
-                scheduleListenNext()
             },
             onError = { _, message ->
                 listening.set(false)
@@ -496,12 +448,13 @@ object SkydiveVoiceController {
                 val limited = rateLimitInCause(failure)
                 val reason = limited?.let(::rateLimitMessage) ?: (failure.message ?: "تعذّر تنفيذ الأمر")
                 _error.value = reason
+                lastTurnError = reason
                 _status.value = "$reason الجلسة ما زالت نشطة؛ يمكنك إعادة الأمر."
-                _stepStatus.value = "تعذّر التنفيذ؛ في انتظار أمر جديد"
+                _stepStatus.value = "تعذّر التنفيذ: ${reason.take(120)}"
                 voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
             }
             if (_active.value && !ttsSpeaking) {
-                if (!Hands.active.value && !failed) {
+                if (!Hands.active.value && !failed && lastTurnError.isBlank()) {
                     _stepStatus.value = WAITING_STATUS
                     voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
                 }
@@ -552,6 +505,156 @@ object SkydiveVoiceController {
         ).any { normalizedUtterance(it) == command }
     }
 
+    internal enum class PartialVoiceDecision { IGNORE, INTERRUPT_NOW, HOLD_FOR_FINAL, SILENCE_DISPATCH }
+
+    /**
+     * What a partial transcript may do. Nothing here opens apps, taps or types: only an
+     * explicit stop runs immediately. A partial still waiting for "و…" connectors is held
+     * until the final result; anything else is dispatched only after [PARTIAL_SILENCE_HOLD_MS]
+     * of real silence with no further partial.
+     */
+    internal fun partialVoiceDecision(raw: String): PartialVoiceDecision {
+        val text = normalizedUtterance(raw)
+        if (text.isBlank()) return PartialVoiceDecision.IGNORE
+        if (isPartialInterruptCommand(text)) return PartialVoiceDecision.INTERRUPT_NOW
+        if (hasConnectorWords(raw)) return PartialVoiceDecision.HOLD_FOR_FINAL
+        return PartialVoiceDecision.SILENCE_DISPATCH
+    }
+
+    private val PARTIAL_INTERRUPT = setOf(
+        "وقف", "توقف", "ايقاف", "أوقف", "اوقف", "قف", "اسكت", "اسكتي", "اسكتم", "خلاص", "خلص",
+        "بس", "استنى", "stop", "stop it", "stop now", "cancel", "abort", "halt",
+    )
+
+    internal fun isPartialInterruptCommand(raw: String): Boolean = normalizedUtterance(raw) in PARTIAL_INTERRUPT
+
+    private val CONNECTOR = Regex(
+        "(?:^|\\s)و(?=\\s*(?:ابعث|ابعت|ارسل|بعت|اقلب|اتصل|فوت|افتح|افتحوا|اكتب|ابحث|اضغط|انقر|انقل|روح|رجع|بس))" +
+            "|(?:^|\\s)(?:ثم|وبعدها|وبعدين|بعدها|وبعد|وبعدين|then|and)(?:\\s|$)" +
+            "|(?:^|\\s)و(?:\\s|$)",
+    )
+
+    /** True when the partial still looks unfinished ("افتح واتساب و…"). */
+    internal fun hasConnectorWords(raw: String): Boolean {
+        val text = normalizedUtterance(raw)
+        if (text.isBlank()) return false
+        if (CONNECTOR.containsMatchIn(text)) return true
+        return text.endsWith(" و")
+    }
+
+    private fun cancelPartialDispatch() {
+        partialDispatchJob?.cancel()
+        partialDispatchJob = null
+        partialDispatchKey = null
+    }
+
+    private fun schedulePartialSilenceDispatch(text: String) {
+        partialDispatchJob?.cancel()
+        val key = normalizedUtterance(text)
+        partialDispatchJob = scope.launch {
+            delay(PARTIAL_SILENCE_HOLD_MS)
+            if (!_active.value || ttsSpeaking) return@launch
+            if (normalizedUtterance(_transcript.value) != key) return@launch
+            if (partialVoiceDecision(text) != PartialVoiceDecision.SILENCE_DISPATCH) return@launch
+            if (!listening.get()) return@launch
+            partialDispatchJob = null
+            partialDispatchKey = key
+            if (SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
+                runCatching { SpeechRecognitionManager.cancelRecording() }
+            }
+            handleRecognizedUtterance(text, fromPartial = true)
+        }
+    }
+
+    /** Shared by the final result and by a partial that survived real silence. */
+    private fun handleRecognizedUtterance(text: String, fromPartial: Boolean) {
+        listening.set(false)
+        errorCount = 0
+        val now = android.os.SystemClock.elapsedRealtime()
+        val taskInFlight = sessionJob?.isActive == true
+        val plan = planVoiceCommand(text, taskInFlight)
+        when (plan.route) {
+            VoiceCommandRoute.END_SESSION -> {
+                stop()
+                return
+            }
+            VoiceCommandRoute.STOP_TASK -> {
+                handleStopTaskUtterance(text, now)
+                return
+            }
+            else -> Unit
+        }
+        if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
+            _status.value = "تم تجاهل الأمر الصوتي المكرر"
+            _stepStatus.value = if (taskInFlight) "الكبسولة تواصل تنفيذ الأمر الحالي" else WAITING_STATUS
+            if (!taskInFlight) voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+            scheduleListenNext()
+            return
+        }
+        lastStartedUtteranceKey = normalizedUtterance(text)
+        lastStartedAtMs = now
+        _error.value = ""
+        if (plan.route == VoiceCommandRoute.PREEMPT_HANDS) {
+            val session = approvalSessionId
+            val accepted = session != null && Hands.preemptCurrentForSession(session, text)
+            if (accepted) {
+                _status.value = "جارٍ تبديل الأمر داخل Hands"
+                _stepStatus.value = "جاري التبديل: ${text.take(90)}…"
+                voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+            } else if (!Hands.active.value) {
+                // The prior turn was a short local action, not a Hands run. Replace it
+                // instead of losing the new utterance or returning to ChatScreen.
+                sessionJob?.cancel()
+                launchUtterance(text)
+            } else {
+                _status.value = "تعذّر توصيل المقاطعة إلى Hands"
+                _stepStatus.value = "المهمة باقية؛ أعد الأمر بعد لحظة"
+                voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+            }
+            scheduleListenNext()
+            return
+        }
+        _status.value = if (fromPartial) "تم التعرف على الأمر بعد الصمت" else "تم التعرف على الأمر"
+        _stepStatus.value = "جارٍ تحديد طريقة التنفيذ…"
+        launchUtterance(text)
+        // nanoMuse: keep the recognition loop independent from the cancellable Hands job.
+        scheduleListenNext()
+    }
+
+    private fun handleStopTaskUtterance(text: String, now: Long) {
+        if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
+            _status.value = "تم تجاهل أمر الإيقاف المكرر"
+            _stepStatus.value = WAITING_STATUS
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+            scheduleListenNext()
+            return
+        }
+        lastStartedUtteranceKey = normalizedUtterance(text)
+        lastStartedAtMs = now
+        val taskInFlight = sessionJob?.isActive == true
+        if (taskInFlight) {
+            val session = approvalSessionId
+            val accepted = session != null && Hands.preemptCurrentForSession(session, text)
+            if (accepted) {
+                _error.value = ""
+                lastTurnError = ""
+                _status.value = "تم إيقاف المهمة الحالية؛ الجلسة ما زالت تستمع"
+                _stepStatus.value = WAITING_STATUS
+            } else {
+                sessionJob?.cancel()
+                lastTurnError = ""
+                _error.value = ""
+                _status.value = "تم إيقاف الأمر الحالي؛ الجلسة ما زالت تستمع"
+                _stepStatus.value = WAITING_STATUS
+            }
+        } else {
+            _status.value = "لا توجد مهمة نشطة لإيقافها"
+            _stepStatus.value = WAITING_STATUS
+        }
+        voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+        scheduleListenNext()
+    }
+
     private fun scheduleListenNext() {
         scope.launch {
             yield()
@@ -566,6 +669,7 @@ object SkydiveVoiceController {
         val turnStarted = android.os.SystemClock.elapsedRealtime()
         treeReadMsThisTurn = 0L
         _error.value = ""
+        lastTurnError = ""
         _screenModelName.value = ""
         _status.value = "أفهم الأمر…"
         _stepStatus.value = "جارٍ تحليل الطلب…"
@@ -575,15 +679,30 @@ object SkydiveVoiceController {
             val app = resolveLocalApp(ctx, openCommand.appName)
             if (app != null) {
                 val svc = MinisAccessibilityService.getInstance()
-                val wasPreopened = consumePreopenedApp(app)
-                val windowChanged = if (wasPreopened) null else svc?.let(::watchForWindowStateChange)
-                val opened = wasPreopened || HandsApps.open(ctx, app)
+                val windowChanged = svc?.let(::watchForWindowStateChange)
+                val opened = HandsApps.open(ctx, app)
                 if (opened) {
                     _status.value = "تم فتح ${app.label} محلياً"
                     _stepStatus.value = "جارٍ انتظار الشاشة الجديدة…"
                     if (svc != null && windowChanged != null) waitForChange(windowChanged, 1_200L)
                     val routeMs = android.os.SystemClock.elapsedRealtime() - turnStarted
-                    executeHandsTask(ctx, openCommand.remainder, app.label, localRouteMs = routeMs, localMatched = true)
+                    // The rest of a compound command runs on the freshly opened screen:
+                    // a local send first, then a fast plan, then Hands.
+                    if (svc != null && runLocalStepsIfMatched(svc, openCommand.remainder)) return
+                    if (svc == null) {
+                        executeHandsTask(ctx, openCommand.remainder, app.label, localRouteMs = routeMs, localMatched = true)
+                        return
+                    }
+                    try {
+                        executeFastPlan(ctx, openCommand.remainder, snapshot(svc, forceFresh = true), svc,
+                            localRouteMs = routeMs)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        Log.w(TAG, "fast plan after opening failed; routing to Hands: ${failure.message}", failure)
+                        executeHandsTask(ctx, openCommand.remainder, app.label, localRouteMs = routeMs,
+                            localMatched = true, fallbackReason = failure.message)
+                    }
                     return
                 }
             }
@@ -592,7 +711,10 @@ object SkydiveVoiceController {
         if (localResult != null) {
             val execMs = android.os.SystemClock.elapsedRealtime() - turnStarted
             Log.i(TAG, "timing local_route_ms=$execMs local_matched=true tree_read_ms=0 llm_ms=0 exec_ms=$execMs used_vision=false api_calls_used_this_turn=0 route=local_fast_path")
-            if (localResult.startsWith("لم أتمكن")) _error.value = localResult
+            if (localResult.startsWith("لم أتمكن")) {
+                _error.value = localResult
+                lastTurnError = localResult
+            }
             _status.value = localResult
             _stepStatus.value = WAITING_STATUS
             voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
@@ -621,13 +743,227 @@ object SkydiveVoiceController {
                 }
                 _stepStatus.value = "تعذر تثبيت العنصر؛ أحيل الطلب إلى Hands"
             }
-            executeFastPlan(
-                ctx, utterance, rows, svc,
-                localRouteMs = android.os.SystemClock.elapsedRealtime() - turnStarted,
-            )
+            if (isSendCommand(utterance) && runLocalStepsIfMatched(svc, utterance)) return
+            try {
+                executeFastPlan(
+                    ctx, utterance, rows, svc,
+                    localRouteMs = android.os.SystemClock.elapsedRealtime() - turnStarted,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                // A failed fast plan must never vanish silently: hand the full command to
+                // Hands and keep the real reason in the capsule if that fails too.
+                if (isSendCommand(utterance)) {
+                    Log.w(TAG, "fast send plan failed; routing the full command to Hands: ${failure.message}", failure)
+                    executeHandsTask(
+                        ctx, utterance, appHint = currentAppLabel(ctx),
+                        localRouteMs = android.os.SystemClock.elapsedRealtime() - turnStarted,
+                        fallbackReason = failure.message,
+                    )
+                    return
+                }
+                throw failure
+            }
             return
         }
         executeHandsTask(ctx, utterance, localRouteMs = android.os.SystemClock.elapsedRealtime() - turnStarted)
+    }
+
+    private fun currentAppLabel(context: Context): String? {
+        val svc = MinisAccessibilityService.getInstance() ?: return null
+        val pkg = svc.rootNodes().firstOrNull()?.packageName?.toString() ?: return null
+        return HandsApps.labelOf(context, pkg)
+    }
+
+    internal data class SendCommand(val recipient: String, val message: String)
+
+    private val SEND_PREFIX = Regex("^(?:ابعث|ابعت|بعت|ارسل|أرسل|ارسال|send|message|text)\\s+(.+)$", RegexOption.IGNORE_CASE)
+    private val SEND_LEAD = Regex(
+        "^(?:رساله|رسالة|مسج|مساج|msg|message|text)?\\s*(?:(على|الى|إلى|لل|ل|لفي|لصاحبنا|لصاحبي|لـ|بـ)\\s*)?(.+)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MESSAGE_MARKERS = listOf(
+        "وقول", "واكتب", "وكتب", "قول", "اكتب", "النص", "نص", "الكلام", "saying", "with text",
+    )
+
+    internal fun isSendCommand(raw: String): Boolean = SEND_PREFIX.containsMatchIn(raw.trim())
+
+    internal data class SendLead(val hasLead: Boolean, val rest: String)
+
+    internal fun sendLead(raw: String): SendLead? {
+        val prefix = SEND_PREFIX.find(raw.trim()) ?: return null
+        val lead = SEND_LEAD.find(prefix.groupValues[1].trim()) ?: return null
+        val rest = lead.groupValues[2].trim().trimEnd('.', '!', '?')
+        if (rest.isBlank()) return null
+        return SendLead(hasLead = lead.groupValues[1].isNotBlank(), rest = rest)
+    }
+
+    /** "ابعث لأبو حسون: مرحبا" — the unambiguous ":" form. */
+    internal fun parseSendCommand(raw: String): SendCommand? {
+        val lead = sendLead(raw) ?: return null
+        val colon = lead.rest.indexOf(':')
+        if (colon <= 0) return null
+        val recipient = lead.rest.substring(0, colon).trim()
+        val message = lead.rest.substring(colon + 1).trim()
+        return if (recipient.isNotBlank() && message.isNotBlank()) SendCommand(recipient, message) else null
+    }
+
+    /** "ابعث لأبو حسون قول مرحبا" / "ابعث لأبو حسون واكتب مرحبا" — the marker form. */
+    internal fun parseMarkedSend(raw: String): SendCommand? {
+        val lead = sendLead(raw) ?: return null
+        val lower = lead.rest.lowercase(Locale.ROOT)
+        val at = MESSAGE_MARKERS.asSequence().mapNotNull { word ->
+            val hit = Regex("(?:^|\\s)${Regex.escape(word)}(?:\\s|$)").find(lower)
+            hit?.range?.let { range -> IntRange(range.first + 1, range.last + 1) }
+        }.minByOrNull { it.first } ?: return null
+        val recipient = lead.rest.substring(0, at.first - 1).trim().trimEnd('،', ',', '-')
+        val message = lead.rest.substring(at.last).trim()
+        return if (recipient.isNotBlank() && message.isNotBlank()) SendCommand(recipient, message) else null
+    }
+
+    /**
+     * Resolve "ابعث [على/ل] <recipient> <message>" against the visible clickable rows.
+     * The recipient is the longest visible label that starts the phrase (after "على/ل")
+     * or ends it ("ابعث مرحبا لأبو حسون").
+     */
+    internal fun resolveSend(raw: String, rows: List<NodeRow>): Pair<SendCommand, Int>? {
+        val lead = sendLead(raw) ?: return null
+        parseSendCommand(raw)?.let { return it to -1 }
+        parseMarkedSend(raw)?.let { return it to -1 }
+        val clickable = rows.filter { it.clickable && it.label.isNotBlank() }
+        val body = normalizeArabic(lead.rest)
+        val words = body.split(' ').filter { it.isNotBlank() }
+        if (lead.hasLead) {
+            for (size in minOf(words.size - 1, 4) downTo 1) {
+                val candidate = words.take(size).joinToString(" ")
+                clickable.filter { normalizeArabic(it.label) == candidate }.singleOrNull()?.let { row ->
+                    return SendCommand(lead.rest, body.substring(candidate.length).trim()) to row.id
+                }
+            }
+        }
+        // Message first, recipient last: "ابعث مرحبا لأبو حسون".
+        val tail = clickable.filter { row ->
+            val label = normalizeArabic(row.label)
+            label.length >= 3 && body.endsWith(label) && body.length > label.length
+        }.maxByOrNull { normalizeArabic(it.label).length } ?: return null
+        val label = normalizeArabic(tail.label)
+        val message = body.dropLast(label.length).trim().split(' ').let { parts ->
+            // Drop the joining "ل"/"الى"/"على" before the name.
+            parts.dropLastWhile { it in setOf("ل", "الى", "على", "لا", "لل") }.joinToString(" ")
+        }
+        if (message.isBlank()) return null
+        return SendCommand(lead.rest, message) to tail.id
+    }
+
+    internal fun messageField(rows: List<NodeRow>): NodeRow? {
+        val fields = rows.filter { it.editable && !it.label.contains("كلمة مرور") }
+        return fields.firstOrNull { it.focused }
+            ?: fields.firstOrNull { row ->
+                val hint = normalizeArabic("${row.label} ${row.viewId}")
+                listOf("رساله", "message", "input", "entry", "اكتب").any(hint::contains) &&
+                    !listOf("بحث", "search").any(hint::contains)
+            }
+            ?: fields.singleOrNull()
+    }
+
+    internal fun sendButton(rows: List<NodeRow>): NodeRow? = rows
+        .filter { it.clickable && normalizeArabic(it.label) in setOf("ارسال", "send", "ارسل", "ابعت") }
+        .singleOrNull()
+
+    /** Pure plan for the unit tests: the same rules the controller applies step by step. */
+    internal fun localSendSteps(command: SendCommand, rows: List<NodeRow>): List<Step>? {
+        val target = normalizeArabic(command.recipient)
+        if (target.isBlank()) return null
+        val recipient = rows.filter { it.clickable && it.label.isNotBlank() }.filter { row ->
+            val label = normalizeArabic(row.label)
+            label == target || (target.length >= 3 && label.contains(target))
+        }.singleOrNull() ?: return null
+        val steps = mutableListOf(Step("tap", id = recipient.id))
+        if (command.message.isBlank()) return steps
+        val field = messageField(rows) ?: return null
+        steps += Step("type", id = field.id, text = command.message.take(500))
+        sendButton(rows)?.let { steps += Step("tap", id = it.id) }
+        return steps
+    }
+
+    /**
+     * Tap the visible recipient, type into the message field and tap Send, re-reading the
+     * live tree between steps. False means "not matched or failed" — the caller falls back.
+     */
+    private suspend fun runLocalStepsIfMatched(svc: MinisAccessibilityService, raw: String): Boolean {
+        val rows = snapshot(svc, forceFresh = true)
+        val resolved = resolveSend(raw, rows) ?: return false
+        val (command, recipientId) = resolved
+        if (recipientId < 0) {
+            // ":"/"قول" forms name the recipient in words: match them against the tree.
+            val target = normalizeArabic(command.recipient)
+            val row = rows.filter { it.clickable && it.label.isNotBlank() }.filter { r ->
+                val label = normalizeArabic(r.label)
+                label == target || (target.length >= 3 && label.contains(target))
+            }.singleOrNull() ?: return false
+            return runLocalSend(svc, rows, row, command.message)
+        }
+        val recipient = rows.firstOrNull { it.id == recipientId } ?: return false
+        return runLocalSend(svc, rows, recipient, command.message)
+    }
+
+    private suspend fun runLocalSend(
+        svc: MinisAccessibilityService,
+        rows: List<NodeRow>,
+        recipient: NodeRow,
+        message: String,
+    ): Boolean {
+        _status.value = "إرسال محلي: ${recipient.label}"
+        _stepStatus.value = "تنفيذ محلي: فتح المحادثة مع ${recipient.label.take(40)}"
+        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+        val opened = watchForChange(svc)
+        if (!applyStep(svc, rows, Step("tap", id = recipient.id)) { voiceCapsule?.voiceStatus(_stepStatus.value, listening = true) }) {
+            opened.cancel()
+            _error.value = "تعذّر فتح محادثة ${recipient.label}"
+            lastTurnError = _error.value
+            return false
+        }
+        waitForChange(opened, 900L)
+        if (!_active.value) return true
+        if (message.isBlank()) {
+            _status.value = "فُتحت المحادثة مع ${recipient.label}"
+            _stepStatus.value = WAITING_STATUS
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+            return true
+        }
+        val chatRows = snapshot(svc, forceFresh = true)
+        val field = messageField(chatRows)
+        if (field == null) {
+            _error.value = "لم أجد حقل الرسالة في محادثة ${recipient.label}"
+            lastTurnError = _error.value
+            return false
+        }
+        _stepStatus.value = "تنفيذ محلي: كتابة الرسالة"
+        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+        if (!applyStep(svc, chatRows, Step("type", id = field.id, text = message.take(500))) {
+                voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+            }) {
+            _error.value = "تعذّرت كتابة الرسالة في محادثة ${recipient.label}"
+            lastTurnError = _error.value
+            return false
+        }
+        delay(250L)
+        val typedRows = snapshot(svc, forceFresh = true)
+        val send = sendButton(typedRows)
+        if (send != null) {
+            _stepStatus.value = "تنفيذ محلي: إرسال"
+            voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+            applyStep(svc, typedRows, Step("tap", id = send.id)) { voiceCapsule?.voiceStatus(_stepStatus.value, listening = true) }
+            _status.value = "تم إرسال «${message.take(40)}» إلى ${recipient.label}"
+        } else {
+            _status.value = "كُتبت الرسالة إلى ${recipient.label}؛ لم أجد زر الإرسال، اضغطه بنفسك"
+        }
+        Log.i(TAG, "timing local_route_ms=0 local_matched=true route=local_send llm_ms=0 used_vision=false send_button=${send != null}")
+        _stepStatus.value = WAITING_STATUS
+        voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+        speakIfEnabled(if (send != null) "تم الإرسال" else null)
+        return true
     }
 
     private suspend fun executeHandsTask(
@@ -636,17 +972,29 @@ object SkydiveVoiceController {
         appHint: String? = null,
         localRouteMs: Long = 0L,
         localMatched: Boolean = false,
+        fallbackReason: String? = null,
     ) {
         val sessionId = approvalSessionId?.takeIf { it.isNotBlank() }
         if (sessionId == null) {
             _error.value = "لا توجد جلسة محادثة نشطة لتشغيل Hands"
+            lastTurnError = _error.value
             _status.value = "تعذّر بدء المهمة"
             _stepStatus.value = WAITING_STATUS
             voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
             return
         }
 
-        _status.value = "أُحيل الطلب كاملاً إلى Hands…"
+        Hands.unavailableReason(context)?.let { reason ->
+            // Say why, in the capsule, instead of a silent return to listening.
+            _error.value = reason
+            lastTurnError = reason
+            _status.value = reason
+            _stepStatus.value = "لم أنفّذ الأمر: ${reason.take(140)}"
+            voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+            return
+        }
+        _status.value = fallbackReason?.let { "تعذّر المسار المحلي ($it)؛ أُحيل الأمر كاملاً إلى Hands…" }
+            ?: "أُحيل الطلب كاملاً إلى Hands…"
         _stepStatus.value = "جارٍ تشغيل محرك الشاشة؛ ستبقى واجهة Hands عائمة فوق التطبيق"
         val args = JSONObject()
             .put("tool_title", utterance.trim().take(72).ifBlank { "مهمة صوتية" })
@@ -665,6 +1013,7 @@ object SkydiveVoiceController {
                 ?.takeIf { it.isNotBlank() && it != "null" }.orEmpty()
             if (result.success) {
                 _error.value = ""
+                lastTurnError = ""
                 _status.value = "اكتملت المهمة عبر Hands"
                 _stepStatus.value = WAITING_STATUS
                 speakIfEnabled("اكتملت المهمة")
@@ -681,8 +1030,10 @@ object SkydiveVoiceController {
                     rateLimited -> "نموذج الشاشة يحدّ الطلب مؤقتاً؛ أعد المحاولة لاحقاً أو بدّل النموذج."
                     else -> reason
                 }
+                lastTurnError = _error.value
                 _status.value = if (rateLimited) "تعذرت المهمة؛ جلسة Skydive ما زالت نشطة" else "توقفت المهمة عبر Hands"
-                _stepStatus.value = if (rateLimited) "يمكنك تغيير نموذج الشاشة أو إعادة المحاولة لاحقاً" else "تحقق من السبب قبل إعادة المحاولة"
+                _stepStatus.value = if (rateLimited) "يمكنك تغيير نموذج الشاشة أو إعادة المحاولة لاحقاً" else "السبب: ${reason.take(120)}"
+                voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
                 speakIfEnabled("توقفت المهمة")
             }
         } catch (cancelled: CancellationException) {
@@ -691,8 +1042,10 @@ object SkydiveVoiceController {
             Log.w(TAG, "Hands task failed: ${failure.message}", failure)
             if (_active.value) {
                 _error.value = failure.message ?: "تعذّر تشغيل محرك Hands"
+                lastTurnError = _error.value
                 _status.value = "تعذّر تنفيذ المهمة عبر Hands"
-                _stepStatus.value = WAITING_STATUS
+                _stepStatus.value = "السبب: ${_error.value.take(120)}"
+                voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
             }
         }
         if (_active.value) {
@@ -721,11 +1074,10 @@ object SkydiveVoiceController {
     /** Commands that should be immediate, offline and never call an LLM. */
     internal fun fastIntent(raw: String): Step? {
         val text = normalizedUtterance(raw)
-        if (text in setOf("رجوع", "ارجع", "عودة", "back", "go back")) return Step("back")
-        if (text in setOf(
-                normalizedUtterance("الرئيسية"), normalizedUtterance("الشاشة الرئيسية"),
-                "هوم", "home", "go home",
-            )) return Step("home")
+        // "اخرج"، "اطلع"، "اخرج من واتساب"، "روح للشاشة الرئيسية": home, locally.
+        if (isHomeCommand(text)) return Step("home")
+        // "ارجع"، "ارجع لواتساب": one step back, locally.
+        if (isBackCommand(text)) return Step("back")
         if (text in setOf("ارفع الصوت", "زود الصوت", "صوت اعلى", "volume up", "turn up volume")) return Step("volume_up")
         if (text in setOf("اخفض الصوت", "قلل الصوت", "صوت اقل", "volume down", "turn down volume")) return Step("volume_down")
         if (text in setOf("اكتم الصوت", "كتم الصوت", "mute", "mute volume")) return Step("volume_mute")
@@ -734,9 +1086,52 @@ object SkydiveVoiceController {
         return null
     }
 
+    private val HOME_PHRASES = setOf(
+        "الرئيسيه", "الرييسيه", "الرئيسية", "الشاشه الريسيه", "الشاشه الرييسيه", "الشاشه الرئيسيه", "الشاشة الرئيسية", "هوم", "الهوم", "البيت",
+        "الشاشه الاولى", "home", "go home", "go to home", "main screen", "home screen", "launcher",
+        "روح للرئيسيه", "روح للرييسيه", "روح للهوم", "روح للشاشه الريسيه", "روح للشاشه الرييسيه", "روح للبيت", "روح عالرئيسيه",
+        "ارجع للرئيسيه", "ارجع للهوم", "اخرج للرئيسيه", "اطلع للرئيسيه",
+    )
+
+    // "اخرج"، "اخرج من واتساب"، "اطلع"، "اطلع من التطبيق" (up to four extra words, no connectors).
+    private val EXIT_TO_HOME = Regex(
+        "^(?:اخرج|اطلع|طلع)(?:\\s+(?:من|برا|من برا|لل|ل|الى|على|في|عالتطبيق|التطبيق|الصفحه|الشاشه|المحادثه|الواتساب))?(?:\\s+\\S+){0,1}$",
+    )
+    /** Any follow-up action verb means the phrase is a chain, not a bare exit ("اخرج وابعت مرحبا"). */
+    private val ACTION_VERB = Regex("(?:^|\\s)و?(?:ابعث|ابعت|بعت|ارسل|اكتب|ابحث|اضغط|انقر|اتصل|فوت|افتح)(?:\\s|$)")
+    private val GO_HOME = Regex(
+        "^(?:روح|اذهب|انتقل|وديني|get|go)(?:\\s+\\S+){0,2}\\s*(?:ل?(?:الشاشه|الواجهه)\\s+)?(?:الرييسيه|الريسيه|الرئيسيه|الرئيسيه|هوم|الهوم|البيت|الاولى|home|شاشه رئيسيه)(?:\\s+\\S+){0,1}$",
+    )
+
+    internal fun isHomeCommand(normalized: String): Boolean =
+        !hasChainConnector(normalized) &&
+            (normalized in HOME_PHRASES || EXIT_TO_HOME.matches(normalized) || GO_HOME.matches(normalized))
+
+    private val BACK_PHRASES = setOf("رجوع", "ارجع", "عوده", "ارجع ورا", "الرجوع", "back", "go back")
+    private val GO_BACK = Regex("^(?:رجوع|ارجع|back|go back)(?:\\s+\\S+){0,3}$")
+
+    internal fun isBackCommand(normalized: String): Boolean =
+        !hasChainConnector(normalized) && (normalized in BACK_PHRASES || GO_BACK.matches(normalized))
+
+    /** A standalone "و" or "ثم" joining two commands: "اخرج واتساب" is one, "اخرج من واتساب" is not. */
+    private fun hasChainConnector(normalized: String): Boolean =
+        normalized.split(' ').any { it == "و" || it == "ثم" } || ACTION_VERB.containsMatchIn(normalized)
+
+    /** Local home that never needs the LLM and never reports "تعذر تنفيذ الأمر". */
+    internal fun performHome(context: Context): Boolean {
+        val svc = MinisAccessibilityService.getInstance()
+        if (svc?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) == true) return true
+        return runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
+        }.getOrDefault(false)
+    }
+
     private val OPEN_APP_PREFIX = Regex("^(?:افتح|شغّل|شغل|فوت\\s+على|open|launch)\\s+(.+)$", RegexOption.IGNORE_CASE)
     private val OPEN_COMPOUND_BOUNDARY = Regex(
-        """\s+(?:ثم|وبعدها|بعدها|then|and)\s+|\s*و(?=\s*(?:اكتب|ارسل|أرسل|ابحث|اضغط|انقر|افتح|شغل|شغّل|انتقل|اذهب))""",
+        """\s+(?:ثم|وبعدها|بعدها|then|and)\s+|\s*و(?=\s*(?:اكتب|ارسل|أرسل|ابعث|ابعت|بعت|ابحث|اضغط|انقر|افتح|شغل|شغّل|انتقل|اذهب))""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -823,21 +1218,11 @@ object SkydiveVoiceController {
             }
             "open_app" -> {
                 val app = resolveLocalApp(context, action.app) ?: return null
-                if (consumePreopenedApp(app) || HandsApps.open(context, app)) true else return "لم أتمكن من فتح ${app.label}"
+                if (HandsApps.open(context, app)) true else return "لم أتمكن من فتح ${app.label}"
             }
             else -> return null
         }
         return if (succeeded) "تم تنفيذ ${action.type}" else "لم أتمكن من تنفيذ ${action.type}"
-    }
-
-    private fun consumePreopenedApp(app: HandsApps.App): Boolean {
-        val recent = preopenedAppPackage == app.packageName &&
-            android.os.SystemClock.elapsedRealtime() - preopenedAppAtMs < 4_000L
-        if (recent) {
-            preopenedAppPackage = null
-            preopenedAppAtMs = 0L
-        }
-        return recent
     }
 
     private fun executeFastPath(context: Context, raw: String): String? {
@@ -850,7 +1235,7 @@ object SkydiveVoiceController {
         val svc = MinisAccessibilityService.getInstance()
         val result = when (action.type) {
             "back" -> svc?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) == true
-            "home" -> svc?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) == true
+            "home" -> performHome(context)
             "volume_up", "volume_down", "volume_mute" -> {
                 val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val direction = when (action.type) {
@@ -863,7 +1248,7 @@ object SkydiveVoiceController {
             }
             "open_app" -> {
                 val app = resolveLocalApp(context, action.app) ?: return null
-                consumePreopenedApp(app) || HandsApps.open(context, app)
+                HandsApps.open(context, app)
             }
             else -> false
         }

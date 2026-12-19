@@ -173,6 +173,14 @@ object Hands {
     /** Usable right now: switched on and every prerequisite in place. */
     fun usable(context: Context): Boolean = enabled(context) && readiness(context).canStart
 
+    /** One line saying why the screen cannot be operated now, or null when it can. */
+    fun unavailableReason(context: Context): String? {
+        if (!enabled(context)) return "تشغيل الشاشة (Hands) مغلق؛ فعّله من الإعدادات ← Hands"
+        val r = readiness(context)
+        if (r.canStart) return null
+        return "Hands غير جاهز: " + r.missing().joinToString("، ")
+    }
+
     // ── the screen model ───────────────────────────────────────────────────
 
     /** How the screen model was arrived at, for the settings page to say. */

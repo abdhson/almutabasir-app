@@ -200,4 +200,103 @@ class SkydiveVoiceTest {
         assertEquals(null, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(isPermanentQuota = true)))
         assertEquals(null, SkydiveVoiceController.rateLimitRetryDelaySeconds(LLMError.RateLimited(retryAfterS = 121)))
     }
+
+    // ── Premature dispatch: partials never open apps or run tasks ───────────
+
+    @Test fun `partial open app is never dispatched as a fast action`() {
+        assertEquals(SkydiveVoiceController.PartialVoiceDecision.SILENCE_DISPATCH,
+            SkydiveVoiceController.partialVoiceDecision("افتح واتساب"))
+        // Even a silence-dispatched "افتح واتساب" is planned as a task, never run from a partial.
+        assertTrue(SkydiveVoiceController.hasConnectorWords("افتح واتساب وابعت مرحبا"))
+        assertEquals(SkydiveVoiceController.PartialVoiceDecision.HOLD_FOR_FINAL,
+            SkydiveVoiceController.partialVoiceDecision("افتح واتساب و"))
+        assertEquals(SkydiveVoiceController.PartialVoiceDecision.HOLD_FOR_FINAL,
+            SkydiveVoiceController.partialVoiceDecision("افتح واتساب وابعت مرحبا"))
+        assertEquals(SkydiveVoiceController.PartialVoiceDecision.HOLD_FOR_FINAL,
+            SkydiveVoiceController.partialVoiceDecision("افتح واتساب ثم"))
+        assertTrue(SkydiveVoiceController.PARTIAL_SILENCE_HOLD_MS in 600L..800L)
+    }
+
+    @Test fun `partial stop commands interrupt immediately`() {
+        listOf("وقف", "توقف", "إيقاف", "اسكت", "خلاص").forEach { phrase ->
+            assertEquals(phrase, SkydiveVoiceController.PartialVoiceDecision.INTERRUPT_NOW,
+                SkydiveVoiceController.partialVoiceDecision(phrase))
+        }
+        assertEquals(SkydiveVoiceController.PartialVoiceDecision.SILENCE_DISPATCH,
+            SkydiveVoiceController.partialVoiceDecision("ابعث مرحبا لأبو حسون"))
+    }
+
+    // ── Exit commands: local home/back, never the LLM ───────────────────────
+
+    @Test fun `exit commands map to local home and back without a model`() {
+        listOf("اخرج", "اخرج من واتساب", "اطلع", "اطلع من التطبيق", "روح للشاشة الرئيسية", "روح للهوم", "الرئيسية")
+            .forEach { phrase ->
+                assertEquals(phrase, "home", SkydiveVoiceController.fastIntent(phrase)?.type)
+                assertEquals(phrase, SkydiveVoiceController.VoiceCommandRoute.LOCAL_FAST_PATH,
+                    SkydiveVoiceController.planVoiceCommand(phrase, taskInFlight = false).route)
+            }
+        assertEquals("back", SkydiveVoiceController.fastIntent("ارجع")?.type)
+        assertEquals("back", SkydiveVoiceController.fastIntent("ارجع من المحادثة")?.type)
+        assertNull(SkydiveVoiceController.fastIntent("اخرج وابعت مرحبا لأبو حسون"))
+        // "اطلع من الوضع الصوتي" still ends the session, not the home screen.
+        assertEquals(SkydiveVoiceController.VoiceCommandRoute.END_SESSION,
+            SkydiveVoiceController.planVoiceCommand("اطلع من الوضع الصوتي", taskInFlight = false).route)
+    }
+
+    // ── Send inside the opened app ──────────────────────────────────────────
+
+    private fun row(id: Int, label: String, clickable: Boolean = true, editable: Boolean = false,
+                    viewId: String = "", focused: Boolean = false) = SkydiveVoiceController.NodeRow(
+        id = id, label = label, viewId = viewId, className = if (editable) "EditText" else "View",
+        packageName = "com.whatsapp", clickable = clickable, editable = editable, scrollable = false,
+        signature = "$label|$id", focused = focused,
+    )
+
+    @Test fun `send command parses recipient and message from Arabic speech`() {
+        assertTrue(SkydiveVoiceController.isSendCommand("ابعث مرحبا لأبو حسون"))
+        assertEquals(SkydiveVoiceController.SendCommand("أبو حسون", "مرحبا"),
+            SkydiveVoiceController.parseSendCommand("ابعث لأبو حسون: مرحبا"))
+        assertEquals(SkydiveVoiceController.SendCommand("أبو حسون", "مرحبا"),
+            SkydiveVoiceController.parseMarkedSend("ابعث على أبو حسون واكتب مرحبا"))
+
+        val rows = listOf(
+            row(1, "ابحث أو ابدأ محادثة جديدة"),
+            row(2, "أبو حسون", viewId = "contact_row_view"),
+            row(3, "مجموعة العائلة"),
+        )
+        val tail = SkydiveVoiceController.resolveSend("ابعث مرحبا لأبو حسون", rows)
+        assertEquals(SkydiveVoiceController.SendCommand("مرحبا لأبو حسون", "مرحبا"), tail?.first)
+        assertEquals(2, tail?.second)
+        val lead = SkydiveVoiceController.resolveSend("ابعث على أبو حسون مرحبا كيفك", rows)
+        assertEquals(SkydiveVoiceController.SendCommand("أبو حسون مرحبا كيفك", "مرحبا كيفك"), lead?.first)
+        assertEquals(2, lead?.second)
+        assertNull(SkydiveVoiceController.resolveSend("ابعث مرحبا لأبو حسون", rows.filter { it.id != 2 }))
+    }
+
+    @Test fun `local send plan taps recipient types message and sends`() {
+        val rows = listOf(
+            row(2, "أبو حسون"),
+            row(4, "رسالة", editable = true, viewId = "entry", focused = true),
+            row(5, "إرسال"),
+        )
+        val command = SkydiveVoiceController.parseSendCommand("ابعث لأبو حسون: مرحبا")!!
+        assertEquals(
+            listOf(
+                SkydiveVoiceController.Step("tap", id = 2),
+                SkydiveVoiceController.Step("type", id = 4, text = "مرحبا"),
+                SkydiveVoiceController.Step("tap", id = 5),
+            ),
+            SkydiveVoiceController.localSendSteps(command, rows),
+        )
+        assertEquals(4, SkydiveVoiceController.messageField(rows)?.id)
+        assertEquals(5, SkydiveVoiceController.sendButton(rows)?.id)
+    }
+
+    @Test fun `a compound open and send keeps the send part for the opened screen`() {
+        val parsed = SkydiveVoiceController.openAppCommand("افتح واتساب وابعت مرحبا لأبو حسون")
+        assertEquals("واتساب", parsed?.appName)
+        assertEquals("ابعت مرحبا لأبو حسون", parsed?.remainder)
+        assertEquals(SkydiveVoiceController.VoiceCommandRoute.HANDS_TASK,
+            SkydiveVoiceController.planVoiceCommand("افتح واتساب وابعت مرحبا لأبو حسون", taskInFlight = false).route)
+    }
 }
