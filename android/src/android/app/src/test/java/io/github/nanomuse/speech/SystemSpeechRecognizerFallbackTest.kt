@@ -1,10 +1,12 @@
 package io.github.nanomuse.speech
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.openminis.app.speech.RecognitionError
 import com.openminis.app.speech.SpeechRecognitionEngine
@@ -12,12 +14,44 @@ import com.openminis.app.speech.SystemSpeechRecognitionEngine
 import java.lang.reflect.Field
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
 
 class SystemSpeechRecognizerFallbackTest {
+    @Test fun `Skydive fast mode preserves online recognizer selection on Android 13`() {
+        Fixture(onDeviceThrows = false, sdkVersion = Build.VERSION_CODES.TIRAMISU).use { fixture ->
+            fixture.start(offline = false, locale = Locale.forLanguageTag("ar-SA"), skydiveFastMode = true)
+            assertEquals(0, fixture.onDeviceCreations)
+            assertEquals(1, fixture.regularCreations)
+            assertEquals("ar-SA", fixture.intents.single().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
+            assertFalse(fixture.intents.single().getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false))
+        }
+    }
+
+    @Test fun `unsupported Arabic locale tries the requested fallback sequence then omits language`() {
+        Fixture(onDeviceThrows = false).use { fixture ->
+            fixture.start(offline = false, locale = Locale.forLanguageTag("ar-SA"))
+            repeat(4) { fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) }
+
+            assertEquals(
+                listOf("ar-SA", "ar-EG", "ar-001", "ar", null),
+                fixture.intents.map { intent ->
+                    if (intent.hasExtra(RecognizerIntent.EXTRA_LANGUAGE)) {
+                        intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE)
+                    } else null
+                },
+            )
+            assertFalse(fixture.intents.last().hasExtra(RecognizerIntent.EXTRA_LANGUAGE))
+            assertTrue(fixture.errors.isEmpty())
+            fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
+            assertEquals(listOf(RecognitionError.LANGUAGE_UNSUPPORTED), fixture.errors)
+            assertEquals(5, fixture.regularCreations)
+        }
+    }
+
     @Test fun `unavailable language on an already regular recognizer is reported without another fallback`() {
         assertCreationFallbackReportsError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
             "Language pack unavailable — download it in the system speech settings")
@@ -90,7 +124,10 @@ class SystemSpeechRecognizerFallbackTest {
     }
 
     /** Only framework factories/dispatch are replaced; the original engine and callbacks execute. */
-    private class Fixture(private val onDeviceThrows: Boolean) : AutoCloseable {
+    private class Fixture(
+        private val onDeviceThrows: Boolean,
+        private val sdkVersion: Int = Build.VERSION_CODES.S,
+    ) : AutoCloseable {
         private val sdk = Build.VERSION::class.java.getDeclaredField("SDK_INT").apply { isAccessible = true }
         private val savedSdk = sdk.getInt(null)
         // The mockable android.jar retains this static final field. Change only this JVM's
@@ -111,6 +148,7 @@ class SystemSpeechRecognizerFallbackTest {
         private val context = Mockito.mock(Context::class.java)
         val errors = mutableListOf<RecognitionError>()
         val messages = mutableListOf<String?>()
+        val intents = mutableListOf<Intent>()
         var onDeviceCreations = 0
             private set
         var regularCreations = 0
@@ -121,7 +159,7 @@ class SystemSpeechRecognizerFallbackTest {
 
         init {
             try {
-                writeSdk.invoke(unsafe, sdkBase, sdkOffset, Build.VERSION_CODES.S)
+                writeSdk.invoke(unsafe, sdkBase, sdkOffset, sdkVersion)
                 loopers.`when`<Looper> { Looper.getMainLooper() }.thenReturn(Mockito.mock(Looper::class.java))
                 factories.`when`<SpeechRecognizer> { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.thenAnswer {
                     onDeviceCreations++
@@ -151,17 +189,26 @@ class SystemSpeechRecognizerFallbackTest {
 
         private fun recognizer(): SpeechRecognizer = Mockito.mock(SpeechRecognizer::class.java).also { recognizer ->
             Mockito.doAnswer { invocation ->
+                intents += invocation.getArgument(0)
+                null
+            }.`when`(recognizer).startListening(any(Intent::class.java))
+            Mockito.doAnswer { invocation ->
                 callback = invocation.getArgument(0)
                 null
             }.`when`(recognizer).setRecognitionListener(any(RecognitionListener::class.java))
         }
 
-        fun start(offline: Boolean) {
+        fun start(
+            offline: Boolean,
+            locale: Locale = Locale.forLanguageTag("en-US"),
+            skydiveFastMode: Boolean = false,
+        ) {
             val engine = checkNotNull(engine)
             engine.preferOffline = offline
+            engine.skydiveFastMode = skydiveFastMode
             // Enter after permission/capture setup: no microphone or platform service is opened.
             SystemSpeechRecognitionEngine::class.java.getDeclaredMethod("startInternal", Locale::class.java, Boolean::class.javaPrimitiveType)
-                .apply { isAccessible = true }.invoke(engine, Locale.forLanguageTag("en-US"), true)
+                .apply { isAccessible = true }.invoke(engine, locale, true)
             Mockito.verify(handlers.constructed().single())
                 .post(any(Runnable::class.java))
         }

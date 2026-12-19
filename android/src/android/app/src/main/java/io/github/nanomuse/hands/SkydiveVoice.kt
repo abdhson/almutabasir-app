@@ -70,7 +70,6 @@ object SkydiveVoiceController {
     private var partialOpenJob: Job? = null
     private var preopenedAppPackage: String? = null
     private var preopenedAppAtMs = 0L
-    private var previousSystemPreferOffline: Boolean? = null
     private var cachedTreeService: MinisAccessibilityService? = null
     private var cachedTreeRows: List<NodeRow>? = null
     private var treeEventListener: ((MinisAccessibilityService.RecordedEvent) -> Unit)? = null
@@ -307,14 +306,10 @@ object SkydiveVoiceController {
             .filterIsInstance<SystemSpeechRecognitionEngine>()
             .firstOrNull() ?: return
         if (enabled) {
-            if (previousSystemPreferOffline == null) previousSystemPreferOffline = system.preferOffline
             system.skydiveSilenceTimeoutMs = boundedSilenceTimeoutMs(timeoutMs)
             system.skydiveFastMode = true
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) system.preferOffline = true
         } else {
             system.skydiveFastMode = false
-            previousSystemPreferOffline?.let { system.preferOffline = it }
-            previousSystemPreferOffline = null
         }
     }
 

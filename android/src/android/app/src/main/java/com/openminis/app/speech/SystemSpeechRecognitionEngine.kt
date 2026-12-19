@@ -168,6 +168,11 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         // reading. When we can't, the recogniser opens the mic itself and no
         // VAD runs — see startEndpointingVad.
         segmentTranscript.setLength(0)
+        val initialLanguageTag = recognizerLanguageTag(locale)
+        pendingLanguageTag = initialLanguageTag
+        arabicFallbackTagsRemaining = if (locale.language == "ar") {
+            ARABIC_LANGUAGE_FALLBACK_TAGS.filterNot { it == initialLanguageTag }
+        } else emptyList()
         startEndpointingVad()
         // [T-android-continuous-dictation] Only when we own the capture can we
         // survive the platform's ~1.5 s cut: restarting the recogniser is
@@ -176,7 +181,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         // path on single-shot behaviour.
         continuousSession = feedingAudio
         continuousLocale = if (feedingAudio) locale else null
-        startInternal(locale, allowOnDeviceRetry = true)
+        continuousLanguageTag = if (feedingAudio) initialLanguageTag else null
+        startInternal(locale, allowOnDeviceRetry = true, languageTag = initialLanguageTag)
     }
 
     // ── [T-android-vad] Silero endpointing ────────────────────────────────
@@ -287,6 +293,9 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
     /** Locale of the running dictation, so a restart reuses it. */
     @Volatile
     private var continuousLocale: Locale? = null
+    /** Language tag reused when a continuous dictation opens its next segment. */
+    @Volatile
+    private var continuousLanguageTag: String? = null
 
     /**
      * Text committed by earlier segments of this dictation. Each restart makes
@@ -500,7 +509,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         audioPipeStream.set(android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]))
         feedingAudio = true
 
-        startInternal(locale, allowOnDeviceRetry = false)
+        startInternal(locale, allowOnDeviceRetry = false, languageTag = continuousLanguageTag)
     }
 
     /**
@@ -510,6 +519,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
     private fun endContinuousSession() {
         continuousSession = false
         continuousLocale = null
+        continuousLanguageTag = null
         val all = joinedTranscript(bufferedPartial.orEmpty())
         segmentTranscript.setLength(0)
         bufferedPartial = null
@@ -553,6 +563,14 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
      * it false, which forces the regular (typically cloud) recognizer.
      */
     private fun startInternal(locale: Locale, allowOnDeviceRetry: Boolean) {
+        val languageTag = recognizerLanguageTag(locale)
+        arabicFallbackTagsRemaining = if (locale.language == "ar") {
+            ARABIC_LANGUAGE_FALLBACK_TAGS.filterNot { it == languageTag }
+        } else emptyList()
+        startInternal(locale, allowOnDeviceRetry, languageTag)
+    }
+
+    private fun startInternal(locale: Locale, allowOnDeviceRetry: Boolean, languageTag: String?) {
         mainHandler.post {
             try {
                 // nanoMuse: Keep the factory's actual mode when on-device creation falls back.
@@ -563,8 +581,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                 // the locale (e.g. a zh-CN Pixel 4a) SODA fails every session
                 // with "Failed to get language pack" / ERROR_LANGUAGE_
                 // NOT_SUPPORTED(12), so the mic opened and closed instantly.
-                val wantOnDevice = (preferOffline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ||
-                    skydiveFastMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
+                val wantOnDevice = preferOffline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     allowOnDeviceRetry
                 var createdOnDevice = false
                 val r = if (wantOnDevice) {
@@ -575,9 +592,14 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                 }
                 usingOnDevice = createdOnDevice
                 pendingLocale = locale
+                pendingLanguageTag = languageTag
+                if (continuousSession) {
+                    continuousLocale = locale
+                    continuousLanguageTag = languageTag
+                }
                 recognizer = r
                 r.setRecognitionListener(callbacks)
-                r.startListening(buildIntent(locale))
+                r.startListening(buildIntent(languageTag))
             } catch (e: Throwable) {
                 Log.w(TAG, "startListening threw: ${e.message}")
                 this.listener?.onError(RecognitionError.UNKNOWN, e.message)
@@ -592,6 +614,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
 
     /** Locale of the live session, so a fallback restart can reuse it. */
     @Volatile private var pendingLocale: Locale? = null
+    @Volatile private var pendingLanguageTag: String? = null
+    private var arabicFallbackTagsRemaining: List<String?> = emptyList()
 
     override fun stop() {
         // [T-android-vad] Order matters. stopListening() first, so the
@@ -608,6 +632,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // another segment.
             continuousSession = false
             continuousLocale = null
+            continuousLanguageTag = null
 
             // Stop feeding first, THEN ask the recogniser to finalise.
             //
@@ -654,6 +679,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         // session restart on its first platform cut, before start() has set it.
         continuousSession = false
         continuousLocale = null
+        continuousLanguageTag = null
         segmentTranscript.setLength(0)
         // [T-android-vad-merge-segments] Drop the hold: a pending flush firing
         // into a torn-down session would stop a VAD that no longer exists and
@@ -714,10 +740,10 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
         return if (region.isEmpty()) lang else "$lang-$region"
     }
 
-    private fun buildIntent(locale: Locale): Intent {
+    private fun buildIntent(languageTag: String?): Intent {
         return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, recognizerLanguageTag(locale))
+            languageTag?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
             // [T-android-vad] Partials are still REQUESTED but never surfaced —
             // see onPartialResults. iOS does exactly this: its
             // SFSpeechURLRecognitionRequest sets shouldReportPartialResults =
@@ -726,7 +752,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // in a local rather than showing it.
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-            if (preferOffline || skydiveFastMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (preferOffline) {
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             }
             // [T-android-vad] Endpointing now belongs to our Silero VAD, so ask
@@ -958,11 +984,23 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // usually handles the same locale fine. Restart once against the
             // regular recognizer instead of surfacing a dead end to the user.
             val retryLocale = pendingLocale
+            val retryLanguageTag = pendingLanguageTag
             if (err == RecognitionError.LANGUAGE_UNSUPPORTED && usingOnDevice && retryLocale != null) {
                 Log.i(TAG, "on-device recognizer lacks a pack for the locale — retrying via the default recognizer")
                 usingOnDevice = false
                 tearDown()
-                startInternal(retryLocale, allowOnDeviceRetry = false)
+                startInternal(retryLocale, allowOnDeviceRetry = false, languageTag = retryLanguageTag)
+                return
+            }
+            if (errorCode == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED &&
+                retryLocale?.language == "ar" && arabicFallbackTagsRemaining.isNotEmpty()
+            ) {
+                val fallbackTag = arabicFallbackTagsRemaining.first()
+                arabicFallbackTagsRemaining = arabicFallbackTagsRemaining.drop(1)
+                val fallbackLocale = fallbackTag?.let { Locale.forLanguageTag(it) } ?: retryLocale
+                Log.i(TAG, "Arabic locale $retryLanguageTag unsupported; retrying with ${fallbackTag ?: "system default"}")
+                tearDown()
+                startInternal(fallbackLocale, allowOnDeviceRetry = false, languageTag = fallbackTag)
                 return
             }
             // First-class ROM-level failures poison the engine for the rest of
@@ -1048,6 +1086,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
 
     companion object {
         private const val TAG = "SystemSTT"
+        private val ARABIC_LANGUAGE_FALLBACK_TAGS: List<String?> =
+            listOf("ar-SA", "ar-EG", "ar-001", "ar", null)
 
         // ── [T-android-vad] ──
         /**
