@@ -1,9 +1,7 @@
 package io.github.nanomuse.cloud
 
-/** Routing policy for the self-hosted relay and the app's independent model providers. */
+/** Routing policy for nanoMuse Cloud and independent model providers. */
 internal object RelayRequestPolicy {
-    const val VPS_AUTH_BASE = "https://almutabasir.duckdns.org"
-
     @Volatile
     internal var testAuthBaseOverride: String? = null
 
@@ -20,6 +18,7 @@ internal object RelayRequestPolicy {
         "/v1/realtime",
     )
 
+    // Conversation history, turn records, and blobs remain local-only.
     private val localConversationOnlyPrefixes = listOf("/v1/sync", "/v1/turns", "/v1/blobs")
 
     fun isModelEndpoint(path: String): Boolean {
@@ -27,29 +26,11 @@ internal object RelayRequestPolicy {
         return modelEndpointPrefixes.any { normalized == it || normalized.startsWith("$it/") }
     }
 
-    /** All first-party relay paths use the VPS; conversation-sync and record endpoints fail closed. */
-    fun baseFor(path: String, hasVpsAuthSession: Boolean, legacyBase: String): String? {
+    /** Every enabled first-party route uses the original official Cloud host. */
+    fun baseFor(path: String): String? {
         val normalized = normalize(path)
         if (localConversationOnlyPrefixes.any { normalized == it || normalized.startsWith("$it/") }) return null
-        return testAuthBaseOverride ?: VPS_AUTH_BASE
-    }
-
-    /** Migrate legacy nanoMuse and saved VPS bases to the new VPS default. */
-    fun inferenceBase(savedBase: String?, defaultBase: String): String {
-        val normalized = savedBase?.trim()?.trimEnd('/')
-        val bare = normalized?.removeSuffix("/v1")
-        return if (normalized.isNullOrBlank() || isVpsBase(normalized) ||
-            bare.equals("https://cloud.nanomuse.cn", ignoreCase = true)
-        ) {
-            defaultBase
-        } else {
-            normalized
-        }
-    }
-
-    fun isVpsBase(url: String): Boolean {
-        val normalized = url.trim().trimEnd('/').removeSuffix("/v1")
-        return normalized.equals(VPS_AUTH_BASE, ignoreCase = true)
+        return testAuthBaseOverride ?: NanoMuseCloud.DEFAULT_BASE
     }
 
     private fun normalize(path: String): String = path.substringBefore('?').trimEnd('/').lowercase()

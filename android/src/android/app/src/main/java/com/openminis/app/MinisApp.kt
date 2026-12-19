@@ -454,6 +454,9 @@ class MinisApp : Application(), ImageLoaderFactory {
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
         subsystemsInitialized = true
+        // nanoMuse: Erase legacy Cloud credentials before first-party requests.
+        // Remove the previous build's Cloud credentials before any account or model request.
+        io.github.nanomuse.cloud.NanoMuseCloud.clearLegacySessionCredentials(this)
         } catch (t: Throwable) {
             // subsystemsInitialized stays false — MainActivity will show the
             // crash-share dialog rather than composing against unassigned
@@ -763,11 +766,16 @@ class MinisApp : Application(), ImageLoaderFactory {
         // Initialize speech-recognition adapter layer (system + provider engines).
         com.openminis.app.speech.SpeechRecognitionManager.init(this)
 
-        // Refresh model lists once per calendar day (mirrors iOS MinisApp.swift).
-        // Runs per-instance in parallel; `autoRefreshModels` skips instances with custom models.
-        providerRepository.refreshAllModelsIfNeeded(
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-        )
+        // nanoMuse: Migrate saved Cloud settings before refreshing model endpoints.
+        // Finish the local Cloud-session migration before model refresh can touch a saved
+        // provider URL. Credentials were already erased synchronously above.
+        val cloudStartupScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        cloudStartupScope.launch {
+            providerRepository.awaitConfigLoaded()
+            io.github.nanomuse.cloud.NanoMuseCloud.finishLegacySessionMigration(this@MinisApp)
+            // Refresh model lists once per calendar day (mirrors iOS MinisApp.swift).
+            providerRepository.refreshAllModelsIfNeeded(cloudStartupScope)
+        }
 
         // Propagate system timezone and HTTP-proxy changes into the sandbox.
         // iOS recomputes TZ for every command (ISHShellExecutor.m:335-353);

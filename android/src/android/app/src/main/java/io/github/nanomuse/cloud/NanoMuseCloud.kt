@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -29,19 +30,17 @@ import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Account authentication and relay metadata for the ALMUTABASIR VPS. The app's first-party
- * relay routes use the HTTPS DuckDNS domain; independent provider instances continue to use
- * their own configured endpoints. Conversation-sync and turn-recording routes are disabled.
- */
+/** Account authentication and model catalog for the original nanoMuse Cloud service. */
 object NanoMuseCloud {
-    const val DEFAULT_BASE = "https://almutabasir.duckdns.org"
-    const val LABEL = "ALMUTABASIR Cloud"
-    private const val LEGACY_LABEL = "nanoMuse Cloud"
+    const val DEFAULT_BASE = "https://cloud.nanomuse.cn"
+    const val LABEL = "nanoMuse Cloud"
+    private const val LEGACY_LABEL = "ALMUTABASIR Cloud"
 
     private const val PREFS = "nanomuse"
     private const val KEY_BASE = "cloud.base"
     private const val KEY_INSTANCE = "cloud.instance_id"
+    private const val KEY_OFFICIAL_MIGRATION_DONE = "cloud.official_migration_v1"
+    private const val KEY_OFFICIAL_MIGRATION_ACCOUNT = "cloud.official_migration_account"
     private const val KEY_CHANNEL = "cloud.channel"
     /** The relay's word on where the account is from (`"cn"`, contract C5); empty when it did not say. */
     private const val KEY_REGION = "cloud.region"
@@ -261,24 +260,21 @@ object NanoMuseCloud {
             .build()
     }
     private val json = "application/json; charset=utf-8".toMediaType()
+    private val migrationMutex = kotlinx.coroutines.sync.Mutex()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /**
-     * The first-party relay this phone talks to. All Cloud, hub, and media-relay consumers use
-     * the user's VPS domain; model providers configured independently keep their own endpoints.
-     */
+    /** The first-party nanoMuse Cloud host. Old saved relay choices are intentionally ignored. */
     fun baseUrl(context: Context): String {
-        // Remove any legacy relay selection so first-party Cloud, hub, and media calls use the VPS.
         if (prefs(context).contains(KEY_BASE)) prefs(context).edit().remove(KEY_BASE).apply()
         return DEFAULT_BASE
     }
 
-    fun setBaseUrl(context: Context, url: String?) {
+    fun setBaseUrl(context: Context, @Suppress("UNUSED_PARAMETER") url: String?) {
         prefs(context).edit().remove(KEY_BASE).apply()
     }
 
-    /** This app is pinned to the user's VPS domain. */
+    /** This build uses the original nanoMuse Cloud host. */
     fun canOverrideBase(): Boolean = false
 
     /** Asks the relay at [url] for its `/healthz`; the version it reports. Throws [IOException]. */
@@ -291,12 +287,85 @@ object NanoMuseCloud {
     }
 
     fun isSignedIn(context: Context): Boolean {
-        if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return true
         val inst = instance(context) ?: return false
         return !repo(context)?.loadApiKey(inst.id).isNullOrBlank()
     }
 
-    /** Whether the signed-in VPS Cloud provider is enabled as a model source. */
+    /**
+     * Drop credentials from the previous build before any Cloud request can be made. Only the
+     * exact provider id stored for this Cloud account is targeted; independent providers stay
+     * untouched.
+     */
+    fun clearLegacySessionCredentials(context: Context) {
+        val p = prefs(context)
+        val repository = repo(context)
+        repository?.deleteRelayAuthKey()
+        if (p.getBoolean(KEY_OFFICIAL_MIGRATION_DONE, false)) return
+        if (repository != null && !p.contains(KEY_OFFICIAL_MIGRATION_ACCOUNT)) {
+            val instanceId = p.getString(KEY_INSTANCE, null)
+            val accountId = p.getString(KEY_ACCOUNT_ID, null)
+            val oldKey = instanceId?.let(repository::loadApiKey)
+            val oldOwner = io.github.nanomuse.account.AccountScope.key(accountId, oldKey)
+            p.edit().putString(KEY_OFFICIAL_MIGRATION_ACCOUNT, oldOwner).apply()
+        }
+        p.getString(KEY_INSTANCE, null)?.let { repository?.deleteApiKey(it) }
+        _signedIn.value = false
+    }
+
+    /** Complete the local-only migration after provider settings have loaded. */
+    suspend fun finishLegacySessionMigration(context: Context) {
+        val ctx = context.applicationContext
+        migrationMutex.withLock {
+            val p = prefs(ctx)
+            if (p.getBoolean(KEY_OFFICIAL_MIGRATION_DONE, false)) return@withLock
+            clearLegacySessionCredentials(ctx)
+            val repository = repo(ctx) ?: return@withLock
+            repository.awaitConfigLoaded()
+            if (!repository.configLoaded.value) return@withLock
+
+            val instanceId = p.getString(KEY_INSTANCE, null)
+            val account = p.getString(KEY_OFFICIAL_MIGRATION_ACCOUNT, null).orEmpty()
+            io.github.nanomuse.sync.ConversationSync.exclusive {
+                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                    io.github.nanomuse.account.AccountData.leave(ctx, account, keep = true)
+                }
+                clear(ctx, preserveInstance = true)
+                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                    io.github.nanomuse.account.AccountData.enter(ctx, io.github.nanomuse.account.AccountScope.LOCAL)
+                }
+            }
+
+            if (instanceId != null) {
+                repository.deleteApiKey(instanceId)
+                repository.instance(instanceId)
+                    ?.takeIf { it.providerType == ProviderType.openAI }
+                    ?.let { old ->
+                        repository.updateInstance(
+                            old.copy(
+                                label = LABEL,
+                                customBaseURL = DEFAULT_BASE,
+                                appendV1Suffix = true,
+                                isEnabled = false,
+                            ),
+                        )
+                    }
+            }
+            p.edit()
+                .remove(KEY_OFFICIAL_MIGRATION_ACCOUNT)
+                .putBoolean(KEY_OFFICIAL_MIGRATION_DONE, true)
+                .apply()
+            _signedIn.value = false
+        }
+    }
+
+    private suspend fun ensureOfficialCloudReady(context: Context) {
+        // The override exists only for local HTTP test fixtures.
+        if (RelayRequestPolicy.testAuthBaseOverride != null) return
+        clearLegacySessionCredentials(context)
+        finishLegacySessionMigration(context)
+    }
+
+    /** Whether the signed-in nanoMuse Cloud provider is enabled as a model source. */
     fun modelsOn(context: Context): Boolean {
         val inst = instance(context) ?: return false
         return inst.isEnabled && isSignedIn(context)
@@ -333,12 +402,8 @@ object NanoMuseCloud {
         return repo(context)?.loadApiKey(inst.id)?.takeIf { it.isNotBlank() }
     }
 
-    /** The account credential used only by auth/account relay calls, never by model providers. */
-    private fun authKey(context: Context): String? =
-        repo(context)?.loadRelayAuthKey()?.takeIf { it.isNotBlank() } ?: apiKey(context)
-
-    private fun hasVpsAuthSession(context: Context): Boolean =
-        !repo(context)?.loadRelayAuthKey().isNullOrBlank()
+    /** Cloud account calls use only the key stored for this nanoMuse Cloud provider instance. */
+    private fun authKey(context: Context): String? = apiKey(context)
 
     /**
      * The invite bonus as the relay states it, for the lines that mention it ("+¥5 for each
@@ -766,13 +831,12 @@ object NanoMuseCloud {
         }
     }
 
-    /** Save the VPS session and expose its OpenAI-compatible API as the Cloud model provider. */
+    /** Save a nanoMuse session and expose its OpenAI-compatible API as the Cloud model provider. */
     private suspend fun adopt(context: Context, reply: JSONObject): Account {
         val repo = repo(context) ?: throw CloudException("no_repository", "Provider storage is not ready")
         val apiKey = reply.optString("api_key").takeIf { it.isNotBlank() }
             ?: throw CloudException("bad_reply", "The relay sent no key")
         val before = io.github.nanomuse.account.AccountData.key(context)
-        repo.saveRelayAuthKey(apiKey)
         val previousInstance = instance(context)
         val cloudInstance = if (previousInstance?.providerType == ProviderType.openAI) {
             previousInstance.copy(
@@ -800,19 +864,11 @@ object NanoMuseCloud {
             .remove(KEY_ENDED)
             .apply()
 
-        val accountReply = JSONObject(reply.toString())
-        val contribution = accountReply.optJSONObject("contribute")
-        if (contribution?.optBoolean("on") == true) {
-            // Opt out before the account is exposed to the rest of the app.
-            runCatching {
-                val disabled = call(context, "POST", "/v1/me/contribute", JSONObject().put("on", false), token = apiKey)
-                contribution.put("on", disabled.optBoolean("on", false))
-                if (disabled.has("samples")) contribution.put("samples", disabled.optInt("samples", 0))
-                disabled.optJSONObject("record")?.let { contribution.put("record", it) }
-            }
-        }
-        saveAccount(context, accountReply)
+        runCatching { repo.refreshModels(cloudInstance) }
+        provisionDefaults(context, repo, cloudInstance, reply.optJSONArray("models"))
+        rememberModels(context, reply.optJSONArray("models"), stamp = false)
         runCatching { syncModels(context, apiKey) }
+        saveAccount(context, reply)
         if (reply.optBoolean("created", false)) prefs(context).edit().putBoolean(KEY_FRESH, true).apply()
         val after = io.github.nanomuse.account.AccountData.key(context)
         if (after != before) {
@@ -825,8 +881,12 @@ object NanoMuseCloud {
             io.github.nanomuse.sync.ProviderSync.forget(context)
             io.github.nanomuse.sync.ConversationSync.forget(context)
         }
-        io.github.nanomuse.hub.Hub.stop(context)
         _signedIn.value = true
+        io.github.nanomuse.hub.Hub.restart(context)
+        ProfileSync.pullSoon(context)
+        io.github.nanomuse.sync.DocsSync.pullSoon(context)
+        io.github.nanomuse.sync.ProviderSync.pullSoon(context)
+        io.github.nanomuse.sync.ConversationSync.signedIn(context)
         return account(context)!!
     }
 
@@ -1282,11 +1342,12 @@ object NanoMuseCloud {
         )
     }
 
-    private fun clear(context: Context) {
+    private fun clear(context: Context, preserveInstance: Boolean = false) {
         _signedIn.value = false
         repo(context)?.deleteRelayAuthKey()
-        prefs(context).edit()
-            .remove(KEY_INSTANCE).remove(KEY_CHANNEL).remove(KEY_HINT)
+        val editor = prefs(context).edit()
+        if (!preserveInstance) editor.remove(KEY_INSTANCE)
+        editor.remove(KEY_CHANNEL).remove(KEY_HINT)
             .remove(KEY_GRANTED).remove(KEY_USED).remove(KEY_USED_TODAY).remove(KEY_DAILY_CAP).remove(KEY_UNLIMITED).remove(KEY_CHECKED_AT)
             .remove(KEY_MEMBER).remove(KEY_SPENT_TODAY).remove(KEY_SPENT_TOTAL).remove(KEY_USD_CNY)
             .remove(KEY_GRANT).remove(KEY_LEFT).remove(KEY_WARN).remove(KEY_ALLOWANCE).remove(KEY_INVITEE_BONUS)
@@ -1309,6 +1370,7 @@ object NanoMuseCloud {
      * at once (#336). Every suspending caller is on IO already.
      */
     private suspend fun call(context: Context, method: String, path: String, body: JSONObject?, token: String?): JSONObject {
+        ensureOfficialCloudReady(context)
         return try {
             http.newCall(request(context, method, path, body, token)).await { read(it) }
         } catch (e: CloudException) {
@@ -1329,8 +1391,8 @@ object NanoMuseCloud {
     }
 
     private fun request(context: Context, method: String, path: String, body: JSONObject?, token: String?): Request {
-        val base = RelayRequestPolicy.baseFor(path, hasVpsAuthSession(context), baseUrl(context))
-            ?: throw CloudException("model_route_disabled", "Model endpoints are not available on the authentication relay")
+        val base = RelayRequestPolicy.baseFor(path)
+            ?: throw CloudException("model_route_disabled", "This Cloud endpoint is reserved for local-only data")
         val builder = Request.Builder().url(base + path)
         if (token != null) builder.header("Authorization", "Bearer $token")
         builder.header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}")
