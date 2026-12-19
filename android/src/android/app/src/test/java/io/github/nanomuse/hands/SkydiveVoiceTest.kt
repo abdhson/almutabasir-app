@@ -94,11 +94,46 @@ class SkydiveVoiceTest {
         assertTrue(SkydiveVoiceController.shouldAcceptVoiceTask("افتح خرائط", false, "افتح واتساب", 1_000L, 2_000L))
     }
 
-    @Test fun `task stop leaves Skydive session active while explicit stop listening ends it`() {
-        assertTrue(SkydiveVoiceController.isTaskStopCommand("إيقاف"))
-        assertFalse(SkydiveVoiceController.isStopSessionCommand("إيقاف"))
-        assertTrue(SkydiveVoiceController.isStopSessionCommand("أوقف الاستماع"))
-        assertFalse(SkydiveVoiceController.isTaskStopCommand("أوقف الاستماع"))
+    @Test fun `single app interruption preserves the voice session capsule and microphone`() {
+        val plan = SkydiveVoiceController.planVoiceCommand("افتح تلكرام", taskInFlight = true)
+
+        assertEquals(SkydiveVoiceController.VoiceCommandRoute.PREEMPT_HANDS, plan.route)
+        assertEquals(SkydiveVoiceController.Step("open_app", app = "تلكرام"), plan.fastAction)
+        assertTrue(plan.keepsSession)
+        assertTrue(plan.keepsCapsule)
+        assertTrue(plan.rearmsMicrophone)
+    }
+
+    @Test fun `task stop cancels the current work without ending the voice session`() {
+        listOf("وقف المهمة", "وقف").forEach { phrase ->
+            val plan = SkydiveVoiceController.planVoiceCommand(phrase, taskInFlight = true)
+            assertEquals(SkydiveVoiceController.VoiceCommandRoute.STOP_TASK, plan.route)
+            assertTrue(plan.keepsSession)
+            assertTrue(plan.keepsCapsule)
+            assertTrue(plan.rearmsMicrophone)
+        }
+    }
+
+    @Test fun `explicit end-session phrases close the session and capsule`() {
+        listOf("أنهي الجلسة", "سكّر Skydive", "أوقف الاستماع").forEach { phrase ->
+            val plan = SkydiveVoiceController.planVoiceCommand(phrase, taskInFlight = true)
+            assertEquals(SkydiveVoiceController.VoiceCommandRoute.END_SESSION, plan.route)
+            assertFalse(plan.keepsSession)
+            assertFalse(plan.keepsCapsule)
+            assertFalse(plan.rearmsMicrophone)
+        }
+    }
+
+    @Test fun `a new compound command after task stop starts Hands in the same live session`() {
+        val stopped = SkydiveVoiceController.planVoiceCommand("وقف المهمة", taskInFlight = true)
+        val next = SkydiveVoiceController.planVoiceCommand("افتح واتساب واكتب مرحبا", taskInFlight = true)
+
+        assertEquals(SkydiveVoiceController.VoiceCommandRoute.STOP_TASK, stopped.route)
+        assertEquals(SkydiveVoiceController.VoiceCommandRoute.PREEMPT_HANDS, next.route)
+        assertNull(next.fastAction)
+        assertTrue(next.keepsSession)
+        assertTrue(next.keepsCapsule)
+        assertTrue(next.rearmsMicrophone)
     }
 
     @Test fun `Hands rate limit waits the server delay once and skips permanent quota`() {

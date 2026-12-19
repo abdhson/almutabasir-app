@@ -62,6 +62,7 @@ class HandsCapsule(
     private val context: Context,
     showStage: Boolean = true,
     private val overlayMode: Hands.BackgroundOverlayMode = Hands.BackgroundOverlayMode.CHAT_ONLY,
+    private val persistentVoiceSession: Boolean = false,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -277,7 +278,7 @@ class HandsCapsule(
     fun working(step: Int, detail: String) = onMain {
         workingTitle = if (step > 0) context.getString(R.string.nm_hands_step, step)
         else context.getString(R.string.nm_hands_background_screen)
-        if (backgroundPreview && overlayMode == Hands.BackgroundOverlayMode.CHAT_ONLY) {
+        if (!persistentVoiceSession && backgroundPreview && overlayMode == Hands.BackgroundOverlayMode.CHAT_ONLY) {
             detachWindowOnly()
             return@onMain
         }
@@ -299,6 +300,34 @@ class HandsCapsule(
         offerPhoneBtn?.visibility = View.GONE
         if (backgroundPreview) {
             applyBackgroundLayout(cardMode = false)
+        }
+    }
+
+    /** Keeps the voice-session capsule visible between screen tasks and while listening. */
+    fun voiceStatus(detail: String, listening: Boolean) = onMain {
+        if (ended) return@onMain
+        ensure()
+        if (root?.parent == null) return@onMain
+        collapsePreview()
+        stage?.mood(if (listening) HandsStage.Mood.WORKING else HandsStage.Mood.WAITING)
+        titleView?.text = "Skydive"
+        detailView?.text = detail.trim().take(180)
+        continueBtn?.visibility = View.GONE
+        openBtn?.visibility = View.GONE
+        allowBtn?.visibility = View.GONE
+        denyBtn?.visibility = View.GONE
+        offerPhoneBtn?.visibility = View.GONE
+        pauseBtn?.visibility = View.GONE
+        phoneBtn?.visibility = View.GONE
+        ring?.turning(listening)
+        bars?.let { barsView ->
+            if (listening) {
+                barsView.visibility = View.VISIBLE
+                barsView.start()
+            } else {
+                barsView.stop()
+                barsView.visibility = View.GONE
+            }
         }
     }
 

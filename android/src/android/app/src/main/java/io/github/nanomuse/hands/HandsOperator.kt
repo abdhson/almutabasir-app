@@ -198,7 +198,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 false
             } else {
                 // Update the existing overlay immediately; do not call requestStop(), which hides it.
-                capsule.working(progressStep.get(), "جاري التبديل: ${command.trim().take(90)}…")
+                capsule.voiceStatus("جاري التبديل: ${command.trim().take(90)}…", listening = true)
                 true
             }
         }
@@ -209,7 +209,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         return true
     }
 
-    private val capsule = HandsCapsule(
+    private var capsule = HandsCapsule(
         context,
         showStage = !background,
         overlayMode = Hands.backgroundOverlayMode(context),
@@ -251,7 +251,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         stopSignal.countDown()
         progress(HandsRunProgress.Phase.STOPPING)
         phoneDecision.countDown()
-        capsule.hide()
+        if (!voiceSession) capsule.hide()
         runModelJob.cancel()
         inFlightDecision.get()?.cancel()
         ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.DENY) }
@@ -359,6 +359,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     fun run(opts: Options): Result {
         approvalContext = opts.approvalContext
         voiceSession = opts.voiceSession
+        if (opts.voiceSession) {
+            SkydiveVoiceController.capsuleForVoiceSession(opts.sessionId)?.let { capsule = it }
+        }
         synchronized(voicePreemptionLock) {
             runStarted = false
             voiceCommands.clear()
@@ -396,9 +399,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val model = Hands.screenModel(context)
         gateSession = opts.sessionId ?: "hands"
         SessionActivityTracker.setCameraSuppressActive(true) // one capsule at a time: ours, not OpenMinis'
-        capsule.onStop = { requestStop("the user tapped Stop") }
+        capsule.onStop = {
+            if (opts.voiceSession) SkydiveVoiceController.stop(context)
+            else requestStop("the user tapped Stop")
+        }
         capsule.onContinue = { userSignal.get()?.countDown() }
-        capsule.onOpenApp = { capsule.bringAppToFront(opts.sessionId) }
+        capsule.onOpenApp = { if (!opts.voiceSession) capsule.bringAppToFront(opts.sessionId) }
         // the approval answered where the person is: the same request the chat card shows,
         // and only ours (a shell or browser card of another conversation is not the capsule's to answer)
         capsule.onAllow = { ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.ALLOW_ONCE) } }
@@ -530,19 +536,20 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 writeMeta(traceDir, memoryTitle, memoryTask, memoryAppLabel)
                 if (SkydiveVoiceController.isTaskStopCommand(command)) {
                     waitingForVoiceCommand = true
-                    lastStepSummary = "تم إيقاف المهمة؛ قل أمراً جديداً"
+                    lastStepSummary = SkydiveVoiceController.WAITING_STATUS
                     progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
-                    capsule.working(steps, lastStepSummary!!)
+                    capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
                     log += "voice preemption: current task cancelled; waiting for the next command"
                     return
                 }
                 val fastResult = SkydiveVoiceController.executeBargeInFastPath(context, command, background)
                 if (fastResult != null) {
                     waitingForVoiceCommand = voiceSession
-                    lastStepSummary = "تم تنفيذ الأمر الصوتي؛ قل أمراً آخر"
+                    lastStepSummary = SkydiveVoiceController.WAITING_STATUS
                     lastResult = "A voice command interrupted the prior task and ran locally: $fastResult. Do not resume the prior task."
                     progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = "تم التنفيذ: ${command.take(80)}")
-                    capsule.working(steps, if (waitingForVoiceCommand) "تم تنفيذ الأمر؛ قل أمراً آخر" else "تم تنفيذ الأمر الصوتي")
+                    if (waitingForVoiceCommand) capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
+                    else capsule.working(steps, "تم تنفيذ الأمر الصوتي")
                     log += "voice fast-path: ${command.take(100)} → $fastResult"
                     return
                 }
@@ -869,9 +876,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             turns.clear()
                             lastResult = null
                             waitingForVoiceCommand = true
-                            lastStepSummary = "اكتملت المهمة؛ Skydive جاهز لأمرك التالي"
+                            lastStepSummary = SkydiveVoiceController.WAITING_STATUS
                             progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
-                            capsule.working(steps, lastStepSummary!!)
+                            capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
                             log += "voice session: task completed; keeping the Hands capsule open for the next command"
                             continue@taskLoop
                         }
@@ -1125,9 +1132,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 runModelJob.cancel()
                 inFlightDecision.get()?.cancel()
                 if (::display.isInitialized) runCatching { display.close() }.onFailure { AppLogger.warning(TAG, "closing background display: ${it.message}") }
-                capsule.hide()
+                if (voiceSession && SkydiveVoiceController.active.value) {
+                    capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
+                } else {
+                    capsule.hide()
+                }
                 SessionActivityTracker.setCameraSuppressActive(false)
-                if (!background) capsule.bringAppToFront(opts.sessionId)
+                if (!background && !voiceSession) capsule.bringAppToFront(opts.sessionId)
             } finally {
                 progressToken?.let { HandsRunProgress.finish(it, progressEnd, progressStep.get()) }
             }

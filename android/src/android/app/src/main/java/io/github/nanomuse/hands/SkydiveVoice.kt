@@ -54,6 +54,7 @@ object SkydiveVoiceController {
     private const val TAG = "SkydiveVoice"
     private const val PREFS = "skydive_voice"
     private const val KEY_TTS = "tts_enabled"
+    internal const val WAITING_STATUS = "تم — في انتظار أمرك التالي..."
     private const val MAX_ACTIONS = 8
     private const val MAX_NODES = 100
     private const val DUPLICATE_WINDOW_MS = 2_500L
@@ -68,6 +69,7 @@ object SkydiveVoiceController {
     private var ttsSpeaking = false
     private var errorCount = 0
     private var appContext: Context? = null
+    private var voiceCapsule: HandsCapsule? = null
     private var approvalSessionId: String? = null
     private var selectedActiveEntryId: String? = null
 
@@ -95,6 +97,28 @@ object SkydiveVoiceController {
         val direction: String = "",
         val app: String = "",
     )
+
+    internal enum class VoiceCommandRoute { END_SESSION, STOP_TASK, PREEMPT_HANDS, LOCAL_FAST_PATH, HANDS_TASK }
+
+    internal data class VoiceCommandPlan(
+        val route: VoiceCommandRoute,
+        val fastAction: Step? = null,
+    ) {
+        val keepsSession: Boolean get() = route != VoiceCommandRoute.END_SESSION
+        val rearmsMicrophone: Boolean get() = keepsSession
+        val keepsCapsule: Boolean get() = keepsSession
+    }
+
+    internal fun planVoiceCommand(raw: String, taskInFlight: Boolean): VoiceCommandPlan {
+        if (isStopSessionCommand(raw)) return VoiceCommandPlan(VoiceCommandRoute.END_SESSION)
+        if (isTaskStopCommand(raw)) return VoiceCommandPlan(VoiceCommandRoute.STOP_TASK)
+        val fastAction = fastIntent(raw)
+        if (taskInFlight) return VoiceCommandPlan(VoiceCommandRoute.PREEMPT_HANDS, fastAction)
+        return VoiceCommandPlan(
+            if (fastAction != null) VoiceCommandRoute.LOCAL_FAST_PATH else VoiceCommandRoute.HANDS_TASK,
+            fastAction,
+        )
+    }
 
     data class NodeRow(
         val id: Int,
@@ -136,15 +160,37 @@ object SkydiveVoiceController {
             _status.value = reason
             return
         }
+        voiceCapsule = HandsCapsule(
+            ctx,
+            showStage = !Hands.backgroundScreen(ctx),
+            overlayMode = Hands.backgroundOverlayMode(ctx),
+            persistentVoiceSession = true,
+        ).also { capsule ->
+            capsule.onStop = { stop(ctx) }
+            capsule.voiceStatus(WAITING_STATUS, listening = true)
+        }
         recognitionStateJob?.cancel()
         recognitionStateJob = scope.launch {
             SpeechRecognitionManager.state.collect { state ->
                 if (_active.value) {
-                    _microphoneStatus.value = when (state) {
+                    val status = when (state) {
                         com.openminis.app.speech.RecognitionState.STARTING -> "جارٍ بدء الاستماع…"
                         com.openminis.app.speech.RecognitionState.RECORDING -> "جاري الاستماع…"
                         com.openminis.app.speech.RecognitionState.FINISHING -> "جارٍ إنهاء التسجيل…"
                         com.openminis.app.speech.RecognitionState.IDLE -> "الميكروفون متوقف مؤقتاً"
+                    }
+                    _microphoneStatus.value = status
+                    if (!Hands.active.value) {
+                        val detail = if (state == com.openminis.app.speech.RecognitionState.RECORDING) {
+                            "$status · $WAITING_STATUS"
+                        } else {
+                            _stepStatus.value.ifBlank { if (state == com.openminis.app.speech.RecognitionState.IDLE) WAITING_STATUS else status }
+                        }
+                        voiceCapsule?.voiceStatus(
+                            detail,
+                            listening = state == com.openminis.app.speech.RecognitionState.STARTING ||
+                                state == com.openminis.app.speech.RecognitionState.RECORDING,
+                        )
                     }
                 }
             }
@@ -165,6 +211,8 @@ object SkydiveVoiceController {
         recognitionStateJob?.cancel()
         recognitionStateJob = null
         approvalSessionId?.let { runCatching { Hands.stopCurrentForSession(it) } }
+        voiceCapsule?.hide()
+        voiceCapsule = null
         sessionJob?.cancel()
         sessionJob = null
         approvalSessionId = null
@@ -188,6 +236,8 @@ object SkydiveVoiceController {
         recognitionStateJob?.cancel()
         recognitionStateJob = null
         approvalSessionId?.let { runCatching { Hands.stopCurrentForSession(it) } }
+        voiceCapsule?.hide()
+        voiceCapsule = null
         sessionJob?.cancel()
         sessionJob = null
         approvalSessionId = null
@@ -234,8 +284,15 @@ object SkydiveVoiceController {
 
     private fun resumeAfterSpeech() {
         ttsSpeaking = false
-        if (_active.value) scope.launch { delay(160); listenNext() }
+        if (_active.value) scope.launch {
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+            delay(160)
+            listenNext()
+        }
     }
+
+    internal fun capsuleForVoiceSession(sessionId: String?): HandsCapsule? =
+        voiceCapsule?.takeIf { _active.value && approvalSessionId == sessionId }
 
     private fun speakIfEnabled(text: String) {
         if (!_ttsEnabled.value || !ttsReady || tts == null || text.isBlank()) return
@@ -245,6 +302,7 @@ object SkydiveVoiceController {
         }
         listening.set(false)
         ttsSpeaking = true
+        voiceCapsule?.voiceStatus(WAITING_STATUS, listening = false)
         tts?.speak(text.take(180), TextToSpeech.QUEUE_FLUSH, null, "skydive-${System.nanoTime()}")
     }
 
@@ -257,72 +315,82 @@ object SkydiveVoiceController {
         }
         SpeechRecognitionManager.startRecording(
             onPartialOrFinal = { text, final ->
-                if (text.isNotBlank()) _transcript.value = text
+                if (text.isNotBlank()) {
+                    _transcript.value = text
+                    voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}", listening = true)
+                }
                 if (!final || text.isBlank()) return@startRecording
                 listening.set(false)
                 errorCount = 0
-                if (isStopSessionCommand(text)) {
+                val taskInFlight = sessionJob?.isActive == true
+                val plan = planVoiceCommand(text, taskInFlight)
+                if (plan.route == VoiceCommandRoute.END_SESSION) {
                     stop()
                     return@startRecording
                 }
-                if (sessionJob?.isActive == true) {
-                    val now = android.os.SystemClock.elapsedRealtime()
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (plan.route == VoiceCommandRoute.STOP_TASK) {
                     if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
-                        _status.value = "تم تجاهل الأمر الصوتي المكرر"
-                        _stepStatus.value = "الكبسولة تواصل تنفيذ الأمر الحالي"
+                        _status.value = "تم تجاهل أمر الإيقاف المكرر"
+                        _stepStatus.value = WAITING_STATUS
+                        voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
                         scheduleListenNext()
                         return@startRecording
                     }
-                    val session = approvalSessionId
-                    val accepted = session != null && Hands.preemptCurrentForSession(session, text)
-                    if (accepted) {
-                        lastStartedUtteranceKey = normalizedUtterance(text)
-                        lastStartedAtMs = now
-                        _error.value = ""
-                        _status.value = if (isTaskStopCommand(text)) "جارٍ إيقاف المهمة الحالية" else "جارٍ تبديل الأمر داخل Hands"
-                        _stepStatus.value = "جاري التبديل: ${text.take(90)}…"
+                    lastStartedUtteranceKey = normalizedUtterance(text)
+                    lastStartedAtMs = now
+                    if (taskInFlight) {
+                        val session = approvalSessionId
+                        val accepted = session != null && Hands.preemptCurrentForSession(session, text)
+                        if (accepted) {
+                            _error.value = ""
+                            _status.value = "تم إيقاف المهمة الحالية؛ الجلسة ما زالت تستمع"
+                            _stepStatus.value = WAITING_STATUS
+                        } else {
+                            _status.value = "تعذّر إيقاف المهمة الحالية؛ الجلسة ما زالت مفتوحة"
+                            _stepStatus.value = "يمكنك نطق أمر جديد أو الضغط على إيقاف لإنهاء الجلسة"
+                        }
                     } else {
-                        _status.value = "تعذّر توصيل المقاطعة إلى Hands"
-                        _stepStatus.value = "المهمة باقية؛ أعد الأمر بعد لحظة"
+                        _status.value = "لا توجد مهمة نشطة لإيقافها"
+                        _stepStatus.value = WAITING_STATUS
                     }
+                    voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
                     scheduleListenNext()
                     return@startRecording
                 }
-                if (isTaskStopCommand(text)) {
-                    _status.value = "لا توجد مهمة نشطة لإيقافها"
-                    _stepStatus.value = "جلسة Skydive ما زالت تستمع"
-                    scheduleListenNext()
-                    return@startRecording
-                }
-                val now = android.os.SystemClock.elapsedRealtime()
                 if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
-                    _status.value = "تم تجاهل العبارة المكررة"
-                    _stepStatus.value = "يمكنك نطق أمر جديد"
+                    _status.value = "تم تجاهل الأمر الصوتي المكرر"
+                    _stepStatus.value = if (taskInFlight) "الكبسولة تواصل تنفيذ الأمر الحالي" else WAITING_STATUS
+                    if (!taskInFlight) voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
                     scheduleListenNext()
                     return@startRecording
                 }
                 lastStartedUtteranceKey = normalizedUtterance(text)
                 lastStartedAtMs = now
                 _error.value = ""
+                if (plan.route == VoiceCommandRoute.PREEMPT_HANDS) {
+                    val session = approvalSessionId
+                    val accepted = session != null && Hands.preemptCurrentForSession(session, text)
+                    if (accepted) {
+                        _status.value = "جارٍ تبديل الأمر داخل Hands"
+                        _stepStatus.value = "جاري التبديل: ${text.take(90)}…"
+                        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+                    } else if (!Hands.active.value) {
+                        // The prior turn was a short local action, not a Hands run. Replace it
+                        // instead of losing the new utterance or returning to ChatScreen.
+                        sessionJob?.cancel()
+                        launchUtterance(text)
+                    } else {
+                        _status.value = "تعذّر توصيل المقاطعة إلى Hands"
+                        _stepStatus.value = "المهمة باقية؛ أعد الأمر بعد لحظة"
+                        voiceCapsule?.voiceStatus(_stepStatus.value, listening = true)
+                    }
+                    scheduleListenNext()
+                    return@startRecording
+                }
                 _status.value = "تم التعرف على الأمر"
                 _stepStatus.value = "جارٍ تحديد طريقة التنفيذ…"
-                sessionJob = scope.launch {
-                    // SpeechRecognitionManager publishes IDLE just after this callback returns.
-                    // Yield so any optional TTS begins only after the microphone is released.
-                    yield()
-                    runCatching { executeUtterance(text) }
-                        .onFailure {
-                            if (it !is CancellationException) {
-                                Log.w(TAG, "turn failed", it)
-                                _error.value = it.message ?: "تعذّر تنفيذ الأمر"
-                                _status.value = "تعذّر تنفيذ الأمر"
-                            }
-                        }
-                    if (_active.value && !ttsSpeaking) {
-                        delay(180)
-                        listenNext()
-                    }
-                }
+                launchUtterance(text)
                 // nanoMuse: keep the recognition loop independent from the cancellable Hands job.
                 scheduleListenNext()
             },
@@ -334,24 +402,45 @@ object SkydiveVoiceController {
                 _status.value = reason
                 errorCount++
                 if (_active.value) {
-                    if (errorCount >= 3) {
-                        _error.value = if (sessionJob?.isActive == true) {
-                            "$reason — توقف الاستماع مؤقتاً؛ تستمر مهمة Hands"
-                        } else {
-                            "$reason — أوقفت الجلسة بعد 3 أخطاء متتالية"
-                        }
-                        if (sessionJob?.isActive != true) stop()
-                    } else {
-                        _status.value = "سيُعاد الاستماع بعد خطأ: $reason"
-                        scope.launch { delay(500); listenNext() }
-                    }
+                    val retryDelayMs = (250L * (1L shl (errorCount - 1).coerceAtMost(4))).coerceAtMost(4_000L)
+                    _error.value = "$reason — سأواصل إعادة الاستماع بعد ${retryDelayMs / 1_000.0} ثانية"
+                    _status.value = "جلسة Skydive ما زالت نشطة؛ إعادة تسليح الميكروفون"
+                    voiceCapsule?.voiceStatus(_error.value, listening = false)
+                    scope.launch { delay(retryDelayMs); listenNext() }
                 }
             },
         )
     }
 
+    private fun launchUtterance(text: String) {
+        sessionJob = scope.launch {
+            // SpeechRecognitionManager publishes IDLE just after this callback returns.
+            // Yield so any optional TTS begins only after the microphone is released.
+            yield()
+            try {
+                executeUtterance(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                Log.w(TAG, "turn failed", failure)
+                _error.value = failure.message ?: "تعذّر تنفيذ الأمر"
+                _status.value = "تعذّر تنفيذ الأمر؛ الجلسة ما زالت نشطة"
+            }
+            if (_active.value && !ttsSpeaking) {
+                if (!Hands.active.value) {
+                    _stepStatus.value = WAITING_STATUS
+                    voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
+                }
+                delay(180)
+                listenNext()
+            }
+        }
+    }
+
     internal fun normalizedUtterance(raw: String): String =
-        raw.trim().lowercase(Locale.ROOT).replace(Regex("[\\p{P}\\s]+"), " ").trim()
+        raw.trim().lowercase(Locale.ROOT)
+            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+            .replace(Regex("[\\p{P}\\s]+"), " ").trim()
 
     internal fun shouldAcceptVoiceTask(
         utterance: String,
@@ -369,12 +458,15 @@ object SkydiveVoiceController {
     }
 
     internal fun isTaskStopCommand(raw: String): Boolean = normalizedUtterance(raw) in setOf(
-        "توقف", "توقف المهمة", "وقف", "قف", "أوقف", "اوقف", "إيقاف", "الغاء", "إلغاء", "ألغ", "الغ",
+        "توقف", "توقف المهمة", "وقف", "وقف المهمة", "قف", "أوقف", "اوقف", "أوقف المهمة", "اوقف المهمة",
+        "إيقاف", "الغاء", "إلغاء", "ألغ", "الغ", "بس", "استنى", "لا تبعت", "لا ترسل", "خليك",
         "stop", "stop it", "stop now", "cancel", "cancel that", "abort", "halt",
     )
 
     internal fun isStopSessionCommand(raw: String): Boolean = normalizedUtterance(raw) in setOf(
-        "stop listening", "stop skydive", "أوقف الاستماع", "إيقاف الاستماع", "أوقف skydive", "إيقاف skydive",
+        "stop listening", "stop skydive", "أوقف الاستماع", "اوقف الاستماع", "إيقاف الاستماع",
+        "أوقف skydive", "اوقف skydive", "إيقاف skydive", "أنهي الجلسة", "انهي الجلسة",
+        "سكّر skydive", "سكر skydive", "أغلق المساعد", "اغلق المساعد", "اطلع من الوضع الصوتي",
     )
 
     private fun scheduleListenNext() {
@@ -396,8 +488,9 @@ object SkydiveVoiceController {
         val localResult = executeFastPath(ctx, utterance)
         if (localResult != null) {
             if (localResult.startsWith("لم أتمكن")) _error.value = localResult
-            _stepStatus.value = localResult
             _status.value = localResult
+            _stepStatus.value = WAITING_STATUS
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
             speakIfEnabled(localResult)
             return
         }
@@ -409,7 +502,8 @@ object SkydiveVoiceController {
         if (sessionId == null) {
             _error.value = "لا توجد جلسة محادثة نشطة لتشغيل Hands"
             _status.value = "تعذّر بدء المهمة"
-            _stepStatus.value = "لم يُنفّذ الأمر"
+            _stepStatus.value = WAITING_STATUS
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
             return
         }
 
@@ -431,7 +525,7 @@ object SkydiveVoiceController {
             if (result.success) {
                 _error.value = ""
                 _status.value = "اكتملت المهمة عبر Hands"
-                _stepStatus.value = "اكتمل تنفيذ الطلب"
+                _stepStatus.value = WAITING_STATUS
                 speakIfEnabled("اكتملت المهمة")
             } else {
                 val reason = sequenceOf(body?.optString("message"), body?.optString("question"), result.output.trim())
@@ -457,8 +551,12 @@ object SkydiveVoiceController {
             if (_active.value) {
                 _error.value = failure.message ?: "تعذّر تشغيل محرك Hands"
                 _status.value = "تعذّر تنفيذ المهمة عبر Hands"
-                _stepStatus.value = "لم يُنفّذ الأمر"
+                _stepStatus.value = WAITING_STATUS
             }
+        }
+        if (_active.value) {
+            _stepStatus.value = WAITING_STATUS
+            voiceCapsule?.voiceStatus(WAITING_STATUS, listening = true)
         }
     }
 
