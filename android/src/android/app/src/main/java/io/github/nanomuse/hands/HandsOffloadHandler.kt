@@ -85,9 +85,12 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         sessionId: String,
         toolTitle: String? = null,
         voiceSession: Boolean = false,
+        epoch: Long? = null,
+        appsContext: String = "",
+        foreground: String? = null,
     ): NativeOffloadResult {
         val approvalContext = HandsChatTool.approvalContext(currentCoroutineContext())
-        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle, voiceSession) }
+        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle, voiceSession, epoch, appsContext, foreground) }
     }
 
     private fun run(
@@ -98,6 +101,9 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         approvalContext: CoroutineContext = EmptyCoroutineContext,
         toolTitle: String? = null,
         voiceSession: Boolean = false,
+        epoch: Long? = null,
+        appsContext: String = "",
+        foreground: String? = null,
     ): NativeOffloadResult {
         val goal = task.trim()
         if (goal.isEmpty()) return NativeOffloadResult(2, "A screen task is required.\n")
@@ -122,6 +128,9 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
                     language = Locale.getDefault().getDisplayLanguage(Locale.ENGLISH).ifBlank { "the user's language" },
                     approvalContext = approvalContext,
                     voiceSession = voiceSession,
+                    epoch = epoch,
+                    appsContext = appsContext,
+                    foreground = foreground,
                 ),
             )
         } finally {

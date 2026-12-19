@@ -70,6 +70,7 @@ sealed class HandsAction {
             val action: HandsAction,
             val raw: String,
             val actions: List<HandsAction> = listOf(action),
+            val needVision: Boolean = false,
         )
 
         class FormatError(message: String) : Exception(message)
@@ -92,7 +93,7 @@ sealed class HandsAction {
             if (actions.size > 1 && actions.any { it is TakeOver || it is AskUser || it is Status }) {
                 throw FormatError("handoff, question, and completion actions must be sent alone")
             }
-            return Parsed("", actions.first(), text, actions)
+            return Parsed("", actions.first(), text, actions, needVision = json.optBoolean("need_vision", false))
         }
 
         fun hasCompleteVoiceJson(reply: String): Boolean = runCatching { parseVoiceBatch(reply) }.isSuccess
@@ -165,6 +166,7 @@ sealed class HandsAction {
                 val arr: JSONArray = o.optJSONArray(key)
                     ?: o.optJSONArray("element")?.takeIf { key == "coordinate" }
                     ?: o.optJSONArray("coordinates")?.takeIf { key == "coordinate" }
+                    ?: if (key == "coordinate" && o.has("x") && o.has("y")) JSONArray().put(o.optDouble("x")).put(o.optDouble("y")) else null
                     ?: throw FormatError("missing $key")
                 if (arr.length() != 2) throw FormatError("$key must be [x, y]")
                 return Point(clampGrid(arr.optDouble(0)), clampGrid(arr.optDouble(1)))

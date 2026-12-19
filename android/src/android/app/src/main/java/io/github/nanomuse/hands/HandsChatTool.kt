@@ -48,6 +48,9 @@ internal object HandsChatTool {
                 sessionId = sessionId,
                 toolTitle = title.trim().takeIf { it.isNotEmpty() },
                 voiceSession = voiceSession,
+                epoch = args.optLong("epoch").takeIf { it > 0L },
+                appsContext = args.optString("apps"),
+                foreground = args.optString("foreground").takeIf { it.isNotBlank() },
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
