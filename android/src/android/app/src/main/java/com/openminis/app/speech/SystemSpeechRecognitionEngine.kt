@@ -45,6 +45,9 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
     private var recognizer: SpeechRecognizer? = null
     private var listener: SpeechRecognitionEngine.Listener? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** Session-scoped low-latency knobs set only while Skydive owns recognition. */
+    @Volatile var skydiveFastMode: Boolean = false
+    @Volatile var skydiveSilenceTimeoutMs: Int = 1_000
 
     override val isAvailable: Boolean
         get() {
@@ -405,6 +408,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                     stopVad()
                 }
             },
+            silenceTimeoutMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(700, 2_500) else null,
         )
         // ONE capture serves both: the VAD judges these samples and the very
         // same frames go down the pipe to the recogniser.
@@ -559,8 +563,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                 // the locale (e.g. a zh-CN Pixel 4a) SODA fails every session
                 // with "Failed to get language pack" / ERROR_LANGUAGE_
                 // NOT_SUPPORTED(12), so the mic opened and closed instantly.
-                val wantOnDevice = preferOffline &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                val wantOnDevice = (preferOffline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ||
+                    skydiveFastMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
                     allowOnDeviceRetry
                 var createdOnDevice = false
                 val r = if (wantOnDevice) {
@@ -722,7 +726,9 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // in a local rather than showing it.
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-            if (preferOffline) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            if (preferOffline || skydiveFastMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
             // [T-android-vad] Endpointing now belongs to our Silero VAD, so ask
             // the platform to sit still and let it decide. These extras are
             // advisory (Google's recognizer has largely ignored them since
@@ -730,8 +736,9 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // them: the same app segmented differently per OEM. Padding them
             // well past the VAD's ~5 s window keeps the platform from cutting
             // a segment before the VAD does on ROMs that DO honour them.
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, PLATFORM_SILENCE_GUARD_MS)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, PLATFORM_SILENCE_GUARD_MS)
+            val silenceMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(700, 2_500) else PLATFORM_SILENCE_GUARD_MS
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500)
 
             // [T-android-vad] Feed OUR capture instead of letting the

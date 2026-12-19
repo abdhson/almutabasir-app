@@ -121,6 +121,7 @@ enum class SessionLimit {
 class VoiceActivityDetector(
     private val context: Context,
     private val listener: VoiceActivityListener,
+    private val silenceTimeoutMs: Int? = null,
 ) {
 
     companion object {
@@ -348,13 +349,19 @@ class VoiceActivityDetector(
         }
 
     private fun applyThresholds(w: VADWrapper) {
+        // Keep the existing ~5 s default for other voice surfaces; Skydive may
+        // request a bounded, shorter endpointing window for its live loop.
+        val endFrames = silenceTimeoutMs
+            ?.coerceIn(700, 2_500)
+            ?.let { (END_FRAMES * it / 5_000f).toInt().coerceAtLeast(1) }
+            ?: END_FRAMES
         w.setVADThreshold(
             START_PROBABILITY,
             END_PROBABILITY,
             START_TRUE_RATIO,
             END_FALSE_RATIO,
             START_FRAMES,
-            END_FRAMES,
+            endFrames,
         )
     }
 

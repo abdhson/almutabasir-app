@@ -32,6 +32,14 @@ class SkydiveVoiceTest {
         assertFalse(SkydiveVoiceController.isExactAppReference("واتساب واكتب مرحبا", whatsapp))
     }
 
+    @Test fun `Arabic normalization and compound app opening preserve the remaining instruction`() {
+        assertEquals("افتح واتساب", SkydiveVoiceController.normalizedUtterance("إِفْتَح واتساب"))
+        val parsed = SkydiveVoiceController.openAppCommand("افتح واتساب واكتب بالمحادثة مرحبا")
+        assertEquals("واتساب", parsed?.appName)
+        assertEquals("اكتب بالمحادثة مرحبا", parsed?.remainder)
+        assertNull(SkydiveVoiceController.openAppCommand("افتح واتساب" )?.remainder?.takeIf(String::isNotEmpty))
+    }
+
     @Test fun `compact JSON action chain is parsed with ids and ordered steps`() {
         val steps = SkydiveVoiceController.parseActions(
             """{"actions":[{"type":"tap","id":2},{"type":"type","id":5,"text":"hello"},{"type":"wait"}]}""",
@@ -40,6 +48,41 @@ class SkydiveVoiceTest {
         assertEquals(SkydiveVoiceController.Step("tap", id = 2), steps[0])
         assertEquals("hello", steps[1].text)
         assertEquals("wait", steps[2].type)
+    }
+
+    @Test fun `compact action aliases parse as a sequential batch and may request a screenshot`() {
+        val steps = SkydiveVoiceController.parseActions(
+            """{"actions":[{"a":"click_node","id":3},{"a":"type_node","id":4,"text":"مرحبا"},{"a":"press_enter","id":4},{"a":"request_screenshot"}]}""",
+        )
+        assertEquals(listOf("tap", "type", "enter", "request_screenshot"), steps.map { it.type })
+        assertEquals(3, steps.first().id)
+        assertEquals("مرحبا", steps[1].text)
+    }
+
+    @Test fun `local accessibility matching requires a unique exact Arabic label`() {
+        val row = SkydiveVoiceController.NodeRow(
+            id = 1, label = "إرسال", viewId = "send", className = "Button", packageName = "app",
+            clickable = true, editable = false, scrollable = false, signature = "send-signature",
+        )
+        assertEquals(SkydiveVoiceController.Step("tap", id = 1), SkydiveVoiceController.localTreeAction("اضغط إرسال", listOf(row)))
+        assertNull(SkydiveVoiceController.localTreeAction("اضغط إرسال", listOf(row, row.copy(id = 2))))
+    }
+
+    @Test fun `screenshot fallback is reserved for empty trees explicit requests or forced retry`() {
+        val useful = SkydiveVoiceController.NodeRow(
+            id = 1, label = "إرسال", viewId = "send", className = "Button", packageName = "app",
+            clickable = true, editable = false, scrollable = false, signature = "send-signature",
+        )
+        assertFalse(SkydiveVoiceController.needsScreenshot(listOf(useful), "افتح زر الإرسال"))
+        assertTrue(SkydiveVoiceController.needsScreenshot(emptyList(), "افتح التطبيق"))
+        assertTrue(SkydiveVoiceController.needsScreenshot(listOf(useful), "شوف الشاشة"))
+        assertTrue(SkydiveVoiceController.needsScreenshot(listOf(useful), "افتح التطبيق", forceVision = true))
+    }
+
+    @Test fun `Skydive silence timeout clamps to supported range`() {
+        assertEquals(700, SkydiveVoiceController.boundedSilenceTimeoutMs(100))
+        assertEquals(1_000, SkydiveVoiceController.boundedSilenceTimeoutMs(1_000))
+        assertEquals(2_500, SkydiveVoiceController.boundedSilenceTimeoutMs(9_000))
     }
 
     @Test fun `single JSON action is accepted but unsupported and oversized chains are rejected`() {
@@ -60,30 +103,11 @@ class SkydiveVoiceTest {
         assertEquals(packages, HandsApps.alias("whatsapp"))
     }
 
-    @Test fun `Gemini Flash and Groq are preferred but active model is the fallback`() {
-        assertTrue(SkydiveVoiceController.isPreferredFastModel("gemini-2.5-flash", "GEMINI", null))
-        assertTrue(SkydiveVoiceController.isPreferredFastModel("llama-3.3-70b", "OpenAI", "https://api.groq.com/openai/v1"))
-        assertEquals(false, SkydiveVoiceController.isPreferredFastModel("qwen-flash", "OpenAI", null))
-
-        val order = SkydiveVoiceController.planningEntryOrder(
-            listOf(
-                SkydiveVoiceController.PlanningChoice("active", preferred = false),
-                SkydiveVoiceController.PlanningChoice("groq", preferred = true),
-                SkydiveVoiceController.PlanningChoice("backup", preferred = false),
-            ),
-            activeEntryId = "active",
-        )
-        assertEquals(listOf("groq", "active", "backup"), order)
-        assertEquals(
-            listOf("active", "backup"),
-            SkydiveVoiceController.planningEntryOrder(
-                listOf(
-                    SkydiveVoiceController.PlanningChoice("active", preferred = false),
-                    SkydiveVoiceController.PlanningChoice("backup", preferred = false),
-                ),
-                activeEntryId = "active",
-            ),
-        )
+    @Test fun `planning uses only the active model and has no preferred model fallback`() {
+        val available = listOf("active", "groq", "backup")
+        assertEquals("active", SkydiveVoiceController.selectActivePlanningEntry(available, "active"))
+        assertNull(SkydiveVoiceController.selectActivePlanningEntry(available, "missing-active"))
+        assertNull(SkydiveVoiceController.selectActivePlanningEntry(available, null))
     }
 
     @Test fun `voice admission rejects concurrent and duplicate tasks but accepts a later or different utterance`() {

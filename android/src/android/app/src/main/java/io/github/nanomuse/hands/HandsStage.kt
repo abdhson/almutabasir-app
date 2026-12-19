@@ -99,8 +99,9 @@ class HandsStage(private val context: Context) {
     /** A second ring fills over [holdMs] — the finger is being held down. */
     fun hold(holdMs: Long) = onMain { view?.hold(holdMs) }
 
-    /** The finger landed at ([x], [y]). */
-    fun ripple(x: Int, y: Int) = onMain { view?.ripple(x.toFloat(), y.toFloat()) }
+    /** The finger landed at ([x], [y]); defaults preserve Hands' paired ripple. */
+    fun ripple(x: Int, y: Int, durationMs: Long = 520L, paired: Boolean = true) =
+        onMain { view?.ripple(x.toFloat(), y.toFloat(), durationMs, paired) }
 
     /** After [delayMs], the ring travels from ([x1], [y1]) to ([x2], [y2]) over [durationMs]. */
     fun sweep(x1: Int, y1: Int, x2: Int, y2: Int, delayMs: Long, durationMs: Long, label: String) = onMain {
@@ -222,7 +223,7 @@ class HandsStage(private val context: Context) {
             var holdMs: Long = 0L
             var holdFrom: Long = 0L
         }
-        private class Ripple(val x: Float, val y: Float, val at: Long)
+        private class Ripple(val x: Float, val y: Float, val at: Long, val durationMs: Long)
         private class Sweep(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val at: Long, val delay: Long, val duration: Long, val label: String)
         private class Chip(val text: String, val x: Float, val y: Float, val at: Long)
 
@@ -245,11 +246,12 @@ class HandsStage(private val context: Context) {
             postInvalidateOnAnimation()
         }
 
-        fun ripple(x: Float, y: Float) {
+        fun ripple(x: Float, y: Float, durationMs: Long = RIPPLE_MS, paired: Boolean = true) {
             // two rings, the second a beat later — the desktop's pair
             val now = SystemClock.uptimeMillis()
-            ripples += Ripple(x, y, now)
-            ripples += Ripple(x, y, now + RIPPLE_GAP_MS)
+            val duration = durationMs.coerceIn(100L, RIPPLE_MS)
+            ripples += Ripple(x, y, now, duration)
+            if (paired) ripples += Ripple(x, y, now + RIPPLE_GAP_MS, duration)
             postInvalidateOnAnimation()
         }
 
@@ -415,7 +417,7 @@ class HandsStage(private val context: Context) {
             val it = ripples.iterator()
             while (it.hasNext()) {
                 val rp = it.next()
-                val p = (now - rp.at) / RIPPLE_MS.toFloat()
+                val p = (now - rp.at) / rp.durationMs.toFloat()
                 if (p < 0f) continue // the second of the pair, not yet
                 if (p >= 1f) { it.remove(); continue }
                 val eased = 1f - (1f - p) * (1f - p)
