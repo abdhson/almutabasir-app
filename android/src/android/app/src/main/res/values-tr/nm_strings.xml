@@ -43,7 +43,7 @@
 
     <!-- First conversation: the scripted opening (see io.github.ALMUTABASIR.onboarding) -->
     <string name="nm_intro_hello">Merhaba, ben ALMUTABASIR, telefonunda yaşayan asistan. Birkaç işi üzerinden alayım.</string>
-    <string name="nm_intro_how_i_work">Nasıl çalıştığım hakkında birkaç söz:\n\n- Kendi bilgisayarım var (bir Linux sandbox’ı ve bir tarayıcı), yani komut çalıştırabilir, web sitelerini açabilir ve formları doldurabilirim.\n- Benim için bağladığın dosyaları ve fotoğrafları okuyup düzenleyebilir, hatırlatıcılarla ve zamanlanmış görevlerle ilgilenebilirim.\n- Önemli her adımdan önce sana sorarım.\n- Her şey bu telefonda çalışır. Mesajların yapılandırdığın modele gider; nanoMuse Cloud ile bu konuşma diğer cihazlarına da seninle gelir; Veri denetimlerinden kapatılabilir.</string>
+    <string name="nm_intro_how_i_work">Nasıl çalıştığım hakkında birkaç söz:\n\n- Kendi bilgisayarım var (bir Linux sandbox’ı ve bir tarayıcı), yani komut çalıştırabilir, web sitelerini açabilir ve formları doldurabilirim.\n- Benim için bağladığın dosyaları ve fotoğrafları okuyup düzenleyebilir, hatırlatıcılarla ve zamanlanmış görevlerle ilgilenebilirim.\n- Önemli her adımdan önce sana sorarım.\n- Her şey bu telefonda çalışır. Mesajların yapılandırdığın modele gider; ALMUTABASIR Cloud ile bu konuşma diğer cihazlarına da seninle gelir; Veri denetimlerinden kapatılabilir.</string>
     <string name="nm_intro_ask_name">Başlamadan önce, sana nasıl hitap edeyim?</string>
 
     <!-- First conversation: the name chooser -->
@@ -373,7 +373,7 @@
     <string name="nm_own_clip_title">Kendi klibiniz</string>
     <string name="nm_own_clip_body">Size ait kısa bir video, beklemedeki yüz olarak oynar ve diğer ruh halleri de ona döner. H.264 videolu MP4 veya MOV, en fazla 15 saniye ve 30 MB; sessiz ve döngüde oynar.</string>
     <string name="nm_own_clip_on">Klibiniz açık ve her ruh halinde oynuyor; sabit bir görüntünün gösterildiği yerlerde çizilen resimler kullanılmaya devam eder. “Varsayılan yüz” onu kaldırır.</string>
-    <string name="nm_own_clip_local">Klip bu telefonda kalır. nanoMuse Cloud\'a yüklenmez ve diğer cihazlarınızla eşitlenmez.</string>
+    <string name="nm_own_clip_local">Klip bu telefonda kalır. ALMUTABASIR Cloud\'a yüklenmez ve diğer cihazlarınızla eşitlenmez.</string>
     <string name="nm_own_clip_choose">Klip seç</string>
     <string name="nm_own_clip_replace">Klibi değiştir</string>
     <string name="nm_own_clip_default">Varsayılan yüz</string>
@@ -589,7 +589,7 @@
     <string name="nm_hands_why_default">kendi anahtarınla ellerin varsayılanı</string>
     <string name="nm_hands_why_chat">seçtiğin sohbet modeli</string>
     <string name="nm_hands_why_group">varsayılan grubunda görebilen ilk model</string>
-    <string name="nm_hands_why_menu">nanoMuse Cloud’un ekran modeli</string>
+    <string name="nm_hands_why_menu">ALMUTABASIR Cloud’un ekran modeli</string>
     <string name="nm_hands_why_vision_group">Görü Grubun</string>
     <string name="nm_hands_why_any">görebilen tek etkin model</string>
     <string name="nm_hands_section_rules">Nasıl davranır</string>
@@ -653,7 +653,7 @@
     <string name="nm_pc_last_seen">son görülme %1$s</string>
     <string name="nm_pc_offline">çevrimdışı</string>
     <string name="nm_pc_online">çevrimiçi</string>
-    <string name="nm_pc_account_none">Bu telefon henüz nanoMuse Cloud’da oturum açmadı; önce burada, sonra aynı hesapla bilgisayarda oturum aç.</string>
+    <string name="nm_pc_account_none">Bu telefon henüz ALMUTABASIR Cloud’da oturum açmadı; önce burada, sonra aynı hesapla bilgisayarda oturum aç.</string>
     <string name="nm_pc_account_hint">Bu telefon %1$s olarak oturum açmış; bilgisayar aynı hesapla oturum açmalı.</string>
     <string name="nm_pc_checking">Denetleniyor…</string>
     <string name="nm_pc_answering">%1$s yanıt veriyor</string>
@@ -676,7 +676,7 @@
     <string name="nm_risk_class_remote">Uzaktan denetim</string>
     <string name="nm_hub_remote_reason">%1$s bu telefonu kullanabilir</string>
 
-    <!-- nanoMuse Cloud: sign in with a phone/e-mail code for a starter allowance -->
+    <!-- ALMUTABASIR Cloud: sign in with a phone/e-mail code for a starter allowance -->
     <string name="nm_setup_own_key">Kendi API anahtarım var</string>
 
     <!-- ALMUTABASIR: the first-run pages -->
@@ -685,7 +685,7 @@
     <string name="nm_welcome_fine_print">Tek hesap cihazlarını bir arada tutar ve ücretsiz model kullanımını taşır; hiçbir ücret alınmaz. Kendi API anahtarını hemen ardından ekleyebilirsin.</string>
     <string name="nm_setup_source_title">Hangi model yanıtlasın?</string>
     <string name="nm_setup_source_sub">Hesabın zaten bir tane getiriyor. Kendi API anahtarını da ekleyebilir ve istediğin zaman geçiş yapabilirsin.</string>
-    <string name="nm_setup_source_cloud">nanoMuse Cloud modelini kullan</string>
+    <string name="nm_setup_source_cloud">ALMUTABASIR Cloud modelini kullan</string>
     <string name="nm_setup_source_cloud_sub">Sohbet için DeepSeek, eller için Qwen; hesap başına geliştiricinin ödediği ücretsiz bir kotayla. Yapılandırılacak bir şey yok.</string>
     <string name="nm_setup_source_own_sub">OpenAI, Anthropic, DeepSeek, Bailian ve diğer OpenAI uyumlu uç noktalar. Anahtar bu telefonda kalır.</string>
     <string name="nm_setup_source_fine_print">İkisi birbirine engel değil: Cloud modeli kullanılabilir kalır ve her model grubu kendi modelini seçer.</string>
@@ -706,7 +706,7 @@
     <string name="nm_welcome_skip">Şimdilik atla</string>
     <string name="nm_welcome_hands_fine_print">Geri kalan her şey bunlar olmadan da çalışır. İstediğinde Ayarlar → Eller altındalar.</string>
     <string name="nm_welcome_meet_fine_print">Geri alamayacağı her şeyden önce (silme, gönderme, ödeme) durur ve önce sana sorar.</string>
-    <string name="nm_cloud_signin_title">nanoMuse Cloud ile başla</string>
+    <string name="nm_cloud_signin_title">ALMUTABASIR Cloud ile başla</string>
     <string name="nm_cloud_signin_subtitle">Telefonuna ya da e-postana bir kod, ya da belirlediysen parolan.</string>
     <string name="nm_cloud_mode_code">Kodla</string>
     <string name="nm_cloud_mode_password">Parolayla</string>
@@ -731,7 +731,7 @@
     <string name="nm_cloud_server_https">Kendi ağının dışındaki bir sunucu için https kullan. Özel bir adres (10.x, 192.168.x, 172.16-31.x, localhost, bir .local ya da .ts.net adı) için http yeterli.</string>
     <string name="nm_lan_only_https">Şifresiz http:// yalnızca kendi ağındaki adreslerde çalışır (10.x, 172.16-31.x, 192.168.x, .local adları); %1$s için https:// kullan.</string>
     <string name="nm_cloud_server_unreachable">%1$s adresinde yanıt veren bir relay yok. Adresi ve relay’in çalıştığını kontrol et.</string>
-    <string name="nm_cloud_server_default">nanoMuse Cloud’a dön</string>
+    <string name="nm_cloud_server_default">ALMUTABASIR Cloud’a dön</string>
     <string name="nm_cloud_server_row">Sunucu</string>
     <string name="nm_cloud_server_change">Değiştir</string>
     <string name="nm_cloud_server_change_confirm">Bu telefonun anahtarı şu anki sunucuya ait. Önce burada oturumu kapat, sonra giriş ekranından diğer sunucuya giriş yap.</string>
@@ -752,11 +752,11 @@
     <string name="nm_cloud_used_today_open">Bugün %1$s</string>
     <string name="nm_cloud_refresh">Bakiyeyi yenile</string>
     <string name="nm_cloud_refreshing">Yenileniyor…</string>
-    <string name="nm_cloud_how_it_works">nanoMuse Cloud bu uygulamada sıradan bir sağlayıcıdır: modelleri Sağlayıcılar altında listelenir ve bir model grubunda seninkilerle karıştırılabilir.</string>
+    <string name="nm_cloud_how_it_works">ALMUTABASIR Cloud bu uygulamada sıradan bir sağlayıcıdır: modelleri Sağlayıcılar altında listelenir ve bir model grubunda seninkilerle karıştırılabilir.</string>
     <string name="nm_cloud_open_provider">Sağlayıcı ayarları</string>
     <string name="nm_cloud_sign_out">Oturumu kapat</string>
     <string name="nm_cloud_sign_out_sub">Bu telefonun anahtarı iptal edilir ve Cloud sağlayıcısı kaldırılır; kota hesabında kalır.</string>
-    <string name="nm_cloud_sign_out_confirm">nanoMuse Cloud sağlayıcısı ve modelleri bu telefondan kaldırılacak.</string>
+    <string name="nm_cloud_sign_out_confirm">ALMUTABASIR Cloud sağlayıcısı ve modelleri bu telefondan kaldırılacak.</string>
     <string name="nm_cloud_row_remaining">%1$s kaldı</string>
     <string name="nm_cloud_row_sign_in">Oturum aç</string>
     <string name="nm_cloud_err_bad_identifier">Bu bir e-posta adresine benzemiyor.</string>
@@ -774,7 +774,7 @@
     <string name="nm_cloud_err_allowance_abroad">Ücretsiz kota bitti. Bir arkadaşını davet et (ikinize de +¥%1$s) ya da Ayarlar → Sağlayıcılar altından kendi anahtarını ekle; OpenRouter en hızlısı: tek hesap, tek anahtar, kullandıkça öde.</string>
     <string name="nm_cloud_warn_line">Ücretsiz kota bitmek üzere: ¥%2$s içinden ¥%1$s kaldı. Bir arkadaşını davet et (ikinize de +¥%3$s) ya da kendi anahtarını ekle, ikisi de Hesap altında.</string>
     <string name="nm_cloud_err_rate_limited">Aynı anda çok fazla istek. Bir dakika lütfen.</string>
-    <string name="nm_cloud_err_unreachable">nanoMuse Cloud’a ulaşılamadı. Bağlantıyı kontrol et.</string>
+    <string name="nm_cloud_err_unreachable">ALMUTABASIR Cloud’a ulaşılamadı. Bağlantıyı kontrol et.</string>
     <string name="nm_cloud_err_generic">Bir şeyler ters gitti.</string>
     <string name="nm_cloud_err_bad_credentials">E-posta ya da parola yanlış.</string>
     <string name="nm_cloud_err_no_password">Bu hesabın henüz parolası yok. Kodla oturum aç, sonra Hesap altından bir parola belirle.</string>
@@ -790,10 +790,10 @@
     <string name="nm_cloud_err_content_rejected">Model sağlayıcısının içerik denetimi bu isteği reddetti. Başka sözcükler deneyin; tekrarlanırsa yeni bir sohbet başlatın, itiraz edilen sözcükler konuşmanın daha önceki kısmında olabilir.</string>
     <string name="nm_cloud_err_provider_busy">Model sağlayıcısı şu anda yoğun. Birazdan yeniden dene.</string>
     <string name="nm_cloud_err_provider_busy_wait">Model sağlayıcısı şu anda yoğun. %1$s sonra yeniden dene.</string>
-    <string name="nm_cloud_err_model_not_offered">nanoMuse Cloud bu modeli artık sunmuyor. Ayarlar → nanoMuse Cloud altından başka bir model seç.</string>
-    <string name="nm_cloud_err_relay_down">nanoMuse Cloud yanıt vermedi. Birazdan yeniden dene.</string>
-    <string name="nm_cloud_err_allowance_paused">Bu relay’de ücretsiz kota şimdilik durduruldu, tükenmedi. Ayarlar → nanoMuse Cloud altından kendi anahtarını ekle ya da zaten ödediğin bir planla oturum aç. Oturumun, cihazların ve kalan kota olduğu gibi kalır.</string>
-    <string name="nm_cloud_err_service_paused">nanoMuse Cloud işletmecisi tarafından şimdilik durduruldu; oturumun ve verilerin saklanıyor. Daha sonra yeniden dene.</string>
+    <string name="nm_cloud_err_model_not_offered">ALMUTABASIR Cloud bu modeli artık sunmuyor. Ayarlar → ALMUTABASIR Cloud altından başka bir model seç.</string>
+    <string name="nm_cloud_err_relay_down">ALMUTABASIR Cloud yanıt vermedi. Birazdan yeniden dene.</string>
+    <string name="nm_cloud_err_allowance_paused">Bu relay’de ücretsiz kota şimdilik durduruldu, tükenmedi. Ayarlar → ALMUTABASIR Cloud altından kendi anahtarını ekle ya da zaten ödediğin bir planla oturum aç. Oturumun, cihazların ve kalan kota olduğu gibi kalır.</string>
+    <string name="nm_cloud_err_service_paused">ALMUTABASIR Cloud işletmecisi tarafından şimdilik durduruldu; oturumun ve verilerin saklanıyor. Daha sonra yeniden dene.</string>
     <string name="nm_cloud_err_sync_paused">Bu relay’de konuşma eşitleme şimdilik durduruldu; kayıtlı olanlar saklanır ve cihazların kendi başına çalışmaya devam eder.</string>
     <string name="nm_cloud_err_hub_paused">Bu relay’de cihaz bağlantısı şimdilik durduruldu; her cihaz kendi başına çalışmaya devam eder.</string>
     <string name="nm_refusal_relay_says">Relay şunu diyor: %1$s</string>
@@ -880,7 +880,7 @@
     <string name="nm_data_title">Veri denetimleri</string>
     <string name="nm_data_improve">ALMUTABASIR’un yapay zekâ modellerini geliştirmeye yardım et</string>
     <string name="nm_data_why">Bu açıkken bu sohbetlerin metni (ne yazdığın, modelin ne yanıtladığı ve çağırmayı seçtiği araçlar) topluluğun kendi açık modelinin eğitim kümesine de girer: belleğin ya da SOUL (sistem istemi) olmadan, araçların döndürdükleri olmadan, resimler olmadan ve kim olduğun olmadan. Kapalıyken başka bir şey girmez; kaydın kendisi sen silene kadar kalır. Kendi anahtarınla yapılan turlar kayıtta olur, eğitim kümesinde asla.</string>
-    <string name="nm_data_record_why">nanoMuse Cloud, modelleriyle yaptığın sohbetlerin her turunu hesabının kaydı olarak eksiksiz tutar: modele giden, modelin yanıtladığı, araçlar ve döndürdükleri, resimler dosya olarak. 1.0.7 ve sonrası uygulamada kendi anahtarınla yanıtlanan turlar da eklenir. Bu senin verin: yalnızca cihazların ve relay’i işleten kişi okuyabilir.</string>
+    <string name="nm_data_record_why">ALMUTABASIR Cloud, modelleriyle yaptığın sohbetlerin her turunu hesabının kaydı olarak eksiksiz tutar: modele giden, modelin yanıtladığı, araçlar ve döndürdükleri, resimler dosya olarak. 1.0.7 ve sonrası uygulamada kendi anahtarınla yanıtlanan turlar da eklenir. Bu senin verin: yalnızca cihazların ve relay’i işleten kişi okuyabilir.</string>
     <string name="nm_data_record_held">Kayıtta bu hesabın %1$d turu (%2$d tanesi kendi anahtarlarınla) ve %3$d resim var.</string>
     <string name="nm_data_record_empty">Kayıtta bu hesaptan henüz bir şey yok.</string>
     <string name="nm_data_record_keep_days">Bu relay bir turu %1$d gün tutar.</string>
@@ -894,7 +894,7 @@
     <string name="nm_data_delete_sub">Bu hesabın sohbet kaydını ve ondan saklanan her eğitim turunu kaldırır; anahtar şu an açık ya da kapalı olsun. Anahtarı kapatmak saklananları burada silene kadar tutar.</string>
     <string name="nm_data_delete_confirm">Sohbetlerinin kaydı ve saklanan eğitim turları sunucudan kaldırılır. Bu geri alınamaz.</string>
     <string name="nm_data_deleted">Silindi: kayıttan %1$d tur, %2$d dosya, %3$d eğitim turu.</string>
-    <string name="nm_data_sign_in">Kullanmak için nanoMuse Cloud’da oturum aç.</string>
+    <string name="nm_data_sign_in">Kullanmak için ALMUTABASIR Cloud’da oturum aç.</string>
     <string name="nm_data_privacy">Gizlilik politikası</string>
     <string name="nm_data_status_on">Açık</string>
     <string name="nm_data_status_off">Kapalı</string>
@@ -982,7 +982,7 @@
     <string name="nm_hub_channel">Cihazlarından gelen mesajlar</string>
     <string name="nm_hub_service_channel">Cihazlarına bağlı</string>
     <string name="nm_hub_service_title">ALMUTABASIR · cihazlarından erişilebilir</string>
-    <string name="nm_hub_service_connecting">nanoMuse Cloud’a bağlanıyor…</string>
+    <string name="nm_hub_service_connecting">ALMUTABASIR Cloud’a bağlanıyor…</string>
     <string name="nm_hub_service_alone">Şu anda başka bir cihaz çevrimiçi değil</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="one">%d cihaz çevrimiçi</item>
@@ -1085,13 +1085,13 @@
 
     <!-- Conversation sync between the account's devices (contract C7) -->
     <string name="nm_sync_title">Konuşmaları cihazlarım arasında eşitle</string>
-    <string name="nm_sync_caption">Sohbetlerinin metni, her cihaz aynı konuşmaları göstersin diye nanoMuse Cloud’da tutulur. Dosyalar ve görseller oluşturuldukları cihazda kalır.</string>
+    <string name="nm_sync_caption">Sohbetlerinin metni, her cihaz aynı konuşmaları göstersin diye ALMUTABASIR Cloud’da tutulur. Dosyalar ve görseller oluşturuldukları cihazda kalır.</string>
     <string name="nm_sync_sign_in">Eşitlemek için oturum aç</string>
     <string name="nm_sync_on_toast">Açık. Bu telefonun konuşmaları gönderiliyor.</string>
     <string name="nm_sync_off_toast">Kapalı. Tutulanlar silindi.</string>
     <string name="nm_sync_delete">Eşitlenen konuşmaları sil</string>
-    <string name="nm_sync_delete_sub">Konuşmalarının metnini nanoMuse Cloud’dan kaldırır. Her cihaz zaten sahip olduğunu tutar; eşitleme açık kalır.</string>
-    <string name="nm_sync_delete_confirm">nanoMuse Cloud’da tutulan konuşmalar kaldırılır. Cihazlarındaki sohbetler olduğu gibi kalır.</string>
+    <string name="nm_sync_delete_sub">Konuşmalarının metnini ALMUTABASIR Cloud’dan kaldırır. Her cihaz zaten sahip olduğunu tutar; eşitleme açık kalır.</string>
+    <string name="nm_sync_delete_confirm">ALMUTABASIR Cloud’da tutulan konuşmalar kaldırılır. Cihazlarındaki sohbetler olduğu gibi kalır.</string>
     <string name="nm_sync_deleted">Eşitlenen konuşmalar silindi.</string>
     <string name="nm_sync_from">%1$s cihazından</string>
     <string name="nm_sync_attachment_note">[Ek %1$s, oluşturulduğu cihazda kalır]</string>
@@ -1149,7 +1149,7 @@
     <string name="nm_network_test_fail">Vekil sunucu üzerinden %1$s adresine ulaşılamadı: %2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">Bir sunucu ve 1 ile 65535 arasında bir bağlantı noktası girin.</string>
-    <string name="nm_network_proxy_caption">Yalnızca kendi anahtarınızla eklediğiniz sağlayıcılara ve ChatGPT planına giden istekler onun üzerinden geçer. nanoMuse Cloud, bilgisayarlarınız ve yerel ağ asla geçmez. Yalnızca bu telefonda saklanır.</string>
+    <string name="nm_network_proxy_caption">Yalnızca kendi anahtarınızla eklediğiniz sağlayıcılara ve ChatGPT planına giden istekler onun üzerinden geçer. ALMUTABASIR Cloud, bilgisayarlarınız ve yerel ağ asla geçmez. Yalnızca bu telefonda saklanır.</string>
     <string name="nm_network_hosts_caption">Vekil sunucudan geçenler: %1$s</string>
     <string name="nm_ways_title_day">Ücretsiz kotanın bugünkü payı bitti.</string>
     <string name="nm_ways_day_sub">Yeni günle geri gelir; aşağıdaki yollar şimdi işe yarar.</string>
@@ -1160,7 +1160,7 @@
     <string name="nm_ways_devices">Cihazlar</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">Modeller</string>
-    <string name="nm_models_intro">Hangi model neyi yapıyor. Her satır bir seçim açar; orada nanoMuse Cloud ve eklediğin sağlayıcılar, uygun modelleriyle görünür.</string>
+    <string name="nm_models_intro">Hangi model neyi yapıyor. Her satır bir seçim açar; orada ALMUTABASIR Cloud ve eklediğin sağlayıcılar, uygun modelleriyle görünür.</string>
     <string name="nm_models_chat_title">Sohbet</string>
     <string name="nm_models_chat_sub">Seninle konuşan model.</string>
     <string name="nm_models_hands_title">Ekranı kullanma</string>
@@ -1172,19 +1172,19 @@
     <string name="nm_models_chat_applies">Ana sohbet ve yeni sohbetler için geçerlidir; yan sohbet kendi modelini korur.</string>
     <string name="nm_models_media_more">Daha fazla görsel ve klip seçeneği</string>
     <string name="nm_models_media_more_sub">Bir model adı yaz, hangi model olmadan neyin durduğunu gör ya da bir anahtarın hangi video modellerini kullanabildiğini yeniden denetle.</string>
-    <string name="nm_models_cloud_switch">nanoMuse Cloud modellerini kullan</string>
-    <string name="nm_models_cloud_on_sub">nanoMuse Cloud aşağıdaki satırların kaynaklarından biridir; üzerinde çalışanlar kotanızdan düşer.</string>
-    <string name="nm_models_cloud_off_sub">Kapalı: \"Bu sefer nanoMuse Cloud kullan\" seçeneğine dokunmadıkça nanoMuse Cloud üzerinde hiçbir şey çalışmaz. Eşitleme ve cihazlarınız için oturumunuz açık kalır.</string>
-    <string name="nm_models_cloud_off_refused">Önce kendi sağlayıcını ekle; nanoMuse Cloud kapalıyken başka hiçbir şey yanıt veremez.</string>
+    <string name="nm_models_cloud_switch">ALMUTABASIR Cloud modellerini kullan</string>
+    <string name="nm_models_cloud_on_sub">ALMUTABASIR Cloud aşağıdaki satırların kaynaklarından biridir; üzerinde çalışanlar kotanızdan düşer.</string>
+    <string name="nm_models_cloud_off_sub">Kapalı: \"Bu sefer ALMUTABASIR Cloud kullan\" seçeneğine dokunmadıkça ALMUTABASIR Cloud üzerinde hiçbir şey çalışmaz. Eşitleme ve cihazlarınız için oturumunuz açık kalır.</string>
+    <string name="nm_models_cloud_off_refused">Önce kendi sağlayıcını ekle; ALMUTABASIR Cloud kapalıyken başka hiçbir şey yanıt veremez.</string>
     <string name="nm_chat_no_model">Şu anda yanıt verebilecek bir model yok. Ayarlar › Modeller altında birini seç.</string>
-    <string name="nm_cloud_provider_no_delete">Bu sağlayıcı nanoMuse Cloud hesabınızın kendisidir. Modellerini kullanmayı bırakmak için yukarıdan kapatın; oturumu kapatmak için Ayarlar › nanoMuse Cloud bölümünü açın.</string>
+    <string name="nm_cloud_provider_no_delete">Bu sağlayıcı ALMUTABASIR Cloud hesabınızın kendisidir. Modellerini kullanmayı bırakmak için yukarıdan kapatın; oturumu kapatmak için Ayarlar › ALMUTABASIR Cloud bölümünü açın.</string>
     <string name="nm_welcome_own_key">Bunun yerine kendi API anahtarımı kullan</string>
     <string name="nm_useit_title">Ne için kullanılsın</string>
     <string name="nm_useit_body_signed_out">Bu anahtarın neleri üstleneceğini seç.</string>
     <string name="nm_useit_use">Kullan</string>
     <string name="nm_useit_not_now">Şimdi değil</string>
     <string name="nm_useit_footnote">Bunu istediğin zaman Ayarlar › Modeller altından değiştirebilirsin.</string>
-    <string name="nm_retry_on_cloud">Bu sefer nanoMuse Cloud kullan</string>
+    <string name="nm_retry_on_cloud">Bu sefer ALMUTABASIR Cloud kullan</string>
     <string name="nm_hands_why_chat_provider">sohbet sağlayıcındaki ellerin varsayılanı</string>
     <string name="nm_models_auto">Otomatik</string>
     <string name="nm_models_auto_currently">Şu anda %1$s</string>
@@ -1509,16 +1509,16 @@
     <string name="nm_voice_input_button_title">Yerleşik sesli giriş düğmesi</string>
     <string name="nm_voice_input_button_sub">Varsayılan olarak kapalıdır; sesle yazmak için klavye diktesini kullanın veya yerleşik ses panelini açmak için etkinleştirin</string>
     <string name="nm_psync_title">API sağlayıcılarını cihazlarım arasında eşitle</string>
-    <string name="nm_psync_caption">API uç noktalarınız, modelleriniz ve anahtarlarınız oturum açmış tüm cihazların paylaşabilmesi için nanoMuse Cloud üzerinde AES-256-GCM ile şifrelenerek saklanır. Yerel loopback adresleri ve OAuth oturumları bu cihazda kalır.</string>
+    <string name="nm_psync_caption">API uç noktalarınız, modelleriniz ve anahtarlarınız oturum açmış tüm cihazların paylaşabilmesi için ALMUTABASIR Cloud üzerinde AES-256-GCM ile şifrelenerek saklanır. Yerel loopback adresleri ve OAuth oturumları bu cihazda kalır.</string>
     <string name="nm_psync_sign_in">Eşitlemek için oturum açın.</string>
     <string name="nm_psync_kept">Şu ana kadar %1$d eşitlendi.</string>
     <string name="nm_psync_on_toast">Açık. API sağlayıcılarınız eşitleniyor.</string>
-    <string name="nm_psync_off_toast">Kapalı. Eşitlenen API sağlayıcıları nanoMuse Cloud üzerinden silindi.</string>
-    <string name="nm_psync_off_confirm">Kapatıldığında eşitlenen tüm API sağlayıcıları nanoMuse Cloud üzerinden hemen silinir. Her cihazdaki yerel ayarlar korunur.</string>
+    <string name="nm_psync_off_toast">Kapalı. Eşitlenen API sağlayıcıları ALMUTABASIR Cloud üzerinden silindi.</string>
+    <string name="nm_psync_off_confirm">Kapatıldığında eşitlenen tüm API sağlayıcıları ALMUTABASIR Cloud üzerinden hemen silinir. Her cihazdaki yerel ayarlar korunur.</string>
     <string name="nm_psync_turn_off">Kapat</string>
     <string name="nm_psync_delete">Eşitlenen API sağlayıcılarını sil</string>
-    <string name="nm_psync_delete_sub">Şifrelenmiş kopyaları nanoMuse Cloud üzerinden kaldırır. Her cihaz mevcut ayarlarını korur; eşitleme açık kalır.</string>
-    <string name="nm_psync_delete_confirm">Eşitlenen API sağlayıcıları ve şifrelenmiş anahtarlar nanoMuse Cloud üzerinden kaldırılacak. Cihazlarınızdaki ayarlar olduğu gibi kalır.</string>
+    <string name="nm_psync_delete_sub">Şifrelenmiş kopyaları ALMUTABASIR Cloud üzerinden kaldırır. Her cihaz mevcut ayarlarını korur; eşitleme açık kalır.</string>
+    <string name="nm_psync_delete_confirm">Eşitlenen API sağlayıcıları ve şifrelenmiş anahtarlar ALMUTABASIR Cloud üzerinden kaldırılacak. Cihazlarınızdaki ayarlar olduğu gibi kalır.</string>
     <string name="nm_psync_deleted">Eşitlenen API sağlayıcıları silindi.</string>
 
     <string name="nm_data_deleted_simple">Kaydedilen kayıtlar silindi.</string>

@@ -311,7 +311,7 @@ object HubActions {
             }
         }
         val sessionId = runBlocking { sessionFor(app, conversation, call.senderName) }
-            ?: throw Refused("no_model", "the phone has no model to think with; sign in to nanoMuse Cloud there")
+            ?: throw Refused("no_model", "the phone has no model to think with; sign in to ALMUTABASIR Cloud there")
         return executeTask(app, call, text, conversation, sessionId)
     }
 

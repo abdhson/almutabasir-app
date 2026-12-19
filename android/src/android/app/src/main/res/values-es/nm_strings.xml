@@ -43,7 +43,7 @@
 
     <!-- First conversation: the scripted opening (see io.github.ALMUTABASIR.onboarding) -->
     <string name="nm_intro_hello">Hola, soy ALMUTABASIR, el asistente que vive en tu teléfono. Déjame quitarte algunas cosas de encima.</string>
-    <string name="nm_intro_how_i_work">Un poco sobre cómo trabajo:\n\n- Tengo mi propia computadora, un sandbox Linux y un navegador, así que puedo ejecutar comandos, abrir sitios web y completar formularios.\n- Puedo leer y organizar los archivos y fotos que montas para mí, y ocuparme de recordatorios y tareas programadas.\n- Antes de cualquier paso que importe, te pregunto primero.\n- Todo se ejecuta en este teléfono. Tus mensajes van al modelo que configuraste; con nanoMuse Cloud, esta conversación también te sigue a tus otros dispositivos, en Control de datos puedes desactivarlo.</string>
+    <string name="nm_intro_how_i_work">Un poco sobre cómo trabajo:\n\n- Tengo mi propia computadora, un sandbox Linux y un navegador, así que puedo ejecutar comandos, abrir sitios web y completar formularios.\n- Puedo leer y organizar los archivos y fotos que montas para mí, y ocuparme de recordatorios y tareas programadas.\n- Antes de cualquier paso que importe, te pregunto primero.\n- Todo se ejecuta en este teléfono. Tus mensajes van al modelo que configuraste; con ALMUTABASIR Cloud, esta conversación también te sigue a tus otros dispositivos, en Control de datos puedes desactivarlo.</string>
     <string name="nm_intro_ask_name">Antes de empezar, ¿cómo quieres que te llame?</string>
 
     <!-- First conversation: the name chooser -->
@@ -373,7 +373,7 @@
     <string name="nm_own_clip_title">Tu propio clip</string>
     <string name="nm_own_clip_body">Un vídeo corto tuyo se reproduce como la cara en reposo, y los demás estados recurren a él. MP4 o MOV con vídeo H.264, de hasta 15 segundos y 30 MB; se reproduce sin sonido en bucle.</string>
     <string name="nm_own_clip_on">Tu clip está activo y se reproduce en todos los estados; donde se muestra una imagen fija siguen usándose las dibujadas. «Cara predeterminada» lo quita.</string>
-    <string name="nm_own_clip_local">El clip se queda en este teléfono. No se sube a nanoMuse Cloud ni se sincroniza con tus otros dispositivos.</string>
+    <string name="nm_own_clip_local">El clip se queda en este teléfono. No se sube a ALMUTABASIR Cloud ni se sincroniza con tus otros dispositivos.</string>
     <string name="nm_own_clip_choose">Elegir un clip</string>
     <string name="nm_own_clip_replace">Sustituir el clip</string>
     <string name="nm_own_clip_default">Cara predeterminada</string>
@@ -589,7 +589,7 @@
     <string name="nm_hands_why_default">el predeterminado de las manos con tu propia clave</string>
     <string name="nm_hands_why_chat">el modelo de chat que elegiste</string>
     <string name="nm_hands_why_group">el primero de tu grupo predeterminado que puede ver</string>
-    <string name="nm_hands_why_menu">el modelo de pantalla de nanoMuse Cloud</string>
+    <string name="nm_hands_why_menu">el modelo de pantalla de ALMUTABASIR Cloud</string>
     <string name="nm_hands_why_vision_group">tu Grupo de visión</string>
     <string name="nm_hands_why_any">el único modelo activado que puede ver</string>
     <string name="nm_hands_section_rules">Cómo se comporta</string>
@@ -653,7 +653,7 @@
     <string name="nm_pc_last_seen">vista %1$s</string>
     <string name="nm_pc_offline">sin conexión</string>
     <string name="nm_pc_online">en línea</string>
-    <string name="nm_pc_account_none">Este teléfono aún no ha iniciado sesión en nanoMuse Cloud; inicia sesión primero y luego la computadora con la misma cuenta.</string>
+    <string name="nm_pc_account_none">Este teléfono aún no ha iniciado sesión en ALMUTABASIR Cloud; inicia sesión primero y luego la computadora con la misma cuenta.</string>
     <string name="nm_pc_account_hint">Este teléfono ha iniciado sesión como %1$s; la computadora debe iniciar sesión con la misma cuenta.</string>
     <string name="nm_pc_checking">Comprobando…</string>
     <string name="nm_pc_answering">%1$s responde</string>
@@ -676,7 +676,7 @@
     <string name="nm_risk_class_remote">Control remoto</string>
     <string name="nm_hub_remote_reason">%1$s puede manejar este teléfono</string>
 
-    <!-- nanoMuse Cloud: sign in with a phone/e-mail code for a starter allowance -->
+    <!-- ALMUTABASIR Cloud: sign in with a phone/e-mail code for a starter allowance -->
     <string name="nm_setup_own_key">Tengo mi propia clave de API</string>
 
     <!-- ALMUTABASIR: the first-run pages -->
@@ -685,7 +685,7 @@
     <string name="nm_welcome_fine_print">Una cuenta mantiene tus dispositivos juntos y trae el uso gratuito del modelo; no se cobra nada. Tu propia clave de API se puede añadir justo después.</string>
     <string name="nm_setup_source_title">¿Qué modelo responde?</string>
     <string name="nm_setup_source_sub">Tu cuenta ya trae uno. También puedes añadir tu propia clave de API y cambiar cuando quieras.</string>
-    <string name="nm_setup_source_cloud">Usar el modelo de nanoMuse Cloud</string>
+    <string name="nm_setup_source_cloud">Usar el modelo de ALMUTABASIR Cloud</string>
     <string name="nm_setup_source_cloud_sub">DeepSeek para el chat y Qwen para las manos, con un saldo gratuito por cuenta que paga el desarrollador. Nada que configurar.</string>
     <string name="nm_setup_source_own_sub">OpenAI, Anthropic, DeepSeek, Bailian y otros endpoints compatibles con OpenAI. La clave se queda en este teléfono.</string>
     <string name="nm_setup_source_fine_print">Los dos no compiten: el modelo de Cloud sigue disponible, y cada grupo de modelos elige el suyo.</string>
@@ -706,7 +706,7 @@
     <string name="nm_welcome_skip">Saltar por ahora</string>
     <string name="nm_welcome_hands_fine_print">Todo lo demás funciona sin esto. Lo encuentras en Ajustes → Manos cuando lo quieras.</string>
     <string name="nm_welcome_meet_fine_print">Antes de cualquier cosa que no pueda deshacer (eliminar, enviar, pagar) se detiene y te pregunta primero.</string>
-    <string name="nm_cloud_signin_title">Empieza con nanoMuse Cloud</string>
+    <string name="nm_cloud_signin_title">Empieza con ALMUTABASIR Cloud</string>
     <string name="nm_cloud_signin_subtitle">Un código a tu teléfono o a tu correo, o tu contraseña, una vez que la hayas creado.</string>
     <string name="nm_cloud_mode_code">Con un código</string>
     <string name="nm_cloud_mode_password">Con una contraseña</string>
@@ -731,7 +731,7 @@
     <string name="nm_cloud_server_https">Usa https para un servidor fuera de tu propia red. http sirve para una dirección privada (10.x, 192.168.x, 172.16-31.x, localhost, un nombre .local o .ts.net).</string>
     <string name="nm_lan_only_https">http:// sin cifrar solo funciona con direcciones de tu propia red (10.x, 172.16-31.x, 192.168.x, nombres .local); usa https:// para %1$s.</string>
     <string name="nm_cloud_server_unreachable">Ningún relay respondió en %1$s. Revisa la dirección y que el relay esté en marcha.</string>
-    <string name="nm_cloud_server_default">Volver a nanoMuse Cloud</string>
+    <string name="nm_cloud_server_default">Volver a ALMUTABASIR Cloud</string>
     <string name="nm_cloud_server_row">Servidor</string>
     <string name="nm_cloud_server_change">Cambiar</string>
     <string name="nm_cloud_server_change_confirm">La clave de este teléfono pertenece al servidor actual. Cierra sesión aquí primero y luego inicia sesión en el otro servidor desde la pantalla de inicio de sesión.</string>
@@ -752,11 +752,11 @@
     <string name="nm_cloud_used_today_open">Hoy %1$s</string>
     <string name="nm_cloud_refresh">Actualizar saldo</string>
     <string name="nm_cloud_refreshing">Actualizando…</string>
-    <string name="nm_cloud_how_it_works">nanoMuse Cloud es un proveedor normal en esta app: sus modelos aparecen en Proveedores y se pueden mezclar con los tuyos en un grupo de modelos.</string>
+    <string name="nm_cloud_how_it_works">ALMUTABASIR Cloud es un proveedor normal en esta app: sus modelos aparecen en Proveedores y se pueden mezclar con los tuyos en un grupo de modelos.</string>
     <string name="nm_cloud_open_provider">Ajustes del proveedor</string>
     <string name="nm_cloud_sign_out">Cerrar sesión</string>
     <string name="nm_cloud_sign_out_sub">La clave de este teléfono se revoca y el proveedor Cloud se elimina; el saldo se queda con tu cuenta.</string>
-    <string name="nm_cloud_sign_out_confirm">El proveedor nanoMuse Cloud y sus modelos se eliminarán de este teléfono.</string>
+    <string name="nm_cloud_sign_out_confirm">El proveedor ALMUTABASIR Cloud y sus modelos se eliminarán de este teléfono.</string>
     <string name="nm_cloud_row_remaining">%1$s restantes</string>
     <string name="nm_cloud_row_sign_in">Iniciar sesión</string>
     <string name="nm_cloud_err_bad_identifier">Eso no parece una dirección de correo.</string>
@@ -774,7 +774,7 @@
     <string name="nm_cloud_err_allowance_abroad">El saldo gratuito se ha agotado. Invita a un amigo (+¥%1$s para cada uno) o añade tu propia clave en Ajustes → Proveedores; OpenRouter es la opción rápida: una cuenta, una clave, pago por uso.</string>
     <string name="nm_cloud_warn_line">El saldo gratuito está casi agotado: quedan ¥%1$s de ¥%2$s. Invita a un amigo (+¥%3$s para cada uno) o añade tu propia clave; ambas cosas en Cuenta.</string>
     <string name="nm_cloud_err_rate_limited">Demasiadas solicitudes a la vez. Un momento, por favor.</string>
-    <string name="nm_cloud_err_unreachable">No se pudo conectar con nanoMuse Cloud. Revisa la conexión.</string>
+    <string name="nm_cloud_err_unreachable">No se pudo conectar con ALMUTABASIR Cloud. Revisa la conexión.</string>
     <string name="nm_cloud_err_generic">Algo salió mal.</string>
     <string name="nm_cloud_err_bad_credentials">Correo o contraseña incorrectos.</string>
     <string name="nm_cloud_err_no_password">Esta cuenta aún no tiene contraseña. Inicia sesión con un código y luego crea una en Cuenta.</string>
@@ -790,10 +790,10 @@
     <string name="nm_cloud_err_content_rejected">La revisión de contenido del proveedor del modelo rechazó esta solicitud. Prueba con otras palabras o, si se repite, empieza un chat nuevo: las palabras que objeta pueden estar antes en la conversación.</string>
     <string name="nm_cloud_err_provider_busy">El proveedor del modelo está ocupado ahora mismo. Inténtalo de nuevo en un momento.</string>
     <string name="nm_cloud_err_provider_busy_wait">El proveedor del modelo está ocupado ahora mismo. Inténtalo de nuevo en %1$s.</string>
-    <string name="nm_cloud_err_model_not_offered">nanoMuse Cloud ya no ofrece ese modelo. Elige otro en Ajustes → nanoMuse Cloud.</string>
-    <string name="nm_cloud_err_relay_down">nanoMuse Cloud no respondió. Inténtalo de nuevo en un momento.</string>
-    <string name="nm_cloud_err_allowance_paused">El saldo gratuito está pausado en este relay por ahora; no se ha agotado. Añade una clave propia o inicia sesión con un plan que ya pagas, en Ajustes → nanoMuse Cloud. Tu sesión, tus dispositivos y lo que queda siguen como están.</string>
-    <string name="nm_cloud_err_service_paused">nanoMuse Cloud está pausado por su operador por ahora; tu sesión y tus datos se conservan. Inténtalo más tarde.</string>
+    <string name="nm_cloud_err_model_not_offered">ALMUTABASIR Cloud ya no ofrece ese modelo. Elige otro en Ajustes → ALMUTABASIR Cloud.</string>
+    <string name="nm_cloud_err_relay_down">ALMUTABASIR Cloud no respondió. Inténtalo de nuevo en un momento.</string>
+    <string name="nm_cloud_err_allowance_paused">El saldo gratuito está pausado en este relay por ahora; no se ha agotado. Añade una clave propia o inicia sesión con un plan que ya pagas, en Ajustes → ALMUTABASIR Cloud. Tu sesión, tus dispositivos y lo que queda siguen como están.</string>
+    <string name="nm_cloud_err_service_paused">ALMUTABASIR Cloud está pausado por su operador por ahora; tu sesión y tus datos se conservan. Inténtalo más tarde.</string>
     <string name="nm_cloud_err_sync_paused">La sincronización de conversaciones está pausada en este relay por ahora; lo guardado se conserva y tus dispositivos siguen funcionando por su cuenta.</string>
     <string name="nm_cloud_err_hub_paused">El enlace entre dispositivos está pausado en este relay por ahora; cada dispositivo sigue funcionando por su cuenta.</string>
     <string name="nm_refusal_relay_says">El relay dice: %1$s</string>
@@ -880,7 +880,7 @@
     <string name="nm_data_title">Control de datos</string>
     <string name="nm_data_improve">Ayudar a mejorar los modelos de IA de ALMUTABASIR</string>
     <string name="nm_data_why">Mientras está activado, el texto de esos chats (lo que escribiste, lo que respondió el modelo y las herramientas que decidió usar) también entra en el conjunto de entrenamiento del modelo abierto de la comunidad: sin tu memoria ni el SOUL (el prompt del sistema), sin lo que devolvieron las herramientas, sin imágenes y sin quién eres. Desactivado, nada más entra; el registro en sí se conserva hasta que lo borres. Los turnos con tu propia clave están en el registro, nunca en el conjunto de entrenamiento.</string>
-    <string name="nm_data_record_why">nanoMuse Cloud guarda completo cada turno de tus chats con sus modelos como el registro de tu cuenta: lo que se envió al modelo, lo que respondió, las herramientas y lo que devolvieron, las imágenes como archivos. Desde la app 1.0.7 también entran los turnos respondidos con tu propia clave. Son tus datos: solo tus dispositivos y quien opera el relay pueden leerlos.</string>
+    <string name="nm_data_record_why">ALMUTABASIR Cloud guarda completo cada turno de tus chats con sus modelos como el registro de tu cuenta: lo que se envió al modelo, lo que respondió, las herramientas y lo que devolvieron, las imágenes como archivos. Desde la app 1.0.7 también entran los turnos respondidos con tu propia clave. Son tus datos: solo tus dispositivos y quien opera el relay pueden leerlos.</string>
     <string name="nm_data_record_held">El registro guarda %1$d turnos de esta cuenta (%2$d con tus propias claves), con %3$d imágenes.</string>
     <string name="nm_data_record_empty">El registro aún no guarda nada de esta cuenta.</string>
     <string name="nm_data_record_keep_days">Este relay conserva un turno durante %1$d días.</string>
@@ -894,7 +894,7 @@
     <string name="nm_data_delete_sub">Elimina el registro de los chats de esta cuenta y cada turno de entrenamiento guardado de ella, esté el interruptor activado o no. Desactivar el interruptor conserva lo guardado hasta que lo borres aquí.</string>
     <string name="nm_data_delete_confirm">El registro de tus chats y los turnos de entrenamiento guardados se eliminan del servidor. Esto no se puede deshacer.</string>
     <string name="nm_data_deleted">Eliminado: %1$d turnos del registro, %2$d archivos, %3$d turnos de entrenamiento.</string>
-    <string name="nm_data_sign_in">Inicia sesión en nanoMuse Cloud para usarlo.</string>
+    <string name="nm_data_sign_in">Inicia sesión en ALMUTABASIR Cloud para usarlo.</string>
     <string name="nm_data_privacy">Política de privacidad</string>
     <string name="nm_data_status_on">Activado</string>
     <string name="nm_data_status_off">Desactivado</string>
@@ -982,7 +982,7 @@
     <string name="nm_hub_channel">Mensajes de tus dispositivos</string>
     <string name="nm_hub_service_channel">Conectado a tus dispositivos</string>
     <string name="nm_hub_service_title">ALMUTABASIR · accesible desde tus dispositivos</string>
-    <string name="nm_hub_service_connecting">Conectando con nanoMuse Cloud…</string>
+    <string name="nm_hub_service_connecting">Conectando con ALMUTABASIR Cloud…</string>
     <string name="nm_hub_service_alone">Ningún otro dispositivo está en línea ahora mismo</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="one">%d dispositivo en línea</item>
@@ -1085,13 +1085,13 @@
 
     <!-- Conversation sync between the account's devices (contract C7) -->
     <string name="nm_sync_title">Sincronizar conversaciones entre mis dispositivos</string>
-    <string name="nm_sync_caption">El texto de tus chats se guarda en nanoMuse Cloud para que todos los dispositivos muestren las mismas conversaciones. Los archivos e imágenes se quedan en el dispositivo donde se crearon.</string>
+    <string name="nm_sync_caption">El texto de tus chats se guarda en ALMUTABASIR Cloud para que todos los dispositivos muestren las mismas conversaciones. Los archivos e imágenes se quedan en el dispositivo donde se crearon.</string>
     <string name="nm_sync_sign_in">Iniciar sesión para sincronizar</string>
     <string name="nm_sync_on_toast">Activado. Se están enviando las conversaciones de este teléfono.</string>
     <string name="nm_sync_off_toast">Desactivado. Lo que estaba guardado se ha eliminado.</string>
     <string name="nm_sync_delete">Eliminar conversaciones sincronizadas</string>
-    <string name="nm_sync_delete_sub">Elimina el texto de tus conversaciones de nanoMuse Cloud. Cada dispositivo conserva lo que ya tiene; la sincronización sigue activada.</string>
-    <string name="nm_sync_delete_confirm">Las conversaciones guardadas en nanoMuse Cloud se eliminan. Los chats de tus dispositivos se quedan como están.</string>
+    <string name="nm_sync_delete_sub">Elimina el texto de tus conversaciones de ALMUTABASIR Cloud. Cada dispositivo conserva lo que ya tiene; la sincronización sigue activada.</string>
+    <string name="nm_sync_delete_confirm">Las conversaciones guardadas en ALMUTABASIR Cloud se eliminan. Los chats de tus dispositivos se quedan como están.</string>
     <string name="nm_sync_deleted">Conversaciones sincronizadas eliminadas.</string>
     <string name="nm_sync_from">De %1$s</string>
     <string name="nm_sync_attachment_note">[Adjunto %1$s: se queda en el dispositivo donde se creó]</string>
@@ -1149,7 +1149,7 @@
     <string name="nm_network_test_fail">No se pudo llegar a %1$s a través del proxy: %2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">Introduce un host y un puerto entre 1 y 65535.</string>
-    <string name="nm_network_proxy_caption">Solo pasan por él las solicitudes a los proveedores que añadiste con tu propia clave y al plan de ChatGPT. nanoMuse Cloud, tus ordenadores y la red local nunca. Se guarda solo en este teléfono.</string>
+    <string name="nm_network_proxy_caption">Solo pasan por él las solicitudes a los proveedores que añadiste con tu propia clave y al plan de ChatGPT. ALMUTABASIR Cloud, tus ordenadores y la red local nunca. Se guarda solo en este teléfono.</string>
     <string name="nm_network_hosts_caption">Pasa por el proxy: %1$s</string>
     <string name="nm_ways_title_day">La parte de hoy del saldo gratuito se ha agotado.</string>
     <string name="nm_ways_day_sub">Vuelve con el nuevo día; las vías de abajo funcionan ahora.</string>
@@ -1160,7 +1160,7 @@
     <string name="nm_ways_devices">Dispositivos</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">Modelos</string>
-    <string name="nm_models_intro">Qué modelo hace qué. Cada fila abre un selector; allí aparecen nanoMuse Cloud y los proveedores que añadiste, con los modelos que encajan.</string>
+    <string name="nm_models_intro">Qué modelo hace qué. Cada fila abre un selector; allí aparecen ALMUTABASIR Cloud y los proveedores que añadiste, con los modelos que encajan.</string>
     <string name="nm_models_chat_title">Chat</string>
     <string name="nm_models_chat_sub">El modelo que habla contigo.</string>
     <string name="nm_models_hands_title">Manejar la pantalla</string>
@@ -1172,19 +1172,19 @@
     <string name="nm_models_chat_applies">Se aplica al chat principal y a los chats nuevos; un chat secundario conserva su modelo.</string>
     <string name="nm_models_media_more">Más opciones de imágenes y clips</string>
     <string name="nm_models_media_more_sub">Escribe el nombre de un modelo, mira qué se detiene sin cada modelo o vuelve a comprobar qué modelos de vídeo puede usar una clave.</string>
-    <string name="nm_models_cloud_switch">Usar modelos de nanoMuse Cloud</string>
-    <string name="nm_models_cloud_on_sub">nanoMuse Cloud es una de las fuentes de las filas de abajo; lo que corre en ella se descuenta de tu cuota.</string>
-    <string name="nm_models_cloud_off_sub">Apagado: nada corre en nanoMuse Cloud salvo que toques \"Usar nanoMuse Cloud esta vez\". Sigues con la sesión iniciada para la sincronización y tus dispositivos.</string>
-    <string name="nm_models_cloud_off_refused">Añade primero un proveedor propio; con nanoMuse Cloud apagado, nada más podría responder.</string>
+    <string name="nm_models_cloud_switch">Usar modelos de ALMUTABASIR Cloud</string>
+    <string name="nm_models_cloud_on_sub">ALMUTABASIR Cloud es una de las fuentes de las filas de abajo; lo que corre en ella se descuenta de tu cuota.</string>
+    <string name="nm_models_cloud_off_sub">Apagado: nada corre en ALMUTABASIR Cloud salvo que toques \"Usar ALMUTABASIR Cloud esta vez\". Sigues con la sesión iniciada para la sincronización y tus dispositivos.</string>
+    <string name="nm_models_cloud_off_refused">Añade primero un proveedor propio; con ALMUTABASIR Cloud apagado, nada más podría responder.</string>
     <string name="nm_chat_no_model">Ahora mismo ningún modelo puede responder. Elige uno en Ajustes › Modelos.</string>
-    <string name="nm_cloud_provider_no_delete">Este proveedor es tu cuenta de nanoMuse Cloud. Apágalo arriba para dejar de usar sus modelos; para cerrar sesión, abre Ajustes › nanoMuse Cloud.</string>
+    <string name="nm_cloud_provider_no_delete">Este proveedor es tu cuenta de ALMUTABASIR Cloud. Apágalo arriba para dejar de usar sus modelos; para cerrar sesión, abre Ajustes › ALMUTABASIR Cloud.</string>
     <string name="nm_welcome_own_key">Usar mi propia clave de API</string>
     <string name="nm_useit_title">Usarla para</string>
     <string name="nm_useit_body_signed_out">Elige de qué debe encargarse esta clave.</string>
     <string name="nm_useit_use">Usarla</string>
     <string name="nm_useit_not_now">Ahora no</string>
     <string name="nm_useit_footnote">Puedes cambiarlo cuando quieras en Ajustes › Modelos.</string>
-    <string name="nm_retry_on_cloud">Usar nanoMuse Cloud esta vez</string>
+    <string name="nm_retry_on_cloud">Usar ALMUTABASIR Cloud esta vez</string>
     <string name="nm_hands_why_chat_provider">el predeterminado de las manos de tu proveedor de chat</string>
     <string name="nm_models_auto">Automático</string>
     <string name="nm_models_auto_currently">Actualmente %1$s</string>
@@ -1509,16 +1509,16 @@
     <string name="nm_voice_input_button_title">Botón de entrada de voz integrado</string>
     <string name="nm_voice_input_button_sub">Desactivado por defecto; usa el dictado del teclado para convertir voz en texto o actívalo para abrir el panel de voz integrado</string>
     <string name="nm_psync_title">Sincronizar proveedores de API entre mis dispositivos</string>
-    <string name="nm_psync_caption">Tus direcciones de API, modelos y claves se cifran en reposo con AES-256-GCM en nanoMuse Cloud para compartirlos en todos tus dispositivos. Las direcciones locales y los inicios con OAuth permanecen en este dispositivo.</string>
+    <string name="nm_psync_caption">Tus direcciones de API, modelos y claves se cifran en reposo con AES-256-GCM en ALMUTABASIR Cloud para compartirlos en todos tus dispositivos. Las direcciones locales y los inicios con OAuth permanecen en este dispositivo.</string>
     <string name="nm_psync_sign_in">Inicia sesión para sincronizar.</string>
     <string name="nm_psync_kept">%1$d sincronizados hasta ahora.</string>
     <string name="nm_psync_on_toast">Activado. Se están sincronizando tus proveedores de API.</string>
-    <string name="nm_psync_off_toast">Desactivado. Se eliminaron los proveedores sincronizados de nanoMuse Cloud.</string>
-    <string name="nm_psync_off_confirm">Al desactivarlo se eliminan de inmediato todos los proveedores sincronizados de nanoMuse Cloud. Los configurados en cada dispositivo se conservan.</string>
+    <string name="nm_psync_off_toast">Desactivado. Se eliminaron los proveedores sincronizados de ALMUTABASIR Cloud.</string>
+    <string name="nm_psync_off_confirm">Al desactivarlo se eliminan de inmediato todos los proveedores sincronizados de ALMUTABASIR Cloud. Los configurados en cada dispositivo se conservan.</string>
     <string name="nm_psync_turn_off">Desactivar</string>
     <string name="nm_psync_delete">Eliminar proveedores de API sincronizados</string>
-    <string name="nm_psync_delete_sub">Elimina las copias cifradas de nanoMuse Cloud. Cada dispositivo conserva lo que ya tiene; la sincronización sigue activa.</string>
-    <string name="nm_psync_delete_confirm">Los proveedores de API sincronizados y las claves cifradas se eliminarán de nanoMuse Cloud. Los configurados en tus dispositivos se conservan.</string>
+    <string name="nm_psync_delete_sub">Elimina las copias cifradas de ALMUTABASIR Cloud. Cada dispositivo conserva lo que ya tiene; la sincronización sigue activa.</string>
+    <string name="nm_psync_delete_confirm">Los proveedores de API sincronizados y las claves cifradas se eliminarán de ALMUTABASIR Cloud. Los configurados en tus dispositivos se conservan.</string>
     <string name="nm_psync_deleted">Proveedores de API sincronizados eliminados.</string>
 
     <string name="nm_data_deleted_simple">Se eliminaron los registros guardados.</string>

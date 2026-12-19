@@ -40,7 +40,7 @@
 
     <!-- 第一次对话：开场白 -->
     <string name="nm_intro_hello">你好，我是 ALMUTABASIR，住在你手机里的私人助理。让我替你分担几件事。</string>
-    <string name="nm_intro_how_i_work">先说说我怎么工作：\n\n- 我有自己的电脑，一个 Linux 沙盒和一个浏览器，能跑命令、打开网页、填表单。\n- 你挂载给我的文件和相册，我能读、能整理；提醒和定时任务也可以交给我。\n- 关键的一步之前，我会先问你。\n- 一切都在这台手机上跑。对话发给你自己配置的模型；登录 nanoMuse Cloud 后，这段对话也会同步到你的其他设备，可以在「数据控制」里关掉。</string>
+    <string name="nm_intro_how_i_work">先说说我怎么工作：\n\n- 我有自己的电脑，一个 Linux 沙盒和一个浏览器，能跑命令、打开网页、填表单。\n- 你挂载给我的文件和相册，我能读、能整理；提醒和定时任务也可以交给我。\n- 关键的一步之前，我会先问你。\n- 一切都在这台手机上跑。对话发给你自己配置的模型；登录 ALMUTABASIR Cloud 后，这段对话也会同步到你的其他设备，可以在「数据控制」里关掉。</string>
     <string name="nm_intro_ask_name">开始之前，我该怎么称呼你？</string>
 
     <!-- 第一次对话：起名卡 -->
@@ -363,7 +363,7 @@
     <string name="nm_own_clip_title">你自己的视频</string>
     <string name="nm_own_clip_body">一段你自己的短视频会作为待机时的形象播放，其他状态也沿用它。MP4 或 MOV，H.264 视频，最长 15 秒、最大 30 MB；静音循环播放。</string>
     <string name="nm_own_clip_on">你的视频已启用，所有状态都播放它；需要静态图的地方仍用画好的图片。「默认形象」可移除它。</string>
-    <string name="nm_own_clip_local">视频只保存在这台手机上，不会上传到 nanoMuse Cloud，也不会同步到你的其他设备。</string>
+    <string name="nm_own_clip_local">视频只保存在这台手机上，不会上传到 ALMUTABASIR Cloud，也不会同步到你的其他设备。</string>
     <string name="nm_own_clip_choose">选择视频</string>
     <string name="nm_own_clip_replace">更换视频</string>
     <string name="nm_own_clip_default">默认形象</string>
@@ -576,7 +576,7 @@
     <string name="nm_hands_why_default">你自己 key 下的动手默认模型</string>
     <string name="nm_hands_why_chat">你选的对话模型</string>
     <string name="nm_hands_why_group">默认模型组里第一个能看图的</string>
-    <string name="nm_hands_why_menu">nanoMuse Cloud 的看屏模型</string>
+    <string name="nm_hands_why_menu">ALMUTABASIR Cloud 的看屏模型</string>
     <string name="nm_hands_why_vision_group">你的视觉模型组</string>
     <string name="nm_hands_why_any">唯一一个启用了、又能看图的模型</string>
     <string name="nm_hands_section_rules">它会怎么做</string>
@@ -637,7 +637,7 @@
     <string name="nm_pc_last_seen">上次 %1$s</string>
     <string name="nm_pc_offline">离线</string>
     <string name="nm_pc_online">在线</string>
-    <string name="nm_pc_account_none">这台手机还没登录 nanoMuse Cloud；先登录，电脑上再登同一个账号。</string>
+    <string name="nm_pc_account_none">这台手机还没登录 ALMUTABASIR Cloud；先登录，电脑上再登同一个账号。</string>
     <string name="nm_pc_account_hint">这台手机登录的是 %1$s，电脑上要登同一个账号。</string>
     <string name="nm_pc_checking">正在检查…</string>
     <string name="nm_pc_answering">%1$s 在线</string>
@@ -659,7 +659,7 @@
     <string name="nm_risk_class_remote">远程控制</string>
     <string name="nm_hub_remote_reason">%1$s 可以操作这台手机</string>
 
-    <!-- nanoMuse Cloud：手机号/邮箱验证码登录，赠送体验额度 -->
+    <!-- ALMUTABASIR Cloud：手机号/邮箱验证码登录，赠送体验额度 -->
     <string name="nm_setup_own_key">我有自己的 API key</string>
     <!-- ALMUTABASIR: the first-run pages -->
     <string name="nm_welcome_tagline">一个开源的个人智能体，装在你的每一台设备上。</string>
@@ -667,7 +667,7 @@
     <string name="nm_welcome_fine_print">一个账号连起你的几台设备，也承载免费的模型额度；不收费。登录之后随时可以改用自己的 API key。</string>
     <string name="nm_setup_source_title">让哪个模型来回答？</string>
     <string name="nm_setup_source_sub">你的账号已经自带了一个。也可以加上自己的 API key，随时切换。</string>
-    <string name="nm_setup_source_cloud">用 nanoMuse Cloud 的模型</string>
+    <string name="nm_setup_source_cloud">用 ALMUTABASIR Cloud 的模型</string>
     <string name="nm_setup_source_cloud_sub">对话用 DeepSeek，动手用 Qwen；每个账号都有一份由开发者承担的免费额度，不用配置。</string>
     <string name="nm_setup_source_own_sub">OpenAI、Anthropic、DeepSeek、百炼等兼容 OpenAI 接口的服务。key 只留在这台手机上。</string>
     <string name="nm_setup_source_fine_print">两种方式不冲突：Cloud 模型始终可用，每个模型组各选各的。</string>
@@ -688,7 +688,7 @@
     <string name="nm_welcome_skip">暂时跳过</string>
     <string name="nm_welcome_hands_fine_print">不开也不影响其他功能。之后随时可以在「设置 → Hands」里开启。</string>
     <string name="nm_welcome_meet_fine_print">凡是无法撤回的事（删除、发送、付款）它都会先停下来问你。</string>
-    <string name="nm_cloud_signin_title">用 nanoMuse Cloud 开始</string>
+    <string name="nm_cloud_signin_title">用 ALMUTABASIR Cloud 开始</string>
     <string name="nm_cloud_signin_subtitle">手机号或邮箱收一个验证码；设过密码的话也可以直接用密码。</string>
     <string name="nm_cloud_mode_code">验证码登录</string>
     <string name="nm_cloud_mode_password">密码登录</string>
@@ -712,7 +712,7 @@
     <string name="nm_cloud_server_https">本机网络之外的服务器请用 https。内网地址（10.x、192.168.x、172.16-31.x、localhost、.local 或 .ts.net 域名）可以用 http。</string>
     <string name="nm_lan_only_https">明文 http:// 只能用于你自己网络里的地址（10.x、172.16-31.x、192.168.x、.local 名字）；%1$s 请用 https://。</string>
     <string name="nm_cloud_server_unreachable">%1$s 没有中继服务响应。请检查地址，并确认服务已经在运行。</string>
-    <string name="nm_cloud_server_default">改回 nanoMuse Cloud</string>
+    <string name="nm_cloud_server_default">改回 ALMUTABASIR Cloud</string>
     <string name="nm_cloud_server_row">服务器</string>
     <string name="nm_cloud_server_change">更换</string>
     <string name="nm_cloud_server_change_confirm">这台手机的密钥属于当前服务器。请先在这里退出登录，再到登录页登录另一个服务器。</string>
@@ -732,11 +732,11 @@
     <string name="nm_cloud_used_today_open">今天已用 %1$s</string>
     <string name="nm_cloud_refresh">刷新余额</string>
     <string name="nm_cloud_refreshing">正在刷新…</string>
-    <string name="nm_cloud_how_it_works">nanoMuse Cloud 在这个应用里就是一个普通的服务商：它的模型列在「服务商」里，也可以和你自己的模型放进同一个模型组。</string>
+    <string name="nm_cloud_how_it_works">ALMUTABASIR Cloud 在这个应用里就是一个普通的服务商：它的模型列在「服务商」里，也可以和你自己的模型放进同一个模型组。</string>
     <string name="nm_cloud_open_provider">服务商设置</string>
     <string name="nm_cloud_sign_out">退出登录</string>
     <string name="nm_cloud_sign_out_sub">作废这台手机的 key 并移除这个服务商；额度跟着账号，下次登录还在。</string>
-    <string name="nm_cloud_sign_out_confirm">会从这台手机上移除 nanoMuse Cloud 这个服务商和它的模型。</string>
+    <string name="nm_cloud_sign_out_confirm">会从这台手机上移除 ALMUTABASIR Cloud 这个服务商和它的模型。</string>
     <string name="nm_cloud_row_remaining">剩余 %1$s</string>
     <string name="nm_cloud_row_sign_in">登录</string>
     <string name="nm_cloud_err_bad_identifier">这看起来不是邮箱地址。</string>
@@ -754,7 +754,7 @@
     <string name="nm_cloud_err_allowance_abroad">免费额度已用完。邀请一位新用户（你和对方各 +¥%1$s），或在 设置 → 服务商 里添加自己的 key，海外推荐 OpenRouter：一个账号一把 key，按量付费。</string>
     <string name="nm_cloud_warn_line">免费额度快用完了：还剩 ¥%1$s（共 ¥%2$s）。邀请一位新用户（你和对方各 +¥%3$s），或换成自己的 key，都在「账号」里。</string>
     <string name="nm_cloud_err_rate_limited">请求太快了，稍等一下。</string>
-    <string name="nm_cloud_err_unreachable">连不上 nanoMuse Cloud，请检查网络。</string>
+    <string name="nm_cloud_err_unreachable">连不上 ALMUTABASIR Cloud，请检查网络。</string>
     <string name="nm_cloud_err_generic">出了点问题。</string>
     <string name="nm_cloud_err_bad_credentials">邮箱或密码不对。</string>
     <string name="nm_cloud_err_no_password">这个账号还没有设置密码。先用验证码登录，再到「账号」里设置。</string>
@@ -770,10 +770,10 @@
     <string name="nm_cloud_err_content_rejected">模型服务商的内容审核没有放行这次请求。换个说法试试；如果反复出现，就新开一个对话，被拦下的可能是对话里更早的内容。</string>
     <string name="nm_cloud_err_provider_busy">模型服务商现在很忙，稍后再试。</string>
     <string name="nm_cloud_err_provider_busy_wait">模型服务商现在很忙，请在 %1$s 后再试。</string>
-    <string name="nm_cloud_err_model_not_offered">nanoMuse Cloud 不再提供这个模型。到「设置 → nanoMuse Cloud」换一个。</string>
-    <string name="nm_cloud_err_relay_down">nanoMuse Cloud 没有响应，稍后再试。</string>
-    <string name="nm_cloud_err_allowance_paused">这台中继暂时停发了免费额度，不是用完了。到「设置 → nanoMuse Cloud」添加自己的密钥，或用已付费的订阅登录。登录、多设备和剩余额度都原样保留。</string>
-    <string name="nm_cloud_err_service_paused">nanoMuse Cloud 被运营者暂停了，登录和数据都保留着。稍后再试。</string>
+    <string name="nm_cloud_err_model_not_offered">ALMUTABASIR Cloud 不再提供这个模型。到「设置 → ALMUTABASIR Cloud」换一个。</string>
+    <string name="nm_cloud_err_relay_down">ALMUTABASIR Cloud 没有响应，稍后再试。</string>
+    <string name="nm_cloud_err_allowance_paused">这台中继暂时停发了免费额度，不是用完了。到「设置 → ALMUTABASIR Cloud」添加自己的密钥，或用已付费的订阅登录。登录、多设备和剩余额度都原样保留。</string>
+    <string name="nm_cloud_err_service_paused">ALMUTABASIR Cloud 被运营者暂停了，登录和数据都保留着。稍后再试。</string>
     <string name="nm_cloud_err_sync_paused">这台中继暂时停了对话同步，已存的内容保留，各设备可以各自继续用。</string>
     <string name="nm_cloud_err_hub_paused">这台中继暂时停了设备互联，各设备可以各自继续用。</string>
     <string name="nm_refusal_relay_says">中继说：%1$s</string>
@@ -844,7 +844,7 @@
     <string name="nm_data_off_confirm">关闭后，你的免费额度将从不限额恢复为标准限额（可用完为止），之后可随时重新开启。确定要关闭吗？</string>
     <string name="nm_data_off_action">仍要关闭</string>
     <string name="nm_data_keep_on">保持开启</string>
-    <string name="nm_data_record_why">nanoMuse Cloud 会把你和它的模型的每一轮对话完整保存为你账号的记录：发给模型的内容、它的回答、工具和工具返回的内容，图片作为文件保存。1.0.7 起的 App 还会把用自己 key 回答的对话补进来。这是你的数据，只有你的设备和运行中继的人能读。</string>
+    <string name="nm_data_record_why">ALMUTABASIR Cloud 会把你和它的模型的每一轮对话完整保存为你账号的记录：发给模型的内容、它的回答、工具和工具返回的内容，图片作为文件保存。1.0.7 起的 App 还会把用自己 key 回答的对话补进来。这是你的数据，只有你的设备和运行中继的人能读。</string>
     <string name="nm_data_record_held">记录里有这个账号的 %1$d 轮对话（其中 %2$d 轮用的是你自己的 key），图片 %3$d 张。</string>
     <string name="nm_data_record_empty">记录里还没有这个账号的内容。</string>
     <string name="nm_data_record_keep_days">这个中继保留 %1$d 天。</string>
@@ -859,7 +859,7 @@
     <string name="nm_data_delete_confirm">你的已保存记录会从服务器上删除，不可恢复。</string>
     <string name="nm_data_deleted">已删除：记录 %1$d 轮、文件 %2$d 个、训练轮次 %3$d 轮。</string>
     <string name="nm_data_deleted_simple">已删除已保存的记录。</string>
-    <string name="nm_data_sign_in">登录 nanoMuse Cloud 后可用。</string>
+    <string name="nm_data_sign_in">登录 ALMUTABASIR Cloud 后可用。</string>
     <string name="nm_data_privacy">隐私政策</string>
     <string name="nm_data_status_on">开</string>
     <string name="nm_data_status_off">关</string>
@@ -944,7 +944,7 @@
     <string name="nm_hub_channel">来自你其他设备的消息</string>
     <string name="nm_hub_service_channel">与你的设备保持连接</string>
     <string name="nm_hub_service_title">ALMUTABASIR · 你的其他设备可以找到这台手机</string>
-    <string name="nm_hub_service_connecting">正在连接 nanoMuse Cloud…</string>
+    <string name="nm_hub_service_connecting">正在连接 ALMUTABASIR Cloud…</string>
     <string name="nm_hub_service_alone">目前没有其他设备在线</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="other">%d 台设备在线</item>
@@ -1043,15 +1043,15 @@
 
     <!-- 账号各设备之间的对话同步（契约 C7） -->
     <string name="nm_sync_title">在我的设备之间同步对话</string>
-    <string name="nm_sync_caption">对话记录会通过 nanoMuse Cloud 在你的各台设备间同步。</string>
+    <string name="nm_sync_caption">对话记录会通过 ALMUTABASIR Cloud 在你的各台设备间同步。</string>
     <string name="nm_sync_media_title">同步图片与媒体文件</string>
     <string name="nm_sync_media_sub">默认开启。在设备间同步会话中的图片、截图和音视频文件；关闭后仅同步文字和文件名。</string>
     <string name="nm_sync_sign_in">登录后可同步</string>
     <string name="nm_sync_on_toast">已开启。正在发送这台手机上的对话。</string>
     <string name="nm_sync_off_toast">已关闭。云端保存的内容已删除。</string>
     <string name="nm_sync_delete">删除已同步的对话</string>
-    <string name="nm_sync_delete_sub">从 nanoMuse Cloud 删除对话文字。各设备上已有的对话保留，同步保持开启。</string>
-    <string name="nm_sync_delete_confirm">保存在 nanoMuse Cloud 的对话会被删除。各设备上的聊天保持原样。</string>
+    <string name="nm_sync_delete_sub">从 ALMUTABASIR Cloud 删除对话文字。各设备上已有的对话保留，同步保持开启。</string>
+    <string name="nm_sync_delete_confirm">保存在 ALMUTABASIR Cloud 的对话会被删除。各设备上的聊天保持原样。</string>
     <string name="nm_sync_deleted">已删除同步的对话。</string>
     <string name="nm_sync_from">来自 %1$s</string>
     <string name="nm_sync_attachment_note">[附件 %1$s，只留在产生它的设备上]</string>
@@ -1129,7 +1129,7 @@
     <string name="nm_network_test_fail">通过代理连不上 %1$s：%2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">请填写主机和 1 到 65535 之间的端口。</string>
-    <string name="nm_network_proxy_caption">只有发往你用自己 key 添加的服务商和 ChatGPT 套餐的请求走代理。nanoMuse Cloud、你的电脑和局域网从不经过它。只保存在这台手机上。</string>
+    <string name="nm_network_proxy_caption">只有发往你用自己 key 添加的服务商和 ChatGPT 套餐的请求走代理。ALMUTABASIR Cloud、你的电脑和局域网从不经过它。只保存在这台手机上。</string>
     <string name="nm_network_hosts_caption">走代理的主机：%1$s</string>
     <string name="nm_ways_title_day">今天这份免费额度已用完。</string>
     <string name="nm_ways_day_sub">新的一天会恢复；下面这些办法现在就能用。</string>
@@ -1140,7 +1140,7 @@
     <string name="nm_ways_devices">设备</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">模型</string>
-    <string name="nm_models_intro">哪个模型做哪件事。每一行都会打开一个选择页；nanoMuse Cloud 和你添加的服务商会连同合适的模型一起列在那里。</string>
+    <string name="nm_models_intro">哪个模型做哪件事。每一行都会打开一个选择页；ALMUTABASIR Cloud 和你添加的服务商会连同合适的模型一起列在那里。</string>
     <string name="nm_models_chat_title">对话</string>
     <string name="nm_models_chat_sub">和你说话的模型。</string>
     <string name="nm_models_hands_title">操作屏幕</string>
@@ -1152,19 +1152,19 @@
     <string name="nm_models_chat_applies">对主要聊天和新对话生效；旁聊保留自己的模型。</string>
     <string name="nm_models_media_more">更多图片和视频选项</string>
     <string name="nm_models_media_more_sub">手动输入模型名、查看缺了哪个模型会停下什么，或重新检查一把 key 能用哪些视频模型。</string>
-    <string name="nm_models_cloud_switch">使用 nanoMuse Cloud 模型</string>
-    <string name="nm_models_cloud_on_sub">nanoMuse Cloud 是下面各项的来源之一，在它上面运行的内容计入你的额度。</string>
-    <string name="nm_models_cloud_off_sub">关闭后，除非你点「这次改用 nanoMuse Cloud」，否则不会有任何内容在 nanoMuse Cloud 上运行。账号保持登录，用于同步和你的设备。</string>
-    <string name="nm_models_cloud_off_refused">先添加一个自己的服务商；关掉 nanoMuse Cloud 后没有别的模型能回答。</string>
+    <string name="nm_models_cloud_switch">使用 ALMUTABASIR Cloud 模型</string>
+    <string name="nm_models_cloud_on_sub">ALMUTABASIR Cloud 是下面各项的来源之一，在它上面运行的内容计入你的额度。</string>
+    <string name="nm_models_cloud_off_sub">关闭后，除非你点「这次改用 ALMUTABASIR Cloud」，否则不会有任何内容在 ALMUTABASIR Cloud 上运行。账号保持登录，用于同步和你的设备。</string>
+    <string name="nm_models_cloud_off_refused">先添加一个自己的服务商；关掉 ALMUTABASIR Cloud 后没有别的模型能回答。</string>
     <string name="nm_chat_no_model">现在没有能回答的模型。请在「设置 › 模型」里选一个。</string>
-    <string name="nm_cloud_provider_no_delete">这个服务商就是你的 nanoMuse Cloud 账号。要停用它的模型，请在上面关闭开关；要退出登录，请打开「设置 › nanoMuse Cloud」。</string>
+    <string name="nm_cloud_provider_no_delete">这个服务商就是你的 ALMUTABASIR Cloud 账号。要停用它的模型，请在上面关闭开关；要退出登录，请打开「设置 › ALMUTABASIR Cloud」。</string>
     <string name="nm_welcome_own_key">改用自己的 API key</string>
     <string name="nm_useit_title">用它来做什么</string>
     <string name="nm_useit_body_signed_out">选这把 key 负责哪些事。</string>
     <string name="nm_useit_use">就这样</string>
     <string name="nm_useit_not_now">暂不</string>
     <string name="nm_useit_footnote">以后可以在 设置 › 模型 里改。</string>
-    <string name="nm_retry_on_cloud">这次改用 nanoMuse Cloud</string>
+    <string name="nm_retry_on_cloud">这次改用 ALMUTABASIR Cloud</string>
     <string name="nm_hands_why_chat_provider">你对话服务商的动手默认模型</string>
     <string name="nm_models_auto">自动</string>
     <string name="nm_models_auto_currently">当前为 %1$s</string>
@@ -1493,16 +1493,16 @@
     <string name="nm_composer_send">发送</string>
     <string name="nm_composer_enqueue">加入队列</string>
     <string name="nm_psync_title">在我的设备之间同步 API 服务商</string>
-    <string name="nm_psync_caption">你的 API 服务商地址、模型列表与密钥会以 AES-256-GCM 加密保存在 nanoMuse Cloud，以便所有登录设备共享。本机回环地址与 OAuth 登录仅留在本机。</string>
+    <string name="nm_psync_caption">你的 API 服务商地址、模型列表与密钥会以 AES-256-GCM 加密保存在 ALMUTABASIR Cloud，以便所有登录设备共享。本机回环地址与 OAuth 登录仅留在本机。</string>
     <string name="nm_psync_sign_in">登录后即可同步。</string>
     <string name="nm_psync_kept">目前已同步 %1$d 个。</string>
     <string name="nm_psync_on_toast">已开启，正在同步你的 API 服务商。</string>
-    <string name="nm_psync_off_toast">已关闭，已同步的 API 服务商已从 nanoMuse Cloud 删除。</string>
-    <string name="nm_psync_off_confirm">关闭后会立即从 nanoMuse Cloud 删除所有已同步的 API 服务商，每台设备本地的配置保留。</string>
+    <string name="nm_psync_off_toast">已关闭，已同步的 API 服务商已从 ALMUTABASIR Cloud 删除。</string>
+    <string name="nm_psync_off_confirm">关闭后会立即从 ALMUTABASIR Cloud 删除所有已同步的 API 服务商，每台设备本地的配置保留。</string>
     <string name="nm_psync_turn_off">关闭</string>
     <string name="nm_psync_delete">删除已同步的 API 服务商</string>
-    <string name="nm_psync_delete_sub">从 nanoMuse Cloud 删除已加密的 API 服务商副本，每台设备本地配置保留，同步开关保持开启。</string>
-    <string name="nm_psync_delete_confirm">已同步的 API 服务商与加密密钥将从 nanoMuse Cloud 删除，你设备上的本地配置保持不变。</string>
+    <string name="nm_psync_delete_sub">从 ALMUTABASIR Cloud 删除已加密的 API 服务商副本，每台设备本地配置保留，同步开关保持开启。</string>
+    <string name="nm_psync_delete_confirm">已同步的 API 服务商与加密密钥将从 ALMUTABASIR Cloud 删除，你设备上的本地配置保持不变。</string>
     <string name="nm_psync_deleted">已删除已同步的 API 服务商。</string>
     <string name="nm_app_name">المتبصر</string>
     <string name="nm_backup_save_local_copy">保存本地副本</string>

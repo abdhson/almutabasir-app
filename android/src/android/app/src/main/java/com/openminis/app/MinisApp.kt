@@ -454,9 +454,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
         subsystemsInitialized = true
-        // nanoMuse: Erase legacy Cloud credentials before first-party requests.
-        // Remove the previous build's Cloud credentials before any account or model request.
-        io.github.nanomuse.cloud.NanoMuseCloud.clearLegacySessionCredentials(this)
+        runCatching { io.github.nanomuse.cloud.NanoMuseCloud.clearLegacySessionCredentials(this) }
+            .onFailure { Log.w("MinisApp", "Cloud session credential reset deferred: ${it.message}") }
         } catch (t: Throwable) {
             // subsystemsInitialized stays false — MainActivity will show the
             // crash-share dialog rather than composing against unassigned
@@ -766,13 +765,11 @@ class MinisApp : Application(), ImageLoaderFactory {
         // Initialize speech-recognition adapter layer (system + provider engines).
         com.openminis.app.speech.SpeechRecognitionManager.init(this)
 
-        // nanoMuse: Migrate saved Cloud settings before refreshing model endpoints.
-        // Finish the local Cloud-session migration before model refresh can touch a saved
-        // provider URL. Credentials were already erased synchronously above.
+        // Finish the local Cloud-session reset before any saved Cloud provider is refreshed.
         val cloudStartupScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
         cloudStartupScope.launch {
             providerRepository.awaitConfigLoaded()
-            io.github.nanomuse.cloud.NanoMuseCloud.finishLegacySessionMigration(this@MinisApp)
+            io.github.nanomuse.cloud.NanoMuseCloud.finishVpsRestoreMigration(this@MinisApp)
             // Refresh model lists once per calendar day (mirrors iOS MinisApp.swift).
             providerRepository.refreshAllModelsIfNeeded(cloudStartupScope)
         }
