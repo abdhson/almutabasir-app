@@ -17,6 +17,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -145,6 +146,31 @@ class NanoMuseCloudCancelTest {
                 assertEquals(429, error.status)
                 assertEquals(3, error.retryAfterS)
                 assertTrue(error.paused)
+            }
+        }
+    }
+
+    @Test fun `auth code request does not follow redirect to another host`() = runBlocking {
+        MockWebServer().use { vps ->
+            MockWebServer().use { target ->
+                vps.start()
+                target.start()
+                vps.enqueue(
+                    MockResponse().setResponseCode(307)
+                        .addHeader("Location", target.url("/v1/auth/code").toString()),
+                )
+                val context = PrefsContext()
+                useLocalAuthBase(vps.url("/").toString())
+                try {
+                    NanoMuseCloud.requestCode(context, "someone")
+                    fail("the VPS redirect must not be followed")
+                } catch (error: NanoMuseCloud.CloudException) {
+                    assertEquals(307, error.status)
+                }
+                assertNull(
+                    "the redirect target must not receive the auth request",
+                    target.takeRequest(100, TimeUnit.MILLISECONDS),
+                )
             }
         }
     }

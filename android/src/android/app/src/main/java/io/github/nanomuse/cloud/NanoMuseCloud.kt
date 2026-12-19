@@ -264,6 +264,9 @@ object NanoMuseCloud {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            // Keep first-party auth and Cloud requests pinned to the selected VPS host.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
     private val json = "application/json; charset=utf-8".toMediaType()
