@@ -69,6 +69,27 @@ class SkydiveVoiceTest {
         assertNull(SkydiveVoiceController.localTreeAction("اضغط إرسال", listOf(row, row.copy(id = 2))))
     }
 
+    @Test fun `local search and typing match a unique editable accessibility field`() {
+        val searchField = SkydiveVoiceController.NodeRow(
+            id = 3, label = "بحث", viewId = "search_input", className = "EditText", packageName = "app",
+            clickable = false, editable = true, scrollable = false, signature = "search-field",
+        )
+        val focusedMessage = SkydiveVoiceController.NodeRow(
+            id = 4, label = "رسالة", viewId = "message_input", className = "EditText", packageName = "app",
+            clickable = false, editable = true, scrollable = false, signature = "message-field", focused = true,
+        )
+
+        assertEquals(
+            SkydiveVoiceController.Step("type", id = 3, text = "مطعم قريب"),
+            SkydiveVoiceController.localTreeAction("ابحث عن مطعم قريب", listOf(searchField)),
+        )
+        assertEquals(
+            SkydiveVoiceController.Step("type", id = 4, text = "مرحبا"),
+            SkydiveVoiceController.localTreeAction("اكتب مرحبا", listOf(searchField, focusedMessage)),
+        )
+        assertNull(SkydiveVoiceController.localTreeAction("ابحث عن مطعم", listOf(searchField, searchField.copy(id = 5))))
+    }
+
     @Test fun `screenshot fallback is reserved for empty trees explicit requests or forced retry`() {
         val useful = SkydiveVoiceController.NodeRow(
             id = 1, label = "إرسال", viewId = "send", className = "Button", packageName = "app",
@@ -86,12 +107,14 @@ class SkydiveVoiceTest {
         assertEquals(2_500, SkydiveVoiceController.boundedSilenceTimeoutMs(9_000))
     }
 
-    @Test fun `single JSON action is accepted but unsupported and oversized chains are rejected`() {
+    @Test fun `action batches accept four steps but reject unsupported and oversized chains`() {
         assertEquals("home", SkydiveVoiceController.parseActions("""{"type":"home"}""").single().type)
+        val four = (1..4).joinToString(",") { "{\"type\":\"back\"}" }
+        assertEquals(4, SkydiveVoiceController.parseActions("{\"actions\":[$four]}").size)
         assertThrows(IllegalArgumentException::class.java) {
             SkydiveVoiceController.parseActions("""{"actions":[{"type":"pay"}]}""")
         }
-        val tooMany = (1..9).joinToString(",") { "{\"type\":\"back\"}" }
+        val tooMany = (1..5).joinToString(",") { "{\"type\":\"back\"}" }
         assertThrows(IllegalArgumentException::class.java) {
             SkydiveVoiceController.parseActions("{\"actions\":[$tooMany]}")
         }

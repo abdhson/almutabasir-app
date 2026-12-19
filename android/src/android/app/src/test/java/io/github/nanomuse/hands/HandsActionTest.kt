@@ -99,6 +99,30 @@ class HandsActionTest {
         assertThrows(HandsAction.Companion.FormatError::class.java) { HandsAction.fromJson(JSONObject("""{"action_type":"scroll","direction":"sideways"}""")) }
     }
 
+    @Test fun `voice batches require pure JSON and accept at most four valid actions`() {
+        val parsed = HandsAction.parseVoiceBatch(
+            """{"actions":[{"action_type":"back"},{"action_type":"home"},{"action_type":"scroll","direction":"down"},{"action_type":"wait","seconds":1}]}""",
+        )
+        assertEquals(4, parsed.actions.size)
+        assertTrue(HandsAction.hasCompleteVoiceJson("""{"action_type":"back"}"""))
+        assertFalse(HandsAction.hasCompleteVoiceJson("""{"actions":[{"action_type":"back"}"""))
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("Here is the JSON: {\"action_type\":\"back\"}")
+        }
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"back"},{"action_type":"home"},{"action_type":"back"},{"action_type":"home"},{"action_type":"back"}]}""")
+        }
+    }
+
+    @Test fun `voice batches reject takeover questions and completion mixed with actions`() {
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"back"},{"action_type":"take_over","reason":"sign in"}]}""")
+        }
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"home"},{"action_type":"status","goal_status":"complete","answer":"done"}]}""")
+        }
+    }
+
     @Test fun `json extraction stops at the matching brace and survives braces in strings`() {
         val o = HandsAction.extractJson(""" {"action_type":"input_text","text":"a } b { c","field":"note"} trailing {""")
         assertEquals("a } b { c", o?.getString("text"))

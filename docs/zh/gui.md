@@ -101,6 +101,8 @@ SAFE、MODERATE、SENSITIVE 分别是安全、中等和敏感风险。屏幕仍�
 
 `phone_task(goal, app?, max_steps?)` 启动内部循环，实现移植自 MIT 许可的 [MemGUI-Bench](https://github.com/lgy0404/MemGUI-Bench) `mobile_use` 操作器：
 
+Android 的 Skydive 语音会话会在同一个 Hands 运行中处理复合指令。模型先收到带有 0–999 元素中心坐标的精简无障碍树；只要仍有可操作元素，就不附加截图。只有元素树为空，或上一步无法可靠定位时才附加图片。设备仍可能在本机截取画面用于安全检查和轨迹记录。语音计划使用严格的流式 JSON，每批最多四个动作，并关闭推理。每步之间，Hands 等待无障碍窗口状态或内容变化事件安静下来；单步预算为 1,000 ms，硬上限为 1,200 ms。普通非语音 Hands 仍沿用原有的图片操作流程。
+
 1. **查看**。获取当前截图，将目标及历史步骤一并交给操作模型。每个历史步骤缩成一句话，例如 `Step 3: 点击「查询车站」按钮。; Result: …`。设备提供元素列表时，附最多 60 行，输入框优先，每行包括文字、类型、标记和中心坐标，使用与模型输出一致的 999 网格，例如 `- "密码" · EditText [editable, password] @ 500,375`。这些信息辅助读小字和定位，截图仍是主要输入。
 2. **决定**。模型必须返回一行 `Thought:`、一条使用用户语言的 `Action:`，以及调用 `mobile_use` 的 `<tool_call>`。动作支持 `click`、`long_press`、`swipe`、`type`、`open`、`system_button`，后者包括 Back、Home、Menu、Enter，以及 `wait`、`answer`、`ask_user`、`terminate`。坐标使用 999×999 网格，再换算为手机像素。格式错误时会附提醒交回模型修正，最多三次。
 3. **执行**。将决定转换为 `phone_act`，用 Action 句子作为 `label`。审批卡片和轨迹会将它保留为模型描述，但哨兵不会把它当作坐标目标的证据。目标由设备报告的命中元素决定，然后回到第 1 步。

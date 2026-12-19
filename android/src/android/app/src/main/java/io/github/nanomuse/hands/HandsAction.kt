@@ -4,10 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * What the screen model can do on the phone — one action per turn, in the shape of the
- * `mobile_use` action space of MemGUI-Bench (MIT) and Open-AutoGLM: coordinates on a 0–999
- * grid over the screenshot, so the same reply works on any screen size, and a `target` on
- * every tap saying what is under the finger, which is what the approval card reads.
+ * What the screen model can do on the phone, in the shape of the `mobile_use` action space of
+ * MemGUI-Bench (MIT) and Open-AutoGLM: coordinates on a 0–999 grid over the screenshot, so the
+ * same reply works on any screen size, and a `target` on every tap for the approval card.
  */
 sealed class HandsAction {
     /** A point on the 0–999 grid of the screenshot. */
@@ -66,9 +65,37 @@ sealed class HandsAction {
         const val GRID = 1000
 
         /** `Thought:` and `Action:` pulled out of a reply. */
-        data class Parsed(val thought: String, val action: HandsAction, val raw: String)
+        data class Parsed(
+            val thought: String,
+            val action: HandsAction,
+            val raw: String,
+            val actions: List<HandsAction> = listOf(action),
+        )
 
         class FormatError(message: String) : Exception(message)
+
+        private const val MAX_VOICE_ACTIONS = 4
+
+        /** Voice mode accepts only complete JSON and validates every action before dispatch. */
+        fun parseVoiceBatch(reply: String): Parsed {
+            val text = reply.trim()
+            if (!text.startsWith('{') || !text.endsWith('}')) throw FormatError("voice reply must be JSON only")
+            val json = runCatching { JSONObject(text) }.getOrNull() ?: throw FormatError("invalid voice JSON")
+            val array = json.optJSONArray("actions") ?: org.json.JSONArray().apply {
+                if (json.has("action_type") || json.has("action")) put(json)
+            }
+            if (array.length() !in 1..MAX_VOICE_ACTIONS) throw FormatError("voice actions must contain 1–$MAX_VOICE_ACTIONS items")
+            val actions = (0 until array.length()).map { index ->
+                val item = array.optJSONObject(index) ?: throw FormatError("every voice action must be an object")
+                fromJson(item)
+            }
+            if (actions.size > 1 && actions.any { it is TakeOver || it is AskUser || it is Status }) {
+                throw FormatError("handoff, question, and completion actions must be sent alone")
+            }
+            return Parsed("", actions.first(), text, actions)
+        }
+
+        fun hasCompleteVoiceJson(reply: String): Boolean = runCatching { parseVoiceBatch(reply) }.isSuccess
 
         private val aliases = mapOf(
             "click" to "click", "tap" to "click", "press" to "click", "touch" to "click",
