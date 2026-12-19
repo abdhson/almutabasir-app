@@ -257,7 +257,7 @@ object SkydiveVoiceController {
         }
         SpeechRecognitionManager.startRecording(
             onPartialOrFinal = { text, final ->
-                if (text.isNotBlank() && sessionJob?.isActive != true) _transcript.value = text
+                if (text.isNotBlank()) _transcript.value = text
                 if (!final || text.isBlank()) return@startRecording
                 listening.set(false)
                 errorCount = 0
@@ -265,19 +265,32 @@ object SkydiveVoiceController {
                     stop()
                     return@startRecording
                 }
-                if (isTaskStopCommand(text)) {
-                    if (sessionJob?.isActive == true) {
-                        interruptCurrentTaskFromVoice()
+                if (sessionJob?.isActive == true) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (!shouldAcceptVoiceTask(text, false, lastStartedUtteranceKey, lastStartedAtMs, now)) {
+                        _status.value = "تم تجاهل الأمر الصوتي المكرر"
+                        _stepStatus.value = "الكبسولة تواصل تنفيذ الأمر الحالي"
+                        scheduleListenNext()
+                        return@startRecording
+                    }
+                    val session = approvalSessionId
+                    val accepted = session != null && Hands.preemptCurrentForSession(session, text)
+                    if (accepted) {
+                        lastStartedUtteranceKey = normalizedUtterance(text)
+                        lastStartedAtMs = now
+                        _error.value = ""
+                        _status.value = if (isTaskStopCommand(text)) "جارٍ إيقاف المهمة الحالية" else "جارٍ تبديل الأمر داخل Hands"
+                        _stepStatus.value = "جاري التبديل: ${text.take(90)}…"
                     } else {
-                        _status.value = "لا توجد مهمة قيد التنفيذ لإيقافها"
-                        _stepStatus.value = "جلسة Skydive ما زالت تستمع"
+                        _status.value = "تعذّر توصيل المقاطعة إلى Hands"
+                        _stepStatus.value = "المهمة باقية؛ أعد الأمر بعد لحظة"
                     }
                     scheduleListenNext()
                     return@startRecording
                 }
-                if (sessionJob?.isActive == true) {
-                    _status.value = "هناك مهمة قيد التنفيذ؛ لم أبدأ مهمة أخرى"
-                    _stepStatus.value = "قل «توقف» لإيقاف المهمة الحالية"
+                if (isTaskStopCommand(text)) {
+                    _status.value = "لا توجد مهمة نشطة لإيقافها"
+                    _stepStatus.value = "جلسة Skydive ما زالت تستمع"
                     scheduleListenNext()
                     return@startRecording
                 }
@@ -372,17 +385,6 @@ object SkydiveVoiceController {
         }
     }
 
-    private fun interruptCurrentTaskFromVoice() {
-        approvalSessionId?.let { session ->
-            runCatching { Hands.stopCurrentForSession(session, "stopped by voice command") }
-        }
-        sessionJob?.cancel()
-        sessionJob = null
-        _error.value = ""
-        _status.value = "تم إيقاف المهمة؛ جلسة Skydive ما زالت تستمع"
-        _stepStatus.value = "يمكنك نطق أمر جديد"
-    }
-
     private suspend fun executeUtterance(utterance: String) {
         val ctx = appContext ?: return
         if (!_active.value) return
@@ -421,7 +423,7 @@ object SkydiveVoiceController {
         }
 
         try {
-            val result = HandsChatTool.execute(context, sessionId, args.toString())
+            val result = HandsChatTool.execute(context, sessionId, args.toString(), voiceSession = true)
             if (!_active.value) return
             val body = runCatching { JSONObject(result.output) }.getOrNull()
             _screenModelName.value = body?.optString("model")
@@ -497,6 +499,33 @@ object SkydiveVoiceController {
 
     private fun resolveExactApp(context: Context, requested: String): HandsApps.App? =
         HandsApps.resolve(context, requested)?.takeIf { isExactAppReference(requested, it) }
+
+    /** Immediate local action used by the already-running Hands operator after voice preemption. */
+    internal fun executeBargeInFastPath(context: Context, raw: String, background: Boolean): String? {
+        val action = fastIntent(raw) ?: return null
+        if (background) return null
+        val service = MinisAccessibilityService.getInstance()
+        val succeeded = when (action.type) {
+            "back" -> service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) == true
+            "home" -> service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) == true
+            "volume_up", "volume_down", "volume_mute" -> {
+                val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val direction = when (action.type) {
+                    "volume_up" -> AudioManager.ADJUST_RAISE
+                    "volume_down" -> AudioManager.ADJUST_LOWER
+                    else -> AudioManager.ADJUST_MUTE
+                }
+                manager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+                true
+            }
+            "open_app" -> {
+                val app = resolveExactApp(context, action.app) ?: return null
+                if (HandsApps.open(context, app)) true else return "لم أتمكن من فتح ${app.label}"
+            }
+            else -> return null
+        }
+        return if (succeeded) "تم تنفيذ ${action.type}" else "لم أتمكن من تنفيذ ${action.type}"
+    }
 
     private val FOLLOW_UP_ACTION = Regex(
         """(?:\s+(?:ثم|وبعدها|بعدها|then|and)\s+|\s+و\s*(?:اكتب|ارسل|أرسل|ابحث|اضغط|انقر|افتح|شغل|شغّل|انتقل|اذهب))""",

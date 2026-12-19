@@ -41,4 +41,39 @@ class HandsCurrentRunTest {
             Hands.setActive(false)
         }
     }
+
+    @Test
+    fun voicePreemptionStaysInsideTheCurrentSessionAndDoesNotRequestStop() {
+        val stopped = mutableListOf<String>()
+        val commands = mutableListOf<String>()
+        val target = object : HandsStopTarget {
+            override fun requestStop(reason: String) { stopped += reason }
+            override fun requestVoicePreemption(command: String): Boolean {
+                commands += command
+                return true
+            }
+        }
+        Hands.setActive(false)
+        assertTrue(Hands.claim())
+        try {
+            Hands.attachCurrent(target, "voice-chat", "voice-run")
+            assertFalse(Hands.preemptCurrentForSession("other-chat", "افتح تلكرام"))
+            assertTrue(Hands.preemptCurrentForSession("voice-chat", "افتح تلكرام"))
+            assertEquals(listOf("افتح تلكرام"), commands)
+            assertTrue(stopped.isEmpty())
+        } finally {
+            Hands.releaseCurrent(target)
+            Hands.setActive(false)
+        }
+    }
+
+    @Test
+    fun voiceCommandQueueReplacesTheOldGoalWithTheLatestCommand() {
+        val queue = HandsVoiceCommandQueue()
+        assertTrue(queue.replaceLatest("افتح واتساب"))
+        assertTrue(queue.replaceLatest("افتح تلكرام"))
+        assertEquals("افتح تلكرام", queue.poll())
+        assertEquals(null, queue.poll())
+        assertFalse(queue.replaceLatest("   "))
+    }
 }

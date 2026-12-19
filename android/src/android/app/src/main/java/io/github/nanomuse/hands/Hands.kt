@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal fun interface HandsStopTarget {
     fun requestStop(reason: String)
+
+    /** Replace the current voice goal without ending the run or dismissing its capsule. */
+    fun requestVoicePreemption(command: String): Boolean = false
 }
 
 /**
@@ -315,6 +318,13 @@ object Hands {
         val run = current?.takeIf { it.sessionId == sessionId } ?: return false
         run.target.requestStop(reason)
         return true
+    }
+
+    /** Send a new spoken goal to the same session's live operator, preserving its capsule. */
+    fun preemptCurrentForSession(sessionId: String, command: String): Boolean {
+        if (command.isBlank()) return false
+        val run = current?.takeIf { it.sessionId == sessionId } ?: return false
+        return run.target.requestVoicePreemption(command.trim().take(700))
     }
 
     // ── what the agent is told ─────────────────────────────────────────────

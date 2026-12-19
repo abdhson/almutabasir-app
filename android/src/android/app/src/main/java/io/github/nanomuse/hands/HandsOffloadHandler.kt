@@ -84,9 +84,10 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         maxSteps: Int?,
         sessionId: String,
         toolTitle: String? = null,
+        voiceSession: Boolean = false,
     ): NativeOffloadResult {
         val approvalContext = HandsChatTool.approvalContext(currentCoroutineContext())
-        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle) }
+        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle, voiceSession) }
     }
 
     private fun run(
@@ -96,6 +97,7 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         sessionId: String?,
         approvalContext: CoroutineContext = EmptyCoroutineContext,
         toolTitle: String? = null,
+        voiceSession: Boolean = false,
     ): NativeOffloadResult {
         val goal = task.trim()
         if (goal.isEmpty()) return NativeOffloadResult(2, "A screen task is required.\n")
@@ -119,6 +121,7 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
                     agentName = NanoMuseIdentity.name(context),
                     language = Locale.getDefault().getDisplayLanguage(Locale.ENGLISH).ifBlank { "the user's language" },
                     approvalContext = approvalContext,
+                    voiceSession = voiceSession,
                 ),
             )
         } finally {

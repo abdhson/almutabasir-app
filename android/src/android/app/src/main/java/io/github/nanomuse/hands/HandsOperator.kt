@@ -52,6 +52,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -79,6 +80,30 @@ private fun rateLimitedCause(error: Throwable): LLMError.RateLimited? {
     return null
 }
 
+/** A bounded, latest-wins mailbox so rapid speech cannot accumulate stale screen goals. */
+internal class HandsVoiceCommandQueue {
+    private val commands = ArrayBlockingQueue<String>(1)
+
+    @Synchronized
+    fun replaceLatest(command: String): Boolean {
+        if (command.isBlank()) return false
+        commands.clear()
+        return commands.offer(command.trim().take(700))
+    }
+
+    fun poll(): String? = commands.poll()
+
+    @Throws(InterruptedException::class)
+    fun poll(timeout: Long, unit: TimeUnit): String? = commands.poll(timeout, unit)
+
+    fun peek(): String? = commands.peek()
+
+    @Synchronized
+    fun restoreIfEmpty(command: String): Boolean = commands.offer(command)
+
+    fun clear() = commands.clear()
+}
+
 /**
  * One task on the phone's screen, start to finish: screenshot → screen model → one action →
  * again, until the model says it is done, the user says stop, or the step budget runs out.
@@ -103,6 +128,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val agentName: String = "ALMUTABASIR",
         val language: String = "the user's language",
         val approvalContext: CoroutineContext = EmptyCoroutineContext,
+        val voiceSession: Boolean = false,
     )
 
     sealed class Outcome(val code: String) {
@@ -130,6 +156,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     private val stop = AtomicBoolean(false)
     private val stopReason = AtomicReference<String?>(null)
     private val stopSignal = CountDownLatch(1)
+    private val voiceCommands = HandsVoiceCommandQueue()
+    private val voicePreemptionLock = Any()
+    @Volatile private var voiceSession = false
+    @Volatile private var runStarted = false
     private val phoneRequested = AtomicBoolean(false)
     private val phoneDecision = CountDownLatch(1)
     private val userSignal = AtomicReference<CountDownLatch?>(null)
@@ -154,6 +184,24 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             MinisAccessibilityService.getInstance() != null &&
             (!requireBridge || (if (::display.isInitialized) display.driverReady() else HandsDisplayHost.isReady()))
     }
+
+    override fun requestVoicePreemption(command: String): Boolean {
+        val accepted = synchronized(voicePreemptionLock) {
+            if (command.isBlank() || stop.get() || !voiceSession || !runStarted || !voiceCommands.replaceLatest(command)) {
+                false
+            } else {
+                // Update the existing overlay immediately; do not call requestStop(), which hides it.
+                capsule.working(progressStep.get(), "جاري التبديل: ${command.trim().take(90)}…")
+                true
+            }
+        }
+        if (!accepted) return false
+        inFlightDecision.get()?.cancel()
+        ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.DENY) }
+        userSignal.get()?.countDown()
+        return true
+    }
+
     private val capsule = HandsCapsule(
         context,
         showStage = !background,
@@ -187,8 +235,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
      * A card the run is waiting on is answered with Deny, so Stop takes effect at once.
      */
     override fun requestStop(reason: String) {
-        stopReason.compareAndSet(null, reason)
-        stop.set(true)
+        synchronized(voicePreemptionLock) {
+            stopReason.compareAndSet(null, reason)
+            stop.set(true)
+            runStarted = false
+            voiceCommands.clear()
+        }
         stopSignal.countDown()
         progress(HandsRunProgress.Phase.STOPPING)
         phoneDecision.countDown()
@@ -267,6 +319,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     fun run(opts: Options): Result {
         approvalContext = opts.approvalContext
+        voiceSession = opts.voiceSession
+        synchronized(voicePreemptionLock) {
+            runStarted = false
+            voiceCommands.clear()
+        }
         memoryTicket = null
         memoryTask = opts.task
         memoryTitle = opts.toolTitle?.trim()?.takeIf { it.isNotEmpty() }
@@ -323,6 +380,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             }
             if (model == null) return finish(Outcome.Failed("no model that can see pictures is configured"), steps, runId, lastScreen, traceDir, log, null)
             checkRunning(requireBridge = false)
+            synchronized(voicePreemptionLock) {
+                if (!stop.get()) runStarted = true
+            }
             val app = opts.appHint?.takeIf { it.isNotBlank() }?.let(::resolveApp)
             if (app != null) {
                 memoryAppLabel = app.label
@@ -397,10 +457,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             }
             val provider = ProviderFactory.create(model.instance, model.apiKey, model.entry.model, context)
             val apps = if (background) listOfNotNull(app) else HandsApps.launchable(context)
-            val system = HandsPrompt.system(opts.task, apps.map { it.label }.take(MAX_APPS_IN_PROMPT), opts.agentName, opts.language) +
+            var currentTask = opts.task
+            fun systemPrompt(task: String): String = HandsPrompt.system(task, apps.map { it.label }.take(MAX_APPS_IN_PROMPT), opts.agentName, opts.language) +
                 if (background) "\nYou are operating only the named app on a separate display. Home and switching apps are unavailable. For logins, protected screens or steps that a person must perform in the app, use take_over. The user can choose to bring the open app to their phone and finish there. Use ask_user for a question they can answer in chat." else ""
+            var system = systemPrompt(currentTask)
             val turns = mutableListOf<Turn>()
             var lastResult: String? = null
+            var waitingForVoiceCommand = false
             var formatErrors = 0
             var blackScreens = 0
             var modelErrors = 0
@@ -410,22 +473,99 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             // Refuse repeated input and short navigation cycles before dispatching gestures.
             var watch = HandsLoopWatch()
 
+            fun applyVoiceCommand(command: String) {
+                turns.clear()
+                lastResult = null
+                formatErrors = 0
+                modelErrors = 0
+                rateLimitRetries = 0
+                watch = HandsLoopWatch()
+                memoryTask = command.trim().take(700)
+                memoryTitle = memoryTask.take(72)
+                memoryApp = null
+                memoryTicket = null
+                memoryAppLabel = SkydiveVoiceController.fastIntent(command)
+                    ?.takeIf { it.type == "open_app" }
+                    ?.app?.let { resolveApp(it)?.label }
+                writeMeta(traceDir, memoryTitle, memoryTask, memoryAppLabel)
+                if (SkydiveVoiceController.isTaskStopCommand(command)) {
+                    waitingForVoiceCommand = true
+                    lastStepSummary = "تم إيقاف المهمة؛ قل أمراً جديداً"
+                    progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
+                    capsule.working(steps, lastStepSummary!!)
+                    log += "voice preemption: current task cancelled; waiting for the next command"
+                    return
+                }
+                val fastResult = SkydiveVoiceController.executeBargeInFastPath(context, command, background)
+                if (fastResult != null) {
+                    waitingForVoiceCommand = voiceSession
+                    lastStepSummary = "تم تنفيذ الأمر الصوتي؛ قل أمراً آخر"
+                    lastResult = "A voice command interrupted the prior task and ran locally: $fastResult. Do not resume the prior task."
+                    progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = "تم التنفيذ: ${command.take(80)}")
+                    capsule.working(steps, if (waitingForVoiceCommand) "تم تنفيذ الأمر؛ قل أمراً آخر" else "تم تنفيذ الأمر الصوتي")
+                    log += "voice fast-path: ${command.take(100)} → $fastResult"
+                    return
+                }
+                currentTask = command.trim().take(700)
+                waitingForVoiceCommand = false
+                lastStepSummary = "جاري تنفيذ الأمر الصوتي الجديد"
+                lastResult = "The user interrupted the previous task. Discard its unfinished plan and complete this new request: ${currentTask.take(700)}"
+                system = systemPrompt(currentTask)
+                progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = "جاري التبديل: ${currentTask.take(80)}")
+                capsule.working(steps, "جاري التبديل: ${currentTask.take(90)}…")
+                log += "voice preemption: replaced task with ${currentTask.take(100)}"
+            }
+
+            fun awaitVoiceCommand(): String {
+                while (true) {
+                    checkRunning()
+                    voiceCommands.poll(180, TimeUnit.MILLISECONDS)?.let { return it }
+                }
+            }
+
+            fun waitForVoicePreemption(timeoutMs: Long): String? {
+                val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs.coerceAtLeast(0L)
+                while (true) {
+                    checkRunning()
+                    val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                    if (remaining <= 0L) return null
+                    voiceCommands.poll(minOf(180L, remaining), TimeUnit.MILLISECONDS)?.let { return it }
+                }
+            }
+
+            fun settleForVoicePreemption(timeoutMs: Long): String? {
+                if (!voiceSession) {
+                    Thread.sleep(timeoutMs.coerceAtLeast(0L))
+                    return null
+                }
+                return waitForVoicePreemption(timeoutMs)
+            }
+
             // The app the caller named comes first, before the model looks.
             opts.appHint?.takeIf { it.isNotBlank() }?.let { hint ->
                 progress(
                     HandsRunProgress.Phase.OPENING_APP,
                     appLabel = app?.label,
                 )
-                lastResult = if (app != null && (background || HandsApps.open(context, app))) {
+                if (app != null && (background || HandsApps.open(context, app))) {
                     memoryApp = app.packageName
                     memoryTicket = HandsRunMemory.shared.begin(opts.sessionId, app.packageName)
-                    Thread.sleep(OPEN_APP_SETTLE_MS); "opened ${app.label}."
-                } else "no installed app matches “$hint”; open the one you need yourself."
+                    val preempted = settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())
+                    if (preempted != null) applyVoiceCommand(preempted)
+                    else lastResult = "opened ${app.label}."
+                } else {
+                    lastResult = "no installed app matches “$hint”; open the one you need yourself."
+                }
                 log += "open $hint → $lastResult"
             }
 
-            while (opts.maxSteps <= 0 || steps < opts.maxSteps) {
+            taskLoop@ while (opts.maxSteps <= 0 || steps < opts.maxSteps) {
                 checkRunning()
+                voiceCommands.poll()?.let(::applyVoiceCommand)
+                if (waitingForVoiceCommand) {
+                    applyVoiceCommand(awaitVoiceCommand())
+                    if (waitingForVoiceCommand) continue@taskLoop
+                }
                 val observation = inspection.observation()
                 if (android.os.SystemClock.elapsedRealtime() - started > MAX_RUN_MS) {
                     return finish(Outcome.Stopped("the run hit its time limit"), steps, runId, lastScreen, traceDir, log, model.label)
@@ -487,6 +627,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 val turnText = HandsPrompt.turnText(steps, observedResult,
                     previousRun = memoryTicket?.previous.takeIf { turns.isEmpty() })
                 val messages = buildMessages(turns, turnText, jpeg.bytes)
+                val beforeThinkPreemption = voiceCommands.poll()
+                if (beforeThinkPreemption != null) {
+                    applyVoiceCommand(beforeThinkPreemption)
+                    steps--
+                    continue@taskLoop
+                }
                 where.step = steps
                 val thinkingFrom = System.currentTimeMillis()
                 if (background && !inspection.current(checkNotNull(observation))) {
@@ -509,6 +655,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                 } catch (t: Throwable) {
                     checkRunning()
+                    val failedThinkPreemption = voiceCommands.poll()
+                    if (failedThinkPreemption != null) {
+                        applyVoiceCommand(failedThinkPreemption)
+                        steps--
+                        continue@taskLoop
+                    }
                     if (background && !inspection.current(checkNotNull(observation))) {
                         steps--
                         continue
@@ -537,8 +689,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         val waitSeconds = (delayMs + 999L) / 1_000L
                         log += "screen model rate limited; retrying after ${waitSeconds}s"
                         steps--
-                        stopSignal.await(delayMs, TimeUnit.MILLISECONDS)
-                        checkRunning()
+                        val delayedPreemption = waitForVoicePreemption(delayMs)
+                        if (delayedPreemption != null) {
+                            applyVoiceCommand(delayedPreemption)
+                            continue@taskLoop
+                        }
                         rateLimitRetries++
                         continue
                     }
@@ -546,12 +701,21 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     AppLogger.warning(TAG, "model call failed: ${t.message}")
                     if (modelErrors >= 3) return finish(Outcome.Failed("the screen model failed three times: ${t.message}"), steps, runId, lastScreen, traceDir, log, model.label)
                     steps--
-                    stopSignal.await(1500, TimeUnit.MILLISECONDS)
-                    checkRunning()
+                    val delayedPreemption = waitForVoicePreemption(1500L)
+                    if (delayedPreemption != null) {
+                        applyVoiceCommand(delayedPreemption)
+                        continue@taskLoop
+                    }
                     continue
                 }
                 val thoughtMs = System.currentTimeMillis() - thinkingFrom
                 checkRunning()
+                val beforeActionPreemption = voiceCommands.poll()
+                if (beforeActionPreemption != null) {
+                    applyVoiceCommand(beforeActionPreemption)
+                    steps--
+                    continue@taskLoop
+                }
                 modelErrors = 0
                 rateLimitRetries = 0
                 if (background) {
@@ -634,6 +798,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     HandsLoopWatch.Verdict.FINE -> Unit
                 }
 
+                val beforeDispatchPreemption = voiceCommands.poll()
+                if (beforeDispatchPreemption != null) {
+                    applyVoiceCommand(beforeDispatchPreemption)
+                    steps--
+                    continue@taskLoop
+                }
+
                 // An approval can arrive after the user paused and resumed the run.
                 // Reobserve before admitting an input based on that earlier frame.
                 fun approvalStillCurrent(): Boolean {
@@ -651,6 +822,16 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 when (action) {
                     is HandsAction.Status -> {
                         trace(traceDir, steps, parsed.thought, reply, "finished", lastScreen)
+                        if (action.complete && voiceSession) {
+                            turns.clear()
+                            lastResult = null
+                            waitingForVoiceCommand = true
+                            lastStepSummary = "اكتملت المهمة؛ Skydive جاهز لأمرك التالي"
+                            progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
+                            capsule.working(steps, lastStepSummary!!)
+                            log += "voice session: task completed; keeping the Hands capsule open for the next command"
+                            continue@taskLoop
+                        }
                         return finish(
                             if (action.complete) Outcome.Done(action.answer.ifBlank { parsed.thought }) else Outcome.Infeasible(action.answer.ifBlank { parsed.thought }),
                             steps, runId, lastScreen, traceDir, log, model.label,
@@ -682,6 +863,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         val gate = approveTap(
                             svc, opts.sessionId, packageName, target, onScreen, actionWord(action), px, py,
                         )
+                        val approvedTapPreemption = voiceCommands.poll()
+                        if (approvedTapPreemption != null) {
+                            applyVoiceCommand(approvedTapPreemption)
+                            steps--
+                            continue@taskLoop
+                        }
                         if (gate.denied != null) {
                             trace(traceDir, steps, parsed.thought, reply, "refused: ${gate.denied}", lastScreen)
                             step(runId, steps, actionWord(action), "refused", thoughtMs)
@@ -698,20 +885,35 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         )
                         val ok = tapAction(svc, action, px, py, packageName, onScreen)
                         lastResult = if (ok) "${action.describe()} at ($px, $py) was performed." else "the gesture at ($px, $py) was rejected by the system; try again or another way."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Swipe -> {
                         val (x1, y1) = action.from.toPixels(screenW, screenH)
                         val (x2, y2) = action.to.toPixels(screenW, screenH)
                         val ok = sweep(svc, x1, y1, x2, y2, SWIPE_MS, fxLabel(action))
                         lastResult = if (ok) "swiped from ($x1, $y1) to ($x2, $y2)." else "the swipe was rejected by the system."
-                        Thread.sleep(SWIPE_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Scroll -> {
                         val (from, to) = HandsScroll.gesture(action.direction, action.distance, screenW, screenH)
                         val ok = sweep(svc, from.first, from.second, to.first, to.second, SCROLL_MS, fxLabel(action))
                         lastResult = if (ok) "scrolled ${action.direction}." else "the scroll was rejected by the system."
-                        Thread.sleep(SWIPE_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.InputText -> {
                         if (!TapWords.looksSecret(action.field)) capsule.stage?.say(fxLabel(action))
@@ -722,7 +924,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             if (!cont) return finish(Outcome.Stopped(stopReason.get() ?: "stopped"), steps, runId, lastScreen, traceDir, log, model.label)
                             lastResult = "that field is a password or code field, which you never type; the user filled it in and says to continue."
                         }
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     HandsAction.KeyboardEnter -> {
                         // Enter in a messenger's field *is* the send button: the same card a tap on “Send” gets.
@@ -737,11 +944,22 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                                 val cont = waitForUser(context.getString(com.openminis.app.R.string.nm_hands_secret_field))
                                 if (!cont) return finish(Outcome.Stopped(stopReason.get() ?: "stopped"), steps, runId, lastScreen, traceDir, log, model.label)
                                 lastResult = "that field is a password or code field; the user handled it and says to continue."
-                                Thread.sleep(TAP_SETTLE_MS)
-                                continue
+                                val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                                if (preempted != null) {
+                                    applyVoiceCommand(preempted)
+                                    steps--
+                                    continue@taskLoop
+                                }
+                                continue@taskLoop
                             }
                         }
                         val gate = approveEnter(svc, opts.sessionId, field)
+                        val approvedEnterPreemption = voiceCommands.poll()
+                        if (approvedEnterPreemption != null) {
+                            applyVoiceCommand(approvedEnterPreemption)
+                            steps--
+                            continue@taskLoop
+                        }
                         if (gate.denied != null) {
                             trace(traceDir, steps, parsed.thought, reply, "refused: ${gate.denied}", lastScreen)
                             step(runId, steps, "enter", "refused", thoughtMs)
@@ -759,7 +977,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         lastResult = if (verifyField && focusedField(svc) != field) {
                             "the focused field changed; look at the screen again before submitting."
                         } else pressEnter(if (verifyField) field else focusedField(svc))
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.OpenApp -> {
                         val requested = resolveApp(action.appName)
@@ -777,7 +1000,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             // A note from a multi-app run must not be reused as one app's history.
                             if (requested.packageName != memoryApp) memoryTicket = null
                             capsule.stage?.say(context.getString(com.openminis.app.R.string.nm_hands_fx_open, requested.label))
-                            Thread.sleep(OPEN_APP_SETTLE_MS); "opened ${requested.label}."
+                            val preempted = settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                steps--
+                                continue@taskLoop
+                            }
+                            "opened ${requested.label}."
                         } else {
                             "no installed app matches “${action.appName}”. Installed: " + apps.take(40).joinToString(", ") { it.label } + ". Open it from the home screen if you must."
                         }
@@ -786,18 +1015,35 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         capsule.stage?.say(fxLabel(action))
                         val ok = if (background) display.back() else svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                         lastResult = if (ok) "pressed Back." else "Back is unavailable here."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     HandsAction.Home -> {
                         if (background) return finish(Outcome.Infeasible("Home is unavailable in a single-app background task."), steps, runId, lastScreen, traceDir, log, model.label)
                         capsule.stage?.say(fxLabel(action))
                         svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
                         lastResult = "went to the home screen."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            steps--
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Wait -> {
                         capsule.stage?.say(fxLabel(action))
-                        if (background) {
+                        if (voiceSession) {
+                            val preempted = waitForVoicePreemption(action.seconds * 1_000L)
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                steps--
+                                continue@taskLoop
+                            }
+                        } else if (background) {
                             phoneDecision.await(action.seconds.toLong(), TimeUnit.SECONDS)
                             checkRunning()
                         } else {
@@ -825,6 +1071,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             AppLogger.warning(TAG, "run failed: ${t.javaClass.simpleName} ${t.message}")
             return finish(Outcome.Failed("${t.javaClass.simpleName}: ${t.message}"), steps, runId, lastScreen, traceDir, log, model?.label)
         } finally {
+            synchronized(voicePreemptionLock) {
+                runStarted = false
+                voiceCommands.clear()
+            }
             progress(HandsRunProgress.Phase.CLEANING)
             try {
                 accessMonitor?.cancel()
@@ -943,10 +1193,17 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         userSignal.set(null)
         if (!came) requestStop("nobody continued within ${TAKE_OVER_TIMEOUT_MS / 60_000} minutes")
         if (stop.get()) return false
+        if (voiceSession) {
+            val preempted = voiceCommands.poll(600L, TimeUnit.MILLISECONDS)
+            if (preempted != null) {
+                voiceCommands.restoreIfEmpty(preempted)
+                return true
+            }
+        }
         val resumeDetail = lastStepSummary ?: memoryTitle ?: context.getString(R.string.nm_hands_status_working)
         progress(HandsRunProgress.Phase.LOOKING, summary = resumeDetail)
         capsule.working(progressStep.get(), resumeDetail)
-        Thread.sleep(600)
+        if (!voiceSession) Thread.sleep(600)
         return true
     }
 

@@ -30,7 +30,7 @@ internal object HandsChatTool {
         propertyOrdering = listOf("tool_title", "task", "app", "max_steps"),
     )
 
-    suspend fun execute(context: Context, sessionId: String, argsJson: String): ToolExecutionResult {
+    suspend fun execute(context: Context, sessionId: String, argsJson: String, voiceSession: Boolean = false): ToolExecutionResult {
         val args = try {
             JSONObject(argsJson)
         } catch (_: JSONException) {
@@ -47,6 +47,7 @@ internal object HandsChatTool {
                 maxSteps = args.optInt("max_steps").takeIf { it > 0 },
                 sessionId = sessionId,
                 toolTitle = title.trim().takeIf { it.isNotEmpty() },
+                voiceSession = voiceSession,
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
