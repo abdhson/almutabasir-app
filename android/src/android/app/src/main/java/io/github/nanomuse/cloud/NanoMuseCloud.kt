@@ -40,6 +40,7 @@ object NanoMuseCloud {
     private const val KEY_BASE = "cloud.base"
     private const val KEY_INSTANCE = "cloud.instance_id"
     private const val KEY_OFFICIAL_MIGRATION_DONE = "cloud.official_migration_v1"
+    private const val KEY_OFFICIAL_CATALOG_MIGRATION_DONE = "cloud.official_catalog_migration_v1"
     private const val KEY_OFFICIAL_MIGRATION_ACCOUNT = "cloud.official_migration_account"
     private const val KEY_CHANNEL = "cloud.channel"
     /** The relay's word on where the account is from (`"cn"`, contract C5); empty when it did not say. */
@@ -257,6 +258,8 @@ object NanoMuseCloud {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
     private val json = "application/json; charset=utf-8".toMediaType()
@@ -317,45 +320,121 @@ object NanoMuseCloud {
         val ctx = context.applicationContext
         migrationMutex.withLock {
             val p = prefs(ctx)
-            if (p.getBoolean(KEY_OFFICIAL_MIGRATION_DONE, false)) return@withLock
-            clearLegacySessionCredentials(ctx)
             val repository = repo(ctx) ?: return@withLock
             repository.awaitConfigLoaded()
             if (!repository.configLoaded.value) return@withLock
 
-            val instanceId = p.getString(KEY_INSTANCE, null)
-            val account = p.getString(KEY_OFFICIAL_MIGRATION_ACCOUNT, null).orEmpty()
-            io.github.nanomuse.sync.ConversationSync.exclusive {
-                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
-                    io.github.nanomuse.account.AccountData.leave(ctx, account, keep = true)
+            if (!p.getBoolean(KEY_OFFICIAL_MIGRATION_DONE, false)) {
+                clearLegacySessionCredentials(ctx)
+                val instanceId = p.getString(KEY_INSTANCE, null)
+                val account = p.getString(KEY_OFFICIAL_MIGRATION_ACCOUNT, null).orEmpty()
+                io.github.nanomuse.sync.ConversationSync.exclusive {
+                    if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                        io.github.nanomuse.account.AccountData.leave(ctx, account, keep = true)
+                    }
+                    clear(ctx, preserveInstance = true)
+                    if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                        io.github.nanomuse.account.AccountData.enter(ctx, io.github.nanomuse.account.AccountScope.LOCAL)
+                    }
                 }
-                clear(ctx, preserveInstance = true)
-                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
-                    io.github.nanomuse.account.AccountData.enter(ctx, io.github.nanomuse.account.AccountScope.LOCAL)
+
+                if (instanceId != null) {
+                    repository.deleteApiKey(instanceId)
+                    repository.instance(instanceId)
+                        ?.takeIf { it.providerType == ProviderType.openAI }
+                        ?.let { old ->
+                            repository.updateInstance(
+                                old.copy(
+                                    label = LABEL,
+                                    customBaseURL = DEFAULT_BASE,
+                                    appendV1Suffix = true,
+                                    isEnabled = false,
+                                ),
+                            )
+                        }
                 }
+                p.edit()
+                    .remove(KEY_OFFICIAL_MIGRATION_ACCOUNT)
+                    .putBoolean(KEY_OFFICIAL_MIGRATION_DONE, true)
+                    .apply()
+                _signedIn.value = false
             }
 
-            if (instanceId != null) {
-                repository.deleteApiKey(instanceId)
-                repository.instance(instanceId)
-                    ?.takeIf { it.providerType == ProviderType.openAI }
-                    ?.let { old ->
-                        repository.updateInstance(
-                            old.copy(
-                                label = LABEL,
-                                customBaseURL = DEFAULT_BASE,
-                                appendV1Suffix = true,
-                                isEnabled = false,
-                            ),
-                        )
-                    }
-            }
-            p.edit()
-                .remove(KEY_OFFICIAL_MIGRATION_ACCOUNT)
-                .putBoolean(KEY_OFFICIAL_MIGRATION_DONE, true)
-                .apply()
-            _signedIn.value = false
+            migrateLegacyCloudCatalog(ctx, p, repository)
         }
+    }
+
+    private fun migrateLegacyCloudCatalog(context: Context, prefs: android.content.SharedPreferences, repository: ProviderRepository) {
+        if (prefs.getBoolean(KEY_OFFICIAL_CATALOG_MIGRATION_DONE, false)) return
+
+        val config = repository.config.value
+        val cloudInstanceIds = buildSet {
+            prefs.getString(KEY_INSTANCE, null)?.takeIf { it.isNotBlank() }?.let(::add)
+            config.instances
+                .filter { it.label == LEGACY_LABEL || (it.label == LABEL && it.customBaseURL == DEFAULT_BASE) }
+                .forEach { add(it.id) }
+        }
+        // A prior build may have marked the session migration complete before clearing its
+        // provider key. Clear only the identified Cloud instances before any official request.
+        repository.deleteRelayAuthKey()
+        cloudInstanceIds.forEach { id ->
+            repository.deleteApiKey(id)
+            repository.instance(id)
+                ?.takeIf { it.providerType == ProviderType.openAI }
+                ?.let { old ->
+                    repository.updateInstance(
+                        old.copy(label = LABEL, customBaseURL = DEFAULT_BASE, appendV1Suffix = true, isEnabled = false),
+                    )
+                }
+        }
+        clear(context, preserveInstance = true)
+
+        val staleEntries = config.modelEntries.filter {
+            it.providerInstanceId in cloudInstanceIds && (!it.isCustom || isLegacyQwenModel(it.model.id))
+        }
+        val staleEntryIds = staleEntries.map { it.id }.toSet()
+        val previousGroups = config.modelGroups.map {
+            it.copy(memberEntryIds = it.memberEntryIds.toMutableList())
+        }
+
+        staleEntries.forEach { repository.removeEntry(it.id) }
+        val remainingEntryIds = repository.config.value.modelEntries.map { it.id }.toSet()
+        previousGroups.forEach { group ->
+            migrateLegacyCloudGroup(group, staleEntryIds)?.let { migrated ->
+                repository.updateGroup(
+                    migrated.copy(
+                        memberEntryIds = migrated.memberEntryIds
+                            .filter { it in remainingEntryIds }
+                            .toMutableList(),
+                    ),
+                )
+            }
+        }
+
+        prefs.edit()
+            .remove(KEY_MENU_IDS)
+            .remove(KEY_CATALOG_IDS)
+            .remove(KEY_RECOMMENDED)
+            .remove(KEY_SIGHTED)
+            .remove(KEY_CHAT_IDS)
+            .remove(KEY_GUI_IDS)
+            .remove(KEY_MODELS_AT)
+            .putBoolean(KEY_OFFICIAL_CATALOG_MIGRATION_DONE, true)
+            .apply()
+    }
+
+    private fun isLegacyQwenModel(modelId: String): Boolean {
+        val normalized = modelId.lowercase().replace(Regex("[^a-z0-9]"), "")
+        return "qwen36" in normalized && "27b" in normalized && "fp8" in normalized
+    }
+
+    internal fun migrateLegacyCloudGroup(group: ModelGroup, staleEntryIds: Set<String>): ModelGroup? {
+        val hasLegacyMembers = group.memberEntryIds.any { it in staleEntryIds }
+        if (group.name != LEGACY_LABEL && !hasLegacyMembers) return null
+        return group.copy(
+            name = LABEL,
+            memberEntryIds = group.memberEntryIds.filterNot { it in staleEntryIds }.toMutableList(),
+        )
     }
 
     private suspend fun ensureOfficialCloudReady(context: Context) {
@@ -1039,14 +1118,12 @@ object NanoMuseCloud {
             // (a member who swapped the recommended model for another must not get a
             // second "nanoMuse Cloud" group with the old one back on signing in again).
             val already = config.modelGroups.any {
-                chatEntry.id in it.memberEntryIds || ((it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isNotEmpty())
+                chatEntry.id in it.memberEntryIds || (it.name == LABEL && it.memberEntryIds.isNotEmpty())
             }
             if (!already) {
                 // A group of ours left empty by an earlier sign-out is reused rather
                 // than doubled; otherwise a new one.
-                val empty = config.modelGroups.firstOrNull {
-                    (it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isEmpty()
-                }
+                val empty = config.modelGroups.firstOrNull { it.name == LABEL && it.memberEntryIds.isEmpty() }
                 if (empty != null) {
                     repo.updateGroup(empty.copy(name = LABEL, memberEntryIds = (empty.memberEntryIds + chatEntry.id).toMutableList()))
                     if (repo.defaultPrimaryGroupId == null) repo.defaultPrimaryGroupId = empty.id
@@ -1062,7 +1139,7 @@ object NanoMuseCloud {
             if (default == null || default.memberEntryIds.isEmpty()) {
                 val groups = repo.config.value.modelGroups
                 repo.defaultPrimaryGroupId = (groups.firstOrNull { chatEntry.id in it.memberEntryIds }
-                    ?: groups.firstOrNull { (it.name == LABEL || it.name == LEGACY_LABEL) && it.memberEntryIds.isNotEmpty() })?.id
+                    ?: groups.firstOrNull { it.name == LABEL && it.memberEntryIds.isNotEmpty() })?.id
             }
         }
         // The image model is not written here any more (0.1.41): with nothing chosen,

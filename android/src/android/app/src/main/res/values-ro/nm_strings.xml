@@ -45,7 +45,7 @@
 
     <!-- First conversation: the scripted opening (see io.github.ALMUTABASIR.onboarding) -->
     <string name="nm_intro_hello">Bună, sunt ALMUTABASIR, asistentul care trăiește pe telefonul tău. Lasă-mă să-ți iau câteva lucruri de pe cap.</string>
-    <string name="nm_intro_how_i_work">Câteva lucruri despre cum lucrez:\n\n- Am propriul computer (un sandbox Linux și un browser), așa că pot rula comenzi, deschide site-uri și completa formulare.\n- Pot citi și organiza fișierele și fotografiile pe care mi le pui la dispoziție și pot avea grijă de mementouri și de sarcinile programate.\n- Înainte de orice pas care contează, te întreb mai întâi.\n- Totul rulează pe acest telefon. Mesajele tale ajung la modelul pe care l-ai configurat; cu ALMUTABASIR Cloud, această conversație te urmează și pe celelalte dispozitive; se poate opri din Controlul datelor.</string>
+    <string name="nm_intro_how_i_work">Câteva lucruri despre cum lucrez:\n\n- Am propriul computer (un sandbox Linux și un browser), așa că pot rula comenzi, deschide site-uri și completa formulare.\n- Pot citi și organiza fișierele și fotografiile pe care mi le pui la dispoziție și pot avea grijă de mementouri și de sarcinile programate.\n- Înainte de orice pas care contează, te întreb mai întâi.\n- Totul rulează pe acest telefon. Mesajele tale ajung la modelul pe care l-ai configurat; cu nanoMuse Cloud, această conversație te urmează și pe celelalte dispozitive; se poate opri din Controlul datelor.</string>
     <string name="nm_intro_ask_name">Înainte să începem, cum să-ți spun?</string>
 
     <!-- First conversation: the name chooser -->
@@ -376,7 +376,7 @@
     <string name="nm_own_clip_title">Clipul tău</string>
     <string name="nm_own_clip_body">Un videoclip scurt al tău rulează ca față în repaus, iar celelalte stări îl folosesc și ele. MP4 sau MOV cu video H.264, cel mult 15 secunde și 30 MB; rulează fără sunet, în buclă.</string>
     <string name="nm_own_clip_on">Clipul tău este activ și rulează pentru fiecare stare; acolo unde se arată o imagine statică rămân imaginile desenate. „Fața implicită” îl elimină.</string>
-    <string name="nm_own_clip_local">Clipul rămâne pe acest telefon. Nu este încărcat în ALMUTABASIR Cloud și nu este sincronizat cu celelalte dispozitive ale tale.</string>
+    <string name="nm_own_clip_local">Clipul rămâne pe acest telefon. Nu este încărcat în nanoMuse Cloud și nu este sincronizat cu celelalte dispozitive ale tale.</string>
     <string name="nm_own_clip_choose">Alege un clip</string>
     <string name="nm_own_clip_replace">Înlocuiește clipul</string>
     <string name="nm_own_clip_default">Fața implicită</string>
@@ -592,7 +592,7 @@
     <string name="nm_hands_why_default">implicitul mâinilor sub propria ta cheie</string>
     <string name="nm_hands_why_chat">modelul de chat ales de tine</string>
     <string name="nm_hands_why_group">primul din grupul tău implicit care poate vedea</string>
-    <string name="nm_hands_why_menu">modelul de ecran al ALMUTABASIR Cloud</string>
+    <string name="nm_hands_why_menu">modelul de ecran al nanoMuse Cloud</string>
     <string name="nm_hands_why_vision_group">Grupul tău de viziune</string>
     <string name="nm_hands_why_any">singurul model activat care poate vedea</string>
     <string name="nm_hands_section_rules">Cum se comportă</string>
@@ -656,7 +656,7 @@
     <string name="nm_pc_last_seen">văzut %1$s</string>
     <string name="nm_pc_offline">offline</string>
     <string name="nm_pc_online">online</string>
-    <string name="nm_pc_account_none">Acest telefon nu e conectat încă la ALMUTABASIR Cloud; conectează-te mai întâi, apoi computerul cu același cont.</string>
+    <string name="nm_pc_account_none">Acest telefon nu e conectat încă la nanoMuse Cloud; conectează-te mai întâi, apoi computerul cu același cont.</string>
     <string name="nm_pc_account_hint">Acest telefon e conectat ca %1$s; computerul trebuie să se conecteze cu același cont.</string>
     <string name="nm_pc_checking">Se verifică…</string>
     <string name="nm_pc_answering">%1$s răspunde</string>
@@ -679,7 +679,7 @@
     <string name="nm_risk_class_remote">Control la distanță</string>
     <string name="nm_hub_remote_reason">%1$s poate opera acest telefon</string>
 
-    <!-- ALMUTABASIR Cloud: sign in with a phone/e-mail code for a starter allowance -->
+    <!-- nanoMuse Cloud: sign in with a phone/e-mail code for a starter allowance -->
     <string name="nm_setup_own_key">Am propria mea cheie API</string>
 
     <!-- ALMUTABASIR: the first-run pages -->
@@ -688,7 +688,7 @@
     <string name="nm_welcome_fine_print">Un singur cont îți ține dispozitivele împreună și poartă utilizarea gratuită a modelului; nu se percepe nimic. Propria cheie API poate fi adăugată imediat după.</string>
     <string name="nm_setup_source_title">Care model răspunde?</string>
     <string name="nm_setup_source_sub">Contul tău aduce deja unul. Poți adăuga și propria cheie API și poți comuta oricând.</string>
-    <string name="nm_setup_source_cloud">Folosește modelul ALMUTABASIR Cloud</string>
+    <string name="nm_setup_source_cloud">Folosește modelul nanoMuse Cloud</string>
     <string name="nm_setup_source_cloud_sub">DeepSeek pentru chat și Qwen pentru mâini, cu un credit gratuit per cont plătit de dezvoltator. Nimic de configurat.</string>
     <string name="nm_setup_source_own_sub">OpenAI, Anthropic, DeepSeek, Bailian și alte endpointuri compatibile OpenAI. Cheia rămâne pe acest telefon.</string>
     <string name="nm_setup_source_fine_print">Cele două nu concurează: modelul Cloud rămâne disponibil, iar fiecare grup de modele își alege propriul.</string>
@@ -709,7 +709,7 @@
     <string name="nm_welcome_skip">Sari peste deocamdată</string>
     <string name="nm_welcome_hands_fine_print">Tot restul merge și fără ele. Le găsești sub Setări → Mâini oricând le vrei.</string>
     <string name="nm_welcome_meet_fine_print">Înainte de orice nu poate fi anulat (ștergere, trimitere, plată) se oprește și te întreabă mai întâi.</string>
-    <string name="nm_cloud_signin_title">Începe cu ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_signin_title">Începe cu nanoMuse Cloud</string>
     <string name="nm_cloud_signin_subtitle">Un cod pe telefon sau în inbox, sau parola ta, odată ce ai setat una.</string>
     <string name="nm_cloud_mode_code">Cu un cod</string>
     <string name="nm_cloud_mode_password">Cu o parolă</string>
@@ -734,7 +734,7 @@
     <string name="nm_cloud_server_https">Folosește https pentru un server din afara propriei rețele. http e în regulă pentru o adresă privată (10.x, 192.168.x, 172.16-31.x, localhost, un nume .local sau .ts.net).</string>
     <string name="nm_lan_only_https">http:// necriptat funcționează doar pentru adrese din propria rețea (10.x, 172.16-31.x, 192.168.x, nume .local); folosește https:// pentru %1$s.</string>
     <string name="nm_cloud_server_unreachable">Niciun relay nu a răspuns la %1$s. Verifică adresa și dacă relay-ul rulează.</string>
-    <string name="nm_cloud_server_default">Înapoi la ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_server_default">Înapoi la nanoMuse Cloud</string>
     <string name="nm_cloud_server_row">Server</string>
     <string name="nm_cloud_server_change">Schimbă</string>
     <string name="nm_cloud_server_change_confirm">Cheia acestui telefon aparține serverului actual. Deconectează-te mai întâi aici, apoi conectează-te la celălalt server din ecranul de conectare.</string>
@@ -755,11 +755,11 @@
     <string name="nm_cloud_used_today_open">Azi %1$s</string>
     <string name="nm_cloud_refresh">Actualizează soldul</string>
     <string name="nm_cloud_refreshing">Se actualizează…</string>
-    <string name="nm_cloud_how_it_works">ALMUTABASIR Cloud e un furnizor obișnuit în această aplicație: modelele lui sunt listate sub Furnizori și pot fi combinate cu ale tale într-un grup de modele.</string>
+    <string name="nm_cloud_how_it_works">nanoMuse Cloud e un furnizor obișnuit în această aplicație: modelele lui sunt listate sub Furnizori și pot fi combinate cu ale tale într-un grup de modele.</string>
     <string name="nm_cloud_open_provider">Setările furnizorului</string>
     <string name="nm_cloud_sign_out">Deconectează-te</string>
     <string name="nm_cloud_sign_out_sub">Cheia acestui telefon e revocată și furnizorul Cloud e eliminat; creditul rămâne la contul tău.</string>
-    <string name="nm_cloud_sign_out_confirm">Furnizorul ALMUTABASIR Cloud și modelele lui vor fi eliminate de pe acest telefon.</string>
+    <string name="nm_cloud_sign_out_confirm">Furnizorul nanoMuse Cloud și modelele lui vor fi eliminate de pe acest telefon.</string>
     <string name="nm_cloud_row_remaining">%1$s rămase</string>
     <string name="nm_cloud_row_sign_in">Conectează-te</string>
     <string name="nm_cloud_err_bad_identifier">Nu pare o adresă de e-mail.</string>
@@ -777,7 +777,7 @@
     <string name="nm_cloud_err_allowance_abroad">Creditul gratuit s-a epuizat. Invită un prieten (+¥%1$s pentru fiecare dintre voi) sau adaugă propria cheie sub Setări → Furnizori; OpenRouter e varianta rapidă: un cont, o cheie, plată după consum.</string>
     <string name="nm_cloud_warn_line">Creditul gratuit e aproape epuizat: ¥%1$s din ¥%2$s rămași. Invită un prieten (+¥%3$s pentru fiecare dintre voi) sau adaugă propria cheie, ambele sub Cont.</string>
     <string name="nm_cloud_err_rate_limited">Prea multe cereri deodată. O clipă, te rog.</string>
-    <string name="nm_cloud_err_unreachable">Nu s-a putut contacta ALMUTABASIR Cloud. Verifică conexiunea.</string>
+    <string name="nm_cloud_err_unreachable">Nu s-a putut contacta nanoMuse Cloud. Verifică conexiunea.</string>
     <string name="nm_cloud_err_generic">Ceva n-a mers.</string>
     <string name="nm_cloud_err_bad_credentials">E-mail sau parolă greșită.</string>
     <string name="nm_cloud_err_no_password">Acest cont nu are încă parolă. Conectează-te cu un cod, apoi setează una sub Cont.</string>
@@ -793,10 +793,10 @@
     <string name="nm_cloud_err_content_rejected">Verificarea de conținut a furnizorului modelului a respins această cerere. Încearcă alte cuvinte sau, dacă se repetă, începe o conversație nouă: cuvintele respinse pot fi mai devreme în conversație.</string>
     <string name="nm_cloud_err_provider_busy">Furnizorul modelului e ocupat acum. Reîncearcă peste puțin timp.</string>
     <string name="nm_cloud_err_provider_busy_wait">Furnizorul modelului e ocupat acum. Reîncearcă peste %1$s.</string>
-    <string name="nm_cloud_err_model_not_offered">ALMUTABASIR Cloud nu mai oferă acest model. Alege altul din Setări → ALMUTABASIR Cloud.</string>
-    <string name="nm_cloud_err_relay_down">ALMUTABASIR Cloud nu a răspuns. Reîncearcă peste puțin timp.</string>
-    <string name="nm_cloud_err_allowance_paused">Creditul gratuit e oprit pe acest relay deocamdată, nu epuizat. Adaugă o cheie proprie sau conectează-te cu un abonament pe care îl plătești deja, din Setări → ALMUTABASIR Cloud. Conectarea, dispozitivele și ce a rămas stau așa cum sunt.</string>
-    <string name="nm_cloud_err_service_paused">ALMUTABASIR Cloud e oprit de operator deocamdată; conectarea și datele tale sunt păstrate. Reîncearcă mai târziu.</string>
+    <string name="nm_cloud_err_model_not_offered">nanoMuse Cloud nu mai oferă acest model. Alege altul din Setări → nanoMuse Cloud.</string>
+    <string name="nm_cloud_err_relay_down">nanoMuse Cloud nu a răspuns. Reîncearcă peste puțin timp.</string>
+    <string name="nm_cloud_err_allowance_paused">Creditul gratuit e oprit pe acest relay deocamdată, nu epuizat. Adaugă o cheie proprie sau conectează-te cu un abonament pe care îl plătești deja, din Setări → nanoMuse Cloud. Conectarea, dispozitivele și ce a rămas stau așa cum sunt.</string>
+    <string name="nm_cloud_err_service_paused">nanoMuse Cloud e oprit de operator deocamdată; conectarea și datele tale sunt păstrate. Reîncearcă mai târziu.</string>
     <string name="nm_cloud_err_sync_paused">Sincronizarea conversațiilor e oprită pe acest relay deocamdată; ce e stocat se păstrează, iar dispozitivele tale merg mai departe pe cont propriu.</string>
     <string name="nm_cloud_err_hub_paused">Legătura între dispozitive e oprită pe acest relay deocamdată; fiecare dispozitiv merge mai departe pe cont propriu.</string>
     <string name="nm_refusal_relay_says">Relay-ul spune: %1$s</string>
@@ -883,7 +883,7 @@
     <string name="nm_data_title">Controlul datelor</string>
     <string name="nm_data_improve">Ajută la îmbunătățirea modelelor AI ALMUTABASIR</string>
     <string name="nm_data_why">Cât e pornit, textul acestor conversații (ce ai scris, ce a răspuns modelul și uneltele pe care a ales să le apeleze) intră și în setul de antrenare al modelului deschis al comunității: fără memoria ta sau SOUL (promptul de sistem), fără ce au returnat uneltele, fără imagini și fără cine ești. Oprit, nimic în plus nu mai intră; înregistrarea în sine rămâne până o ștergi. Schimburile cu propria ta cheie sunt în înregistrare, niciodată în setul de antrenare.</string>
-    <string name="nm_data_record_why">ALMUTABASIR Cloud păstrează întreg fiecare schimb al conversațiilor tale cu modelele sale ca înregistrare a contului tău: ce a plecat spre model, ce a răspuns, uneltele și ce au returnat, imaginile ca fișiere. De la aplicația 1.0.7 intră și schimburile la care s-a răspuns cu propria ta cheie. Sunt datele tale: doar dispozitivele tale și cine ține relay-ul le pot citi.</string>
+    <string name="nm_data_record_why">nanoMuse Cloud păstrează întreg fiecare schimb al conversațiilor tale cu modelele sale ca înregistrare a contului tău: ce a plecat spre model, ce a răspuns, uneltele și ce au returnat, imaginile ca fișiere. De la aplicația 1.0.7 intră și schimburile la care s-a răspuns cu propria ta cheie. Sunt datele tale: doar dispozitivele tale și cine ține relay-ul le pot citi.</string>
     <string name="nm_data_record_held">Înregistrarea ține %1$d schimburi ale acestui cont (%2$d cu propriile tale chei), cu %3$d imagini.</string>
     <string name="nm_data_record_empty">Înregistrarea nu ține încă nimic din acest cont.</string>
     <string name="nm_data_record_keep_days">Acest relay păstrează un schimb %1$d zile.</string>
@@ -897,7 +897,7 @@
     <string name="nm_data_delete_sub">Elimină înregistrarea conversațiilor acestui cont și fiecare schimb de antrenare păstrat din ea, fie că întrerupătorul e acum pornit sau oprit. Oprirea întrerupătorului păstrează ce s-a păstrat până ștergi aici.</string>
     <string name="nm_data_delete_confirm">Înregistrarea conversațiilor tale și schimburile de antrenare păstrate sunt eliminate de pe server. Nu se poate anula.</string>
     <string name="nm_data_deleted">Șters: %1$d schimburi din înregistrare, %2$d fișiere, %3$d schimburi de antrenare.</string>
-    <string name="nm_data_sign_in">Conectează-te la ALMUTABASIR Cloud pentru a-l folosi.</string>
+    <string name="nm_data_sign_in">Conectează-te la nanoMuse Cloud pentru a-l folosi.</string>
     <string name="nm_data_privacy">Politica de confidențialitate</string>
     <string name="nm_data_status_on">Pornit</string>
     <string name="nm_data_status_off">Oprit</string>
@@ -985,7 +985,7 @@
     <string name="nm_hub_channel">Mesaje de la dispozitivele tale</string>
     <string name="nm_hub_service_channel">Conectat la dispozitivele tale</string>
     <string name="nm_hub_service_title">ALMUTABASIR · accesibil de pe dispozitivele tale</string>
-    <string name="nm_hub_service_connecting">Se conectează la ALMUTABASIR Cloud…</string>
+    <string name="nm_hub_service_connecting">Se conectează la nanoMuse Cloud…</string>
     <string name="nm_hub_service_alone">Niciun alt dispozitiv nu e online acum</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="one">%d dispozitiv online</item>
@@ -1089,13 +1089,13 @@
 
     <!-- Conversation sync between the account's devices (contract C7) -->
     <string name="nm_sync_title">Sincronizează conversațiile între dispozitivele mele</string>
-    <string name="nm_sync_caption">Textul conversațiilor tale e păstrat pe ALMUTABASIR Cloud, ca fiecare dispozitiv să arate aceleași conversații. Fișierele și imaginile rămân pe dispozitivul pe care au fost create.</string>
+    <string name="nm_sync_caption">Textul conversațiilor tale e păstrat pe nanoMuse Cloud, ca fiecare dispozitiv să arate aceleași conversații. Fișierele și imaginile rămân pe dispozitivul pe care au fost create.</string>
     <string name="nm_sync_sign_in">Conectează-te pentru a sincroniza</string>
     <string name="nm_sync_on_toast">Pornit. Conversațiile acestui telefon se trimit.</string>
     <string name="nm_sync_off_toast">Oprit. Ce era păstrat a fost șters.</string>
     <string name="nm_sync_delete">Șterge conversațiile sincronizate</string>
-    <string name="nm_sync_delete_sub">Elimină textul conversațiilor tale de pe ALMUTABASIR Cloud. Fiecare dispozitiv păstrează ce are deja; sincronizarea rămâne pornită.</string>
-    <string name="nm_sync_delete_confirm">Conversațiile păstrate pe ALMUTABASIR Cloud sunt eliminate. Conversațiile de pe dispozitivele tale rămân așa cum sunt.</string>
+    <string name="nm_sync_delete_sub">Elimină textul conversațiilor tale de pe nanoMuse Cloud. Fiecare dispozitiv păstrează ce are deja; sincronizarea rămâne pornită.</string>
+    <string name="nm_sync_delete_confirm">Conversațiile păstrate pe nanoMuse Cloud sunt eliminate. Conversațiile de pe dispozitivele tale rămân așa cum sunt.</string>
     <string name="nm_sync_deleted">Conversațiile sincronizate au fost șterse.</string>
     <string name="nm_sync_from">De la %1$s</string>
     <string name="nm_sync_attachment_note">[Atașament %1$s, rămâne pe dispozitivul pe care a fost creat]</string>
@@ -1153,7 +1153,7 @@
     <string name="nm_network_test_fail">%1$s nu a putut fi atins prin proxy: %2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">Introdu o gazdă și un port între 1 și 65535.</string>
-    <string name="nm_network_proxy_caption">Doar cererile către furnizorii adăugați cu cheia ta și către planul ChatGPT trec prin el. ALMUTABASIR Cloud, computerele tale și rețeaua locală, niciodată. Păstrat doar pe acest telefon.</string>
+    <string name="nm_network_proxy_caption">Doar cererile către furnizorii adăugați cu cheia ta și către planul ChatGPT trec prin el. nanoMuse Cloud, computerele tale și rețeaua locală, niciodată. Păstrat doar pe acest telefon.</string>
     <string name="nm_network_hosts_caption">Trece prin proxy: %1$s</string>
     <string name="nm_ways_title_day">Partea de azi a creditului gratuit s-a epuizat.</string>
     <string name="nm_ways_day_sub">Revine cu ziua nouă; căile de mai jos funcționează acum.</string>
@@ -1164,7 +1164,7 @@
     <string name="nm_ways_devices">Dispozitive</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">Modele</string>
-    <string name="nm_models_intro">Care model face ce. Fiecare rând deschide o listă de alegere; acolo apar ALMUTABASIR Cloud și furnizorii adăugați de tine, cu modelele potrivite.</string>
+    <string name="nm_models_intro">Care model face ce. Fiecare rând deschide o listă de alegere; acolo apar nanoMuse Cloud și furnizorii adăugați de tine, cu modelele potrivite.</string>
     <string name="nm_models_chat_title">Chat</string>
     <string name="nm_models_chat_sub">Modelul care vorbește cu tine.</string>
     <string name="nm_models_hands_title">Operarea ecranului</string>
@@ -1176,19 +1176,19 @@
     <string name="nm_models_chat_applies">Se aplică la chatul principal și la chaturile noi; un chat secundar își păstrează modelul.</string>
     <string name="nm_models_media_more">Mai multe opțiuni pentru imagini și clipuri</string>
     <string name="nm_models_media_more_sub">Scrie numele unui model, vezi ce se oprește fără fiecare model sau verifică din nou ce modele video poate folosi o cheie.</string>
-    <string name="nm_models_cloud_switch">Folosește modelele ALMUTABASIR Cloud</string>
-    <string name="nm_models_cloud_on_sub">ALMUTABASIR Cloud este una dintre sursele rândurilor de mai jos; ce rulează pe el se scade din cota ta.</string>
-    <string name="nm_models_cloud_off_sub">Oprit: nimic nu rulează pe ALMUTABASIR Cloud decât dacă atingi \"Folosește ALMUTABASIR Cloud de data asta\". Rămâi conectat pentru sincronizare și dispozitivele tale.</string>
-    <string name="nm_models_cloud_off_refused">Adaugă mai întâi un furnizor al tău; cu ALMUTABASIR Cloud oprit, nimic altceva nu ar putea răspunde.</string>
+    <string name="nm_models_cloud_switch">Folosește modelele nanoMuse Cloud</string>
+    <string name="nm_models_cloud_on_sub">nanoMuse Cloud este una dintre sursele rândurilor de mai jos; ce rulează pe el se scade din cota ta.</string>
+    <string name="nm_models_cloud_off_sub">Oprit: nimic nu rulează pe nanoMuse Cloud decât dacă atingi \"Folosește nanoMuse Cloud de data asta\". Rămâi conectat pentru sincronizare și dispozitivele tale.</string>
+    <string name="nm_models_cloud_off_refused">Adaugă mai întâi un furnizor al tău; cu nanoMuse Cloud oprit, nimic altceva nu ar putea răspunde.</string>
     <string name="nm_chat_no_model">Niciun model nu poate răspunde acum. Alege unul în Setări › Modele.</string>
-    <string name="nm_cloud_provider_no_delete">Acest furnizor este contul tău ALMUTABASIR Cloud. Oprește-l mai sus ca să nu-i mai folosești modelele; pentru deconectare, deschide Setări › ALMUTABASIR Cloud.</string>
+    <string name="nm_cloud_provider_no_delete">Acest furnizor este contul tău nanoMuse Cloud. Oprește-l mai sus ca să nu-i mai folosești modelele; pentru deconectare, deschide Setări › nanoMuse Cloud.</string>
     <string name="nm_welcome_own_key">Folosește propria cheie API</string>
     <string name="nm_useit_title">La ce să o folosești</string>
     <string name="nm_useit_body_signed_out">Alege de ce să se ocupe această cheie.</string>
     <string name="nm_useit_use">Folosește</string>
     <string name="nm_useit_not_now">Nu acum</string>
     <string name="nm_useit_footnote">Poți schimba asta oricând din Setări › Modele.</string>
-    <string name="nm_retry_on_cloud">Folosește ALMUTABASIR Cloud de data aceasta</string>
+    <string name="nm_retry_on_cloud">Folosește nanoMuse Cloud de data aceasta</string>
     <string name="nm_hands_why_chat_provider">implicitul mâinilor de la furnizorul tău de chat</string>
     <string name="nm_models_auto">Automat</string>
     <string name="nm_models_auto_currently">În prezent %1$s</string>
@@ -1513,16 +1513,16 @@
     <string name="nm_voice_input_button_title">Buton integrat de introducere vocală</string>
     <string name="nm_voice_input_button_sub">Dezactivat implicit; folosește dictarea tastaturii pentru voce în text sau activează-l pentru a deschide panoul vocal integrat</string>
     <string name="nm_psync_title">Sincronizează furnizorii API între dispozitivele mele</string>
-    <string name="nm_psync_caption">Adresele API, modelele și cheile tale sunt criptate cu AES-256-GCM în ALMUTABASIR Cloud pentru a fi partajate între toate dispozitivele conectate. Adresele locale loopback și conectările OAuth rămân pe acest dispozitiv.</string>
+    <string name="nm_psync_caption">Adresele API, modelele și cheile tale sunt criptate cu AES-256-GCM în nanoMuse Cloud pentru a fi partajate între toate dispozitivele conectate. Adresele locale loopback și conectările OAuth rămân pe acest dispozitiv.</string>
     <string name="nm_psync_sign_in">Conectează-te pentru a sincroniza.</string>
     <string name="nm_psync_kept">%1$d sincronizați până acum.</string>
     <string name="nm_psync_on_toast">Activat. Furnizorii tăi API sunt în curs de sincronizare.</string>
-    <string name="nm_psync_off_toast">Dezactivat. Furnizorii API sincronizați au fost șterși din ALMUTABASIR Cloud.</string>
-    <string name="nm_psync_off_confirm">Dezactivarea șterge imediat toți furnizorii API sincronizați din ALMUTABASIR Cloud. Configurările locale de pe fiecare dispozitiv rămân.</string>
+    <string name="nm_psync_off_toast">Dezactivat. Furnizorii API sincronizați au fost șterși din nanoMuse Cloud.</string>
+    <string name="nm_psync_off_confirm">Dezactivarea șterge imediat toți furnizorii API sincronizați din nanoMuse Cloud. Configurările locale de pe fiecare dispozitiv rămân.</string>
     <string name="nm_psync_turn_off">Dezactivează</string>
     <string name="nm_psync_delete">Șterge furnizorii API sincronizați</string>
-    <string name="nm_psync_delete_sub">Elimină copiile criptate din ALMUTABASIR Cloud. Fiecare dispozitiv păstrează ce are deja; sincronizarea rămâne activă.</string>
-    <string name="nm_psync_delete_confirm">Furnizorii API sincronizați și cheile criptate vor fi șterși din ALMUTABASIR Cloud. Configurările de pe dispozitivele tale rămân neschimbate.</string>
+    <string name="nm_psync_delete_sub">Elimină copiile criptate din nanoMuse Cloud. Fiecare dispozitiv păstrează ce are deja; sincronizarea rămâne activă.</string>
+    <string name="nm_psync_delete_confirm">Furnizorii API sincronizați și cheile criptate vor fi șterși din nanoMuse Cloud. Configurările de pe dispozitivele tale rămân neschimbate.</string>
     <string name="nm_psync_deleted">Furnizorii API sincronizați au fost șterși.</string>
 
     <string name="nm_data_deleted_simple">Înregistrările salvate au fost șterse.</string>

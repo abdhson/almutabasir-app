@@ -28,7 +28,7 @@ object SettingsSearchIndex {
             "model", "models", "مجموعة النماذج", "نموذج", "default model", "النموذج الافتراضي", "chat model",
             "image model", "video model", "voice model", "model slots", "أدوات النموذج",
         )),
-        Page(listOf("Cloud", "Account", "الحساب", "السحابة", "ALMUTABASIR Cloud"), listOf(
+        Page(listOf("Cloud", "Account", "الحساب", "السحابة", "nanoMuse Cloud"), listOf(
             "account", "sign in", "تسجيل الدخول", "allowance", "رصيد", "sync", "مزامنة", "cloud", "سحابة",
         )),
         Page(listOf("Usage", "Usage statistics", "الاستخدام", "إحصاءات الاستخدام"), listOf(

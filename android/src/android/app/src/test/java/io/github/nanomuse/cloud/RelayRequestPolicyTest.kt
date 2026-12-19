@@ -1,5 +1,6 @@
 package io.github.nanomuse.cloud
 
+import com.openminis.app.data.model.ModelGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -25,5 +26,16 @@ class RelayRequestPolicyTest {
     @Test fun `model routes are recognized independently of local-only routes`() {
         assertTrue(RelayRequestPolicy.isModelEndpoint("/v1/chat/completions"))
         assertTrue(RelayRequestPolicy.isModelEndpoint("/v1/models"))
+    }
+
+    @Test fun `legacy cloud group is renamed and stale membership removed`() {
+        val group = ModelGroup(name = "ALMUTABASIR Cloud").apply {
+            memberEntryIds.addAll(listOf("legacy-qwen", "kept-model"))
+        }
+
+        val migrated = NanoMuseCloud.migrateLegacyCloudGroup(group, setOf("legacy-qwen"))!!
+
+        assertEquals("nanoMuse Cloud", migrated.name)
+        assertEquals(listOf("kept-model"), migrated.memberEntryIds)
     }
 }

@@ -43,7 +43,7 @@
 
     <!-- First conversation: the scripted opening (see io.github.ALMUTABASIR.onboarding) -->
     <string name="nm_intro_hello">Hi, ako si ALMUTABASIR, ang assistant na nakatira sa telepono mo. Hayaan mong bawasan ko ang mga inaasikaso mo.</string>
-    <string name="nm_intro_how_i_work">Kaunti tungkol sa kung paano ako gumagana:\n\n- May sarili akong computer (isang Linux sandbox at isang browser), kaya kaya kong magpatakbo ng mga command, magbukas ng mga website at magpuno ng mga form.\n- Kaya kong basahin at ayusin ang mga file at larawang imo-mount mo para sa akin, at asikasuhin ang mga paalala at naka-iskedyul na gawain.\n- Bago ang anumang mahalagang hakbang, magtatanong muna ako sa iyo.\n- Lahat ay tumatakbo sa teleponong ito. Ang mga mensahe mo ay napupunta sa modelong itinakda mo; kapag naka-sign in sa ALMUTABASIR Cloud, sumusunod din ang usapang ito sa iba mo pang device; maaari itong patayin sa Mga kontrol sa data.</string>
+    <string name="nm_intro_how_i_work">Kaunti tungkol sa kung paano ako gumagana:\n\n- May sarili akong computer (isang Linux sandbox at isang browser), kaya kaya kong magpatakbo ng mga command, magbukas ng mga website at magpuno ng mga form.\n- Kaya kong basahin at ayusin ang mga file at larawang imo-mount mo para sa akin, at asikasuhin ang mga paalala at naka-iskedyul na gawain.\n- Bago ang anumang mahalagang hakbang, magtatanong muna ako sa iyo.\n- Lahat ay tumatakbo sa teleponong ito. Ang mga mensahe mo ay napupunta sa modelong itinakda mo; kapag naka-sign in sa nanoMuse Cloud, sumusunod din ang usapang ito sa iba mo pang device; maaari itong patayin sa Mga kontrol sa data.</string>
     <string name="nm_intro_ask_name">Bago tayo magsimula, ano ang itatawag ko sa iyo?</string>
 
     <!-- First conversation: the name chooser -->
@@ -373,7 +373,7 @@
     <string name="nm_own_clip_title">Ang sarili mong clip</string>
     <string name="nm_own_clip_body">Isang maikling video mo ang tumutugtog bilang mukha kapag nakapahinga, at ginagamit din ito ng ibang mood. MP4 o MOV na may H.264 na video, hanggang 15 segundo at 30 MB; naka-mute at paulit-ulit itong tumutugtog.</string>
     <string name="nm_own_clip_on">Naka-on ang clip mo at tumutugtog ito sa bawat mood; kung saan ipinapakita ang isang still, ginagamit pa rin ang mga iginuhit na larawan. Inaalis ito ng “Default na mukha”.</string>
-    <string name="nm_own_clip_local">Nananatili ang clip sa teleponong ito. Hindi ito ina-upload sa ALMUTABASIR Cloud o sini-sync sa iba mong device.</string>
+    <string name="nm_own_clip_local">Nananatili ang clip sa teleponong ito. Hindi ito ina-upload sa nanoMuse Cloud o sini-sync sa iba mong device.</string>
     <string name="nm_own_clip_choose">Pumili ng clip</string>
     <string name="nm_own_clip_replace">Palitan ang clip</string>
     <string name="nm_own_clip_default">Default na mukha</string>
@@ -589,7 +589,7 @@
     <string name="nm_hands_why_default">ang default ng mga kamay sa ilalim ng sarili mong key</string>
     <string name="nm_hands_why_chat">ang chat model na pinili mo</string>
     <string name="nm_hands_why_group">una sa default mong grupo na nakakakita</string>
-    <string name="nm_hands_why_menu">ang screen model ng ALMUTABASIR Cloud</string>
+    <string name="nm_hands_why_menu">ang screen model ng nanoMuse Cloud</string>
     <string name="nm_hands_why_vision_group">ang Vision Group mo</string>
     <string name="nm_hands_why_any">ang tanging naka-enable na modelong nakakakita</string>
     <string name="nm_hands_section_rules">Paano ito kumikilos</string>
@@ -653,7 +653,7 @@
     <string name="nm_pc_last_seen">nakita %1$s</string>
     <string name="nm_pc_offline">offline</string>
     <string name="nm_pc_online">online</string>
-    <string name="nm_pc_account_none">Hindi pa naka-sign in sa ALMUTABASIR Cloud ang teleponong ito; mag-sign in muna, saka ang computer gamit ang parehong account.</string>
+    <string name="nm_pc_account_none">Hindi pa naka-sign in sa nanoMuse Cloud ang teleponong ito; mag-sign in muna, saka ang computer gamit ang parehong account.</string>
     <string name="nm_pc_account_hint">Naka-sign in ang teleponong ito bilang %1$s; dapat mag-sign in ang computer gamit ang parehong account.</string>
     <string name="nm_pc_checking">Sinusuri…</string>
     <string name="nm_pc_answering">Sumasagot ang %1$s</string>
@@ -676,7 +676,7 @@
     <string name="nm_risk_class_remote">Remote na kontrol</string>
     <string name="nm_hub_remote_reason">Maaaring patakbuhin ng %1$s ang teleponong ito</string>
 
-    <!-- ALMUTABASIR Cloud: sign in with a phone/e-mail code for a starter allowance -->
+    <!-- nanoMuse Cloud: sign in with a phone/e-mail code for a starter allowance -->
     <string name="nm_setup_own_key">May sarili akong API key</string>
 
     <!-- ALMUTABASIR: the first-run pages -->
@@ -685,7 +685,7 @@
     <string name="nm_welcome_fine_print">Isang account ang nagsasama-sama sa mga device mo at nagdadala ng libreng paggamit ng modelo; walang sinisingil. Maidaragdag ang sarili mong API key kaagad pagkatapos.</string>
     <string name="nm_setup_source_title">Aling modelo ang sasagot?</string>
     <string name="nm_setup_source_sub">May dala nang isa ang account mo. Maaari ka ring magdagdag ng sarili mong API key at lumipat anumang oras.</string>
-    <string name="nm_setup_source_cloud">Gamitin ang modelo ng ALMUTABASIR Cloud</string>
+    <string name="nm_setup_source_cloud">Gamitin ang modelo ng nanoMuse Cloud</string>
     <string name="nm_setup_source_cloud_sub">DeepSeek para sa chat at Qwen para sa mga kamay, na may libreng allowance bawat account na binabayaran ng developer. Walang iko-configure.</string>
     <string name="nm_setup_source_own_sub">OpenAI, Anthropic, DeepSeek, Bailian at iba pang OpenAI-compatible na endpoint. Nananatili sa teleponong ito ang key.</string>
     <string name="nm_setup_source_fine_print">Hindi nagtutunggali ang dalawa: nananatiling available ang modelo ng Cloud, at bawat grupo ng modelo ay pumipili ng sarili nito.</string>
@@ -706,7 +706,7 @@
     <string name="nm_welcome_skip">Laktawan muna</string>
     <string name="nm_welcome_hands_fine_print">Gumagana ang lahat ng iba pa kahit wala ang mga ito. Nasa Mga setting → Mga kamay ang mga ito kapag gusto mo.</string>
     <string name="nm_welcome_meet_fine_print">Bago ang anumang hindi na nito mababawi (pagbura, pagpapadala, pagbabayad) humihinto ito at nagtatanong muna sa iyo.</string>
-    <string name="nm_cloud_signin_title">Magsimula sa ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_signin_title">Magsimula sa nanoMuse Cloud</string>
     <string name="nm_cloud_signin_subtitle">Isang code sa telepono o inbox mo, o ang password mo, kapag nakapagtakda ka na.</string>
     <string name="nm_cloud_mode_code">Gamit ang code</string>
     <string name="nm_cloud_mode_password">Gamit ang password</string>
@@ -731,7 +731,7 @@
     <string name="nm_cloud_server_https">Gumamit ng https para sa server na nasa labas ng sarili mong network. Puwede ang http para sa pribadong address (10.x, 192.168.x, 172.16-31.x, localhost, isang .local o .ts.net na pangalan).</string>
     <string name="nm_lan_only_https">Gumagana lang ang plain http:// para sa mga address sa sarili mong network (10.x, 172.16-31.x, 192.168.x, mga .local na pangalan); gamitin ang https:// para sa %1$s.</string>
     <string name="nm_cloud_server_unreachable">Walang relay na sumagot sa %1$s. Suriin ang address at kung tumatakbo ang relay.</string>
-    <string name="nm_cloud_server_default">Bumalik sa ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_server_default">Bumalik sa nanoMuse Cloud</string>
     <string name="nm_cloud_server_row">Server</string>
     <string name="nm_cloud_server_change">Palitan</string>
     <string name="nm_cloud_server_change_confirm">Ang key ng teleponong ito ay para sa kasalukuyang server. Mag-sign out muna rito, saka mag-sign in sa ibang server mula sa sign-in screen.</string>
@@ -752,11 +752,11 @@
     <string name="nm_cloud_used_today_open">Ngayong araw %1$s</string>
     <string name="nm_cloud_refresh">I-refresh ang balanse</string>
     <string name="nm_cloud_refreshing">Nire-refresh…</string>
-    <string name="nm_cloud_how_it_works">Isang karaniwang provider sa app na ito ang ALMUTABASIR Cloud: nakalista ang mga modelo nito sa ilalim ng Mga provider at maaaring ihalo sa sarili mo sa isang grupo ng modelo.</string>
+    <string name="nm_cloud_how_it_works">Isang karaniwang provider sa app na ito ang nanoMuse Cloud: nakalista ang mga modelo nito sa ilalim ng Mga provider at maaaring ihalo sa sarili mo sa isang grupo ng modelo.</string>
     <string name="nm_cloud_open_provider">Mga setting ng provider</string>
     <string name="nm_cloud_sign_out">Mag-sign out</string>
     <string name="nm_cloud_sign_out_sub">Babawiin ang key ng teleponong ito at aalisin ang Cloud provider; mananatili ang allowance sa account mo.</string>
-    <string name="nm_cloud_sign_out_confirm">Aalisin sa teleponong ito ang ALMUTABASIR Cloud provider at ang mga modelo nito.</string>
+    <string name="nm_cloud_sign_out_confirm">Aalisin sa teleponong ito ang nanoMuse Cloud provider at ang mga modelo nito.</string>
     <string name="nm_cloud_row_remaining">%1$s ang natitira</string>
     <string name="nm_cloud_row_sign_in">Mag-sign in</string>
     <string name="nm_cloud_err_bad_identifier">Hindi mukhang e-mail address iyan.</string>
@@ -774,7 +774,7 @@
     <string name="nm_cloud_err_allowance_abroad">Naubos na ang libreng allowance. Mag-imbita ng kaibigan (+¥%1$s para sa inyong dalawa) o magdagdag ng sarili mong key sa ilalim ng Mga setting → Mga provider; ang OpenRouter ang mabilis na paraan: isang account, isang key, bayad ayon sa gamit.</string>
     <string name="nm_cloud_warn_line">Malapit nang maubos ang libreng allowance: ¥%1$s sa ¥%2$s ang natitira. Mag-imbita ng kaibigan (+¥%3$s para sa inyong dalawa) o magdagdag ng sarili mong key, pareho sa ilalim ng Account.</string>
     <string name="nm_cloud_err_rate_limited">Masyadong maraming request nang sabay-sabay. Sandali lang.</string>
-    <string name="nm_cloud_err_unreachable">Hindi maabot ang ALMUTABASIR Cloud. Suriin ang koneksyon.</string>
+    <string name="nm_cloud_err_unreachable">Hindi maabot ang nanoMuse Cloud. Suriin ang koneksyon.</string>
     <string name="nm_cloud_err_generic">May nagkamali.</string>
     <string name="nm_cloud_err_bad_credentials">Maling e-mail o password.</string>
     <string name="nm_cloud_err_no_password">Wala pang password ang account na ito. Mag-sign in gamit ang code, saka magtakda ng isa sa ilalim ng Account.</string>
@@ -790,10 +790,10 @@
     <string name="nm_cloud_err_content_rejected">Tinanggihan ng content check ng model provider ang kahilingang ito. Subukan ang ibang mga salita, o magsimula ng bagong chat kung paulit-ulit itong nangyayari: ang mga salitang tinutulan nito ay maaaring nasa mas maagang bahagi ng usapan.</string>
     <string name="nm_cloud_err_provider_busy">Abala ngayon ang provider ng model. Subukan muli maya-maya.</string>
     <string name="nm_cloud_err_provider_busy_wait">Abala ngayon ang provider ng model. Subukan muli pagkalipas ng %1$s.</string>
-    <string name="nm_cloud_err_model_not_offered">Hindi na inaalok ng ALMUTABASIR Cloud ang model na iyan. Pumili ng iba sa Settings → ALMUTABASIR Cloud.</string>
-    <string name="nm_cloud_err_relay_down">Hindi sumagot ang ALMUTABASIR Cloud. Subukan muli maya-maya.</string>
-    <string name="nm_cloud_err_allowance_paused">Naka-pause muna ang libreng allowance sa relay na ito, hindi ito naubos. Magdagdag ng sarili mong key o mag-sign in gamit ang plan na binabayaran mo na, sa Settings → ALMUTABASIR Cloud. Mananatili ang sign-in mo, ang mga device mo at ang natitira.</string>
-    <string name="nm_cloud_err_service_paused">Naka-pause muna ang ALMUTABASIR Cloud ng operator nito; nakatago ang sign-in at data mo. Subukan muli mamaya.</string>
+    <string name="nm_cloud_err_model_not_offered">Hindi na inaalok ng nanoMuse Cloud ang model na iyan. Pumili ng iba sa Settings → nanoMuse Cloud.</string>
+    <string name="nm_cloud_err_relay_down">Hindi sumagot ang nanoMuse Cloud. Subukan muli maya-maya.</string>
+    <string name="nm_cloud_err_allowance_paused">Naka-pause muna ang libreng allowance sa relay na ito, hindi ito naubos. Magdagdag ng sarili mong key o mag-sign in gamit ang plan na binabayaran mo na, sa Settings → nanoMuse Cloud. Mananatili ang sign-in mo, ang mga device mo at ang natitira.</string>
+    <string name="nm_cloud_err_service_paused">Naka-pause muna ang nanoMuse Cloud ng operator nito; nakatago ang sign-in at data mo. Subukan muli mamaya.</string>
     <string name="nm_cloud_err_sync_paused">Naka-pause muna ang pag-sync ng mga usapan sa relay na ito; nananatili ang nakatago, at gumagana pa rin ang mga device mo nang mag-isa.</string>
     <string name="nm_cloud_err_hub_paused">Naka-pause muna ang ugnayan ng mga device sa relay na ito; gumagana pa rin ang bawat device nang mag-isa.</string>
     <string name="nm_refusal_relay_says">Sabi ng relay: %1$s</string>
@@ -880,7 +880,7 @@
     <string name="nm_data_title">Mga kontrol sa data</string>
     <string name="nm_data_improve">Tumulong na pagbutihin ang mga AI model ng ALMUTABASIR</string>
     <string name="nm_data_why">Habang naka-on ito, ang teksto ng mga chat na iyon (ang isinulat mo, ang isinagot ng modelo at ang mga tool na pinili nitong tawagin) ay pumapasok din sa training set ng sariling open model ng komunidad: wala ang memorya o SOUL mo (ang system prompt), ang ibinalik ng mga tool, ang mga larawan, o kung sino ka. Kapag naka-off, wala nang papasok pa; ang record mismo ay nananatili hanggang burahin mo. Ang mga turn gamit ang sarili mong key ay nasa record, hindi kailanman sa training set.</string>
-    <string name="nm_data_record_why">Itinatago ng ALMUTABASIR Cloud nang buo ang bawat turn ng mga chat mo sa mga modelo nito bilang record ng account mo: ang ipinadala sa modelo, ang isinagot nito, ang mga tool at ang ibinalik ng mga ito, ang mga larawan bilang file. Mula sa app 1.0.7, kasama na rin ang mga turn na sinagot gamit ang sarili mong key. Data mo ito: ang mga device mo lang at ang nagpapatakbo ng relay ang makakabasa nito.</string>
+    <string name="nm_data_record_why">Itinatago ng nanoMuse Cloud nang buo ang bawat turn ng mga chat mo sa mga modelo nito bilang record ng account mo: ang ipinadala sa modelo, ang isinagot nito, ang mga tool at ang ibinalik ng mga ito, ang mga larawan bilang file. Mula sa app 1.0.7, kasama na rin ang mga turn na sinagot gamit ang sarili mong key. Data mo ito: ang mga device mo lang at ang nagpapatakbo ng relay ang makakabasa nito.</string>
     <string name="nm_data_record_held">May %1$d turn ng account na ito sa record (%2$d gamit ang sarili mong mga key), na may %3$d larawan.</string>
     <string name="nm_data_record_empty">Wala pang laman ang record mula sa account na ito.</string>
     <string name="nm_data_record_keep_days">Itinatago ng relay na ito ang isang turn nang %1$d araw.</string>
@@ -894,7 +894,7 @@
     <string name="nm_data_delete_sub">Inaalis ang record ng mga chat ng account na ito at bawat training turn na itinago mula rito, naka-on man o naka-off ang switch ngayon. Ang pag-off ng switch ay nag-iiwan ng itinago hanggang burahin mo rito.</string>
     <string name="nm_data_delete_confirm">Aalisin sa server ang record ng mga chat mo at ang mga itinagong training turn. Hindi na ito maibabalik.</string>
     <string name="nm_data_deleted">Binura: %1$d turn ng record, %2$d file, %3$d training turn.</string>
-    <string name="nm_data_sign_in">Mag-sign in sa ALMUTABASIR Cloud para gamitin ito.</string>
+    <string name="nm_data_sign_in">Mag-sign in sa nanoMuse Cloud para gamitin ito.</string>
     <string name="nm_data_privacy">Patakaran sa privacy</string>
     <string name="nm_data_status_on">Naka-on</string>
     <string name="nm_data_status_off">Naka-off</string>
@@ -982,7 +982,7 @@
     <string name="nm_hub_channel">Mga mensahe mula sa mga device mo</string>
     <string name="nm_hub_service_channel">Konektado sa mga device mo</string>
     <string name="nm_hub_service_title">ALMUTABASIR · maaabot mula sa mga device mo</string>
-    <string name="nm_hub_service_connecting">Kumokonekta sa ALMUTABASIR Cloud…</string>
+    <string name="nm_hub_service_connecting">Kumokonekta sa nanoMuse Cloud…</string>
     <string name="nm_hub_service_alone">Walang ibang device na online ngayon</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="one">%d device ang online</item>
@@ -1085,13 +1085,13 @@
 
     <!-- Conversation sync between the account's devices (contract C7) -->
     <string name="nm_sync_title">I-sync ang mga usapan sa pagitan ng mga device ko</string>
-    <string name="nm_sync_caption">Itinatago sa ALMUTABASIR Cloud ang teksto ng mga chat mo para ipakita ng bawat device ang parehong mga usapan. Nananatili ang mga file at larawan sa device kung saan ginawa ang mga ito.</string>
+    <string name="nm_sync_caption">Itinatago sa nanoMuse Cloud ang teksto ng mga chat mo para ipakita ng bawat device ang parehong mga usapan. Nananatili ang mga file at larawan sa device kung saan ginawa ang mga ito.</string>
     <string name="nm_sync_sign_in">Mag-sign in para mag-sync</string>
     <string name="nm_sync_on_toast">Naka-on. Ipinapadala na ang mga usapan ng teleponong ito.</string>
     <string name="nm_sync_off_toast">Naka-off. Nabura na ang naitago.</string>
     <string name="nm_sync_delete">Burahin ang mga na-sync na usapan</string>
-    <string name="nm_sync_delete_sub">Inaalis sa ALMUTABASIR Cloud ang teksto ng mga usapan mo. Pinapanatili ng bawat device ang mayroon na ito; nananatiling naka-on ang sync.</string>
-    <string name="nm_sync_delete_confirm">Aalisin ang mga usapang itinago sa ALMUTABASIR Cloud. Mananatili kung ano ang mga chat sa mga device mo.</string>
+    <string name="nm_sync_delete_sub">Inaalis sa nanoMuse Cloud ang teksto ng mga usapan mo. Pinapanatili ng bawat device ang mayroon na ito; nananatiling naka-on ang sync.</string>
+    <string name="nm_sync_delete_confirm">Aalisin ang mga usapang itinago sa nanoMuse Cloud. Mananatili kung ano ang mga chat sa mga device mo.</string>
     <string name="nm_sync_deleted">Nabura ang mga na-sync na usapan.</string>
     <string name="nm_sync_from">Mula sa %1$s</string>
     <string name="nm_sync_attachment_note">[Attachment %1$s, nananatili sa device kung saan ito ginawa]</string>
@@ -1149,7 +1149,7 @@
     <string name="nm_network_test_fail">Hindi maabot ang %1$s sa pamamagitan ng proxy: %2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">Maglagay ng host at port na nasa pagitan ng 1 at 65535.</string>
-    <string name="nm_network_proxy_caption">Tanging ang mga kahilingan sa mga provider na idinagdag mo gamit ang sariling key, at sa ChatGPT plan, ang dumadaan dito. Hindi kailanman ang ALMUTABASIR Cloud, ang iyong mga computer at ang lokal na network. Nakatago lang sa teleponong ito.</string>
+    <string name="nm_network_proxy_caption">Tanging ang mga kahilingan sa mga provider na idinagdag mo gamit ang sariling key, at sa ChatGPT plan, ang dumadaan dito. Hindi kailanman ang nanoMuse Cloud, ang iyong mga computer at ang lokal na network. Nakatago lang sa teleponong ito.</string>
     <string name="nm_network_hosts_caption">Dumadaan sa proxy: %1$s</string>
     <string name="nm_ways_title_day">Ubos na ang bahagi ngayong araw ng libreng allowance.</string>
     <string name="nm_ways_day_sub">Babalik ito sa bagong araw; gumagana na ngayon ang mga paraan sa ibaba.</string>
@@ -1160,7 +1160,7 @@
     <string name="nm_ways_devices">Mga device</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">Mga modelo</string>
-    <string name="nm_models_intro">Aling modelo ang gumagawa ng ano. Bawat hilera ay nagbubukas ng pipilian; lalabas doon ang ALMUTABASIR Cloud at ang mga provider na idinagdag mo, kasama ang mga modelong akma.</string>
+    <string name="nm_models_intro">Aling modelo ang gumagawa ng ano. Bawat hilera ay nagbubukas ng pipilian; lalabas doon ang nanoMuse Cloud at ang mga provider na idinagdag mo, kasama ang mga modelong akma.</string>
     <string name="nm_models_chat_title">Chat</string>
     <string name="nm_models_chat_sub">Ang modelong kumakausap sa iyo.</string>
     <string name="nm_models_hands_title">Paggamit ng screen</string>
@@ -1172,19 +1172,19 @@
     <string name="nm_models_chat_applies">Para sa pangunahing chat at sa mga bagong chat; pinapanatili ng side chat ang sarili nitong model.</string>
     <string name="nm_models_media_more">Higit pang opsyon sa larawan at clip</string>
     <string name="nm_models_media_more_sub">Mag-type ng pangalan ng modelo, tingnan kung ano ang hihinto kung wala ang bawat modelo, o suriin muli kung aling mga video model ang magagamit ng isang key.</string>
-    <string name="nm_models_cloud_switch">Gamitin ang mga modelo ng ALMUTABASIR Cloud</string>
-    <string name="nm_models_cloud_on_sub">Isa ang ALMUTABASIR Cloud sa mga pinagmumulan ng mga row sa ibaba; ang tumatakbo dito ay ibinabawas sa iyong allowance.</string>
-    <string name="nm_models_cloud_off_sub">Naka-off: walang tatakbo sa ALMUTABASIR Cloud maliban kung i-tap mo ang \"Gamitin ang ALMUTABASIR Cloud ngayon\". Mananatili kang naka-sign in para sa sync at sa iyong mga device.</string>
-    <string name="nm_models_cloud_off_refused">Magdagdag muna ng sarili mong provider; kapag naka-off ang ALMUTABASIR Cloud, wala nang ibang makakasagot.</string>
+    <string name="nm_models_cloud_switch">Gamitin ang mga modelo ng nanoMuse Cloud</string>
+    <string name="nm_models_cloud_on_sub">Isa ang nanoMuse Cloud sa mga pinagmumulan ng mga row sa ibaba; ang tumatakbo dito ay ibinabawas sa iyong allowance.</string>
+    <string name="nm_models_cloud_off_sub">Naka-off: walang tatakbo sa nanoMuse Cloud maliban kung i-tap mo ang \"Gamitin ang nanoMuse Cloud ngayon\". Mananatili kang naka-sign in para sa sync at sa iyong mga device.</string>
+    <string name="nm_models_cloud_off_refused">Magdagdag muna ng sarili mong provider; kapag naka-off ang nanoMuse Cloud, wala nang ibang makakasagot.</string>
     <string name="nm_chat_no_model">Walang modelong makakasagot ngayon. Pumili ng isa sa Mga Setting › Mga Modelo.</string>
-    <string name="nm_cloud_provider_no_delete">Ang provider na ito ay ang iyong ALMUTABASIR Cloud account. I-off ito sa itaas para hindi na gamitin ang mga modelo nito; para mag-sign out, buksan ang Mga Setting › ALMUTABASIR Cloud.</string>
+    <string name="nm_cloud_provider_no_delete">Ang provider na ito ay ang iyong nanoMuse Cloud account. I-off ito sa itaas para hindi na gamitin ang mga modelo nito; para mag-sign out, buksan ang Mga Setting › nanoMuse Cloud.</string>
     <string name="nm_welcome_own_key">Gamitin na lang ang sariling API key</string>
     <string name="nm_useit_title">Gamitin ito para sa</string>
     <string name="nm_useit_body_signed_out">Piliin kung ano ang dapat asikasuhin ng key na ito.</string>
     <string name="nm_useit_use">Gamitin</string>
     <string name="nm_useit_not_now">Hindi muna</string>
     <string name="nm_useit_footnote">Puwede mo itong baguhin anumang oras sa Mga setting › Mga modelo.</string>
-    <string name="nm_retry_on_cloud">Gamitin ang ALMUTABASIR Cloud sa pagkakataong ito</string>
+    <string name="nm_retry_on_cloud">Gamitin ang nanoMuse Cloud sa pagkakataong ito</string>
     <string name="nm_hands_why_chat_provider">ang default ng mga kamay ng iyong chat provider</string>
     <string name="nm_models_auto">Awtomatiko</string>
     <string name="nm_models_auto_currently">Kasalukuyan: %1$s</string>
@@ -1509,16 +1509,16 @@
     <string name="nm_voice_input_button_title">Built-in na voice input button</string>
     <string name="nm_voice_input_button_sub">Naka-off bilang default; gamitin ang dictation ng keyboard o i-on ito upang ipakita ang built-in na voice panel</string>
     <string name="nm_psync_title">I-sync ang mga API provider sa aking mga device</string>
-    <string name="nm_psync_caption">Naka-encrypt sa AES-256-GCM sa ALMUTABASIR Cloud ang iyong mga API endpoint, modelo, at key para magamit sa lahat ng naka-sign in na device. Mananatili sa device na ito ang lokal na loopback at OAuth sign-in.</string>
+    <string name="nm_psync_caption">Naka-encrypt sa AES-256-GCM sa nanoMuse Cloud ang iyong mga API endpoint, modelo, at key para magamit sa lahat ng naka-sign in na device. Mananatili sa device na ito ang lokal na loopback at OAuth sign-in.</string>
     <string name="nm_psync_sign_in">Mag-sign in para mag-sync.</string>
     <string name="nm_psync_kept">%1$d ang naka-sync sa ngayon.</string>
     <string name="nm_psync_on_toast">Naka-on. Sini-sync na ang iyong mga API provider.</string>
-    <string name="nm_psync_off_toast">Naka-off. Nabura na sa ALMUTABASIR Cloud ang mga naka-sync na API provider.</string>
-    <string name="nm_psync_off_confirm">Agad nitong buburahin ang lahat ng naka-sync na API provider sa ALMUTABASIR Cloud. Mananatili ang mga naka-set sa bawat device.</string>
+    <string name="nm_psync_off_toast">Naka-off. Nabura na sa nanoMuse Cloud ang mga naka-sync na API provider.</string>
+    <string name="nm_psync_off_confirm">Agad nitong buburahin ang lahat ng naka-sync na API provider sa nanoMuse Cloud. Mananatili ang mga naka-set sa bawat device.</string>
     <string name="nm_psync_turn_off">I-off</string>
     <string name="nm_psync_delete">Burahin ang naka-sync na mga API provider</string>
-    <string name="nm_psync_delete_sub">Tatanggalin ang mga naka-encrypt na kopya sa ALMUTABASIR Cloud. Mananatili ang nasa bawat device; mananatiling naka-on ang sync.</string>
-    <string name="nm_psync_delete_confirm">Tatanggalin sa ALMUTABASIR Cloud ang mga naka-sync na API provider at naka-encrypt na key. Mananatili ang naka-set sa iyong mga device.</string>
+    <string name="nm_psync_delete_sub">Tatanggalin ang mga naka-encrypt na kopya sa nanoMuse Cloud. Mananatili ang nasa bawat device; mananatiling naka-on ang sync.</string>
+    <string name="nm_psync_delete_confirm">Tatanggalin sa nanoMuse Cloud ang mga naka-sync na API provider at naka-encrypt na key. Mananatili ang naka-set sa iyong mga device.</string>
     <string name="nm_psync_deleted">Nabura na ang naka-sync na mga API provider.</string>
 
     <string name="nm_data_deleted_simple">Nabura ang mga naka-save na tala.</string>

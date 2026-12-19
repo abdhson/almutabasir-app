@@ -41,7 +41,7 @@
 
     <!-- First conversation: the scripted opening (see io.github.ALMUTABASIR.onboarding) -->
     <string name="nm_intro_hello">Hai, saya ALMUTABASIR, pembantu yang tinggal di telefon anda. Biar saya ambil alih beberapa perkara daripada anda.</string>
-    <string name="nm_intro_how_i_work">Sedikit tentang cara saya bekerja:\n\n- Saya ada komputer sendiri (kotak pasir Linux dan pelayar), jadi saya boleh menjalankan perintah, membuka laman web dan mengisi borang.\n- Saya boleh membaca dan menyusun fail serta foto yang anda lekapkan untuk saya, dan menguruskan peringatan serta tugas berjadual.\n- Sebelum sebarang langkah yang penting, saya tanya anda dahulu.\n- Semuanya berjalan di telefon ini. Mesej anda pergi ke model yang anda tetapkan; dengan ALMUTABASIR Cloud, perbualan ini turut mengikut anda ke peranti lain; boleh dimatikan di Kawalan data.</string>
+    <string name="nm_intro_how_i_work">Sedikit tentang cara saya bekerja:\n\n- Saya ada komputer sendiri (kotak pasir Linux dan pelayar), jadi saya boleh menjalankan perintah, membuka laman web dan mengisi borang.\n- Saya boleh membaca dan menyusun fail serta foto yang anda lekapkan untuk saya, dan menguruskan peringatan serta tugas berjadual.\n- Sebelum sebarang langkah yang penting, saya tanya anda dahulu.\n- Semuanya berjalan di telefon ini. Mesej anda pergi ke model yang anda tetapkan; dengan nanoMuse Cloud, perbualan ini turut mengikut anda ke peranti lain; boleh dimatikan di Kawalan data.</string>
     <string name="nm_intro_ask_name">Sebelum kita mula, apa patut saya panggil anda?</string>
 
     <!-- First conversation: the name chooser -->
@@ -370,7 +370,7 @@
     <string name="nm_own_clip_title">Klip anda sendiri</string>
     <string name="nm_own_clip_body">Video pendek milik anda dimainkan sebagai wajah semasa rehat, dan mood lain turut menggunakannya. MP4 atau MOV dengan video H.264, paling lama 15 saat dan 30 MB; dimainkan tanpa bunyi, berulang.</string>
     <string name="nm_own_clip_on">Klip anda aktif dan dimainkan untuk setiap mood; di tempat imej pegun ditunjukkan, gambar yang dilukis kekal digunakan. “Wajah lalai” membuangnya.</string>
-    <string name="nm_own_clip_local">Klip kekal di telefon ini. Ia tidak dimuat naik ke ALMUTABASIR Cloud dan tidak disegerakkan ke peranti anda yang lain.</string>
+    <string name="nm_own_clip_local">Klip kekal di telefon ini. Ia tidak dimuat naik ke nanoMuse Cloud dan tidak disegerakkan ke peranti anda yang lain.</string>
     <string name="nm_own_clip_choose">Pilih klip</string>
     <string name="nm_own_clip_replace">Ganti klip</string>
     <string name="nm_own_clip_default">Wajah lalai</string>
@@ -586,7 +586,7 @@
     <string name="nm_hands_why_default">lalai tangan di bawah kunci anda sendiri</string>
     <string name="nm_hands_why_chat">model sembang yang anda pilih</string>
     <string name="nm_hands_why_group">yang pertama dalam kumpulan lalai anda yang boleh melihat</string>
-    <string name="nm_hands_why_menu">model skrin ALMUTABASIR Cloud</string>
+    <string name="nm_hands_why_menu">model skrin nanoMuse Cloud</string>
     <string name="nm_hands_why_vision_group">Kumpulan Visi anda</string>
     <string name="nm_hands_why_any">satu-satunya model didayakan yang boleh melihat</string>
     <string name="nm_hands_section_rules">Cara ia bertindak</string>
@@ -650,7 +650,7 @@
     <string name="nm_pc_last_seen">dilihat %1$s</string>
     <string name="nm_pc_offline">luar talian</string>
     <string name="nm_pc_online">dalam talian</string>
-    <string name="nm_pc_account_none">Telefon ini belum log masuk ke ALMUTABASIR Cloud; log masuk dahulu, kemudian komputer dengan akaun yang sama.</string>
+    <string name="nm_pc_account_none">Telefon ini belum log masuk ke nanoMuse Cloud; log masuk dahulu, kemudian komputer dengan akaun yang sama.</string>
     <string name="nm_pc_account_hint">Telefon ini log masuk sebagai %1$s; komputer mesti log masuk dengan akaun yang sama.</string>
     <string name="nm_pc_checking">Menyemak…</string>
     <string name="nm_pc_answering">%1$s menjawab</string>
@@ -673,7 +673,7 @@
     <string name="nm_risk_class_remote">Kawalan jauh</string>
     <string name="nm_hub_remote_reason">%1$s boleh mengendalikan telefon ini</string>
 
-    <!-- ALMUTABASIR Cloud: sign in with a phone/e-mail code for a starter allowance -->
+    <!-- nanoMuse Cloud: sign in with a phone/e-mail code for a starter allowance -->
     <string name="nm_setup_own_key">Saya ada kunci API sendiri</string>
 
     <!-- ALMUTABASIR: the first-run pages -->
@@ -682,7 +682,7 @@
     <string name="nm_welcome_fine_print">Satu akaun menyatukan peranti anda dan membawa penggunaan model percuma; tiada apa-apa dicaj. Kunci API anda sendiri boleh ditambah sejurus selepas itu.</string>
     <string name="nm_setup_source_title">Model mana yang menjawab?</string>
     <string name="nm_setup_source_sub">Akaun anda sudah membawa satu. Anda juga boleh menambah kunci API anda sendiri dan bertukar bila-bila masa.</string>
-    <string name="nm_setup_source_cloud">Guna model ALMUTABASIR Cloud</string>
+    <string name="nm_setup_source_cloud">Guna model nanoMuse Cloud</string>
     <string name="nm_setup_source_cloud_sub">DeepSeek untuk sembang dan Qwen untuk tangan, dengan peruntukan percuma setiap akaun yang dibayar oleh pembangun. Tiada apa-apa perlu ditetapkan.</string>
     <string name="nm_setup_source_own_sub">OpenAI, Anthropic, DeepSeek, Bailian dan titik akhir serasi OpenAI yang lain. Kunci kekal di telefon ini.</string>
     <string name="nm_setup_source_fine_print">Kedua-duanya tidak bersaing: model Cloud kekal tersedia, dan setiap kumpulan model memilih modelnya sendiri.</string>
@@ -703,7 +703,7 @@
     <string name="nm_welcome_skip">Langkau buat masa ini</string>
     <string name="nm_welcome_hands_fine_print">Semua yang lain berfungsi tanpa ini. Ia ada di bawah Tetapan → Tangan bila-bila anda mahu.</string>
     <string name="nm_welcome_meet_fine_print">Sebelum apa-apa yang tidak boleh ditarik balik (memadam, menghantar, membayar) ia berhenti dan bertanya kepada anda dahulu.</string>
-    <string name="nm_cloud_signin_title">Mulakan dengan ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_signin_title">Mulakan dengan nanoMuse Cloud</string>
     <string name="nm_cloud_signin_subtitle">Kod ke telefon atau peti masuk anda, atau kata laluan anda, setelah anda menetapkannya.</string>
     <string name="nm_cloud_mode_code">Dengan kod</string>
     <string name="nm_cloud_mode_password">Dengan kata laluan</string>
@@ -728,7 +728,7 @@
     <string name="nm_cloud_server_https">Guna https untuk pelayan di luar rangkaian anda sendiri. http memadai untuk alamat peribadi (10.x, 192.168.x, 172.16-31.x, localhost, nama .local atau .ts.net).</string>
     <string name="nm_lan_only_https">http:// biasa hanya berfungsi untuk alamat dalam rangkaian anda sendiri (10.x, 172.16-31.x, 192.168.x, nama .local); gunakan https:// untuk %1$s.</string>
     <string name="nm_cloud_server_unreachable">Tiada relay menjawab di %1$s. Semak alamat dan pastikan relay sedang berjalan.</string>
-    <string name="nm_cloud_server_default">Kembali ke ALMUTABASIR Cloud</string>
+    <string name="nm_cloud_server_default">Kembali ke nanoMuse Cloud</string>
     <string name="nm_cloud_server_row">Pelayan</string>
     <string name="nm_cloud_server_change">Tukar</string>
     <string name="nm_cloud_server_change_confirm">Kunci telefon ini milik pelayan semasa. Log keluar di sini dahulu, kemudian log masuk ke pelayan lain dari skrin log masuk.</string>
@@ -749,11 +749,11 @@
     <string name="nm_cloud_used_today_open">Hari ini %1$s</string>
     <string name="nm_cloud_refresh">Segarkan baki</string>
     <string name="nm_cloud_refreshing">Menyegarkan…</string>
-    <string name="nm_cloud_how_it_works">ALMUTABASIR Cloud ialah penyedia biasa dalam aplikasi ini: modelnya disenaraikan di bawah Penyedia dan boleh digabungkan dengan model anda sendiri dalam satu kumpulan model.</string>
+    <string name="nm_cloud_how_it_works">nanoMuse Cloud ialah penyedia biasa dalam aplikasi ini: modelnya disenaraikan di bawah Penyedia dan boleh digabungkan dengan model anda sendiri dalam satu kumpulan model.</string>
     <string name="nm_cloud_open_provider">Tetapan penyedia</string>
     <string name="nm_cloud_sign_out">Log keluar</string>
     <string name="nm_cloud_sign_out_sub">Kunci telefon ini dibatalkan dan penyedia Cloud dibuang; peruntukan kekal dengan akaun anda.</string>
-    <string name="nm_cloud_sign_out_confirm">Penyedia ALMUTABASIR Cloud dan modelnya akan dibuang dari telefon ini.</string>
+    <string name="nm_cloud_sign_out_confirm">Penyedia nanoMuse Cloud dan modelnya akan dibuang dari telefon ini.</string>
     <string name="nm_cloud_row_remaining">%1$s berbaki</string>
     <string name="nm_cloud_row_sign_in">Log masuk</string>
     <string name="nm_cloud_err_bad_identifier">Itu tidak kelihatan seperti alamat e-mel.</string>
@@ -771,7 +771,7 @@
     <string name="nm_cloud_err_allowance_abroad">Peruntukan percuma sudah habis. Jemput rakan (+¥%1$s untuk setiap seorang daripada anda) atau tambah kunci anda sendiri di bawah Tetapan → Penyedia; OpenRouter yang paling cepat: satu akaun, satu kunci, bayar ikut guna.</string>
     <string name="nm_cloud_warn_line">Peruntukan percuma hampir habis: ¥%1$s daripada ¥%2$s berbaki. Jemput rakan (+¥%3$s untuk setiap seorang daripada anda) atau tambah kunci anda sendiri, kedua-duanya di bawah Akaun.</string>
     <string name="nm_cloud_err_rate_limited">Terlalu banyak permintaan serentak. Sebentar.</string>
-    <string name="nm_cloud_err_unreachable">Tidak dapat menghubungi ALMUTABASIR Cloud. Semak sambungan.</string>
+    <string name="nm_cloud_err_unreachable">Tidak dapat menghubungi nanoMuse Cloud. Semak sambungan.</string>
     <string name="nm_cloud_err_generic">Ada yang tidak kena.</string>
     <string name="nm_cloud_err_bad_credentials">E-mel atau kata laluan salah.</string>
     <string name="nm_cloud_err_no_password">Akaun ini belum ada kata laluan. Log masuk dengan kod, kemudian tetapkan satu di bawah Akaun.</string>
@@ -787,10 +787,10 @@
     <string name="nm_cloud_err_content_rejected">Semakan kandungan penyedia model menolak permintaan ini. Cuba perkataan lain, atau mulakan sembang baharu jika ia berulang: perkataan yang ditolak mungkin berada lebih awal dalam perbualan.</string>
     <string name="nm_cloud_err_provider_busy">Penyedia model sedang sibuk. Cuba lagi sebentar nanti.</string>
     <string name="nm_cloud_err_provider_busy_wait">Penyedia model sedang sibuk. Cuba lagi dalam %1$s.</string>
-    <string name="nm_cloud_err_model_not_offered">ALMUTABASIR Cloud tidak lagi menawarkan model itu. Pilih yang lain di Tetapan → ALMUTABASIR Cloud.</string>
-    <string name="nm_cloud_err_relay_down">ALMUTABASIR Cloud tidak menjawab. Cuba lagi sebentar nanti.</string>
-    <string name="nm_cloud_err_allowance_paused">Peruntukan percuma di relay ini dijeda buat masa ini, bukan habis. Tambah kunci anda sendiri atau log masuk dengan pelan yang sudah anda bayar, di Tetapan → ALMUTABASIR Cloud. Log masuk, peranti dan baki anda kekal seperti sedia ada.</string>
-    <string name="nm_cloud_err_service_paused">ALMUTABASIR Cloud dijeda oleh pengendalinya buat masa ini; log masuk dan data anda disimpan. Cuba lagi kemudian.</string>
+    <string name="nm_cloud_err_model_not_offered">nanoMuse Cloud tidak lagi menawarkan model itu. Pilih yang lain di Tetapan → nanoMuse Cloud.</string>
+    <string name="nm_cloud_err_relay_down">nanoMuse Cloud tidak menjawab. Cuba lagi sebentar nanti.</string>
+    <string name="nm_cloud_err_allowance_paused">Peruntukan percuma di relay ini dijeda buat masa ini, bukan habis. Tambah kunci anda sendiri atau log masuk dengan pelan yang sudah anda bayar, di Tetapan → nanoMuse Cloud. Log masuk, peranti dan baki anda kekal seperti sedia ada.</string>
+    <string name="nm_cloud_err_service_paused">nanoMuse Cloud dijeda oleh pengendalinya buat masa ini; log masuk dan data anda disimpan. Cuba lagi kemudian.</string>
     <string name="nm_cloud_err_sync_paused">Penyegerakan perbualan di relay ini dijeda buat masa ini; yang tersimpan kekal, dan peranti anda terus berfungsi sendiri.</string>
     <string name="nm_cloud_err_hub_paused">Hubungan antara peranti di relay ini dijeda buat masa ini; setiap peranti terus berfungsi sendiri.</string>
     <string name="nm_refusal_relay_says">Kata relay: %1$s</string>
@@ -877,7 +877,7 @@
     <string name="nm_data_title">Kawalan data</string>
     <string name="nm_data_improve">Bantu perbaiki model AI ALMUTABASIR</string>
     <string name="nm_data_why">Semasa ini dihidupkan, teks sembang tersebut (apa yang anda tulis, apa yang dijawab model dan alat yang dipilihnya untuk dipanggil) turut masuk ke set latihan model terbuka komuniti sendiri: tanpa memori atau SOUL anda (gesaan sistem), tanpa apa yang dikembalikan alat, tanpa gambar dan tanpa identiti anda. Apabila dimatikan, tiada lagi yang masuk; rekod itu sendiri kekal sehingga anda memadamnya. Giliran dengan kunci anda sendiri ada dalam rekod, tidak pernah dalam set latihan.</string>
-    <string name="nm_data_record_why">ALMUTABASIR Cloud menyimpan sepenuhnya setiap giliran sembang anda dengan model-modelnya sebagai rekod akaun anda: apa yang dihantar kepada model, apa yang dijawabnya, alat dan apa yang dikembalikannya, gambar sebagai fail. Mulai aplikasi 1.0.7, giliran yang dijawab dengan kunci anda sendiri turut masuk. Ini data anda: hanya peranti anda dan orang yang mengendalikan relay boleh membacanya.</string>
+    <string name="nm_data_record_why">nanoMuse Cloud menyimpan sepenuhnya setiap giliran sembang anda dengan model-modelnya sebagai rekod akaun anda: apa yang dihantar kepada model, apa yang dijawabnya, alat dan apa yang dikembalikannya, gambar sebagai fail. Mulai aplikasi 1.0.7, giliran yang dijawab dengan kunci anda sendiri turut masuk. Ini data anda: hanya peranti anda dan orang yang mengendalikan relay boleh membacanya.</string>
     <string name="nm_data_record_held">Rekod menyimpan %1$d giliran akaun ini (%2$d dengan kunci anda sendiri), dengan %3$d gambar.</string>
     <string name="nm_data_record_empty">Rekod belum menyimpan apa-apa daripada akaun ini.</string>
     <string name="nm_data_record_keep_days">Relay ini menyimpan satu giliran selama %1$d hari.</string>
@@ -891,7 +891,7 @@
     <string name="nm_data_delete_sub">Mengalih keluar rekod sembang akaun ini dan setiap giliran latihan yang disimpan daripadanya, sama ada suis sedang hidup atau mati. Mematikan suis mengekalkan apa yang disimpan sehingga anda memadamnya di sini.</string>
     <string name="nm_data_delete_confirm">Rekod sembang anda dan giliran latihan yang disimpan akan dialih keluar daripada pelayan. Ini tidak boleh dibuat asal.</string>
     <string name="nm_data_deleted">Dipadam: %1$d giliran rekod, %2$d fail, %3$d giliran latihan.</string>
-    <string name="nm_data_sign_in">Log masuk ke ALMUTABASIR Cloud untuk menggunakannya.</string>
+    <string name="nm_data_sign_in">Log masuk ke nanoMuse Cloud untuk menggunakannya.</string>
     <string name="nm_data_privacy">Dasar privasi</string>
     <string name="nm_data_status_on">Hidup</string>
     <string name="nm_data_status_off">Mati</string>
@@ -979,7 +979,7 @@
     <string name="nm_hub_channel">Mesej daripada peranti anda</string>
     <string name="nm_hub_service_channel">Disambungkan ke peranti anda</string>
     <string name="nm_hub_service_title">ALMUTABASIR · boleh dicapai dari peranti anda</string>
-    <string name="nm_hub_service_connecting">Menyambung ke ALMUTABASIR Cloud…</string>
+    <string name="nm_hub_service_connecting">Menyambung ke nanoMuse Cloud…</string>
     <string name="nm_hub_service_alone">Tiada peranti lain dalam talian sekarang</string>
     <plurals name="nm_hub_service_devices">
         <item quantity="other">%d peranti dalam talian</item>
@@ -1081,13 +1081,13 @@
 
     <!-- Conversation sync between the account's devices (contract C7) -->
     <string name="nm_sync_title">Segerakkan perbualan antara peranti saya</string>
-    <string name="nm_sync_caption">Teks sembang anda disimpan di ALMUTABASIR Cloud supaya setiap peranti menunjukkan perbualan yang sama. Fail dan imej kekal di peranti tempat ia dibuat.</string>
+    <string name="nm_sync_caption">Teks sembang anda disimpan di nanoMuse Cloud supaya setiap peranti menunjukkan perbualan yang sama. Fail dan imej kekal di peranti tempat ia dibuat.</string>
     <string name="nm_sync_sign_in">Log masuk untuk menyegerakkan</string>
     <string name="nm_sync_on_toast">Hidup. Perbualan telefon ini sedang dihantar.</string>
     <string name="nm_sync_off_toast">Mati. Apa yang disimpan telah dipadam.</string>
     <string name="nm_sync_delete">Padam perbualan yang disegerakkan</string>
-    <string name="nm_sync_delete_sub">Membuang teks perbualan anda dari ALMUTABASIR Cloud. Setiap peranti mengekalkan apa yang sudah ada padanya; penyegerakan kekal hidup.</string>
-    <string name="nm_sync_delete_confirm">Perbualan yang disimpan di ALMUTABASIR Cloud dibuang. Sembang di peranti anda kekal seperti sedia ada.</string>
+    <string name="nm_sync_delete_sub">Membuang teks perbualan anda dari nanoMuse Cloud. Setiap peranti mengekalkan apa yang sudah ada padanya; penyegerakan kekal hidup.</string>
+    <string name="nm_sync_delete_confirm">Perbualan yang disimpan di nanoMuse Cloud dibuang. Sembang di peranti anda kekal seperti sedia ada.</string>
     <string name="nm_sync_deleted">Perbualan yang disegerakkan dipadam.</string>
     <string name="nm_sync_from">Daripada %1$s</string>
     <string name="nm_sync_attachment_note">[Lampiran %1$s, kekal di peranti tempat ia dibuat]</string>
@@ -1145,7 +1145,7 @@
     <string name="nm_network_test_fail">Tidak dapat mencapai %1$s melalui proksi: %2$s</string>
     <string name="nm_network_test_status">HTTP %1$d</string>
     <string name="nm_network_invalid">Masukkan hos dan port antara 1 dan 65535.</string>
-    <string name="nm_network_proxy_caption">Hanya permintaan ke penyedia yang anda tambah dengan kunci sendiri, dan ke pelan ChatGPT, melalui proksi. ALMUTABASIR Cloud, komputer anda dan rangkaian tempatan tidak sekali-kali. Disimpan pada telefon ini sahaja.</string>
+    <string name="nm_network_proxy_caption">Hanya permintaan ke penyedia yang anda tambah dengan kunci sendiri, dan ke pelan ChatGPT, melalui proksi. nanoMuse Cloud, komputer anda dan rangkaian tempatan tidak sekali-kali. Disimpan pada telefon ini sahaja.</string>
     <string name="nm_network_hosts_caption">Melalui proksi: %1$s</string>
     <string name="nm_ways_title_day">Bahagian hari ini daripada peruntukan percuma sudah habis.</string>
     <string name="nm_ways_day_sub">Ia kembali dengan hari baharu; cara-cara di bawah boleh digunakan sekarang.</string>
@@ -1156,7 +1156,7 @@
     <string name="nm_ways_devices">Peranti</string>
     <!-- 0.1.41 Choice: Settings → Models, the "Use it for" card, one turn on the Cloud -->
     <string name="nm_models_title">Model</string>
-    <string name="nm_models_intro">Model mana buat apa. Setiap baris membuka pemilih; ALMUTABASIR Cloud dan penyedia yang anda tambah muncul di situ bersama model yang sesuai.</string>
+    <string name="nm_models_intro">Model mana buat apa. Setiap baris membuka pemilih; nanoMuse Cloud dan penyedia yang anda tambah muncul di situ bersama model yang sesuai.</string>
     <string name="nm_models_chat_title">Sembang</string>
     <string name="nm_models_chat_sub">Model yang bercakap dengan anda.</string>
     <string name="nm_models_hands_title">Mengendalikan skrin</string>
@@ -1168,19 +1168,19 @@
     <string name="nm_models_chat_applies">Terpakai untuk sembang utama dan sembang baharu; sembang sampingan mengekalkan modelnya sendiri.</string>
     <string name="nm_models_media_more">Pilihan gambar dan klip lain</string>
     <string name="nm_models_media_more_sub">Taip nama model, lihat apa yang terhenti tanpa setiap model, atau semak semula model video yang boleh digunakan oleh satu kunci.</string>
-    <string name="nm_models_cloud_switch">Gunakan model ALMUTABASIR Cloud</string>
-    <string name="nm_models_cloud_on_sub">ALMUTABASIR Cloud ialah salah satu sumber untuk baris di bawah; apa yang berjalan di situ ditolak daripada peruntukan anda.</string>
-    <string name="nm_models_cloud_off_sub">Dimatikan: tiada apa berjalan di ALMUTABASIR Cloud melainkan anda ketik \"Guna ALMUTABASIR Cloud kali ini\". Anda kekal log masuk untuk penyegerakan dan peranti anda.</string>
-    <string name="nm_models_cloud_off_refused">Tambah penyedia anda sendiri dahulu; dengan ALMUTABASIR Cloud dimatikan, tiada yang lain boleh menjawab.</string>
+    <string name="nm_models_cloud_switch">Gunakan model nanoMuse Cloud</string>
+    <string name="nm_models_cloud_on_sub">nanoMuse Cloud ialah salah satu sumber untuk baris di bawah; apa yang berjalan di situ ditolak daripada peruntukan anda.</string>
+    <string name="nm_models_cloud_off_sub">Dimatikan: tiada apa berjalan di nanoMuse Cloud melainkan anda ketik \"Guna nanoMuse Cloud kali ini\". Anda kekal log masuk untuk penyegerakan dan peranti anda.</string>
+    <string name="nm_models_cloud_off_refused">Tambah penyedia anda sendiri dahulu; dengan nanoMuse Cloud dimatikan, tiada yang lain boleh menjawab.</string>
     <string name="nm_chat_no_model">Tiada model yang boleh menjawab sekarang. Pilih satu di Tetapan › Model.</string>
-    <string name="nm_cloud_provider_no_delete">Pembekal ini ialah akaun ALMUTABASIR Cloud anda. Matikan di atas untuk berhenti menggunakan modelnya; untuk log keluar, buka Tetapan › ALMUTABASIR Cloud.</string>
+    <string name="nm_cloud_provider_no_delete">Pembekal ini ialah akaun nanoMuse Cloud anda. Matikan di atas untuk berhenti menggunakan modelnya; untuk log keluar, buka Tetapan › nanoMuse Cloud.</string>
     <string name="nm_welcome_own_key">Guna kunci API sendiri</string>
     <string name="nm_useit_title">Guna untuk</string>
     <string name="nm_useit_body_signed_out">Pilih apa yang patut diuruskan kunci ini.</string>
     <string name="nm_useit_use">Guna</string>
     <string name="nm_useit_not_now">Bukan sekarang</string>
     <string name="nm_useit_footnote">Anda boleh mengubahnya bila-bila masa di Tetapan › Model.</string>
-    <string name="nm_retry_on_cloud">Guna ALMUTABASIR Cloud kali ini</string>
+    <string name="nm_retry_on_cloud">Guna nanoMuse Cloud kali ini</string>
     <string name="nm_hands_why_chat_provider">lalai tangan daripada penyedia sembang anda</string>
     <string name="nm_models_auto">Automatik</string>
     <string name="nm_models_auto_currently">Kini %1$s</string>
@@ -1505,16 +1505,16 @@
     <string name="nm_voice_input_button_title">Butang input suara terbina dalam</string>
     <string name="nm_voice_input_button_sub">Dimatikan secara lalai; gunakan imlak papan kekunci untuk suara ke teks atau hidupkan untuk membuka panel suara terbina dalam</string>
     <string name="nm_psync_title">Segerakkan penyedia API antara peranti saya</string>
-    <string name="nm_psync_caption">Titik akhir API, model dan kunci anda disulitkan dengan AES-256-GCM di ALMUTABASIR Cloud supaya semua peranti yang dilog masuk berkongsinya. Alamat gelung balik tempatan dan log masuk OAuth kekal pada peranti ini.</string>
+    <string name="nm_psync_caption">Titik akhir API, model dan kunci anda disulitkan dengan AES-256-GCM di nanoMuse Cloud supaya semua peranti yang dilog masuk berkongsinya. Alamat gelung balik tempatan dan log masuk OAuth kekal pada peranti ini.</string>
     <string name="nm_psync_sign_in">Log masuk untuk menyegerak.</string>
     <string name="nm_psync_kept">%1$d disegerakkan setakat ini.</string>
     <string name="nm_psync_on_toast">Hidup. Penyedia API anda sedang disegerakkan.</string>
-    <string name="nm_psync_off_toast">Mati. Penyedia API yang disegerakkan telah dipadam dari ALMUTABASIR Cloud.</string>
-    <string name="nm_psync_off_confirm">Mematikan ini akan memadam semua penyedia API yang disegerakkan dari ALMUTABASIR Cloud serta-merta. Tetapan tempatan pada setiap peranti kekal.</string>
+    <string name="nm_psync_off_toast">Mati. Penyedia API yang disegerakkan telah dipadam dari nanoMuse Cloud.</string>
+    <string name="nm_psync_off_confirm">Mematikan ini akan memadam semua penyedia API yang disegerakkan dari nanoMuse Cloud serta-merta. Tetapan tempatan pada setiap peranti kekal.</string>
     <string name="nm_psync_turn_off">Matikan</string>
     <string name="nm_psync_delete">Padam penyedia API yang disegerakkan</string>
-    <string name="nm_psync_delete_sub">Memadam salinan tersulit dari ALMUTABASIR Cloud. Setiap peranti mengekalkan tetapan sedia ada; penyegerakan kekal hidup.</string>
-    <string name="nm_psync_delete_confirm">Penyedia API yang disegerakkan dan kunci tersulit akan dipadam dari ALMUTABASIR Cloud. Tetapan pada peranti anda kekal tidak berubah.</string>
+    <string name="nm_psync_delete_sub">Memadam salinan tersulit dari nanoMuse Cloud. Setiap peranti mengekalkan tetapan sedia ada; penyegerakan kekal hidup.</string>
+    <string name="nm_psync_delete_confirm">Penyedia API yang disegerakkan dan kunci tersulit akan dipadam dari nanoMuse Cloud. Tetapan pada peranti anda kekal tidak berubah.</string>
     <string name="nm_psync_deleted">Penyedia API yang disegerakkan telah dipadam.</string>
 
     <string name="nm_data_deleted_simple">Rekod tersimpan dipadamkan.</string>
