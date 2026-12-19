@@ -520,7 +520,6 @@ object SkydiveVoiceController {
     internal fun normalizeArabic(raw: String): String = raw.trim().lowercase(Locale.ROOT)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
-        .replace("ئي", "ي").replace("ؤو", "و")
         .replace('ؤ', 'و').replace('ئ', 'ي').replace('ة', 'ه').replace('ى', 'ي')
         .replace(Regex("[\\p{P}\\s]+"), " ").trim()
 
@@ -727,7 +726,10 @@ object SkydiveVoiceController {
     internal fun fastIntent(raw: String): Step? {
         val text = normalizedUtterance(raw)
         if (text in setOf("رجوع", "ارجع", "عودة", "back", "go back")) return Step("back")
-        if (text in setOf("الرئيسيه", "الشاشه الرئيسيه", "هوم", "home", "go home")) return Step("home")
+        if (text in setOf(
+                normalizedUtterance("الرئيسية"), normalizedUtterance("الشاشة الرئيسية"),
+                "هوم", "home", "go home",
+            )) return Step("home")
         if (text in setOf("ارفع الصوت", "زود الصوت", "صوت اعلى", "volume up", "turn up volume")) return Step("volume_up")
         if (text in setOf("اخفض الصوت", "قلل الصوت", "صوت اقل", "volume down", "turn down volume")) return Step("volume_down")
         if (text in setOf("اكتم الصوت", "كتم الصوت", "mute", "mute volume")) return Step("volume_mute")
