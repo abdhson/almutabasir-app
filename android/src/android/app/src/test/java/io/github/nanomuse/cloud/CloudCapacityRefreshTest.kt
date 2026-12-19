@@ -48,6 +48,11 @@ class CloudCapacityRefreshTest {
                         "cloud.base" -> server.url("/").toString().trimEnd('/')
                         else -> call.getArgument<String?>(1)
                     }
+                    // This test exercises model refresh after startup migration has completed.
+                    "getBoolean" -> when (call.getArgument<String>(0)) {
+                        "cloud.vps_restore_migration_v1" -> true
+                        else -> call.getArgument<Boolean>(1)
+                    }
                     else -> Mockito.RETURNS_DEFAULTS.answer(call)
                 }
             }
