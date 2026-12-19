@@ -33,9 +33,9 @@ internal fun interface HandsStopTarget {
  * prerequisites hold, the agent gets `nanomuse-hands` — a screenshot-driven operator that taps,
  * types and swipes in the apps that have no API — as the last rung of the ladder.
  *
- * The eyes are the screenshot alone: no accessibility tree is read for perception. The
- * accessibility service is the hand (gestures, the screenshot itself, the focused field to
- * type into) and nothing more.
+ * Normal Hands grounds actions in screenshots. Skydive voice additionally sends a compact list
+ * of visible interactive labels, never editable field values; the current screenshot remains
+ * authoritative. The accessibility service performs gestures and supplies the focused field.
  */
 object Hands {
     private const val PREFS = "nanomuse"
