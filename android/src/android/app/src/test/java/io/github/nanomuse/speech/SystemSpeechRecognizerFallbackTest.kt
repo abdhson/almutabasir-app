@@ -189,7 +189,7 @@ class SystemSpeechRecognizerFallbackTest {
 
         private fun recognizer(): SpeechRecognizer = Mockito.mock(SpeechRecognizer::class.java).also { recognizer ->
             Mockito.doAnswer { invocation ->
-                intents += invocation.getArgument(0)
+                intents += invocation.getArgument<Intent>(0)
                 null
             }.`when`(recognizer).startListening(any(Intent::class.java))
             Mockito.doAnswer { invocation ->
