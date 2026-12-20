@@ -69,8 +69,7 @@ internal class HandsInstantRouter {
             val label = normalizeAppName(stripArabicArticle(app.label))
             val packageName = app.packageName.lowercase()
             label == normalizedQuery || packageName == normalizedQuery ||
-                packageAliases.contains(app.packageName) ||
-                (normalizedQuery.length >= 3 && (label.contains(normalizedQuery) || normalizedQuery.contains(label)))
+                packageAliases.contains(app.packageName)
         }
         return candidates.singleOrNull()?.let { Route(HandsAction.OpenApp(it.label)) }
     }
