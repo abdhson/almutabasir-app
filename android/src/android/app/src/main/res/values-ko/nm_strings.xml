@@ -1538,4 +1538,10 @@
     <string name="nm_accessibility_battery_hint">백그라운드에서 사용하려면 배터리 제한 없이 앱이 실행되도록 허용하세요.</string>
     <string name="nm_accessibility_open_settings">접근성 설정 열기</string>
     <string name="nm_accessibility_battery_settings">배터리 설정</string>
+    <string name="nm_accessibility_diag_grant_off">Android에서 접근성 서비스가 사용 설정된 항목으로 더 이상 표시되지 않습니다. 접근성 설정에서 다시 켜세요.</string>
+    <string name="nm_accessibility_diag_manager_off">Android에서 접근성 기능이 꺼져 있다고 보고했습니다. 설정을 확인하세요.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android에서 서비스 연결을 아직 확인하지 못했습니다. 잠시 기다리거나 접근성 설정을 확인하세요.</string>
+    <string name="nm_accessibility_diag_unbound">Android에서 접근성 서비스 연결을 끊었습니다. 다시 연결을 시도 중일 수 있습니다.</string>
+    <string name="nm_accessibility_diag_destroyed">Android에서 접근성 서비스를 중지했습니다. 다시 연결될 수 있습니다. 그렇지 않으면 앱을 다시 열거나 설정을 확인하세요.</string>
+    <string name="nm_accessibility_diag_exception">내부 오류로 서비스가 중지되었습니다. 화면 내용과 오류 문구는 저장하지 않았습니다.</string>
 </resources>

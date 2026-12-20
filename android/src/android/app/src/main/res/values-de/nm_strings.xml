@@ -1542,4 +1542,10 @@
     <string name="nm_accessibility_battery_hint">Für die Nutzung im Hintergrund kannst du die App ohne Akku-Einschränkungen ausführen lassen.</string>
     <string name="nm_accessibility_open_settings">Bedienungshilfen öffnen</string>
     <string name="nm_accessibility_battery_settings">Akku-Einstellungen</string>
+    <string name="nm_accessibility_diag_grant_off">Android führt den Bedienungshilfedienst nicht mehr als aktiviert. Aktiviere ihn erneut in den Bedienungshilfen.</string>
+    <string name="nm_accessibility_diag_manager_off">Android meldet, dass Bedienungshilfen ausgeschaltet sind. Prüfe die entsprechenden Einstellungen.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android hat die Verbindung des Dienstes noch nicht bestätigt. Warte kurz oder prüfe die Bedienungshilfen.</string>
+    <string name="nm_accessibility_diag_unbound">Android hat den Bedienungshilfedienst getrennt. Möglicherweise wird die Verbindung wiederhergestellt.</string>
+    <string name="nm_accessibility_diag_destroyed">Android hat den Bedienungshilfedienst beendet. Vielleicht verbindet er sich erneut; andernfalls öffne die App neu oder prüfe die Einstellungen.</string>
+    <string name="nm_accessibility_diag_exception">Der Dienst wurde durch einen internen Fehler beendet. Bildschirminhalte und Fehlermeldungen wurden nicht gespeichert.</string>
 </resources>

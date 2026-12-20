@@ -13,6 +13,7 @@ import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.content.Context
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -26,6 +27,14 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow // nanoMuse: observe accessibility connection state
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics
+import io.github.nanomuse.accessibility.AccessibilityServiceEndReason
+
+// nanoMuse: persist only the exception class, never Binder text or screen content.
+@PublishedApi
+internal fun recordAccessibilityDiagnosticException(failure: Throwable) {
+    runCatching { MinisAccessibilityService.recordDiagnosticException(failure) }
+}
 
 /**
  * MinisAccessibilityService — host-side AccessibilityService backing the
@@ -58,15 +67,20 @@ internal class OneShotCallbackResult<T>(initialValue: T) {
 /** Catch Binder/OEM accessibility failures at the boundary instead of letting the service crash. */
 internal inline fun <T> safeAccessibilityCall(defaultValue: T, block: () -> T): T = try {
     block()
-} catch (_: DeadObjectException) {
+} catch (failure: DeadObjectException) {
+    recordAccessibilityDiagnosticException(failure)
     defaultValue
-} catch (_: SecurityException) {
+} catch (failure: SecurityException) {
+    recordAccessibilityDiagnosticException(failure)
     defaultValue
-} catch (_: IllegalStateException) {
+} catch (failure: IllegalStateException) {
+    recordAccessibilityDiagnosticException(failure)
     defaultValue
-} catch (_: OutOfMemoryError) {
+} catch (failure: OutOfMemoryError) {
+    recordAccessibilityDiagnosticException(failure)
     defaultValue
-} catch (_: Exception) {
+} catch (failure: Exception) {
+    recordAccessibilityDiagnosticException(failure)
     defaultValue
 }
 
@@ -83,6 +97,8 @@ class MinisAccessibilityService : AccessibilityService() {
 
         @Volatile
         private var _instance: MinisAccessibilityService? = null
+        // nanoMuse: retain only application context so safe-call failures survive service rebinding.
+        @Volatile private var diagnosticContext: Context? = null
 
         // nanoMuse: publish availability only after a real framework connection.
         private val _instanceFlow = MutableStateFlow<MinisAccessibilityService?>(null)
@@ -92,6 +108,16 @@ class MinisAccessibilityService : AccessibilityService() {
 
         fun getInstance(): MinisAccessibilityService? = _instance
             ?.takeIf { _connection.value == AccessibilityConnection.CONNECTED }
+
+        internal fun recordDiagnosticException(failure: Throwable) {
+            diagnosticContext?.let { context ->
+                AccessibilityServiceDiagnostics.record(
+                    context,
+                    AccessibilityServiceEndReason.EXCEPTION,
+                    failure.javaClass.simpleName,
+                )
+            }
+        }
     }
 
     data class RecordedEvent(
@@ -110,6 +136,7 @@ class MinisAccessibilityService : AccessibilityService() {
     // nanoMuse: track framework lifecycle rather than treating object creation as a connection.
     override fun onCreate() {
         super.onCreate()
+        diagnosticContext = applicationContext
         AppLogger.info(TAG, "service created; awaiting framework connection")
     }
 
@@ -169,12 +196,16 @@ class MinisAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        // nanoMuse: record the framework lifecycle reason before publishing disconnection.
+        AccessibilityServiceDiagnostics.record(this, AccessibilityServiceEndReason.ON_UNBIND)
         markConnection(AccessibilityConnection.DISCONNECTED)
         AppLogger.warning(TAG, "service unbound by framework")
         return safeAccessibilityCall(false) { super.onUnbind(intent) }
     }
 
     override fun onDestroy() {
+        // nanoMuse: retain the last terminal lifecycle event without storing app screen data.
+        AccessibilityServiceDiagnostics.record(this, AccessibilityServiceEndReason.ON_DESTROY)
         markConnection(AccessibilityConnection.DISCONNECTED)
         if (_instance === this) _instance = null
         super.onDestroy()

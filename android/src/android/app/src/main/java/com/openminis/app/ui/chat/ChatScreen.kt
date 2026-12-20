@@ -6344,6 +6344,36 @@ fun ChatScreen(
                     val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
                     // nanoMuse: expose framework connection state to Skydive's recovery UI.
                     val accessibilityConnection by com.openminis.app.accessibility.MinisAccessibilityService.connection.collectAsState()
+                    // nanoMuse: combine the Settings grant, AccessibilityManager and live Flow state.
+                    val accessibilityLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    var accessibilityDiagnosticSnapshot by remember(accessibilityConnection) {
+                        mutableStateOf(
+                            io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                                context,
+                                accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                            ),
+                        )
+                    }
+                    DisposableEffect(accessibilityLifecycleOwner, accessibilityConnection, skydiveActive) {
+                        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME || event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                                accessibilityDiagnosticSnapshot = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                                    context,
+                                    accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                                )
+                            }
+                        }
+                        accessibilityLifecycleOwner.lifecycle.addObserver(observer)
+                        accessibilityDiagnosticSnapshot = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                            context,
+                            accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                        )
+                        onDispose { accessibilityLifecycleOwner.lifecycle.removeObserver(observer) }
+                    }
+                    val accessibilityDiagnosticMessage = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.userMessage(
+                        context,
+                        accessibilityDiagnosticSnapshot,
+                    )
                     val skydiveStatus by io.github.nanomuse.hands.SkydiveVoiceController.status.collectAsState()
                     val skydiveMicStatus by io.github.nanomuse.hands.SkydiveVoiceController.microphoneStatus.collectAsState()
                     val skydiveTranscript by io.github.nanomuse.hands.SkydiveVoiceController.transcript.collectAsState()
@@ -6432,7 +6462,7 @@ fun ChatScreen(
                             )
                         }
                     }
-                    if (skydiveActive && accessibilityConnection != com.openminis.app.accessibility.AccessibilityConnection.CONNECTED) {
+                    if (skydiveActive && accessibilityDiagnosticSnapshot.phase != io.github.nanomuse.accessibility.AccessibilityServicePhase.CONNECTED) {
                         // nanoMuse: provide direct recovery routes when Android disconnects Accessibility.
                         Surface(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
@@ -6443,6 +6473,9 @@ fun ChatScreen(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(context.getString(com.openminis.app.R.string.nm_accessibility_disconnected), color = skydiveWhite, fontSize = 13.sp)
+                                accessibilityDiagnosticMessage?.let {
+                                    Text(it, color = skydiveWhite, fontSize = 12.sp)
+                                }
                                 Text(context.getString(com.openminis.app.R.string.nm_accessibility_battery_hint), color = skydiveSecondary, fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     Text(

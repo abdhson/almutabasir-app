@@ -47,7 +47,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
     private val mainHandler = Handler(Looper.getMainLooper())
     /** Session-scoped low-latency knobs set only while Skydive owns recognition. */
     @Volatile var skydiveFastMode: Boolean = false
-    @Volatile var skydiveSilenceTimeoutMs: Int = 1_000
+    // nanoMuse: keep older saved 1000 ms preferences from cutting compound speech early.
+    @Volatile var skydiveSilenceTimeoutMs: Int = 1_200
 
     override val isAvailable: Boolean
         get() {
@@ -417,7 +418,7 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
                     stopVad()
                 }
             },
-            silenceTimeoutMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(700, 2_500) else null,
+            silenceTimeoutMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(1_150, 2_500) else null,
         )
         // ONE capture serves both: the VAD judges these samples and the very
         // same frames go down the pipe to the recogniser.
@@ -762,7 +763,8 @@ class SystemSpeechRecognitionEngine(private val appContext: Context) : SpeechRec
             // them: the same app segmented differently per OEM. Padding them
             // well past the VAD's ~5 s window keeps the platform from cutting
             // a segment before the VAD does on ROMs that DO honour them.
-            val silenceMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(700, 2_500) else PLATFORM_SILENCE_GUARD_MS
+            // nanoMuse: match the real VAD endpoint while preserving the platform's advisory guard.
+            val silenceMs = if (skydiveFastMode) skydiveSilenceTimeoutMs.coerceIn(1_150, 2_500) else PLATFORM_SILENCE_GUARD_MS
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500)

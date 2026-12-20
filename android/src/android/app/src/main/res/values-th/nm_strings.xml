@@ -1538,4 +1538,10 @@
     <string name="nm_accessibility_battery_hint">หากต้องการใช้งานเบื้องหลัง ให้อนุญาตให้แอปทำงานโดยไม่มีข้อจำกัดด้านแบตเตอรี่</string>
     <string name="nm_accessibility_open_settings">เปิดการตั้งค่าการช่วยเหลือพิเศษ</string>
     <string name="nm_accessibility_battery_settings">การตั้งค่าแบตเตอรี่</string>
+    <string name="nm_accessibility_diag_grant_off">Android ไม่แสดงว่าบริการการช่วยเหลือพิเศษเปิดใช้งานอยู่แล้ว เปิดใช้งานอีกครั้งในการตั้งค่าการช่วยเหลือพิเศษ</string>
+    <string name="nm_accessibility_diag_manager_off">Android แจ้งว่าการช่วยเหลือพิเศษปิดอยู่ โปรดตรวจสอบการตั้งค่า</string>
+    <string name="nm_accessibility_diag_reconnecting">Android ยังไม่ยืนยันการเชื่อมต่อบริการ รอสักครู่หรือตรวจสอบการตั้งค่าการช่วยเหลือพิเศษ</string>
+    <string name="nm_accessibility_diag_unbound">Android ตัดการเชื่อมต่อบริการการช่วยเหลือพิเศษ และอาจกำลังพยายามเชื่อมต่อใหม่</string>
+    <string name="nm_accessibility_diag_destroyed">Android หยุดบริการการช่วยเหลือพิเศษ ระบบอาจเชื่อมต่อใหม่ หากไม่เชื่อมต่อ ให้เปิดแอปอีกครั้งหรือตรวจสอบการตั้งค่า</string>
+    <string name="nm_accessibility_diag_exception">บริการหยุดทำงานเนื่องจากข้อผิดพลาดภายใน ไม่มีการบันทึกเนื้อหาบนหน้าจอหรือข้อความแสดงข้อผิดพลาด</string>
 </resources>

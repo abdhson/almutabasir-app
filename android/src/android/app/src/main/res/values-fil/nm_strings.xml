@@ -1542,4 +1542,10 @@
     <string name="nm_accessibility_battery_hint">Para gumana sa background, payagang tumakbo ang app nang walang limitasyon sa baterya.</string>
     <string name="nm_accessibility_open_settings">Buksan ang mga setting ng accessibility</string>
     <string name="nm_accessibility_battery_settings">Mga setting ng baterya</string>
+    <string name="nm_accessibility_diag_grant_off">Hindi na nakalista sa Android bilang naka-enable ang serbisyo ng accessibility. I-enable itong muli sa mga setting ng accessibility.</string>
+    <string name="nm_accessibility_diag_manager_off">Iniulat ng Android na naka-off ang accessibility. Tingnan ang mga setting nito.</string>
+    <string name="nm_accessibility_diag_reconnecting">Hindi pa nakukumpirma ng Android ang koneksyon ng serbisyo. Maghintay sandali o tingnan ang mga setting ng accessibility.</string>
+    <string name="nm_accessibility_diag_unbound">Idiniskonekta ng Android ang serbisyo ng accessibility. Maaaring sinusubukan nitong kumonekta muli.</string>
+    <string name="nm_accessibility_diag_destroyed">Itinigil ng Android ang serbisyo ng accessibility. Maaaring kumonekta itong muli; kung hindi, buksan muli ang app o tingnan ang mga setting.</string>
+    <string name="nm_accessibility_diag_exception">Natigil ang serbisyo dahil sa panloob na error. Hindi na-save ang nilalaman ng screen o teksto ng error.</string>
 </resources>

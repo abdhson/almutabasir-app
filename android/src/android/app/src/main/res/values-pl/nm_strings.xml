@@ -1550,4 +1550,10 @@
     <string name="nm_accessibility_battery_hint">Aby aplikacja działała w tle, zezwól jej działać bez ograniczeń baterii.</string>
     <string name="nm_accessibility_open_settings">Otwórz ustawienia ułatwień dostępu</string>
     <string name="nm_accessibility_battery_settings">Ustawienia baterii</string>
+    <string name="nm_accessibility_diag_grant_off">Android nie wyświetla już usługi ułatwień dostępu jako włączonej. Włącz ją ponownie w ustawieniach ułatwień dostępu.</string>
+    <string name="nm_accessibility_diag_manager_off">Android zgłasza, że ułatwienia dostępu są wyłączone. Sprawdź ich ustawienia.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android nie potwierdził jeszcze połączenia usługi. Poczekaj chwilę lub sprawdź ustawienia ułatwień dostępu.</string>
+    <string name="nm_accessibility_diag_unbound">Android rozłączył usługę ułatwień dostępu. Możliwe, że próbuje połączyć ją ponownie.</string>
+    <string name="nm_accessibility_diag_destroyed">Android zatrzymał usługę ułatwień dostępu. Może połączyć się ponownie; jeśli nie, otwórz aplikację ponownie lub sprawdź ustawienia.</string>
+    <string name="nm_accessibility_diag_exception">Usługa zatrzymała się z powodu błędu wewnętrznego. Treść ekranu i tekst błędu nie zostały zapisane.</string>
 </resources>

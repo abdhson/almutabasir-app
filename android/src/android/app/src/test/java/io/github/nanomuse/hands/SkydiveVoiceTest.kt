@@ -84,9 +84,10 @@ class SkydiveVoiceTest {
     }
 
     @Test fun `end-of-turn protects the specified colloquial connectors`() {
-        assertTrue(SkydiveVoiceController.PARTIAL_SILENCE_HOLD_MS in 850L..1_000L)
-        assertEquals(1_000, SkydiveVoiceController.boundedSilenceTimeoutMs(1_000))
-        assertEquals(850, SkydiveVoiceController.boundedSilenceTimeoutMs(10))
+        assertEquals(1_150, SkydiveVoiceController.boundedSilenceTimeoutMs(1_000))
+        assertEquals(1_200, SkydiveVoiceController.boundedSilenceTimeoutMs(1_200))
+        assertEquals(1_150, SkydiveVoiceController.boundedSilenceTimeoutMs(10))
+        assertEquals(2_500, SkydiveVoiceController.boundedSilenceTimeoutMs(5_000))
         listOf(
             "افتح واتساب و", "افتح واتساب وابعت مرحبا", "افتح واتساب وأرسل مرحبا", "روح واتساب وبعدين",
             "روح واتساب وارجع", "روح واتساب وابحث", "روح يوتيوب وبحث", "افتح يوتيوب وسوي بحث",
@@ -94,9 +95,13 @@ class SkydiveVoiceTest {
             "افتح يوتيوب وحط موسيقى", "افتح يوتيوب واعمل بحث", "افتح يوتيوب وكمان ابحث",
             "افتح واتساب وقول مرحبا", "افتح واتساب وابعت مرحبا", "افتح واتساب ثم افتح يوتيوب",
             "افتح يوتيوب وأرسل الرابط", "افتح واتساب وافتح", "وشغل يوتيوب",
+            "افتح القناة الموجودة بـ", "افتح يوتيوب على", "ابحث عن", "روح على القناة في", "افتح الصفحة الـ",
         )
             .forEach { phrase -> assertTrue(phrase, SkydiveVoiceController.hasConnectorWords(phrase)) }
         assertFalse(SkydiveVoiceController.hasConnectorWords("افتح واتساب"))
+        val engine = File("src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt").readText()
+        assertTrue(engine.contains("skydiveSilenceTimeoutMs: Int = 1_200"))
+        assertTrue(engine.contains("coerceIn(1_150, 2_500)"))
     }
 
     // ── Errors: NO_MATCH stays quiet; real failures need a five-error streak ─

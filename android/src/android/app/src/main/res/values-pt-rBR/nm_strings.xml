@@ -1543,4 +1543,10 @@
     <string name="nm_accessibility_battery_hint">Para usar em segundo plano, permita que o app funcione sem restrições de bateria.</string>
     <string name="nm_accessibility_open_settings">Abrir configurações de acessibilidade</string>
     <string name="nm_accessibility_battery_settings">Configurações de bateria</string>
+    <string name="nm_accessibility_diag_grant_off">O Android não lista mais o serviço de acessibilidade como ativado. Ative-o novamente nas configurações de acessibilidade.</string>
+    <string name="nm_accessibility_diag_manager_off">O Android informa que a acessibilidade está desativada. Confira as configurações.</string>
+    <string name="nm_accessibility_diag_reconnecting">O Android ainda não confirmou a conexão do serviço. Aguarde um momento ou confira as configurações de acessibilidade.</string>
+    <string name="nm_accessibility_diag_unbound">O Android desconectou o serviço de acessibilidade. Ele pode estar tentando se reconectar.</string>
+    <string name="nm_accessibility_diag_destroyed">O Android interrompeu o serviço de acessibilidade. Ele pode se reconectar; caso contrário, abra o app novamente ou confira as configurações.</string>
+    <string name="nm_accessibility_diag_exception">O serviço parou após um erro interno. O conteúdo da tela e o texto do erro não foram salvos.</string>
 </resources>

@@ -1514,4 +1514,10 @@
     <string name="nm_accessibility_battery_hint">如需在后台使用，请允许应用不受电池限制地运行。</string>
     <string name="nm_accessibility_open_settings">打开无障碍设置</string>
     <string name="nm_accessibility_battery_settings">电池设置</string>
+    <string name="nm_accessibility_diag_grant_off">Android 已不再将无障碍服务列为已启用。请在无障碍设置中重新启用。</string>
+    <string name="nm_accessibility_diag_manager_off">Android 显示无障碍功能已关闭。请检查无障碍设置。</string>
+    <string name="nm_accessibility_diag_reconnecting">Android 尚未确认服务连接。请稍等片刻，或检查无障碍设置。</string>
+    <string name="nm_accessibility_diag_unbound">Android 已断开无障碍服务，可能正在尝试重新连接。</string>
+    <string name="nm_accessibility_diag_destroyed">Android 已停止无障碍服务，系统可能会重新连接；如果没有，请重新打开应用或检查无障碍设置。</string>
+    <string name="nm_accessibility_diag_exception">无障碍服务因内部错误停止。屏幕内容和错误文本均未保存。</string>
 </resources>

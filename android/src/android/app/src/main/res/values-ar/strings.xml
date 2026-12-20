@@ -3344,4 +3344,10 @@
     <string name="nm_ideas_item_event_plan_body" formatted="false">بعد معرفة الموعد وعدد الحضور والميزانية، أعد لك تسلسلًا زمنيًا وقائمة مشتريات ودعوة جاهزة للمراجعة والإرسال.</string>
     <string name="nm_ideas_item_phone_cleanup_title" formatted="false">أساعدك في مراجعة الملفات الكبيرة والمكررة وتنظيم مساحة العمل بأمان.</string>
     <string name="nm_ideas_item_phone_cleanup_body" formatted="false">أعرض الملفات الكبيرة والمكررة والقديمة أولًا في قائمة واضحة؛ لا أحذف شيئًا قبل موافقتك، ويمكن نقل ما تريد الاحتفاظ به إلى المكتبة.</string>
+    <string name="nm_accessibility_diag_grant_off">لم يعد Android يعرض خدمة إمكانية الوصول كخدمة مفعّلة. أعد تفعيلها من إعدادات إمكانية الوصول.</string>
+    <string name="nm_accessibility_diag_manager_off">يعرض Android أن إمكانية الوصول متوقفة. تحقّق من إعداداتها.</string>
+    <string name="nm_accessibility_diag_reconnecting">لم يؤكد Android اتصال الخدمة بعد. انتظر قليلاً أو تحقّق من إعدادات إمكانية الوصول.</string>
+    <string name="nm_accessibility_diag_unbound">فصل Android خدمة إمكانية الوصول. قد يحاول إعادة الاتصال.</string>
+    <string name="nm_accessibility_diag_destroyed">أوقف Android خدمة إمكانية الوصول. قد يعيد تشغيلها؛ إن لم تفعل، أعد فتح التطبيق أو راجع الإعدادات.</string>
+    <string name="nm_accessibility_diag_exception">توقفت الخدمة بسبب خطأ داخلي. لم يُحفظ محتوى الشاشة أو نص الخطأ.</string>
 </resources>

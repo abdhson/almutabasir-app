@@ -8,6 +8,7 @@ import kotlin.math.hypot
 /** Pure positioning rules for the draggable background-screen preview. */
 internal object HandsPipPhysics {
     enum class Corner { TOP_START, TOP_END, BOTTOM_START, BOTTOM_END }
+    val DEFAULT_CORNER = Corner.TOP_END
 
     data class Bounds(
         val width: Float,

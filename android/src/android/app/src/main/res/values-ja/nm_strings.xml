@@ -1538,4 +1538,10 @@
     <string name="nm_accessibility_battery_hint">バックグラウンドで使うには、電池の制限なしでアプリを実行できるようにしてください。</string>
     <string name="nm_accessibility_open_settings">ユーザー補助の設定を開く</string>
     <string name="nm_accessibility_battery_settings">電池の設定</string>
+    <string name="nm_accessibility_diag_grant_off">Android でユーザー補助サービスが有効として表示されなくなりました。ユーザー補助の設定から再度有効にしてください。</string>
+    <string name="nm_accessibility_diag_manager_off">Android ではユーザー補助機能がオフになっています。設定を確認してください。</string>
+    <string name="nm_accessibility_diag_reconnecting">Android でサービスの接続がまだ確認されていません。少し待つか、ユーザー補助の設定を確認してください。</string>
+    <string name="nm_accessibility_diag_unbound">Android がユーザー補助サービスを切断しました。再接続を試みている可能性があります。</string>
+    <string name="nm_accessibility_diag_destroyed">Android がユーザー補助サービスを停止しました。再接続される場合があります。戻らない場合はアプリを開き直すか設定を確認してください。</string>
+    <string name="nm_accessibility_diag_exception">内部エラーによりサービスが停止しました。画面の内容やエラー文は保存していません。</string>
 </resources>

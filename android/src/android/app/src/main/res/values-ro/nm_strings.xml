@@ -1546,4 +1546,10 @@
     <string name="nm_accessibility_battery_hint">Pentru utilizarea în fundal, permite aplicației să ruleze fără restricții privind bateria.</string>
     <string name="nm_accessibility_open_settings">Deschide setările de accesibilitate</string>
     <string name="nm_accessibility_battery_settings">Setări baterie</string>
+    <string name="nm_accessibility_diag_grant_off">Android nu mai listează serviciul de accesibilitate ca fiind activat. Reactivează-l din setările de accesibilitate.</string>
+    <string name="nm_accessibility_diag_manager_off">Android indică faptul că accesibilitatea este dezactivată. Verifică setările.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android nu a confirmat încă legătura cu serviciul. Așteaptă puțin sau verifică setările de accesibilitate.</string>
+    <string name="nm_accessibility_diag_unbound">Android a deconectat serviciul de accesibilitate. Este posibil să încerce reconectarea.</string>
+    <string name="nm_accessibility_diag_destroyed">Android a oprit serviciul de accesibilitate. Este posibil să se reconecteze; dacă nu, redeschide aplicația sau verifică setările.</string>
+    <string name="nm_accessibility_diag_exception">Serviciul s-a oprit din cauza unei erori interne. Conținutul ecranului și textul erorii nu au fost salvate.</string>
 </resources>

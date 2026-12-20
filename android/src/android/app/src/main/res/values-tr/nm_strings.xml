@@ -1542,4 +1542,10 @@
     <string name="nm_accessibility_battery_hint">Arka planda kullanım için uygulamanın pil kısıtlaması olmadan çalışmasına izin verin.</string>
     <string name="nm_accessibility_open_settings">Erişilebilirlik ayarlarını aç</string>
     <string name="nm_accessibility_battery_settings">Pil ayarları</string>
+    <string name="nm_accessibility_diag_grant_off">Android artık erişilebilirlik hizmetini etkin olarak listelemiyor. Erişilebilirlik ayarlarından yeniden etkinleştirin.</string>
+    <string name="nm_accessibility_diag_manager_off">Android, erişilebilirliğin kapalı olduğunu bildiriyor. Ayarları kontrol edin.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android hizmet bağlantısını henüz doğrulamadı. Biraz bekleyin veya erişilebilirlik ayarlarını kontrol edin.</string>
+    <string name="nm_accessibility_diag_unbound">Android erişilebilirlik hizmetinin bağlantısını kesti. Yeniden bağlanmaya çalışıyor olabilir.</string>
+    <string name="nm_accessibility_diag_destroyed">Android erişilebilirlik hizmetini durdurdu. Yeniden bağlanabilir; bağlanmazsa uygulamayı yeniden açın veya ayarları kontrol edin.</string>
+    <string name="nm_accessibility_diag_exception">Hizmet dahili bir hata nedeniyle durdu. Ekran içeriği ve hata metni kaydedilmedi.</string>
 </resources>

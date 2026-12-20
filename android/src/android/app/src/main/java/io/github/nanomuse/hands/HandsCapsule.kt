@@ -470,24 +470,29 @@ class HandsCapsule(
      * would pass through anyway ([passThrough]).
      */
     fun dodge(x: Int, y: Int) {
+        // nanoMuse: automatic avoidance may use the top only; a user's dragged position wins.
+        if (backgroundPreview || userPositionedCapsule) return
         val latch = CountDownLatch(1)
         var moved = false
         main.post {
             try {
                 val v = root ?: return@post
                 val p = params ?: return@post
+                if (userPositionedCapsule) return@post
                 val loc = IntArray(2)
                 v.getLocationOnScreen(loc)
                 val margin = dp(8)
                 val inside = x >= loc[0] - margin && x <= loc[0] + v.width + margin &&
                     y >= loc[1] - margin && y <= loc[1] + v.height + margin
                 if (!inside) return@post
-                val screenMidY = context.resources.displayMetrics.heightPixels / 2
-                val moveToTop = y >= screenMidY
-                p.gravity = (if (moveToTop) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
-                p.y = (if (moveToTop) statusBarHeight() else navigationBarHeight()) + dp(6)
-                wm.updateViewLayout(v, p)
-                moved = true
+                val topGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                val topY = statusBarHeight() + dp(6)
+                if (p.gravity != topGravity || p.y != topY) {
+                    p.gravity = topGravity
+                    p.y = topY
+                    wm.updateViewLayout(v, p)
+                    moved = true
+                }
             } catch (t: Throwable) {
                 AppLogger.warning(TAG, "dodge: ${t.message}")
             } finally {
@@ -506,6 +511,7 @@ class HandsCapsule(
     }
 
     @Volatile private var ended = false
+    @Volatile private var userPositionedCapsule = false
 
     private fun ensure() {
         if (root != null || ended) return
@@ -855,7 +861,8 @@ class HandsCapsule(
         params: WindowManager.LayoutParams,
         onTapPreview: () -> Unit,
     ) {
-        var corner = HandsPipPhysics.Corner.BOTTOM_END
+        // nanoMuse: begin at the top; only a manual drag may select a lower corner.
+        var corner = HandsPipPhysics.DEFAULT_CORNER
         var downX = 0f
         var downY = 0f
         var startX = 0
@@ -969,6 +976,7 @@ class HandsCapsule(
                     velocity?.recycle()
                     velocity = null
                     if (dragging) {
+                        userPositionedCapsule = true
                         val safe = bounds()
                         corner = HandsPipPhysics.snapCorner(
                             params.x.toFloat(),

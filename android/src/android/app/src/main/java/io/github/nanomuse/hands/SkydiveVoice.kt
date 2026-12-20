@@ -35,7 +35,8 @@ object SkydiveVoiceController {
     private const val PREFS = "skydive_voice"
     private const val KEY_TTS = "tts_enabled"
     private const val KEY_SILENCE_TIMEOUT_MS = "silence_timeout_ms"
-    private const val DEFAULT_SILENCE_TIMEOUT_MS = 1_000
+    // nanoMuse: add 200 ms to the actual VAD/recognizer endpoint for compound Arabic turns.
+    private const val DEFAULT_SILENCE_TIMEOUT_MS = 1_200
     internal const val WAITING_STATUS = "تم — في انتظار أمرك التالي..."
     private const val MAX_ACTIONS = 4
     private const val MAX_NODES = 100
@@ -76,7 +77,7 @@ object SkydiveVoiceController {
     private val _ttsEnabled = MutableStateFlow(false)
     val ttsEnabled: StateFlow<Boolean> = _ttsEnabled.asStateFlow()
 
-    internal fun boundedSilenceTimeoutMs(timeoutMs: Int): Int = timeoutMs.coerceIn(850, 2_500)
+    internal fun boundedSilenceTimeoutMs(timeoutMs: Int): Int = timeoutMs.coerceIn(1_150, 2_500)
 
     internal enum class VoiceCommandRoute { END_SESSION, STOP_TASK, PREEMPT_HANDS, HANDS_TASK }
 
@@ -488,12 +489,15 @@ object SkydiveVoiceController {
             "|(?:^|\\s)(?:ثم|وبعدها|وبعدين|بعدها|وبعد|then|and)(?:\\s|$)" +
             "|(?:^|\\s)و(?:\\s|$)",
     )
+    // nanoMuse: keep partials open when they stop at a preposition or Arabic prefix.
+    private val OPEN_ENDED_ARABIC_SUFFIX = Regex("(?:^|\\s)(?:بـ?|على|علي|في|عن|الـ?|بال|لل)$")
 
     /** True when the partial still looks unfinished ("افتح واتساب و…"). */
     internal fun hasConnectorWords(raw: String): Boolean {
         val text = normalizedUtterance(raw)
         if (text.isBlank()) return false
         if (CONNECTOR.containsMatchIn(text)) return true
+        if (OPEN_ENDED_ARABIC_SUFFIX.containsMatchIn(text)) return true
         return text.endsWith(" و") || listOf("وبحث", "وابحث", "ودور", "وشوف", "واكتب", "وحط", "وسوي", "واعمل", "وكمان", "وبعدين", "وقول", "وابعت", "وأرسل", "وارسل", "وارجع", "وشغل", "وافتح", "ثم")
             .any { text.endsWith(it) }
     }

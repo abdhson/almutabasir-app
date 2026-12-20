@@ -1538,4 +1538,10 @@
     <string name="nm_accessibility_battery_hint">Untuk penggunaan di latar belakang, benarkan apl berjalan tanpa sekatan bateri.</string>
     <string name="nm_accessibility_open_settings">Buka tetapan kebolehcapaian</string>
     <string name="nm_accessibility_battery_settings">Tetapan bateri</string>
+    <string name="nm_accessibility_diag_grant_off">Android tidak lagi menyenaraikan perkhidmatan kebolehcapaian sebagai aktif. Aktifkannya semula dalam tetapan kebolehcapaian.</string>
+    <string name="nm_accessibility_diag_manager_off">Android melaporkan kebolehcapaian dimatikan. Semak tetapannya.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android belum mengesahkan sambungan perkhidmatan. Tunggu sebentar atau semak tetapan kebolehcapaian.</string>
+    <string name="nm_accessibility_diag_unbound">Android memutuskan sambungan perkhidmatan kebolehcapaian. Ia mungkin sedang cuba menyambung semula.</string>
+    <string name="nm_accessibility_diag_destroyed">Android menghentikan perkhidmatan kebolehcapaian. Ia mungkin bersambung semula; jika tidak, buka semula apl atau semak tetapannya.</string>
+    <string name="nm_accessibility_diag_exception">Perkhidmatan berhenti akibat ralat dalaman. Kandungan skrin dan teks ralat tidak disimpan.</string>
 </resources>

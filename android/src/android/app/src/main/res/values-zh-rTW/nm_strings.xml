@@ -1508,4 +1508,10 @@
     <string name="nm_accessibility_battery_hint">若要在背景使用，請允許應用程式不受電池限制地執行。</string>
     <string name="nm_accessibility_open_settings">開啟無障礙設定</string>
     <string name="nm_accessibility_battery_settings">電池設定</string>
+    <string name="nm_accessibility_diag_grant_off">Android 已不再將無障礙服務列為已啟用。請在無障礙設定中重新啟用。</string>
+    <string name="nm_accessibility_diag_manager_off">Android 顯示無障礙功能已關閉。請檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_reconnecting">Android 尚未確認服務連線。請稍候片刻，或檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_unbound">Android 已中斷無障礙服務，可能正在嘗試重新連線。</string>
+    <string name="nm_accessibility_diag_destroyed">Android 已停止無障礙服務，系統可能會重新連線；若沒有，請重新開啟應用程式或檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_exception">無障礙服務因內部錯誤停止。螢幕內容和錯誤文字都未儲存。</string>
 </resources>

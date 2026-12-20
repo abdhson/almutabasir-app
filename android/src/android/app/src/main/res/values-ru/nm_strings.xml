@@ -1550,4 +1550,10 @@
     <string name="nm_accessibility_battery_hint">Для работы в фоне разрешите приложению работать без ограничений батареи.</string>
     <string name="nm_accessibility_open_settings">Открыть настройки специальных возможностей</string>
     <string name="nm_accessibility_battery_settings">Настройки батареи</string>
+    <string name="nm_accessibility_diag_grant_off">Android больше не указывает службу специальных возможностей как включённую. Включите её в настройках специальных возможностей.</string>
+    <string name="nm_accessibility_diag_manager_off">Android сообщает, что специальные возможности выключены. Проверьте настройки.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android ещё не подтвердил подключение службы. Подождите немного или проверьте настройки специальных возможностей.</string>
+    <string name="nm_accessibility_diag_unbound">Android отключил службу специальных возможностей. Возможно, она пытается подключиться снова.</string>
+    <string name="nm_accessibility_diag_destroyed">Android остановил службу специальных возможностей. Она может подключиться снова; если этого не произойдёт, откройте приложение заново или проверьте настройки.</string>
+    <string name="nm_accessibility_diag_exception">Служба остановилась из-за внутренней ошибки. Содержимое экрана и текст ошибки не сохранялись.</string>
 </resources>

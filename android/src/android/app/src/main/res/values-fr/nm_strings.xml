@@ -1543,4 +1543,10 @@
     <string name="nm_accessibility_battery_hint">Pour l’utilisation en arrière-plan, autorisez l’application à fonctionner sans restriction de batterie.</string>
     <string name="nm_accessibility_open_settings">Ouvrir les paramètres d’accessibilité</string>
     <string name="nm_accessibility_battery_settings">Paramètres de la batterie</string>
+    <string name="nm_accessibility_diag_grant_off">Android ne répertorie plus le service d’accessibilité comme activé. Réactivez-le dans les paramètres d’accessibilité.</string>
+    <string name="nm_accessibility_diag_manager_off">Android indique que l’accessibilité est désactivée. Vérifiez ses paramètres.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android n’a pas encore confirmé la connexion du service. Patientez ou vérifiez les paramètres d’accessibilité.</string>
+    <string name="nm_accessibility_diag_unbound">Android a déconnecté le service d’accessibilité. Il essaie peut-être de se reconnecter.</string>
+    <string name="nm_accessibility_diag_destroyed">Android a arrêté le service d’accessibilité. Il peut se reconnecter ; sinon, rouvrez l’application ou vérifiez les paramètres.</string>
+    <string name="nm_accessibility_diag_exception">Le service s’est arrêté à la suite d’une erreur interne. Le contenu de l’écran et le texte de l’erreur n’ont pas été enregistrés.</string>
 </resources>

@@ -15,7 +15,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 ### Android
 - Restored the legacy Almutabasir theme and chat palettes, grouped Settings cards with visible row counts, and the evidenced card and icon-tile geometry.
 - Restored Arabic after English in the Appearance language picker with the Syrian flag vector, and restored six Ideas sections with 29 ideas in Arabic, English and Simplified Chinese, including the Palestine-flag idea.
-- Improved Skydive and voice-driven Hands stability with reconnection-aware accessibility status, fresh screen reads after actions, event-driven waits capped at 600 ms, safer labeled clicks, live step timing, and quiet handling of transient speech no-matches; retained tree-first context, streamed no-thinking JSON, validated batches of up to four actions, and silent-by-default voice replies.
+- Improved Skydive and voice-driven Hands with automatic Vision for chat targets missing from sparse trees, focused-field typing, safer YouTube mini-player handling, smaller prompts and images, a top-default capsule, longer Arabic speech endings, and accessibility diagnostics based on Android settings and live service state. Queued actions are discarded before visual re-planning, and voice replies remain silent by default.
 
 ### iOS
 
