@@ -1,5 +1,7 @@
 package io.github.nanomuse.hands
 
+import java.util.concurrent.ConcurrentHashMap
+
 /** Pure, conservative router for one-shot voice commands. It returns null for anything ambiguous. */
 internal class HandsInstantRouter {
     data class ScrollKey(val direction: String, val distance: String, val sessionId: String?, val packageName: String?)
@@ -15,7 +17,6 @@ internal class HandsInstantRouter {
         if (input.contains('\n') || input.contains('\r')) return null
         val text = normalize(input) ?: return null
         if (text.isEmpty()) return null
-        // Full-match safety: never guess when the utterance contains composition/sequence words.
         if (Regex("(?:^| )(?:و|ثم|وبعدين|and|then)(?: |$)").containsMatchIn(text)) return null
 
         val scroll = when (text) {
@@ -33,23 +34,21 @@ internal class HandsInstantRouter {
             return Route(action, scrollKey = ScrollKey(scroll.first, scroll.second, sessionId, foregroundPackage))
         }
 
-        val continuation = when (text) {
-            "كمان", "كمل", "مره ثانيه", "again", "keep going" -> 1.0
-            "شوي كمان", "a little more" -> 0.5
-            else -> null
-        }
-        if (continuation != null) return null // resolved by routeContinuation, which owns lastScroll state
+        if (text in setOf("كمان", "كمل", "مره ثانيه", "again", "keep going", "شوي كمان", "a little more")) return null
 
         when (text) {
             "رجوع", "ارجع", "back", "go back" -> return Route(HandsAction.Back)
             "الرئيسيه", "هوم", "home", "go home" -> return Route(HandsAction.Home)
-            "افتح الاعدادات", "الاعدادات", "developer options", "خيارات المطور", "الواي فاي", "wifi settings", "البلوتوث", "امكانيه الوصول", "حول الهاتف" -> {
+            "افتح الاعدادات", "الاعدادات", "developer options", "خيارات المطور", "افتح خيارات المطور",
+            "الواي فاي", "wifi settings", "افتح الواي فاي", "البلوتوث", "افتح البلوتوث",
+            "امكانيه الوصول", "افتح امكانيه الوصول", "حول الهاتف", "افتح حول الهاتف",
+            "open developer options", "open wifi settings", "open bluetooth", "open accessibility", "open about phone" -> {
                 val target = when (text) {
-                    "developer options", "خيارات المطور" -> "developer_options"
-                    "الواي فاي", "wifi settings" -> "wifi"
-                    "البلوتوث" -> "bluetooth"
-                    "امكانيه الوصول" -> "accessibility"
-                    "حول الهاتف" -> "about_phone"
+                    "developer options", "خيارات المطور", "افتح خيارات المطور", "open developer options" -> "developer_options"
+                    "الواي فاي", "wifi settings", "افتح الواي فاي", "open wifi settings" -> "wifi"
+                    "البلوتوث", "افتح البلوتوث", "open bluetooth" -> "bluetooth"
+                    "امكانيه الوصول", "افتح امكانيه الوصول", "open accessibility" -> "accessibility"
+                    "حول الهاتف", "افتح حول الهاتف", "open about phone" -> "about_phone"
                     else -> "main"
                 }
                 return Route(HandsAction.OpenSettings(target))
@@ -60,7 +59,9 @@ internal class HandsInstantRouter {
         val query = appMatch.groupValues[1].trim()
         if (query.isEmpty()) return null
         val candidates = apps.filter { it.label.equals(query, true) || it.packageName.equals(query, true) }
-            .ifEmpty { HandsApps.alias(query)?.let { aliases -> apps.filter { it.packageName in aliases } } ?: emptyList() }
+            .ifEmpty {
+                HandsApps.alias(query)?.let { aliasPackage -> apps.filter { it.packageName == aliasPackage } } ?: emptyList()
+            }
         return candidates.singleOrNull()?.let { Route(HandsAction.OpenApp(it.label)) }
     }
 
@@ -71,17 +72,27 @@ internal class HandsInstantRouter {
         foregroundPackage: String?,
         nowMs: Long = System.currentTimeMillis(),
     ): Route? {
-        if (nowMs - (lastScroll?.let { lastScrollAt[it] } ?: return null) > 15_000L) return null
-        if (lastScroll.sessionId != sessionId || lastScroll.packageName != foregroundPackage) return null
+        val key = lastScroll ?: return null
+        val at = lastScrollAt[key] ?: return null
+        if (nowMs - at > 15_000L) return null
+        if (key.sessionId != sessionId || key.packageName != foregroundPackage) return null
         val text = normalize(input) ?: return null
-        val factor = when (text) { "كمان", "كمل", "مره ثانيه", "again", "keep going" -> 1.0; "شوي كمان", "a little more" -> 0.5; else -> return null }
-        val action = if (lastScroll.direction == "left" || lastScroll.direction == "right") {
-            HandsAction.Swipe(HandsAction.Point(if (lastScroll.direction == "left") 700 else 300, 500), HandsAction.Point(if (lastScroll.direction == "left") 300 else 700, 500))
-        } else HandsAction.Scroll(lastScroll.direction, if (factor == 0.5) "normal" else lastScroll.distance)
-        return Route(action, scrollKey = lastScroll)
+        val factor = when (text) {
+            "كمان", "كمل", "مره ثانيه", "again", "keep going" -> 1.0
+            "شوي كمان", "a little more" -> 0.5
+            else -> return null
+        }
+        val action = if (key.direction == "left" || key.direction == "right") {
+            HandsAction.Swipe(HandsAction.Point(if (key.direction == "left") 700 else 300, 500), HandsAction.Point(if (key.direction == "left") 300 else 700, 500))
+        } else HandsAction.Scroll(key.direction, if (factor == 0.5) "normal" else key.distance)
+        return Route(action, scrollKey = key)
     }
 
-    fun rememberScroll(key: ScrollKey, nowMs: Long = System.currentTimeMillis()) { lastScrollAt[key] = nowMs }
+    fun rememberScroll(key: ScrollKey, nowMs: Long = System.currentTimeMillis()) {
+        val cutoff = nowMs - 15_000L
+        lastScrollAt.entries.removeIf { it.value < cutoff }
+        lastScrollAt[key] = nowMs
+    }
 
     internal fun normalize(input: String): String? {
         var value = input.trim().lowercase().replace(Regex("[\\p{Mn}\\p{Cf}]"), "")
@@ -89,9 +100,10 @@ internal class HandsInstantRouter {
             .replace(Regex("\\s+"), " ")
         if (value.contains('\n') || value.contains('\r')) return null
         value = value.removePrefix("لو سمحت ").removePrefix("من فضلك ").removePrefix("please ")
-            .removeSuffix(" لو سمحت").removeSuffix(" من فضلك").removeSuffix(" please").trim()
+            .removeSuffix(" لو سمحت").removeSuffix(" من فضلك").removeSuffix(" please")
+            .replace(Regex("[.،,؟?!]+$"), "").trim()
         return value
     }
 
-    companion object { private val lastScrollAt = mutableMapOf<ScrollKey, Long>() }
+    companion object { private val lastScrollAt = ConcurrentHashMap<ScrollKey, Long>() }
 }

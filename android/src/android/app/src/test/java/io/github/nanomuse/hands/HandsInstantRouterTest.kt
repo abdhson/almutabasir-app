@@ -9,9 +9,11 @@ class HandsInstantRouterTest {
 
     @Test fun acceptsSingleCommandsInArabicAndEnglish() {
         assertTrue(router.route("لو سمحت انزل", "s", "com.example", apps)!!.action is HandsAction.Scroll)
+        assertTrue(router.route("انزل.", "s", "com.example", apps)!!.action is HandsAction.Scroll)
         assertTrue(router.route("go back", "s", "com.example", apps)!!.action is HandsAction.Back)
         assertTrue(router.route("افتح واتساب", "s", "com.example", apps)!!.action is HandsAction.OpenApp)
         assertEquals("wifi", (router.route("wifi settings", "s", "com.example", apps)!!.action as HandsAction.OpenSettings).target)
+        assertEquals("wifi", (router.route("افتح الواي فاي", "s", "com.example", apps)!!.action as HandsAction.OpenSettings).target)
     }
 
     @Test fun rejectsCompoundAndAmbiguousCommands() {
@@ -26,6 +28,14 @@ class HandsInstantRouterTest {
         router.rememberScroll(key, 1000L)
         assertNotNull(router.routeContinuation("كمان", key, "s", "com.example", 15_999L))
         assertNull(router.routeContinuation("كمان", key, "other", "com.example", 15_999L))
+        assertNull(router.routeContinuation("كمان", key, "s", "com.example", 16_001L))
+    }
+
+    @Test fun nonScrollCommandsDoNotRenewLastScroll() {
+        val first = router.route("انزل", "s", "com.example", apps)!!
+        val key = first.scrollKey!!
+        router.rememberScroll(key, 1000L)
+        router.route("back", "s", "com.example", apps)
         assertNull(router.routeContinuation("كمان", key, "s", "com.example", 16_001L))
     }
 }

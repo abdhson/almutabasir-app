@@ -648,6 +648,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             var queuedVoiceReply = ""
             var queuedVoiceThought = ""
             var voiceVisionFallback = false
+            var queuedActionRoute: String? = null
             val instantRouter = HandsInstantRouter()
             var lastScrollKey: HandsInstantRouter.ScrollKey? = null
             var voiceTokenRetryUsed = false
@@ -669,6 +670,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 queuedVoiceActions.clear()
                 queuedVoiceReply = ""
                 queuedVoiceThought = ""
+                queuedActionRoute = null
                 voiceVisionFallback = false
                 lastResult = null
                 queuedBatchPackage = null
@@ -703,16 +705,6 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 lastStepSummary = openingLine
                 lastResult = "The user interrupted the previous task. Discard its unfinished plan and complete this new request: ${currentTask.take(700)}"
                 system = voiceSystemPrompt(currentTask)
-                val fg = runCatching { foregroundPackage(svc) }.getOrNull()
-                val instant = if (voiceSession) instantRouter.routeContinuation(command, lastScrollKey, opts.sessionId, fg)
-                    ?: instantRouter.route(command, opts.sessionId, fg, apps) else null
-                if (instant != null) {
-                    queuedVoiceActions.clear()
-                    queuedVoiceActions.add(instant.action)
-                    lastScrollKey = instant.scrollKey ?: lastScrollKey
-                    queuedVoiceReply = "instant route"
-                    queuedVoiceThought = ""
-                }
                 progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = openingLine)
                 capsule.voiceStatus(openingLine, listening = true)
                 log += "voice preemption: replaced task with ${currentTask.take(100)}"
@@ -783,6 +775,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 if (instant != null) {
                     queuedVoiceActions.add(instant.action)
                     lastScrollKey = instant.scrollKey ?: lastScrollKey
+                    queuedVoiceReply = "instant route"
+                    queuedActionRoute = "instant"
                 }
             }
 
@@ -802,6 +796,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue
                 }
                 steps = HandsStepNumber.next(steps)
+                val stepStarted = android.os.SystemClock.elapsedRealtime()
                 val stepCarryDetail = lastStepSummary
                     ?: memoryTitle
                     ?: app?.label?.let { context.getString(R.string.nm_hands_fx_open, it) }
@@ -813,9 +808,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 ) else capsule.working(steps, stepCarryDetail)
 
                 // ── look ──
+                val captureFrom = android.os.SystemClock.elapsedRealtime()
                 val shot = screenshot(svc) ?: return finish(Outcome.Failed("could not take a screenshot"), steps, runId, lastScreen, traceDir, log, model.label)
+                val captureMs = android.os.SystemClock.elapsedRealtime() - captureFrom
                 val screenW = shot.width
                 val screenH = shot.height
+                val compressFrom = android.os.SystemClock.elapsedRealtime()
                 val jpeg = try {
                     if (background && focusedField(svc)?.let(::secretField) == true) {
                         throw ManualStep(context.getString(R.string.nm_hands_background_secret))
@@ -831,6 +829,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue
                 } finally { shot.recycle() }
                 interruptedLooks = 0
+                val compressMs = android.os.SystemClock.elapsedRealtime() - compressFrom
                 if (background && jpeg.black) {
                     throw ManualStep(context.getString(R.string.nm_hands_background_protected))
                 }
@@ -851,7 +850,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 blackScreens = 0
 
                 // ── think ──
+                val treeFrom = android.os.SystemClock.elapsedRealtime()
                 val voiceElements = if (voiceSession) compactAccessibilityContext(svc, screenW, screenH) else ""
+                val treeMs = android.os.SystemClock.elapsedRealtime() - treeFrom
                 val foregroundNow = runCatching { foregroundPackage(svc) }.getOrNull()
                 system = systemPrompt(
                     currentTask,
@@ -887,6 +888,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     turnText,
                     jpeg.bytes.takeIf { sendImage },
                     includeHistoryImages = !voiceSession,
+                    olderSummaries = log.takeLast(6),
                 )
                 if (voiceSession) voiceVisionFallback = false
                 if (voiceSession && queuedVoiceActions.isNotEmpty()) {
@@ -916,10 +918,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 }
                 val modelTimeoutMs = if (sendImage) MODEL_VISION_TIMEOUT_MS else MODEL_TEXT_TIMEOUT_MS
                 var modelStopReason: String? = null
-                var streamedAction: HandsAction? = null
+                val streamedActions = mutableListOf<HandsAction>()
+                var stopAfterSafetyAction = false
+                var firstTextAt: Long? = null
+                var firstActionAt: Long? = null
                 val streamParser = HandsStreamingActionParser()
                 val maxTokensUsed = if (voiceSession && voiceTokenRetryUsed) ACTION_RESPONSE_RETRY_MAX_TOKENS
-                    else if (voiceSession) ACTION_RESPONSE_MAX_TOKENS else ACTION_RESPONSE_MAX_TOKENS
+                    else if (voiceSession) VOICE_ACTION_RESPONSE_MAX_TOKENS else ACTION_RESPONSE_MAX_TOKENS
                 val thinkingFrom = android.os.SystemClock.elapsedRealtime()
                 val reply = if (queuedAction != null) queuedVoiceReply else try {
                     checkRunning()
@@ -943,11 +948,19 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             thinkingLevel = ThinkingLevel.OFF,
                         ).takeWhile { chunk ->
                             if (chunk is com.openminis.app.data.model.LLMStreamChunk.Text) {
+                                if (firstTextAt == null) firstTextAt = android.os.SystemClock.elapsedRealtime()
                                 response.append(chunk.text)
-                                streamedAction = streamedAction ?: streamParser.feed(chunk.text)
+                                val emitted = streamParser.feed(chunk.text)
+                                if (emitted.isNotEmpty()) {
+                                    if (firstActionAt == null) firstActionAt = android.os.SystemClock.elapsedRealtime()
+                                    emitted.forEach { action ->
+                                        streamedActions += action
+                                        if (action is HandsAction.TakeOver || action is HandsAction.AskUser || action is HandsAction.Status) stopAfterSafetyAction = true
+                                    }
+                                }
                             }
                             if (chunk is com.openminis.app.data.model.LLMStreamChunk.Finished) modelStopReason = chunk.stopReason
-                            val complete = if (voiceSession) streamedAction != null || HandsAction.hasCompleteVoiceJson(response.toString())
+                            val complete = if (voiceSession) streamParser.arrayComplete || stopAfterSafetyAction
                                 else runCatching { HandsAction.parse(response.toString()) }.isSuccess
                             !complete
                         }.collect { }
@@ -1021,7 +1034,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue
                 }
                 timeoutRetries = 0
-                val thoughtMs = if (queuedAction == null) android.os.SystemClock.elapsedRealtime() - thinkingFrom else 0L
+                val inferenceMs = if (queuedAction == null) android.os.SystemClock.elapsedRealtime() - thinkingFrom else 0L
+                val thoughtMs = if (queuedAction == null) inferenceMs else 0L
                 checkRunning()
                 val beforeActionPreemption = nextPreemption()
                 if (beforeActionPreemption != null) {
@@ -1052,7 +1066,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 val parsed = try {
                     when {
                         queuedAction != null -> HandsAction.Companion.Parsed(queuedVoiceThought, queuedAction, queuedVoiceReply)
-                        streamedAction != null -> HandsAction.Companion.Parsed("", streamedAction!!, reply)
+                        streamedActions.isNotEmpty() -> HandsAction.Companion.Parsed(
+                            streamParser.thought, streamedActions.first(), reply, streamedActions.toList(),
+                        )
                         voiceSession -> HandsAction.parseVoiceBatch(reply)
                         else -> HandsAction.parse(reply)
                     }
@@ -1097,6 +1113,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     log += "step $steps: model requested Vision; queued actions discarded and the step will be re-read"
                     steps--
                     continue@taskLoop
+                }
+                if (queuedAction == null && voiceSession) {
+                    queuedActionRoute = if (sendImage) "llm_vision" else "llm_tree"
                 }
                 if (queuedAction == null && voiceSession && parsed.actions.size > 1) {
                     queuedBatchPackage = runCatching { foregroundPackage(svc) }.getOrNull()
@@ -1534,13 +1553,25 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     lastResult ?: "",
                     actionScreenForTrace,
                     TraceTimings(
-                        route = if (queuedAction != null) "instant" else if (sendImage) "llm_vision" else "llm_tree",
+                        route = queuedActionRoute ?: if (sendImage) "llm_vision" else "llm_tree",
                         msgCount = messages.size, treeChars = voiceElements.length, imageBytes = if (sendImage) jpeg.bytes.size else 0,
-                        maxTokensUsed = maxTokensUsed,
-                        ttftMs = thoughtMs, firstActionMs = thoughtMs, inferenceMs = thoughtMs,
-                        actMs = System.currentTimeMillis() - actionFrom, totalMs = System.currentTimeMillis() - thinkingFrom,
+                        maxTokensUsed = if (queuedActionRoute == "instant") 0 else maxTokensUsed,
+                        treeMs = treeMs, captureMs = captureMs, compressMs = compressMs,
+                        ttftMs = if (queuedActionRoute == "instant") 0 else (firstTextAt?.let { it - thinkingFrom } ?: 0),
+                        firstActionMs = if (queuedActionRoute == "instant") 0 else (firstActionAt?.let { it - thinkingFrom } ?: 0),
+                        inferenceMs = inferenceMs,
+                        actMs = System.currentTimeMillis() - actionFrom, totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
                     ),
                 )
+                if (voiceSession && queuedActionRoute == "instant") {
+                    val failed = lastResult.orEmpty().let { result ->
+                        listOf("rejected", "could not", "did not verify", "unavailable", "no installed app").any { result.contains(it, true) }
+                    }
+                    val verifiedOpen = action is HandsAction.OpenApp || action is HandsAction.OpenSettings
+                    val directDone = !failed && (action is HandsAction.Scroll || action is HandsAction.Swipe || action is HandsAction.Back || action is HandsAction.Home ||
+                        (verifiedOpen && lastResult.orEmpty().contains("foreground verified", true)))
+                    if (directDone) return finish(Outcome.Done(lastResult.orEmpty()), steps, runId, lastScreen, traceDir, log, model.label)
+                }
                 // The trace retains the image used for this action; no later turn or progress card
                 // can accidentally reuse it as the current screen.
                 lastScreen = null
@@ -2114,12 +2145,17 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         currentText: String,
         current: ByteArray?,
         includeHistoryImages: Boolean = true,
+        olderSummaries: List<String> = emptyList(),
     ): List<LLMMessage> {
         val out = mutableListOf<LLMMessage>()
-        val sourceTurns = if (voiceSession && turns.size > 4) {
-            val old = turns.dropLast(4).takeLast(6)
-            val compact = old.map { t -> Turn("Previous step: ${t.assistant.replace(Regex("\\s+"), " ").take(120)}", null, "acknowledged") }
-            compact + turns.takeLast(4)
+        val sourceTurns = if (voiceSession && turns.size > 2) {
+            val old = turns.dropLast(2).takeLast(6)
+            val compact = old.mapIndexed { index, _ ->
+                val summary = olderSummaries.getOrNull((olderSummaries.size - old.size + index).coerceAtLeast(0))
+                    ?.replace(Regex("\\s+"), " ")?.take(120) ?: "completed previous step"
+                Turn("Previous step: $summary", null, "acknowledged")
+            }
+            compact + turns.takeLast(2)
         } else turns
         val withImage = if (includeHistoryImages) sourceTurns.size - HISTORY_IMAGES else sourceTurns.size
         sourceTurns.forEachIndexed { i, t ->
@@ -2213,7 +2249,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         private const val MODEL_VISION_TIMEOUT_MS = 18_000L
         private const val MODEL_TIMEOUT_GRACE_MS = 1_000L
         private const val MODEL_TIMEOUT_RETRIES = 1
-        private const val ACTION_RESPONSE_MAX_TOKENS = 768
+        private const val ACTION_RESPONSE_MAX_TOKENS = 1_536
+        private const val VOICE_ACTION_RESPONSE_MAX_TOKENS = 768
         private const val ACTION_RESPONSE_RETRY_MAX_TOKENS = 1_536
         private const val TAKE_OVER_TIMEOUT_MS = 5 * 60_000L
         private const val MAX_RUN_MS = 30 * 60_000L
