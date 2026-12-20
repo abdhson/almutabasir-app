@@ -7,6 +7,7 @@ class HandsInstantRouterTest {
     private val router = HandsInstantRouter()
     private val apps = listOf(
         HandsApps.App("واتساب", "com.whatsapp"),
+        HandsApps.App("واتساب أعمال", "com.whatsapp.w4b"),
         HandsApps.App("Telegram", "org.telegram.messenger"),
         HandsApps.App("YouTube", "com.google.android.youtube"),
         HandsApps.App("Notes", "com.miui.notes"),
@@ -29,8 +30,22 @@ class HandsInstantRouterTest {
 
     @Test fun routesArabicAppAliasesInstantly() {
         assertEquals("Telegram", (router.route("افتح التليجرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+        assertEquals("Telegram", (router.route("افتح ألتجرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+        assertEquals("Telegram", (router.route("افتح التلقرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
         assertEquals("YouTube", (router.route("افتح اليوتيوب", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
         assertEquals("Notes", (router.route("افتح الملاحظات", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+    }
+
+    @Test fun routesExitAndMainMenuCommandsHomeInstantly() {
+        assertEquals(HandsAction.Home, router.route("اخرج", "s", "com.example", apps)!!.action)
+        assertEquals(HandsAction.Home, router.route("اطلع", "s", "com.example", apps)!!.action)
+        assertEquals(HandsAction.Home, router.route("ارجع للقائمة الرئيسية", "s", "com.example", apps)!!.action)
+        assertEquals(HandsAction.Home, router.route("روح للرئيسية", "s", "com.example", apps)!!.action)
+    }
+
+    @Test fun prefersPrimaryPackageWhenAliasMatchesMultipleApps() {
+        val action = router.route("افتح واتساب", "s", "com.example", apps)!!.action as HandsAction.OpenApp
+        assertEquals("واتساب", action.appName)
     }
 
     @Test fun routesCloseAndCorrectionCommandsHomeInstantly() {

@@ -21,7 +21,7 @@ internal class HandsInstantRouter {
 
         val scroll = when (text) {
             "انزل", "تمرير للاسفل", "شوي لتحت", "كثير لتحت", "صفحه لتحت", "scroll down", "a bit down", "page down" -> "down" to if (text.contains("شوي") || text == "a bit down") "normal" else if (text.contains("كثير") || text == "page down") "large" else "normal"
-            "اطلع", "تمرير للاعلى", "لفوق", "صفحه لفوق", "scroll up", "a bit up", "page up" -> "up" to if (text == "a bit up") "normal" else if (text == "page up") "large" else "normal"
+            "تمرير للاعلى", "لفوق", "صفحه لفوق", "scroll up", "a bit up", "page up" -> "up" to if (text == "a bit up") "normal" else if (text == "page up") "large" else "normal"
             "لف يمين", "swipe right" -> "right" to "normal"
             "لف يسار", "swipe left" -> "left" to "normal"
             else -> null
@@ -42,7 +42,8 @@ internal class HandsInstantRouter {
 
         when (text) {
             "رجوع", "ارجع", "back", "go back" -> return Route(HandsAction.Back)
-            "الرئيسيه", "هوم", "home", "go home" -> return Route(HandsAction.Home)
+            "ارجع للقائمه الرئيسيه", "القائمه الرئيسيه", "الرجوع للرئيسيه", "روح للرئيسيه",
+            "اخرج", "اطلع", "الرئيسيه", "هوم", "home", "go home" -> return Route(HandsAction.Home)
             "افتح الاعدادات", "الاعدادات", "developer options", "خيارات المطور", "افتح خيارات المطور",
             "الواي فاي", "wifi settings", "افتح الواي فاي", "البلوتوث", "افتح البلوتوث",
             "امكانيه الوصول", "افتح امكانيه الوصول", "حول الهاتف", "افتح حول الهاتف",
@@ -71,7 +72,14 @@ internal class HandsInstantRouter {
             label == normalizedQuery || packageName == normalizedQuery ||
                 packageAliases.contains(app.packageName)
         }
-        return candidates.singleOrNull()?.let { Route(HandsAction.OpenApp(it.label)) }
+        if (candidates.isEmpty()) return null
+        val exactLabel = candidates.firstOrNull {
+            normalizeAppName(stripArabicArticle(it.label)) == normalizedQuery
+        }
+        val selected = exactLabel
+            ?: preferredPackage(normalizedQuery)?.let { packageName -> candidates.firstOrNull { it.packageName == packageName } }
+            ?: candidates.firstOrNull()
+        return selected?.let { Route(HandsAction.OpenApp(it.label)) }
     }
 
     fun routeContinuation(
@@ -117,26 +125,41 @@ internal class HandsInstantRouter {
     private fun stripArabicArticle(value: String): String = value.removePrefix("ال").trim()
 
     private fun normalizeAppName(value: String): String = value.trim().lowercase()
-        .replace("ي", "ي")
         .replace(Regex("[\\p{Mn}\\p{Cf}]"), "")
+        .replace(Regex("[أإآ]"), "ا")
+        .replace('ة', 'ه')
+        .replace('ى', 'ي')
         .replace(Regex("[.،,؟?!]+$"), "")
         .replace(Regex("\\s+"), " ")
 
     private fun knownPackageAliases(query: String): Set<String>? = when (query) {
-        "telegram", "تليجرام", "تيليجرام", "تلغرام" -> setOf("org.telegram.messenger", "org.telegram.messenger.web")
+        "telegram", "تليجرام", "تيليجرام", "تلغرام", "تلقرام", "تلجرام", "تجرام" -> setOf("org.telegram.messenger", "org.telegram.messenger.web")
         "whatsapp", "واتساب", "واتس اب", "واتسآب" -> setOf("com.whatsapp", "com.whatsapp.w4b")
         "youtube", "يوتيوب", "يوتوب" -> setOf("com.google.android.youtube")
+        "facebook", "فيسبوك", "فيس بوك" -> setOf("com.facebook.katana", "com.facebook.lite")
+        "instagram", "انستقرام", "انستغرام", "انستجرام" -> setOf("com.instagram.android")
         "notes", "note", "ملاحظات", "مذكرات", "مذكرة" -> setOf(
             "com.miui.notes", "com.google.android.keep", "com.microsoft.office.onenote",
             "com.samsung.android.app.notes", "com.coloros.note", "com.huawei.notepad",
         )
+        "calculator", "حاسبه", "الحاسبه", "اله حاسبه", "الاله الحاسبه" -> setOf(
+            "com.miui.calculator", "com.google.android.calculator", "com.android.calculator2",
+        )
         "settings", "اعدادات" -> setOf("com.android.settings")
+        else -> null
+    }
+
+    private fun preferredPackage(query: String): String? = when (query) {
+        "telegram", "تليجرام", "تيليجرام", "تلغرام", "تلقرام", "تلجرام", "تجرام" -> "org.telegram.messenger"
+        "whatsapp", "واتساب", "واتس اب", "واتسآب" -> "com.whatsapp"
+        "facebook", "فيسبوك", "فيس بوك" -> "com.facebook.katana"
+        "calculator", "حاسبه", "الحاسبه", "اله حاسبه", "الاله الحاسبه" -> "com.miui.calculator"
         else -> null
     }
 
     companion object {
         private val lastScrollAt = ConcurrentHashMap<ScrollKey, Long>()
         private val OPEN_APP_PATTERN = Regex("^(?:افتح|شغل|open)\\s+(.+)$")
-        private val CLOSE_COMMAND_PATTERN = Regex("(?:^| )(?:سكر|اغلق|اطلع من|close|exit|quit)(?: |$)")
+        private val CLOSE_COMMAND_PATTERN = Regex("(?:^| )(?:سكر|اغلق|اخرج|اطلع من|اطلع|close|exit|quit)(?: |$)")
     }
 }
