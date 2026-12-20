@@ -6,7 +6,7 @@ internal object HandsLocalTargetMatcher {
 
     fun targetFromCommand(command: String): String? {
         val normalized = normalize(command)
-        val match = Regex("^(?:فوت على|فوت ع|ادخل على|ادخل ع|اضغط على|اضغط ع|اضغط|افتح)\\s+(.+)$")
+        val match = Regex("^(?:فوت على|فوت علي|فوت ع|ادخل على|ادخل علي|ادخل ع|اضغط على|اضغط علي|اضغط ع|اضغط|افتح)\\s+(.+)$")
             .find(normalized) ?: return null
         val target = match.groupValues[1].trim()
         return target.takeIf { it.isNotBlank() && it.length >= 2 }
