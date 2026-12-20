@@ -60,7 +60,7 @@ internal class HandsInstantRouter {
         if (query.isEmpty()) return null
         val candidates = apps.filter { it.label.equals(query, true) || it.packageName.equals(query, true) }
             .ifEmpty {
-                HandsApps.alias(query)?.let { aliasPackage -> apps.filter { it.packageName == aliasPackage } } ?: emptyList()
+                HandsApps.alias(query)?.let { aliases -> apps.filter { it.packageName in aliases } } ?: emptyList()
             }
         return candidates.singleOrNull()?.let { Route(HandsAction.OpenApp(it.label)) }
     }
