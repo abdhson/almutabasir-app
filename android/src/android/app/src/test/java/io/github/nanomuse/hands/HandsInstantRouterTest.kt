@@ -1,0 +1,31 @@
+package io.github.nanomuse.hands
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class HandsInstantRouterTest {
+    private val router = HandsInstantRouter()
+    private val apps = listOf(HandsApps.App("واتساب", "com.whatsapp"), HandsApps.App("Telegram", "org.telegram.messenger"))
+
+    @Test fun acceptsSingleCommandsInArabicAndEnglish() {
+        assertTrue(router.route("لو سمحت انزل", "s", "com.example", apps)!!.action is HandsAction.Scroll)
+        assertTrue(router.route("go back", "s", "com.example", apps)!!.action is HandsAction.Back)
+        assertTrue(router.route("افتح واتساب", "s", "com.example", apps)!!.action is HandsAction.OpenApp)
+        assertEquals("wifi", (router.route("wifi settings", "s", "com.example", apps)!!.action as HandsAction.OpenSettings).target)
+    }
+
+    @Test fun rejectsCompoundAndAmbiguousCommands() {
+        assertNull(router.route("افتح واتساب وابعت لأحمد مرحبا", "s", "com.example", apps))
+        assertNull(router.route("scroll down and click buy", "s", "com.example", apps))
+        assertNull(router.route("افتح وات", "s", "com.example", apps))
+    }
+
+    @Test fun continuationRequiresSameSessionAndAppWithin15Seconds() {
+        val first = router.route("انزل", "s", "com.example", apps)!!
+        val key = first.scrollKey!!
+        router.rememberScroll(key, 1000L)
+        assertNotNull(router.routeContinuation("كمان", key, "s", "com.example", 15_999L))
+        assertNull(router.routeContinuation("كمان", key, "other", "com.example", 15_999L))
+        assertNull(router.routeContinuation("كمان", key, "s", "com.example", 16_001L))
+    }
+}

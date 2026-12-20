@@ -184,6 +184,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     private class Turn(val userText: String, val image: ByteArray?, var assistant: String)
 
+    private data class TraceTimings(
+        val route: String, val msgCount: Int, val treeChars: Int, val imageBytes: Int,
+        val maxTokensUsed: Int, val treeMs: Long = 0, val captureMs: Long = 0, val compressMs: Long = 0,
+        val ttftMs: Long = 0, val firstActionMs: Long = 0, val inferenceMs: Long = 0,
+        val actMs: Long = 0, val settleMs: Long = 0, val verifyMs: Long = 0, val totalMs: Long = 0,
+    )
+
     private val stop = AtomicBoolean(false)
     private val stopReason = AtomicReference<String?>(null)
     private val stopSignal = CountDownLatch(1)
@@ -641,6 +648,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             var queuedVoiceReply = ""
             var queuedVoiceThought = ""
             var voiceVisionFallback = false
+            val instantRouter = HandsInstantRouter()
+            var lastScrollKey: HandsInstantRouter.ScrollKey? = null
+            var voiceTokenRetryUsed = false
             // Refuse repeated input and short navigation cycles before dispatching gestures.
             var watch = HandsLoopWatch()
 
@@ -693,6 +703,16 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 lastStepSummary = openingLine
                 lastResult = "The user interrupted the previous task. Discard its unfinished plan and complete this new request: ${currentTask.take(700)}"
                 system = voiceSystemPrompt(currentTask)
+                val fg = runCatching { foregroundPackage(svc) }.getOrNull()
+                val instant = if (voiceSession) instantRouter.routeContinuation(command, lastScrollKey, opts.sessionId, fg)
+                    ?: instantRouter.route(command, opts.sessionId, fg, apps) else null
+                if (instant != null) {
+                    queuedVoiceActions.clear()
+                    queuedVoiceActions.add(instant.action)
+                    lastScrollKey = instant.scrollKey ?: lastScrollKey
+                    queuedVoiceReply = "instant route"
+                    queuedVoiceThought = ""
+                }
                 progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = openingLine)
                 capsule.voiceStatus(openingLine, listening = true)
                 log += "voice preemption: replaced task with ${currentTask.take(100)}"
@@ -756,6 +776,14 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     lastResult = "no installed app matches “$hint”; open the one you need yourself."
                 }
                 log += "open $hint → $lastResult"
+            }
+            if (voiceSession && opts.appHint.isNullOrBlank()) {
+                val fg = runCatching { foregroundPackage(svc) }.getOrNull()
+                val instant = instantRouter.route(opts.task, opts.sessionId, fg, apps)
+                if (instant != null) {
+                    queuedVoiceActions.add(instant.action)
+                    lastScrollKey = instant.scrollKey ?: lastScrollKey
+                }
             }
 
             taskLoop@ while (opts.maxSteps <= 0 || steps < opts.maxSteps) {
@@ -888,6 +916,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 }
                 val modelTimeoutMs = if (sendImage) MODEL_VISION_TIMEOUT_MS else MODEL_TEXT_TIMEOUT_MS
                 var modelStopReason: String? = null
+                var streamedAction: HandsAction? = null
+                val streamParser = HandsStreamingActionParser()
+                val maxTokensUsed = if (voiceSession && voiceTokenRetryUsed) ACTION_RESPONSE_RETRY_MAX_TOKENS
+                    else if (voiceSession) ACTION_RESPONSE_MAX_TOKENS else ACTION_RESPONSE_MAX_TOKENS
                 val thinkingFrom = android.os.SystemClock.elapsedRealtime()
                 val reply = if (queuedAction != null) queuedVoiceReply else try {
                     checkRunning()
@@ -906,13 +938,16 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         provider.streamMessage(
                             messages = messages,
                             systemPrompt = system,
-                            maxTokens = ACTION_RESPONSE_MAX_TOKENS,
+                            maxTokens = maxTokensUsed,
                             temperature = 0.0,
                             thinkingLevel = ThinkingLevel.OFF,
                         ).takeWhile { chunk ->
-                            if (chunk is com.openminis.app.data.model.LLMStreamChunk.Text) response.append(chunk.text)
+                            if (chunk is com.openminis.app.data.model.LLMStreamChunk.Text) {
+                                response.append(chunk.text)
+                                streamedAction = streamedAction ?: streamParser.feed(chunk.text)
+                            }
                             if (chunk is com.openminis.app.data.model.LLMStreamChunk.Finished) modelStopReason = chunk.stopReason
-                            val complete = if (voiceSession) HandsAction.hasCompleteVoiceJson(response.toString())
+                            val complete = if (voiceSession) streamedAction != null || HandsAction.hasCompleteVoiceJson(response.toString())
                                 else runCatching { HandsAction.parse(response.toString()) }.isSuccess
                             !complete
                         }.collect { }
@@ -1017,11 +1052,15 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 val parsed = try {
                     when {
                         queuedAction != null -> HandsAction.Companion.Parsed(queuedVoiceThought, queuedAction, queuedVoiceReply)
+                        streamedAction != null -> HandsAction.Companion.Parsed("", streamedAction!!, reply)
                         voiceSession -> HandsAction.parseVoiceBatch(reply)
                         else -> HandsAction.parse(reply)
                     }
                 } catch (e: HandsAction.Companion.FormatError) {
                     formatErrors++
+                    if (voiceSession && formatErrors == 1 && (modelStopReason.equals("length", true) || modelStopReason.equals("max_tokens", true))) {
+                        voiceTokenRetryUsed = true
+                    }
                     val formatKind = if (modelStopReason.equals("length", ignoreCase = true) || modelStopReason.equals("max_tokens", ignoreCase = true)) {
                         "JSON truncated at max_tokens (${e.message})"
                     } else e.message ?: "invalid JSON/action format"
@@ -1072,6 +1111,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue
                 }
                 formatErrors = 0
+                voiceTokenRetryUsed = false
                 val action = parsed.action
                 if (background) {
                     val prompt = when (action) {
@@ -1473,6 +1513,19 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         lastResult = "waited ${waitMs}ms (or until the screen changed)."
                     }
                 }
+                if (voiceSession) {
+                    when (action) {
+                        is HandsAction.Scroll -> lastScrollKey = HandsInstantRouter.ScrollKey(action.direction, action.distance, opts.sessionId, runCatching { foregroundPackage(svc) }.getOrNull())
+                        is HandsAction.Swipe -> {
+                            val direction = if (kotlin.math.abs(action.to.gx - action.from.gx) >= kotlin.math.abs(action.to.gy - action.from.gy)) {
+                                if (action.to.gx < action.from.gx) "left" else "right"
+                            } else if (action.to.gy < action.from.gy) "up" else "down"
+                            lastScrollKey = HandsInstantRouter.ScrollKey(direction, "normal", opts.sessionId, runCatching { foregroundPackage(svc) }.getOrNull())
+                        }
+                        else -> Unit
+                    }
+                    lastScrollKey?.let(instantRouter::rememberScroll)
+                }
                 trace(
                     traceDir,
                     steps,
@@ -1480,6 +1533,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     if (action is HandsAction.CopyText) "[copy_text payload redacted]" else reply,
                     lastResult ?: "",
                     actionScreenForTrace,
+                    TraceTimings(
+                        route = if (queuedAction != null) "instant" else if (sendImage) "llm_vision" else "llm_tree",
+                        msgCount = messages.size, treeChars = voiceElements.length, imageBytes = if (sendImage) jpeg.bytes.size else 0,
+                        maxTokensUsed = maxTokensUsed,
+                        ttftMs = thoughtMs, firstActionMs = thoughtMs, inferenceMs = thoughtMs,
+                        actMs = System.currentTimeMillis() - actionFrom, totalMs = System.currentTimeMillis() - thinkingFrom,
+                    ),
                 )
                 // The trace retains the image used for this action; no later turn or progress card
                 // can accidentally reuse it as the current screen.
@@ -2056,8 +2116,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         includeHistoryImages: Boolean = true,
     ): List<LLMMessage> {
         val out = mutableListOf<LLMMessage>()
-        val withImage = if (includeHistoryImages) turns.size - HISTORY_IMAGES else turns.size
-        turns.forEachIndexed { i, t ->
+        val sourceTurns = if (voiceSession && turns.size > 4) {
+            val old = turns.dropLast(4).takeLast(6)
+            val compact = old.map { t -> Turn("Previous step: ${t.assistant.replace(Regex("\\s+"), " ").take(120)}", null, "acknowledged") }
+            compact + turns.takeLast(4)
+        } else turns
+        val withImage = if (includeHistoryImages) sourceTurns.size - HISTORY_IMAGES else sourceTurns.size
+        sourceTurns.forEachIndexed { i, t ->
             val parts = mutableListOf<AgentContentPart>(AgentContentPart.Text(t.userText))
             if (i >= withImage && t.image != null) parts += AgentContentPart.ImageData(t.image, "image/jpeg")
             else parts += AgentContentPart.Text(HandsPrompt.OLDER_SCREEN)
@@ -2123,12 +2188,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         return action.describe().take(120)
     }
 
-    private fun trace(dir: File?, step: Int, thought: String, reply: String, result: String, screen: String?) {
+    private fun trace(dir: File?, step: Int, thought: String, reply: String, result: String, screen: String?, timings: TraceTimings? = null) {
         dir ?: return
         runCatching {
             val line = JSONObject()
                 .put("step", step).put("at", System.currentTimeMillis())
                 .put("thought", thought).put("reply", reply).put("result", result).put("screen", screen ?: JSONObject.NULL)
+            timings?.let { t -> line.put("timings", JSONObject().put("route", t.route).put("msgCount", t.msgCount).put("treeChars", t.treeChars).put("imageBytes", t.imageBytes).put("maxTokensUsed", t.maxTokensUsed).put("treeMs", t.treeMs).put("captureMs", t.captureMs).put("compressMs", t.compressMs).put("ttftMs", t.ttftMs).put("firstActionMs", t.firstActionMs).put("inferenceMs", t.inferenceMs).put("actMs", t.actMs).put("settleMs", t.settleMs).put("verifyMs", t.verifyMs).put("totalMs", t.totalMs)) }
             File(dir, "trace.jsonl").appendText(line.toString() + "\n")
         }
     }
@@ -2147,7 +2213,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         private const val MODEL_VISION_TIMEOUT_MS = 18_000L
         private const val MODEL_TIMEOUT_GRACE_MS = 1_000L
         private const val MODEL_TIMEOUT_RETRIES = 1
-        private const val ACTION_RESPONSE_MAX_TOKENS = 1_536
+        private const val ACTION_RESPONSE_MAX_TOKENS = 768
+        private const val ACTION_RESPONSE_RETRY_MAX_TOKENS = 1_536
         private const val TAKE_OVER_TIMEOUT_MS = 5 * 60_000L
         private const val MAX_RUN_MS = 30 * 60_000L
         private const val ACCESSIBILITY_QUIET_MS = 120L
