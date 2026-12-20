@@ -36,7 +36,8 @@ class HandsStreamingActionParserTest {
 
     @Test fun emitsFirstActionBeforeOuterArrayAndStreamAreClosed() {
         val parser = HandsStreamingActionParser()
-        assertTrue(parser.feed("{\"actions\":[{\"action_type\":\"back\"")).isEmpty())
+        val partial = "{\"actions\":[{\"action_type\":\"back" + "\""
+        assertTrue(parser.feed(partial).isEmpty())
         val actions = parser.feed("}")
         assertEquals(listOf(HandsAction.Back), actions)
         assertTrue(parser.firstActionReady)
