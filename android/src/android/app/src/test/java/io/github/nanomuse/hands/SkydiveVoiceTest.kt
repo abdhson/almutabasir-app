@@ -83,25 +83,37 @@ class SkydiveVoiceTest {
         assertTrue(partial.contains("warmUp()"))
     }
 
-    @Test fun `smart end-of-turn holds connector phrases at 600 to 750 ms`() {
-        assertTrue(SkydiveVoiceController.PARTIAL_SILENCE_HOLD_MS in 600L..750L)
+    @Test fun `end-of-turn protects the specified colloquial connectors`() {
+        assertTrue(SkydiveVoiceController.PARTIAL_SILENCE_HOLD_MS in 850L..1_000L)
         assertEquals(1_000, SkydiveVoiceController.boundedSilenceTimeoutMs(1_000))
-        assertEquals(700, SkydiveVoiceController.boundedSilenceTimeoutMs(10))
-        listOf("افتح واتساب و", "افتح واتساب وابعت مرحبا", "افتح واتساب وأرسل مرحبا", "روح واتساب وبعدين",
-            "روح واتساب وارجع", "روح واتساب وابحث", "افتح واتساب ثم", "افتح واتساب وافتح", "وشغل يوتيوب")
+        assertEquals(850, SkydiveVoiceController.boundedSilenceTimeoutMs(10))
+        listOf(
+            "افتح واتساب و", "افتح واتساب وابعت مرحبا", "افتح واتساب وأرسل مرحبا", "روح واتساب وبعدين",
+            "روح واتساب وارجع", "روح واتساب وابحث", "روح يوتيوب وبحث", "افتح يوتيوب وسوي بحث",
+            "افتح يوتيوب ودور على الموسيقى", "افتح يوتيوب وشوف النتائج", "افتح يوتيوب واكتب موسيقى",
+            "افتح يوتيوب وحط موسيقى", "افتح يوتيوب واعمل بحث", "افتح يوتيوب وكمان ابحث",
+            "افتح واتساب وقول مرحبا", "افتح واتساب وابعت مرحبا", "افتح واتساب ثم افتح يوتيوب",
+            "افتح يوتيوب وأرسل الرابط", "افتح واتساب وافتح", "وشغل يوتيوب",
+        )
             .forEach { phrase -> assertTrue(phrase, SkydiveVoiceController.hasConnectorWords(phrase)) }
         assertFalse(SkydiveVoiceController.hasConnectorWords("افتح واتساب"))
     }
 
-    // ── Errors: silence and NO_MATCH are quiet ──────────────────────────────
+    // ── Errors: NO_MATCH stays quiet; real failures need a five-error streak ─
 
-    @Test fun `first NO_MATCH and empty transcription are silent and only five real failures show`() {
+    @Test fun `NO_MATCH is silent and only five real failures outside tasks show`() {
         assertTrue(SkydiveVoiceController.isTransientVoiceError(RecognitionError.NO_MATCH))
-        assertTrue(SkydiveVoiceController.isTransientVoiceError(RecognitionError.TRANSCRIPTION_FAILED))
+        assertFalse(SkydiveVoiceController.isTransientVoiceError(RecognitionError.TRANSCRIPTION_FAILED))
         assertTrue(SkydiveVoiceController.isTransientVoiceError(null))
         assertEquals(5, SkydiveVoiceController.VOICE_ERRORS_BEFORE_NOTICE)
+        assertFalse(SkydiveVoiceController.shouldShowVoiceFailure(4, taskActive = false))
+        assertTrue(SkydiveVoiceController.shouldShowVoiceFailure(5, taskActive = false))
+        assertFalse(SkydiveVoiceController.shouldShowVoiceFailure(8, taskActive = true))
         val src = File("src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt").readText()
         assertFalse("the removed hint must not come back", src.contains("قل أمراً جديداً"))
+        assertFalse("the raw recognition error must never be sent to the capsule", src.contains("voiceStatus(\"\$reason"))
+        assertFalse(src.contains("تعذّر: \${_error.value"))
+        assertTrue(src.contains("تعذّر التعرف على الصوت · إعادة المحاولة"))
     }
 
     // ── Barge-in epoch: stale work never reaches the screen ────────────────
@@ -195,6 +207,70 @@ class SkydiveVoiceTest {
         val line = SkydiveVoiceController.voiceStatusLine(3, "UI", 480L, 110L, "افتح واتساب")
         assertEquals("خطوة 3 · UI · AI 480ms · UI 110ms · افتح واتساب", line)
         assertTrue(SkydiveVoiceController.voiceStatusLine(0, "Vision", null, null, "").startsWith("خطوة 1 · Vision"))
+    }
+
+
+    @Test fun `new task epoch resets the production step counter to one`() {
+        assertEquals(0, HandsStepNumber.reset())
+        assertEquals(1, HandsStepNumber.next(HandsStepNumber.reset()))
+        assertEquals(2, HandsStepNumber.next(1))
+        val source = File("src/main/java/io/github/nanomuse/hands/HandsOperator.kt").readText()
+        assertTrue(source.contains("steps = HandsStepNumber.reset()"))
+        assertTrue(source.contains("steps = HandsStepNumber.next(steps)"))
+        assertTrue(source.contains("capsuleForVoiceSession(opts.sessionId)"))
+        assertTrue(source.contains("updateLiveStepStatus("))
+        assertTrue(source.contains("lastScreen = null"))
+        assertFalse(Regex("applyVoiceCommand\\([^\\n]*\\)\\s*steps--").containsMatchIn(source))
+        val capsule = File("src/main/java/io/github/nanomuse/hands/HandsCapsule.kt").readText()
+        assertTrue(capsule.contains("BuildConfig.GIT_COMMIT_SHORT"))
+        assertTrue(File("build.gradle.kts").readText().contains("GIT_COMMIT_SHORT"))
+    }
+
+    @Test fun `labeled icon climbs to nearest clickable parent and wait cannot exceed 600ms`() {
+        assertEquals(1, firstClickableAncestorIndex(listOf(false, true, true)))
+        assertNull(firstClickableAncestorIndex(listOf(false, false, false)))
+        assertTrue(accessibilityLabelMatchesTarget("بحث", "Search"))
+        assertTrue(accessibilityLabelMatchesTarget("Search", "بحث"))
+        assertFalse(accessibilityLabelMatchesTarget("بحث", "Close"))
+        val wait = HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"wait","seconds":2}]}""").action
+        assertEquals(600, (wait as HandsAction.Wait).milliseconds)
+        assertEquals(50, (HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"wait","seconds":0.05}]}""").action as HandsAction.Wait).milliseconds)
+    }
+
+    @Test fun `screen cache is invalidated immediately after tap app launch and back before settling`() {
+        val source = File("src/main/java/io/github/nanomuse/hands/HandsOperator.kt").readText()
+        val tapAt = source.indexOf("val ok = tapAction(svc, action, px, py, packageName, onScreen)")
+        val tapInvalidation = source.indexOf("invalidateScreenAfterAction()", tapAt)
+        val tapWait = source.indexOf("settleForVoicePreemption(TAP_SETTLE_MS.toLong())", tapAt)
+        assertTrue(tapAt >= 0 && tapInvalidation > tapAt && tapWait > tapInvalidation)
+
+        val openAt = source.indexOf("HandsApps.open(context, requested)")
+        val openInvalidation = source.indexOf("invalidateScreenAfterAction()", openAt)
+        val openWait = source.indexOf("settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())", openAt)
+        assertTrue(openAt >= 0 && openInvalidation > openAt && openWait > openInvalidation)
+
+        val backAt = source.indexOf("GLOBAL_ACTION_BACK", source.indexOf("HandsAction.Back ->"))
+        val backInvalidation = source.indexOf("invalidateScreenAfterAction()", backAt)
+        val backWait = source.indexOf("settleForVoicePreemption(TAP_SETTLE_MS.toLong())", backAt)
+        assertTrue(backAt >= 0 && backInvalidation > backAt && backWait > backInvalidation)
+        assertTrue(source.contains("actionScreenForTrace"))
+    }
+
+    @Test fun `accessibility binder errors are contained and stopping never disables the service`() {
+        assertEquals("safe", com.openminis.app.accessibility.safeAccessibilityCall("safe") { throw SecurityException("binder gone") })
+        assertEquals("safe", com.openminis.app.accessibility.safeAccessibilityCall("safe") { throw IllegalStateException("stale node") })
+        assertEquals("safe", com.openminis.app.accessibility.safeAccessibilityCall("safe") { throw OutOfMemoryError("screenshot") })
+        val source = File("src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt").readText()
+        assertFalse(source.contains("disableSelf("))
+        assertTrue(source.contains("DeadObjectException"))
+        assertTrue(source.contains("onUnbind"))
+    }
+
+    @Test fun `placeholder values are not shown in capsule text`() {
+        assertEquals("خطوة 1", sanitizeHandsDisplayText("خطوة 1 ⟨value#5cb52e32⟩"))
+        assertEquals("عنوان", sanitizeHandsDisplayText("عنوان value#5cb52e32"))
+        val chat = File("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt").readText()
+        assertTrue(chat.contains("sanitizeHandsDisplayText(skydiveStepStatus)"))
     }
 
     // ── Rate limit (unchanged, VPS only, no tight caps) ────────────────────

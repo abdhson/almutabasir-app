@@ -1534,4 +1534,8 @@
     <string name="nm_backup_local_exporting">Menyediakan sandaran setempat…</string>
     <string name="nm_backup_local_export_saved">Sandaran setempat disimpan</string>
     <string name="nm_backup_local_export_failed">Sandaran setempat tidak dapat disimpan: %1$s</string>
+    <string name="nm_accessibility_disconnected">Perkhidmatan kebolehcapaian terputus. Aktifkannya semula untuk mengawal skrin.</string>
+    <string name="nm_accessibility_battery_hint">Untuk penggunaan di latar belakang, benarkan apl berjalan tanpa sekatan bateri.</string>
+    <string name="nm_accessibility_open_settings">Buka tetapan kebolehcapaian</string>
+    <string name="nm_accessibility_battery_settings">Tetapan bateri</string>
 </resources>

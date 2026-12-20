@@ -1539,4 +1539,8 @@
     <string name="nm_backup_local_exporting">Criando cópia de segurança local…</string>
     <string name="nm_backup_local_export_saved">Cópia local salva</string>
     <string name="nm_backup_local_export_failed">Não foi possível salvar a cópia local: %1$s</string>
+    <string name="nm_accessibility_disconnected">O serviço de acessibilidade está desconectado. Ative-o novamente para controlar a tela.</string>
+    <string name="nm_accessibility_battery_hint">Para usar em segundo plano, permita que o app funcione sem restrições de bateria.</string>
+    <string name="nm_accessibility_open_settings">Abrir configurações de acessibilidade</string>
+    <string name="nm_accessibility_battery_settings">Configurações de bateria</string>
 </resources>

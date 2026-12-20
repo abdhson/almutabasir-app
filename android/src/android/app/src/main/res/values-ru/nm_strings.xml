@@ -1546,4 +1546,8 @@
     <string name="nm_backup_local_exporting">Создание локальной резервной копии…</string>
     <string name="nm_backup_local_export_saved">Локальная резервная копия сохранена</string>
     <string name="nm_backup_local_export_failed">Не удалось сохранить локальную резервную копию: %1$s</string>
+    <string name="nm_accessibility_disconnected">Служба специальных возможностей отключена. Включите её снова, чтобы управлять экраном.</string>
+    <string name="nm_accessibility_battery_hint">Для работы в фоне разрешите приложению работать без ограничений батареи.</string>
+    <string name="nm_accessibility_open_settings">Открыть настройки специальных возможностей</string>
+    <string name="nm_accessibility_battery_settings">Настройки батареи</string>
 </resources>

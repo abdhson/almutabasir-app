@@ -1538,4 +1538,8 @@
     <string name="nm_backup_local_exporting">Lokales Backup wird erstellt…</string>
     <string name="nm_backup_local_export_saved">Lokales Backup gespeichert</string>
     <string name="nm_backup_local_export_failed">Lokales Backup konnte nicht gespeichert werden: %1$s</string>
+    <string name="nm_accessibility_disconnected">Der Bedienungshilfedienst ist getrennt. Aktiviere ihn erneut, um den Bildschirm zu steuern.</string>
+    <string name="nm_accessibility_battery_hint">Für die Nutzung im Hintergrund kannst du die App ohne Akku-Einschränkungen ausführen lassen.</string>
+    <string name="nm_accessibility_open_settings">Bedienungshilfen öffnen</string>
+    <string name="nm_accessibility_battery_settings">Akku-Einstellungen</string>
 </resources>

@@ -33,6 +33,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.ui.graphics.asAndroidBitmap
+import com.openminis.app.BuildConfig
 import com.openminis.app.R
 import com.openminis.app.logging.AppLogger
 import io.github.nanomuse.avatar.AvatarStore
@@ -58,6 +59,11 @@ import java.util.concurrent.TimeUnit
  * The [stage] — the glow along the edges and the ring at the point about to be tapped — is a
  * second, full-screen window that never takes a touch, added first so the capsule stays on top.
  */
+internal fun sanitizeHandsDisplayText(raw: String): String = raw
+    .replace(Regex("[<‹⟨]\\s*value#[0-9a-f]{6,}\\s*[>›⟩]", RegexOption.IGNORE_CASE), "")
+    .replace(Regex("value#[0-9a-f]{6,}", RegexOption.IGNORE_CASE), "")
+    .trim()
+
 class HandsCapsule(
     private val context: Context,
     showStage: Boolean = true,
@@ -292,7 +298,7 @@ class HandsCapsule(
         ring?.turning(!paused)
         bars?.visibility = if (paused) View.GONE else View.VISIBLE
         titleView?.text = if (paused) context.getString(R.string.nm_goal_status_paused) else workingTitle
-        detailView?.text = detail
+        detailView?.text = sanitizeHandsDisplayText(detail)
         continueBtn?.visibility = View.GONE
         openBtn?.visibility = View.GONE
         allowBtn?.visibility = View.GONE
@@ -310,8 +316,8 @@ class HandsCapsule(
         if (root?.parent == null) return@onMain
         collapsePreview()
         stage?.mood(if (listening) HandsStage.Mood.WORKING else HandsStage.Mood.WAITING)
-        titleView?.text = "Skydive"
-        detailView?.text = detail.trim().take(180)
+        titleView?.text = "Skydive · ${BuildConfig.GIT_COMMIT_SHORT}"
+        detailView?.text = sanitizeHandsDisplayText(detail).take(180)
         continueBtn?.visibility = View.GONE
         openBtn?.visibility = View.GONE
         allowBtn?.visibility = View.GONE
@@ -340,7 +346,7 @@ class HandsCapsule(
         ring?.turning(false)
         bars?.visibility = View.GONE
         titleView?.text = context.getString(R.string.nm_hands_your_turn)
-        detailView?.text = reason.ifBlank { context.getString(R.string.nm_hands_your_turn_detail) }
+        detailView?.text = sanitizeHandsDisplayText(reason.ifBlank { context.getString(R.string.nm_hands_your_turn_detail) })
         continueBtn?.visibility = View.VISIBLE
         openBtn?.visibility = View.GONE
         allowBtn?.visibility = View.GONE
@@ -372,7 +378,7 @@ class HandsCapsule(
         ring?.turning(false)
         bars?.visibility = View.GONE
         titleView?.text = context.getString(R.string.nm_hands_approval_title)
-        detailView?.text = what
+        detailView?.text = sanitizeHandsDisplayText(what)
         continueBtn?.visibility = View.GONE
         openBtn?.visibility = if (decidable) View.GONE else View.VISIBLE
         allowBtn?.visibility = if (decidable) View.VISIBLE else View.GONE
@@ -476,9 +482,10 @@ class HandsCapsule(
                 val inside = x >= loc[0] - margin && x <= loc[0] + v.width + margin &&
                     y >= loc[1] - margin && y <= loc[1] + v.height + margin
                 if (!inside) return@post
-                val atTop = p.gravity and Gravity.BOTTOM != Gravity.BOTTOM
-                p.gravity = (if (atTop) Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
-                p.y = (if (atTop) navigationBarHeight() else statusBarHeight()) + dp(6)
+                val screenMidY = context.resources.displayMetrics.heightPixels / 2
+                val moveToTop = y >= screenMidY
+                p.gravity = (if (moveToTop) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
+                p.y = (if (moveToTop) statusBarHeight() else navigationBarHeight()) + dp(6)
                 wm.updateViewLayout(v, p)
                 moved = true
             } catch (t: Throwable) {

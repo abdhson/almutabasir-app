@@ -1510,4 +1510,8 @@
     <string name="nm_backup_local_exporting">正在创建本地备份…</string>
     <string name="nm_backup_local_export_saved">本地备份已保存</string>
     <string name="nm_backup_local_export_failed">无法保存本地备份：%1$s</string>
+    <string name="nm_accessibility_disconnected">无障碍服务已断开。请重新启用以控制屏幕。</string>
+    <string name="nm_accessibility_battery_hint">如需在后台使用，请允许应用不受电池限制地运行。</string>
+    <string name="nm_accessibility_open_settings">打开无障碍设置</string>
+    <string name="nm_accessibility_battery_settings">电池设置</string>
 </resources>

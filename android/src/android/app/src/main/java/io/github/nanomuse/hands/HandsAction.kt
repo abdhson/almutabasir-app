@@ -27,7 +27,7 @@ sealed class HandsAction {
     data class OpenApp(val appName: String) : HandsAction()
     object Back : HandsAction()
     object Home : HandsAction()
-    data class Wait(val seconds: Int) : HandsAction()
+    data class Wait(val milliseconds: Int) : HandsAction()
     /** Logins, passwords, codes, captchas, protected pages: the user does it and taps Continue. */
     data class TakeOver(val reason: String) : HandsAction()
     /** The model needs something only the user knows; the task pauses and the chat asks. */
@@ -55,7 +55,7 @@ sealed class HandsAction {
         is OpenApp -> "open ${appName.take(40)}"
         Back -> "back"
         Home -> "home"
-        is Wait -> "wait ${seconds}s"
+        is Wait -> "wait ${milliseconds}ms"
         is TakeOver -> "your turn"
         is AskUser -> "question for you"
         is Status -> if (complete) "done" else "cannot finish"
@@ -200,7 +200,7 @@ sealed class HandsAction {
                 "open_app" -> OpenApp(o.optString("app_name").ifBlank { o.optString("app") }.ifBlank { o.optString("name") }.trim())
                 "navigate_back" -> Back
                 "navigate_home" -> Home
-                "wait" -> Wait(o.optDouble("seconds", 2.0).toInt().coerceIn(1, 10))
+                "wait" -> Wait((o.optDouble("seconds", 0.6) * 1_000.0).toInt().coerceIn(0, 600))
                 "take_over" -> TakeOver(o.optString("reason").ifBlank { o.optString("message") })
                 "ask_user" -> AskUser(o.optString("question").ifBlank { o.optString("text") })
                 "status" -> {

@@ -1504,4 +1504,8 @@
     <string name="nm_backup_local_exporting">正在建立本機備份…</string>
     <string name="nm_backup_local_export_saved">本機備份已儲存</string>
     <string name="nm_backup_local_export_failed">無法儲存本機備份：%1$s</string>
+    <string name="nm_accessibility_disconnected">無障礙服務已中斷。請重新啟用以控制螢幕。</string>
+    <string name="nm_accessibility_battery_hint">若要在背景使用，請允許應用程式不受電池限制地執行。</string>
+    <string name="nm_accessibility_open_settings">開啟無障礙設定</string>
+    <string name="nm_accessibility_battery_settings">電池設定</string>
 </resources>

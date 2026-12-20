@@ -9,9 +9,11 @@ import android.graphics.Path
 import android.hardware.HardwareBuffer
 import android.os.Build
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo // nanoMuse: default-display windows for wireless pairing code reader
@@ -30,20 +32,66 @@ import kotlinx.coroutines.flow.asStateFlow
  * `android-a11y-cli` offload command. The user must enable it manually
  * under Settings → Accessibility; we never start it programmatically.
  */
+// nanoMuse: contain stale Binder and OEM failures at the service boundary.
+internal enum class AccessibilityConnection { CONNECTED, DISCONNECTED }
+
+// nanoMuse: reject and release callback-owned results that arrive after timeout wins.
+internal class OneShotCallbackResult<T>(initialValue: T) {
+    private val lock = Any()
+    private var completed = false
+    private var value = initialValue
+
+    fun complete(next: T, onRejected: (T) -> Unit = {}) {
+        val accepted = synchronized(lock) {
+            if (completed) false else {
+                value = next
+                completed = true
+                true
+            }
+        }
+        if (!accepted) onRejected(next)
+    }
+
+    fun get(): T = synchronized(lock) { value }
+}
+
+/** Catch Binder/OEM accessibility failures at the boundary instead of letting the service crash. */
+internal inline fun <T> safeAccessibilityCall(defaultValue: T, block: () -> T): T = try {
+    block()
+} catch (_: DeadObjectException) {
+    defaultValue
+} catch (_: SecurityException) {
+    defaultValue
+} catch (_: IllegalStateException) {
+    defaultValue
+} catch (_: OutOfMemoryError) {
+    defaultValue
+} catch (_: Exception) {
+    defaultValue
+}
+
 class MinisAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "MinisA11y"
         val SERVICE_ID = "${BuildConfig.APPLICATION_ID}/com.openminis.app.accessibility.MinisAccessibilityService" // nanoMuse: the applicationId is not the package
         private const val EVENT_RING_CAP = 1024
+        // nanoMuse: keep accepting late callbacks so their HardwareBuffers can always be released.
+        private val screenshotCallbackExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+            Thread(task, "MinisA11yScreenshotCallback").apply { isDaemon = true }
+        }
 
         @Volatile
         private var _instance: MinisAccessibilityService? = null
 
-        private val _instanceFlow = MutableStateFlow<MinisAccessibilityService?>(null) // nanoMuse: reactive service state for wireless pairing setup
+        // nanoMuse: publish availability only after a real framework connection.
+        private val _instanceFlow = MutableStateFlow<MinisAccessibilityService?>(null)
         val instanceFlow: StateFlow<MinisAccessibilityService?> = _instanceFlow.asStateFlow()
+        private val _connection = MutableStateFlow(AccessibilityConnection.DISCONNECTED)
+        internal val connection: StateFlow<AccessibilityConnection> = _connection.asStateFlow()
 
         fun getInstance(): MinisAccessibilityService? = _instance
+            ?.takeIf { _connection.value == AccessibilityConnection.CONNECTED }
     }
 
     data class RecordedEvent(
@@ -59,17 +107,26 @@ class MinisAccessibilityService : AccessibilityService() {
 
     val nodeRegistry: NodeRegistry = NodeRegistry()
 
+    // nanoMuse: track framework lifecycle rather than treating object creation as a connection.
     override fun onCreate() {
         super.onCreate()
-        _instance = this
-        _instanceFlow.value = this // nanoMuse: publish connected instance
-        AppLogger.info(TAG, "service created")
+        AppLogger.info(TAG, "service created; awaiting framework connection")
+    }
+
+    private fun markConnection(state: AccessibilityConnection) {
+        if (state == AccessibilityConnection.CONNECTED) {
+            _connection.value = state
+            _instance = this
+            _instanceFlow.value = this
+        } else if (_instance === this) {
+            _connection.value = state
+            _instanceFlow.value = null
+        }
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        _instance = this
-        _instanceFlow.value = this // nanoMuse: publish connected instance
+        markConnection(AccessibilityConnection.CONNECTED)
         // [T-android-a11y-miui-service-failure] Breadcrumb on (re)bind. On OEM
         // ROMs (MIUI etc.) the system kills + rebinds this service repeatedly,
         // surfacing "此服务出现故障"; a connect log lets us correlate a degraded
@@ -89,32 +146,38 @@ class MinisAccessibilityService : AccessibilityService() {
         }
     }
 
+    // nanoMuse: contain event and listener failures so callbacks cannot crash the service.
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        val rec = RecordedEvent(
-            type = AccessibilityEvent.eventTypeToString(event.eventType),
-            packageName = event.packageName?.toString(),
-            className = event.className?.toString(),
-            text = event.text?.joinToString(" ") { it?.toString() ?: "" }?.takeIf { it.isNotBlank() },
-            timestamp = System.currentTimeMillis(),
-        )
-        eventRing.offer(rec)
-        while (eventRing.size > EVENT_RING_CAP) eventRing.poll()
-        for (listener in eventListeners) {
-            try { listener(rec) } catch (_: Throwable) {}
+        safeAccessibilityCall(Unit) {
+            val rec = RecordedEvent(
+                type = AccessibilityEvent.eventTypeToString(event.eventType),
+                packageName = event.packageName?.toString(),
+                className = event.className?.toString(),
+                text = event.text?.joinToString(" ") { it?.toString() ?: "" }?.takeIf { it.isNotBlank() },
+                timestamp = System.currentTimeMillis(),
+            )
+            eventRing.offer(rec)
+            while (eventRing.size > EVENT_RING_CAP) eventRing.poll()
+            for (listener in eventListeners) safeAccessibilityCall(Unit) { listener(rec) }
         }
     }
 
+    // nanoMuse: an interrupt pauses callbacks but does not mean Android unbound the service.
     override fun onInterrupt() {
-        AppLogger.info(TAG, "service interrupted")
+        AppLogger.info(TAG, "service interrupted by framework; connection state unchanged")
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        markConnection(AccessibilityConnection.DISCONNECTED)
+        AppLogger.warning(TAG, "service unbound by framework")
+        return safeAccessibilityCall(false) { super.onUnbind(intent) }
     }
 
     override fun onDestroy() {
+        markConnection(AccessibilityConnection.DISCONNECTED)
+        if (_instance === this) _instance = null
         super.onDestroy()
-        if (_instance === this) {
-            _instance = null
-            _instanceFlow.value = null // nanoMuse: clear instance state on disconnect
-        }
         eventRing.clear()
         nodeRegistry.clear()
         eventListeners.clear()
@@ -122,13 +185,13 @@ class MinisAccessibilityService : AccessibilityService() {
     }
 
     // nanoMuse: read only default-display windows so pairing auto-read never mixes secondary displays.
-    fun defaultDisplayWindows(): List<AccessibilityWindowInfo> = runCatching {
+    fun defaultDisplayWindows(): List<AccessibilityWindowInfo> = safeAccessibilityCall(emptyList()) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY)?.toList() ?: windows.orEmpty()
         } else {
             windows.orEmpty()
         }
-    }.getOrDefault(emptyList())
+    }
 
     fun snapshotEvents(): List<RecordedEvent> = eventRing.toList()
 
@@ -140,24 +203,23 @@ class MinisAccessibilityService : AccessibilityService() {
         eventListeners.remove(listener)
     }
 
-    fun rootNodes(): List<AccessibilityNodeInfo> {
+    // nanoMuse: guard every root lookup against stale accessibility nodes.
+    fun rootNodes(): List<AccessibilityNodeInfo> = safeAccessibilityCall(emptyList()) {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return@safeAccessibilityCall emptyList()
         val out = ArrayList<AccessibilityNodeInfo>()
-        try {
-            for (w in windows ?: emptyList()) {
-                w.root?.let { out.add(it) }
-            }
-        } catch (_: Throwable) {}
-        if (out.isEmpty()) {
-            try { rootInActiveWindow?.let { out.add(it) } } catch (_: Throwable) {}
+        safeAccessibilityCall(emptyList()) { windows?.toList().orEmpty() }.forEach { window ->
+            safeAccessibilityCall<AccessibilityNodeInfo?>(null) { window.root }?.let(out::add)
         }
-        return out
+        if (out.isEmpty()) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { rootInActiveWindow }?.let(out::add)
+        out
     }
 
+    // nanoMuse: guard window metadata reads against OEM and Binder failures.
     fun windowInfos(): List<Map<String, Any?>> {
         val out = ArrayList<Map<String, Any?>>()
-        try {
+        safeAccessibilityCall(Unit) {
             for (w in windows ?: emptyList()) {
-                out.add(mapOf(
+                safeAccessibilityCall(Unit) { out.add(mapOf(
                     "windowId" to w.id,
                     "type" to when (w.type) {
                         android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION -> "application"
@@ -169,33 +231,44 @@ class MinisAccessibilityService : AccessibilityService() {
                     "title" to (w.title?.toString() ?: ""),
                     "focused" to w.isFocused,
                     "active" to w.isActive,
-                ))
+                )) }
             }
-        } catch (_: Throwable) {}
+        }
         return out
     }
 
-    fun foregroundPackage(): Pair<String?, String?> {
-        return try {
-            val r = rootInActiveWindow
-            (r?.packageName?.toString()) to (r?.className?.toString())
-        } catch (_: Throwable) { null to null }
+    // nanoMuse: return a safe empty foreground result when the service is unavailable.
+    fun foregroundPackage(): Pair<String?, String?> = safeAccessibilityCall(null to null) {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return@safeAccessibilityCall null to null
+        val r = rootInActiveWindow
+        safeAccessibilityCall(null to null) { (r?.packageName?.toString()) to (r?.className?.toString()) }
     }
 
+    // nanoMuse: fail gestures safely when the accessibility binder is stale.
     fun dispatchSimpleGesture(path: Path, startTime: Long, durationMs: Long, timeoutMs: Long = 5000): Boolean {
-        val stroke = GestureDescription.StrokeDescription(path, startTime, durationMs)
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+        if (_connection.value != AccessibilityConnection.CONNECTED) return false
+        val stroke = safeAccessibilityCall<GestureDescription.StrokeDescription?>(null) {
+            GestureDescription.StrokeDescription(path, startTime, durationMs)
+        } ?: return false
+        val gesture = safeAccessibilityCall<GestureDescription?>(null) {
+            GestureDescription.Builder().addStroke(stroke).build()
+        } ?: return false
         val done = java.util.concurrent.CountDownLatch(1)
         val ok = booleanArrayOf(false)
         val callback = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { ok[0] = true; done.countDown() }
-            override fun onCancelled(g: GestureDescription?) { ok[0] = false; done.countDown() }
+            override fun onCompleted(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = true; done.countDown() } }
+            override fun onCancelled(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = false; done.countDown() } }
         }
-        Handler(Looper.getMainLooper()).post { dispatchGesture(gesture, callback, null) }
-        return done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) && ok[0]
+        safeAccessibilityCall(Unit) { Handler(Looper.getMainLooper()).post {
+            val accepted = safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }
+            if (!accepted) done.countDown()
+        } }
+        return safeAccessibilityCall(false) { done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) && ok[0] }
     }
 
-    fun dispatchPinch(cx: Float, cy: Float, scale: Float, durationMs: Long): Boolean {
+    // nanoMuse: guard multi-touch gesture dispatch and completion callbacks.
+    fun dispatchPinch(cx: Float, cy: Float, scale: Float, durationMs: Long): Boolean = safeAccessibilityCall(false) {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return@safeAccessibilityCall false
         val initialOffset = 200f
         val finalOffset = (initialOffset * scale).coerceAtLeast(20f)
         val (s0, e0) = if (scale > 1f) {
@@ -214,15 +287,17 @@ class MinisAccessibilityService : AccessibilityService() {
             .addStroke(GestureDescription.StrokeDescription(p0, 0, durationMs))
             .addStroke(GestureDescription.StrokeDescription(p1, 0, durationMs))
             .build()
-        val done = java.util.concurrent.CountDownLatch(1)
+        val done = CountDownLatch(1)
         val ok = booleanArrayOf(false)
-        Handler(Looper.getMainLooper()).post {
-            dispatchGesture(gesture, object : GestureResultCallback() {
-                override fun onCompleted(g: GestureDescription?) { ok[0] = true; done.countDown() }
-                override fun onCancelled(g: GestureDescription?) { ok[0] = false; done.countDown() }
-            }, null)
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = true; done.countDown() } }
+            override fun onCancelled(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = false; done.countDown() } }
         }
-        return done.await(durationMs + 2000, java.util.concurrent.TimeUnit.MILLISECONDS) && ok[0]
+        safeAccessibilityCall(Unit) { Handler(Looper.getMainLooper()).post {
+            val accepted = safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }
+            if (!accepted) done.countDown()
+        } }
+        safeAccessibilityCall(false) { done.await(durationMs + 2_000, TimeUnit.MILLISECONDS) && ok[0] }
     }
 
     /**
@@ -241,56 +316,67 @@ class MinisAccessibilityService : AccessibilityService() {
      * thread up to [timeoutMs]. Caller must check `Build.VERSION.SDK_INT`
      * before invoking — annotated `@RequiresApi(R)`.
      */
+    // nanoMuse: close screenshot buffers and contain allocation failures.
     @RequiresApi(Build.VERSION_CODES.R)
     fun captureScreenshot(displayId: Int = Display.DEFAULT_DISPLAY, timeoutMs: Long = 5_000): ShotResult {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return ShotResult(null, "DISCONNECTED", "Accessibility service is not connected")
         val done = CountDownLatch(1)
-        val resultRef = java.util.concurrent.atomic.AtomicReference(
+        val resultGate = OneShotCallbackResult(
             ShotResult(null, "TIMEOUT", "takeScreenshot timed out")
         )
-        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         try {
-            takeScreenshot(displayId, executor, object : TakeScreenshotCallback {
+            takeScreenshot(displayId, screenshotCallbackExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(screenshot: ScreenshotResult) {
                     try {
                         val hwBuffer: HardwareBuffer = screenshot.hardwareBuffer
-                        val cs: ColorSpace? = screenshot.colorSpace
-                        val bmp = Bitmap.wrapHardwareBuffer(hwBuffer, cs)
-                        try { hwBuffer.close() } catch (_: Throwable) {}
-                        if (bmp == null) {
-                            resultRef.set(ShotResult(null, "DECODE_FAILED", "wrapHardwareBuffer returned null"))
-                        } else {
-                            // Copy to a software bitmap so we can encode + scale freely.
-                            val sw = bmp.copy(Bitmap.Config.ARGB_8888, false)
-                            bmp.recycle()
-                            resultRef.set(ShotResult(sw))
+                        var bmp: Bitmap? = null
+                        try {
+                            val cs: ColorSpace? = screenshot.colorSpace
+                            bmp = Bitmap.wrapHardwareBuffer(hwBuffer, cs)
+                            val copied = bmp?.copy(Bitmap.Config.ARGB_8888, false)
+                            val result = if (copied == null) {
+                                ShotResult(null, "DECODE_FAILED", "wrapHardwareBuffer returned null or copy failed")
+                            } else {
+                                ShotResult(copied)
+                            }
+                            resultGate.complete(result) { late -> safeAccessibilityCall(Unit) { late.bitmap?.recycle() } }
+                        } finally {
+                            safeAccessibilityCall(Unit) { hwBuffer.close() }
+                            safeAccessibilityCall(Unit) { bmp?.recycle() }
                         }
+                    } catch (oom: OutOfMemoryError) {
+                        resultGate.complete(ShotResult(null, "OUT_OF_MEMORY", "Not enough memory to copy the accessibility screenshot"))
                     } catch (t: Throwable) {
-                        resultRef.set(ShotResult(null, "DECODE_FAILED", "${t.javaClass.simpleName}: ${t.message ?: ""}"))
+                        resultGate.complete(ShotResult(null, "DECODE_FAILED", "${t.javaClass.simpleName}: ${t.message ?: ""}"))
                     } finally {
                         done.countDown()
                     }
                 }
 
                 override fun onFailure(errorCode: Int) {
-                    resultRef.set(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode"))
+                    safeAccessibilityCall(Unit) { resultGate.complete(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode")) }
                     done.countDown()
                 }
             })
             if (!done.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+                resultGate.complete(ShotResult(null, "TIMEOUT", "takeScreenshot timed out")) { late ->
+                    safeAccessibilityCall(Unit) { late.bitmap?.recycle() }
+                }
                 AppLogger.warning(TAG, "takeScreenshot timed out after ${timeoutMs}ms")
             }
+        } catch (oom: OutOfMemoryError) {
+            resultGate.complete(ShotResult(null, "OUT_OF_MEMORY", "Not enough memory to capture the accessibility screenshot"))
         } catch (t: Throwable) {
-            resultRef.set(ShotResult(null, "INTERNAL", "${t.javaClass.simpleName}: ${t.message ?: ""}"))
-        } finally {
-            executor.shutdown()
+            resultGate.complete(ShotResult(null, "INTERNAL", "${t.javaClass.simpleName}: ${t.message ?: ""}"))
         }
-        return resultRef.get()
+        return resultGate.get()
     }
 
-    fun setNodeText(node: AccessibilityNodeInfo, text: String): Boolean {
+    // nanoMuse: contain stale-node errors when setting text.
+    fun setNodeText(node: AccessibilityNodeInfo, text: String): Boolean = safeAccessibilityCall(false) {
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
-        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }

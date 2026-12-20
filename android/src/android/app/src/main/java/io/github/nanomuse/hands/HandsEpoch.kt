@@ -13,3 +13,9 @@ internal object HandsEpoch {
     fun next(): Long = epoch.incrementAndGet()
     fun isCurrent(value: Long): Boolean = epoch.get() == value
 }
+
+/** Step 1 is the first observation of every task epoch; retries keep the current number. */
+internal object HandsStepNumber {
+    fun reset(): Int = 0
+    fun next(previous: Int): Int = if (previous <= 0) 1 else previous + 1
+}

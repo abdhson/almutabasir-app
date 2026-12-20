@@ -1517,4 +1517,8 @@
     <string name="nm_backup_local_exporting">Saving local backup…</string>
     <string name="nm_backup_local_export_saved">Local backup saved</string>
     <string name="nm_backup_local_export_failed">Could not save local backup: %1$s</string>
+    <string name="nm_accessibility_disconnected">Accessibility service is disconnected. Re-enable it to control the screen.</string>
+    <string name="nm_accessibility_battery_hint">For background use, allow the app to run without battery restrictions.</string>
+    <string name="nm_accessibility_open_settings">Open accessibility settings</string>
+    <string name="nm_accessibility_battery_settings">Battery settings</string>
 </resources>

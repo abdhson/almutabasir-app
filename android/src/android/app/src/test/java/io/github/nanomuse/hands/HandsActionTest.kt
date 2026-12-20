@@ -86,9 +86,10 @@ class HandsActionTest {
         assertFalse(bare.complete)
     }
 
-    @Test fun `wait is clamped`() {
-        assertEquals(10, (HandsAction.fromJson(JSONObject("""{"action_type":"wait","seconds":60}""")) as HandsAction.Wait).seconds)
-        assertEquals(2, (HandsAction.fromJson(JSONObject("""{"action_type":"wait"}""")) as HandsAction.Wait).seconds)
+    @Test fun `wait is bounded in milliseconds`() {
+        assertEquals(600, (HandsAction.fromJson(JSONObject("""{"action_type":"wait","seconds":60}""")) as HandsAction.Wait).milliseconds)
+        assertEquals(600, (HandsAction.fromJson(JSONObject("""{"action_type":"wait"}""")) as HandsAction.Wait).milliseconds)
+        assertEquals(125, (HandsAction.fromJson(JSONObject("""{"action_type":"wait","seconds":0.125}""")) as HandsAction.Wait).milliseconds)
     }
 
     @Test fun `bad replies raise FormatError`() {

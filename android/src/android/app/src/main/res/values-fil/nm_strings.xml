@@ -1538,4 +1538,8 @@
     <string name="nm_backup_local_exporting">Gumagawa ng lokal na backup…</string>
     <string name="nm_backup_local_export_saved">Na-save ang lokal na backup</string>
     <string name="nm_backup_local_export_failed">Hindi ma-save ang lokal na backup: %1$s</string>
+    <string name="nm_accessibility_disconnected">Hindi nakakonekta ang serbisyo ng accessibility. I-on itong muli para makontrol ang screen.</string>
+    <string name="nm_accessibility_battery_hint">Para gumana sa background, payagang tumakbo ang app nang walang limitasyon sa baterya.</string>
+    <string name="nm_accessibility_open_settings">Buksan ang mga setting ng accessibility</string>
+    <string name="nm_accessibility_battery_settings">Mga setting ng baterya</string>
 </resources>

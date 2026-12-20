@@ -1546,4 +1546,8 @@
     <string name="nm_backup_local_exporting">Tworzenie lokalnej kopii zapasowej…</string>
     <string name="nm_backup_local_export_saved">Zapisano lokalną kopię zapasową</string>
     <string name="nm_backup_local_export_failed">Nie udało się zapisać lokalnej kopii zapasowej: %1$s</string>
+    <string name="nm_accessibility_disconnected">Usługa ułatwień dostępu jest rozłączona. Włącz ją ponownie, aby sterować ekranem.</string>
+    <string name="nm_accessibility_battery_hint">Aby aplikacja działała w tle, zezwól jej działać bez ograniczeń baterii.</string>
+    <string name="nm_accessibility_open_settings">Otwórz ustawienia ułatwień dostępu</string>
+    <string name="nm_accessibility_battery_settings">Ustawienia baterii</string>
 </resources>

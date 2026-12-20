@@ -6342,6 +6342,8 @@ fun ChatScreen(
                         )
                     }
                     val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
+                    // nanoMuse: expose framework connection state to Skydive's recovery UI.
+                    val accessibilityConnection by com.openminis.app.accessibility.MinisAccessibilityService.connection.collectAsState()
                     val skydiveStatus by io.github.nanomuse.hands.SkydiveVoiceController.status.collectAsState()
                     val skydiveMicStatus by io.github.nanomuse.hands.SkydiveVoiceController.microphoneStatus.collectAsState()
                     val skydiveTranscript by io.github.nanomuse.hands.SkydiveVoiceController.transcript.collectAsState()
@@ -6381,7 +6383,8 @@ fun ChatScreen(
                                 }.padding(horizontal = 5.dp, vertical = 10.dp),
                         )
                         Text(
-                            text = if (skydiveActive) "إيقاف Skydive" else "Skydive الصوتي السريع",
+                            text = if (skydiveActive) "إيقاف · S2" else "Skydive · S2",
+                            // nanoMuse: expose the Skydive revision on its entry control.
                             color = if (skydiveActive) skydiveNavy else skydiveWhite,
                             fontSize = 10.sp,
                             maxLines = 1,
@@ -6429,8 +6432,42 @@ fun ChatScreen(
                             )
                         }
                     }
+                    if (skydiveActive && accessibilityConnection != com.openminis.app.accessibility.AccessibilityConnection.CONNECTED) {
+                        // nanoMuse: provide direct recovery routes when Android disconnects Accessibility.
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                                .border(1.dp, skydiveGold.copy(alpha = 0.85f), RoundedCornerShape(12.dp)),
+                            shape = RoundedCornerShape(12.dp),
+                            color = skydiveNavy,
+                            contentColor = skydiveWhite,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(context.getString(com.openminis.app.R.string.nm_accessibility_disconnected), color = skydiveWhite, fontSize = 13.sp)
+                                Text(context.getString(com.openminis.app.R.string.nm_accessibility_battery_hint), color = skydiveSecondary, fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Text(
+                                        context.getString(com.openminis.app.R.string.nm_accessibility_open_settings),
+                                        color = skydiveGold,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                                        }.padding(vertical = 4.dp),
+                                    )
+                                    Text(
+                                        context.getString(com.openminis.app.R.string.nm_accessibility_battery_settings),
+                                        color = skydiveGold,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                                        }.padding(vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     // nanoMuse: terminal palette is explicit so status colors never invert with the theme.
                     if (skydiveActive || skydiveError.isNotBlank()) {
+                        // nanoMuse: sanitize internal placeholder values before showing Skydive text.
                         Surface(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                                 .border(1.dp, skydiveGold.copy(alpha = 0.8f), RoundedCornerShape(14.dp)),
@@ -6451,16 +6488,17 @@ fun ChatScreen(
                                     Text(skydiveMicStatus, color = if (skydiveListening) Color(0xFF4ADE80) else skydiveSecondary, fontSize = 13.sp, maxLines = 1)
                                 }
                                 Text("النص المسموع", color = skydiveGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                // nanoMuse: strip internal model placeholders from visible transcript data.
                                 Text(
-                                    text = skydiveTranscript.ifBlank { "بانتظار الكلام…" },
+                                    text = io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveTranscript).ifBlank { "بانتظار الكلام…" },
                                     color = skydiveWhite,
                                     fontSize = 18.sp,
                                     lineHeight = 25.sp,
                                     maxLines = 3,
                                 )
-                                Text("الحالة: $skydiveStatus", color = skydiveSecondary, fontSize = 12.sp, maxLines = 2)
+                                Text("الحالة: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveStatus)}", color = skydiveSecondary, fontSize = 12.sp, maxLines = 2)
                                 if (skydiveStepStatus.isNotBlank()) {
-                                    Text("الخطوة الحالية: $skydiveStepStatus", color = skydiveSecondary, fontSize = 13.sp, maxLines = 2)
+                                    Text("الخطوة الحالية: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveStepStatus)}", color = skydiveSecondary, fontSize = 13.sp, maxLines = 2)
                                 }
                                 if (skydiveError.isNotBlank()) {
                                     Surface(
@@ -6469,7 +6507,7 @@ fun ChatScreen(
                                         contentColor = Color(0xFFFFC4C0),
                                     ) {
                                         Text(
-                                            "الخطأ: $skydiveError",
+                                            "الخطأ: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveError)}",
                                             color = Color(0xFFFFC4C0),
                                             fontSize = 13.sp,
                                             maxLines = 4,
@@ -6484,7 +6522,7 @@ fun ChatScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
-                                                "نموذج الشاشة: $skydiveScreenModel",
+                                                "نموذج الشاشة: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveScreenModel)}",
                                                 color = skydiveSecondary,
                                                 fontSize = 12.sp,
                                                 maxLines = 2,

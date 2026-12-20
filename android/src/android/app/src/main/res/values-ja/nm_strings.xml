@@ -1534,4 +1534,8 @@
     <string name="nm_backup_local_exporting">ローカルバックアップを作成中…</string>
     <string name="nm_backup_local_export_saved">ローカルバックアップを保存しました</string>
     <string name="nm_backup_local_export_failed">ローカルバックアップを保存できませんでした: %1$s</string>
+    <string name="nm_accessibility_disconnected">ユーザー補助サービスが切断されています。画面を操作するには再度有効にしてください。</string>
+    <string name="nm_accessibility_battery_hint">バックグラウンドで使うには、電池の制限なしでアプリを実行できるようにしてください。</string>
+    <string name="nm_accessibility_open_settings">ユーザー補助の設定を開く</string>
+    <string name="nm_accessibility_battery_settings">電池の設定</string>
 </resources>

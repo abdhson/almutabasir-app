@@ -41,7 +41,7 @@ object SkydiveVoiceController {
     private const val MAX_NODES = 100
     private const val DUPLICATE_WINDOW_MS = 2_500L
     /** Real silence (ms) that must pass before an unconnected partial is treated as final. */
-    internal const val PARTIAL_SILENCE_HOLD_MS = 700L
+    internal const val PARTIAL_SILENCE_HOLD_MS = 900L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val listening = AtomicBoolean(false)
     private var sessionJob: Job? = null
@@ -76,7 +76,7 @@ object SkydiveVoiceController {
     private val _ttsEnabled = MutableStateFlow(false)
     val ttsEnabled: StateFlow<Boolean> = _ttsEnabled.asStateFlow()
 
-    internal fun boundedSilenceTimeoutMs(timeoutMs: Int): Int = timeoutMs.coerceIn(700, 2_500)
+    internal fun boundedSilenceTimeoutMs(timeoutMs: Int): Int = timeoutMs.coerceIn(850, 2_500)
 
     internal enum class VoiceCommandRoute { END_SESSION, STOP_TASK, PREEMPT_HANDS, HANDS_TASK }
 
@@ -147,9 +147,9 @@ object SkydiveVoiceController {
                         com.openminis.app.speech.RecognitionState.IDLE -> "الميكروفون متوقف مؤقتاً"
                     }
                     _microphoneStatus.value = status
-                    if (!Hands.active.value) {
-                        val detail = if (state == com.openminis.app.speech.RecognitionState.RECORDING && lastTurnError.isNotBlank()) {
-                            "تعذّر: ${lastTurnError.take(140)}"
+                    if (!Hands.active.value && sessionJob?.isActive != true) {
+                        val detail = if (state == com.openminis.app.speech.RecognitionState.RECORDING && errorCount >= VOICE_ERRORS_BEFORE_NOTICE && _error.value.isNotBlank()) {
+                            "تعذّر التعرف على الصوت · إعادة المحاولة"
                         } else if (state == com.openminis.app.speech.RecognitionState.RECORDING) {
                             "$status · $WAITING_STATUS"
                         } else {
@@ -286,6 +286,12 @@ object SkydiveVoiceController {
     internal fun capsuleForVoiceSession(sessionId: String?): HandsCapsule? =
         voiceCapsule?.takeIf { _active.value && approvalSessionId == sessionId }
 
+    internal fun updateLiveStepStatus(line: String) {
+        if (!_active.value) return
+        _stepStatus.value = line
+        voiceCapsule?.voiceStatus(line, listening = true)
+    }
+
     private fun speakIfEnabled(text: String?) {
         if (text == null) return
         if (!_ttsEnabled.value || !ttsReady || tts == null || text.isBlank()) return
@@ -309,13 +315,18 @@ object SkydiveVoiceController {
         SpeechRecognitionManager.startRecording(
             onPartialOrFinal = { text, final ->
                 if (text.isNotBlank()) _transcript.value = text
-                if (final && text.isNotBlank()) handleRecognizedUtterance(text, fromPartial = false)
+                if (final && text.isNotBlank()) {
+                    errorCount = 0
+                    _error.value = ""
+                    handleRecognizedUtterance(text, fromPartial = false)
+                }
             },
             onPartial = { text ->
                 if (!_active.value || text.isBlank()) return@startRecording
                 _transcript.value = text
                 // Warm-up only: nothing is executed from a partial except an explicit stop.
                 warmUp()
+                val taskIsActive = Hands.active.value || sessionJob?.isActive == true
                 when (partialVoiceDecision(text)) {
                     PartialVoiceDecision.INTERRUPT_NOW -> {
                         val now = android.os.SystemClock.elapsedRealtime()
@@ -328,32 +339,40 @@ object SkydiveVoiceController {
                         }
                     }
                     PartialVoiceDecision.HOLD_FOR_FINAL ->
-                        voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}… أكمل", listening = true)
+                        if (!taskIsActive) voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}… أكمل", listening = true)
                     PartialVoiceDecision.SILENCE_DISPATCH, PartialVoiceDecision.IGNORE ->
-                        voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}", listening = true)
+                        if (!taskIsActive) voiceCapsule?.voiceStatus("سمعت: ${text.take(120)}", listening = true)
                 }
             },
             onError = { error, message ->
                 listening.set(false)
-                errorCount++
                 if (!_active.value) return@startRecording
+                val taskActive = Hands.active.value || sessionJob?.isActive == true
                 if (isTransientVoiceError(error)) {
-                    // NO_MATCH / silence / nothing transcribed: normal silence, re-arm quietly.
-                    Log.i(TAG, "transient recognition event ${error.name}; re-arming")
+                    // Silence/no-match breaks the streak and never replaces an active task line.
+                    errorCount = 0
+                    Log.i(TAG, "transient recognition event ${error?.name}; re-arming quietly")
                     _microphoneStatus.value = "جاري الاستماع…"
                     scope.launch { delay(120); listenNext() }
                     return@startRecording
                 }
-                val reason = message ?: "تعذّر التعرف على الصوت"
-                _error.value = reason
-                _status.value = reason
-                if (errorCount < VOICE_ERRORS_BEFORE_NOTICE) {
+                if (taskActive) {
+                    // Failures during a task do not count toward a user-facing microphone warning.
+                    errorCount = 0
                     scope.launch { delay(250); listenNext() }
                     return@startRecording
                 }
+                errorCount++
+                val reason = message ?: "تعذّر التعرف على الصوت"
+                if (!shouldShowVoiceFailure(errorCount, taskActive)) {
+                    scope.launch { delay(250); listenNext() }
+                    return@startRecording
+                }
+                _error.value = reason
+                _status.value = reason
                 _microphoneStatus.value = "تعذّر التعرف على الصوت"
                 val retryDelayMs = (250L * (1L shl (errorCount - VOICE_ERRORS_BEFORE_NOTICE).coerceAtMost(4))).coerceAtMost(4_000L)
-                voiceCapsule?.voiceStatus("$reason — إعادة المحاولة", listening = false)
+                voiceCapsule?.voiceStatus("تعذّر التعرف على الصوت · إعادة المحاولة", listening = false)
                 scope.launch { delay(retryDelayMs); listenNext() }
             },
         )
@@ -464,8 +483,9 @@ object SkydiveVoiceController {
     internal fun isPartialInterruptCommand(raw: String): Boolean = normalizedUtterance(raw) in PARTIAL_INTERRUPT
 
     private val CONNECTOR = Regex(
-        "(?:^|\\s)و(?:ابعث|ابعت|ارسل|ارسله|بعت|اقلب|اتصل|فوت|افتح|افتحوا|اكتب|ابحث|اضغط|انقر|انقل|شغل|شغلي|ارجع|رجع|روح|سجل|بس)(?:\\s|$)" +
-            "|(?:^|\\s)(?:ثم|وبعدها|وبعدين|بعدها|وبعد|وبعدين|then|and)(?:\\s|$)" +
+        "(?:^|\\s|(?<=\\p{L}))(?:وبحث|وابحث|ودور|وشوف|واكتب|وحط|وسوي|واعمل|وكمان|وبعدين|وقول|وابعت|وارسل|وأرسل|وابعث|وارجع|وشغل|وافتح|ثم|بعدها|then|and)(?:\\s|$)" +
+            "|(?:^|\\s)و(?:ابعث|ابعت|ارسل|ارسله|بعت|اقلب|اتصل|فوت|افتح|افتحوا|اكتب|ابحث|اضغط|انقر|انقل|شغل|شغلي|ارجع|رجع|روح|سجل|بس)(?:\\s|$)" +
+            "|(?:^|\\s)(?:ثم|وبعدها|وبعدين|بعدها|وبعد|then|and)(?:\\s|$)" +
             "|(?:^|\\s)و(?:\\s|$)",
     )
 
@@ -474,16 +494,19 @@ object SkydiveVoiceController {
         val text = normalizedUtterance(raw)
         if (text.isBlank()) return false
         if (CONNECTOR.containsMatchIn(text)) return true
-        return text.endsWith(" و")
+        return text.endsWith(" و") || listOf("وبحث", "وابحث", "ودور", "وشوف", "واكتب", "وحط", "وسوي", "واعمل", "وكمان", "وبعدين", "وقول", "وابعت", "وأرسل", "وارسل", "وارجع", "وشغل", "وافتح", "ثم")
+            .any { text.endsWith(it) }
     }
 
     internal const val VOICE_ERRORS_BEFORE_NOTICE = 5
 
-    /** Silence and "heard but nothing transcribed" are not user-facing failures. */
+    /** Silence/no-match are transient; repeated actual transcription failures count toward the warning. */
     internal fun isTransientVoiceError(error: com.openminis.app.speech.RecognitionError?): Boolean =
         error == null ||
-            error == com.openminis.app.speech.RecognitionError.NO_MATCH ||
-            error == com.openminis.app.speech.RecognitionError.TRANSCRIPTION_FAILED
+            error == com.openminis.app.speech.RecognitionError.NO_MATCH
+
+    internal fun shouldShowVoiceFailure(errorCount: Int, taskActive: Boolean): Boolean =
+        !taskActive && errorCount >= VOICE_ERRORS_BEFORE_NOTICE
 
     /** Installed apps (label -> package) for the model to resolve "يوتوب" / "وتس" itself. */
     private val appListReady = AtomicBoolean(false)

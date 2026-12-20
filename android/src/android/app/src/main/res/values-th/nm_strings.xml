@@ -1534,4 +1534,8 @@
     <string name="nm_backup_local_exporting">กำลังสร้างข้อมูลสำรองในเครื่อง…</string>
     <string name="nm_backup_local_export_saved">บันทึกข้อมูลสำรองในเครื่องแล้ว</string>
     <string name="nm_backup_local_export_failed">บันทึกข้อมูลสำรองในเครื่องไม่ได้: %1$s</string>
+    <string name="nm_accessibility_disconnected">บริการการช่วยเหลือพิเศษถูกตัดการเชื่อมต่อ เปิดใช้อีกครั้งเพื่อควบคุมหน้าจอ</string>
+    <string name="nm_accessibility_battery_hint">หากต้องการใช้งานเบื้องหลัง ให้อนุญาตให้แอปทำงานโดยไม่มีข้อจำกัดด้านแบตเตอรี่</string>
+    <string name="nm_accessibility_open_settings">เปิดการตั้งค่าการช่วยเหลือพิเศษ</string>
+    <string name="nm_accessibility_battery_settings">การตั้งค่าแบตเตอรี่</string>
 </resources>

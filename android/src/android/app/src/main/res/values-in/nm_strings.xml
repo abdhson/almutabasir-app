@@ -1534,4 +1534,8 @@
     <string name="nm_backup_local_exporting">Membuat cadangan lokal…</string>
     <string name="nm_backup_local_export_saved">Cadangan lokal tersimpan</string>
     <string name="nm_backup_local_export_failed">Cadangan lokal tidak dapat disimpan: %1$s</string>
+    <string name="nm_accessibility_disconnected">Layanan aksesibilitas terputus. Aktifkan kembali untuk mengontrol layar.</string>
+    <string name="nm_accessibility_battery_hint">Agar dapat berjalan di latar belakang, izinkan aplikasi berjalan tanpa pembatasan baterai.</string>
+    <string name="nm_accessibility_open_settings">Buka setelan aksesibilitas</string>
+    <string name="nm_accessibility_battery_settings">Setelan baterai</string>
 </resources>

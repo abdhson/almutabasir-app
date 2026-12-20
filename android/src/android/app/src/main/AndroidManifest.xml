@@ -493,9 +493,11 @@
         <!-- Agent foreground service -->
         <!-- Keep mediaPlayback for existing agent sessions; Skydive promotes
              this service to microphone only after the visible UI grants RECORD_AUDIO. -->
+        <!-- nanoMuse: keep the agent service alive when its activity task is removed. -->
         <service
             android:name=".service.AgentForegroundService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback|microphone" />
 
         <!-- Alarm broadcast receiver (also handles BOOT_COMPLETED for re-scheduling) -->
@@ -608,9 +610,11 @@
         <!-- T323: AccessibilityService backing `android-a11y-cli`. The user
              must enable this manually under Settings → Accessibility; we
              never start it programmatically (Android forbids that). -->
+        <!-- nanoMuse: allow the accessibility service to outlive task removal. -->
         <service
             android:name=".accessibility.MinisAccessibilityService"
             android:exported="true"
+            android:stopWithTask="false"
             android:label="@string/a11y_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

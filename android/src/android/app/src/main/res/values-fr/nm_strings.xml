@@ -1539,4 +1539,8 @@
     <string name="nm_backup_local_exporting">Création de la sauvegarde locale…</string>
     <string name="nm_backup_local_export_saved">Sauvegarde locale enregistrée</string>
     <string name="nm_backup_local_export_failed">Impossible d’enregistrer la sauvegarde locale : %1$s</string>
+    <string name="nm_accessibility_disconnected">Le service d’accessibilité est déconnecté. Réactivez-le pour contrôler l’écran.</string>
+    <string name="nm_accessibility_battery_hint">Pour l’utilisation en arrière-plan, autorisez l’application à fonctionner sans restriction de batterie.</string>
+    <string name="nm_accessibility_open_settings">Ouvrir les paramètres d’accessibilité</string>
+    <string name="nm_accessibility_battery_settings">Paramètres de la batterie</string>
 </resources>

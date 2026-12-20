@@ -161,7 +161,7 @@ internal object HandsReplay {
             is HandsAction.KeyboardEnter -> make(Action.ENTER)
             is HandsAction.Back -> make(Action.BACK)
             is HandsAction.Home -> make(Action.HOME)
-            is HandsAction.Wait -> make(Action.WAIT, detail = action.seconds.toString())
+            is HandsAction.Wait -> make(Action.WAIT, detail = "${action.milliseconds}ms")
             is HandsAction.TakeOver, is HandsAction.AskUser -> make(Action.USER)
             is HandsAction.Status -> make(if (action.complete) Action.DONE else Action.BLOCKED)
             null -> make(Action.OTHER)

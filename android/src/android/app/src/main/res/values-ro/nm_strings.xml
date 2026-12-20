@@ -1542,4 +1542,8 @@
     <string name="nm_backup_local_exporting">Se creează copia de rezervă locală…</string>
     <string name="nm_backup_local_export_saved">Copia locală a fost salvată</string>
     <string name="nm_backup_local_export_failed">Copia locală nu a putut fi salvată: %1$s</string>
+    <string name="nm_accessibility_disconnected">Serviciul de accesibilitate este deconectat. Reactivează-l pentru a controla ecranul.</string>
+    <string name="nm_accessibility_battery_hint">Pentru utilizarea în fundal, permite aplicației să ruleze fără restricții privind bateria.</string>
+    <string name="nm_accessibility_open_settings">Deschide setările de accesibilitate</string>
+    <string name="nm_accessibility_battery_settings">Setări baterie</string>
 </resources>

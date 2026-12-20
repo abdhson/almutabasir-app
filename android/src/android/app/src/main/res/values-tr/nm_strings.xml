@@ -1538,4 +1538,8 @@
     <string name="nm_backup_local_exporting">Yerel yedek oluşturuluyor…</string>
     <string name="nm_backup_local_export_saved">Yerel yedek kaydedildi</string>
     <string name="nm_backup_local_export_failed">Yerel yedek kaydedilemedi: %1$s</string>
+    <string name="nm_accessibility_disconnected">Erişilebilirlik hizmeti bağlantısı kesildi. Ekranı kontrol etmek için yeniden etkinleştirin.</string>
+    <string name="nm_accessibility_battery_hint">Arka planda kullanım için uygulamanın pil kısıtlaması olmadan çalışmasına izin verin.</string>
+    <string name="nm_accessibility_open_settings">Erişilebilirlik ayarlarını aç</string>
+    <string name="nm_accessibility_battery_settings">Pil ayarları</string>
 </resources>
