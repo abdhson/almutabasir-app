@@ -13,6 +13,8 @@ internal class HandsStreamingActionParser {
         private set
     var arrayComplete: Boolean = false
         private set
+    var firstActionReady: Boolean = false
+        private set
     var thought: String = ""
         private set
 
@@ -41,6 +43,7 @@ internal class HandsStreamingActionParser {
             if (action != null) {
                 actions += action
                 emittedCount++
+                firstActionReady = true
                 if (action is HandsAction.TakeOver || action is HandsAction.AskUser || action is HandsAction.Status) {
                     safetyStop = true
                 }
@@ -84,6 +87,7 @@ internal class HandsStreamingActionParser {
         safetyStop = false
         finishedWithoutAction = false
         arrayComplete = false
+        firstActionReady = false
         thought = ""
     }
 

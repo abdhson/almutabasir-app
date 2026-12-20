@@ -189,6 +189,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val maxTokensUsed: Int, val treeMs: Long = 0, val captureMs: Long = 0, val compressMs: Long = 0,
         val ttftMs: Long = 0, val firstActionMs: Long = 0, val inferenceMs: Long = 0,
         val actMs: Long = 0, val settleMs: Long = 0, val verifyMs: Long = 0, val totalMs: Long = 0,
+        val modelId: String? = null,
     )
 
     private val stop = AtomicBoolean(false)
@@ -481,6 +482,37 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         .removePrefix("ال")
         .replace(Regex("\\s+"), " ")
         .trim()
+
+    /** Click a unique visible row locally; search controls are deliberately excluded. */
+    private fun tryLocalTargetTap(svc: MinisAccessibilityService, command: String): String? {
+        val rootList = roots(svc)
+        val nodes = ArrayList<AccessibilityNodeInfo>()
+        fun visit(node: AccessibilityNodeInfo?, depth: Int) {
+            safeAccessibilityCall(Unit) {
+                if (node == null || depth > 20 || !node.isVisibleToUser) return@safeAccessibilityCall
+                if (node.isClickable || node.isFocusable) nodes += node
+                for (i in 0 until node.childCount) {
+                    visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)
+                }
+            }
+        }
+        rootList.forEach { visit(it, 0) }
+        val candidates = nodes.map { node ->
+            HandsLocalTargetMatcher.Candidate(
+                label = node.text?.toString().orEmpty(),
+                contentDescription = node.contentDescription?.toString().orEmpty(),
+            )
+        }
+        val match = HandsLocalTargetMatcher.bestMatch(command, candidates) ?: return null
+        val index = candidates.indexOfFirst { it == match }
+        if (index < 0) return null
+        val node = nodes[index]
+        val clicked = safeAccessibilityCall(false) {
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+        return match.label.takeIf { clicked && it.isNotBlank() }
+            ?: match.contentDescription.takeIf { clicked && it.isNotBlank() }
+    }
 
     fun run(opts: Options): Result {
         approvalContext = opts.approvalContext
@@ -913,17 +945,41 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         log += "step $steps: ${instantAction.describe()} — instant"
                         trace(
                             traceDir, steps, "instant route", queuedVoiceReply, instantResult, null,
-                            TraceTimings(
-                                route = "instant", msgCount = 0, treeChars = 0, imageBytes = 0,
-                                maxTokensUsed = 0, actMs = android.os.SystemClock.elapsedRealtime() - instantStarted,
-                                totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
-                            ),
+                    TraceTimings(
+                        route = "instant", msgCount = 0, treeChars = 0, imageBytes = 0,
+                        maxTokensUsed = 0, actMs = android.os.SystemClock.elapsedRealtime() - instantStarted,
+                        totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                        modelId = model.label,
+                    ),
                         )
                         step(runId, steps, actionWord(instantAction), "ok", 0L)
                         val failed = instantResult.contains(Regex("rejected|unavailable|not verified|no installed app|could not open", RegexOption.IGNORE_CASE))
                         if (!failed) return finish(Outcome.Done(instantResult), steps, runId, lastScreen, traceDir, log, model.label)
                         queuedActionRoute = null
                         continue@taskLoop
+                    }
+                }
+
+                if (voiceSession && !background) {
+                    val localTarget = tryLocalTargetTap(svc, currentTask)
+                    if (localTarget != null) {
+                        val localStarted = android.os.SystemClock.elapsedRealtime()
+                        lastResult = "opened ${localTarget.trim()}."
+                        lastStepSummary = "local tap ${localTarget.trim()}"
+                        log += "step $steps: local tap ${localTarget.trim()}"
+                        AccessibilityChangeWaiter(svc).use { waiter ->
+                            waiter.await(TAP_SETTLE_MS.toLong()) { nextPreemption() }
+                        }
+                        trace(
+                            traceDir, steps, "local accessibility target", currentTask, lastResult.orEmpty(), null,
+                            TraceTimings(
+                                route = "local_tree", msgCount = 0, treeChars = 0, imageBytes = 0,
+                                maxTokensUsed = 0, actMs = android.os.SystemClock.elapsedRealtime() - localStarted,
+                                totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                                modelId = model.label,
+                            ),
+                        )
+                        return finish(Outcome.Done(lastResult.orEmpty()), steps, runId, lastScreen, traceDir, log, model.label)
                     }
                 }
 
@@ -1698,6 +1754,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         firstActionMs = if (queuedActionRoute == "instant") 0 else (firstActionAt?.let { it - thinkingFrom } ?: 0),
                         inferenceMs = inferenceMs,
                         actMs = System.currentTimeMillis() - actionFrom, totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                        modelId = model.label,
                     ),
                 )
                 if (voiceSession && queuedActionRoute == "instant") {
@@ -2377,7 +2434,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             val line = JSONObject()
                 .put("step", step).put("at", System.currentTimeMillis())
                 .put("thought", thought).put("reply", reply).put("result", result).put("screen", screen ?: JSONObject.NULL)
-            timings?.let { t -> line.put("timings", JSONObject().put("route", t.route).put("msgCount", t.msgCount).put("treeChars", t.treeChars).put("imageBytes", t.imageBytes).put("maxTokensUsed", t.maxTokensUsed).put("treeMs", t.treeMs).put("captureMs", t.captureMs).put("compressMs", t.compressMs).put("ttftMs", t.ttftMs).put("firstActionMs", t.firstActionMs).put("inferenceMs", t.inferenceMs).put("actMs", t.actMs).put("settleMs", t.settleMs).put("verifyMs", t.verifyMs).put("totalMs", t.totalMs)) }
+            timings?.let { t -> line.put("timings", JSONObject().put("model.id", t.modelId ?: JSONObject.NULL).put("route", t.route).put("msgCount", t.msgCount).put("treeChars", t.treeChars).put("imageBytes", t.imageBytes).put("maxTokensUsed", t.maxTokensUsed).put("treeMs", t.treeMs).put("captureMs", t.captureMs).put("compressMs", t.compressMs).put("ttftMs", t.ttftMs).put("firstActionMs", t.firstActionMs).put("inferenceMs", t.inferenceMs).put("actMs", t.actMs).put("settleMs", t.settleMs).put("verifyMs", t.verifyMs).put("totalMs", t.totalMs).put("reasoning_tokens", JSONObject.NULL)) }
             File(dir, "trace.jsonl").appendText(line.toString() + "\n")
         }
     }

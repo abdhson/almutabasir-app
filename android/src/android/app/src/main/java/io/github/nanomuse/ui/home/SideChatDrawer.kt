@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Smartphone
@@ -96,6 +97,7 @@ fun SideChatDrawer(
     currentSessionId: String?,
     currentDeviceChatId: String? = null,
     onOpenMain: () -> Unit,
+    onStartSkydive: () -> Unit = {},
     onOpenSession: (String) -> Unit,
     onOpenDeviceChat: (String) -> Unit = {},
     onNewChat: () -> Unit,
@@ -192,6 +194,28 @@ fun SideChatDrawer(
                 io.github.nanomuse.ui.chat.ChatRunningIndicator(mainSessionId, nmMuted)
                 io.github.nanomuse.ui.chat.UnreadReplyDot(mainSessionId)
             }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(nmRowSelected)
+                .clickable(onClick = onStartSkydive)
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+        ) {
+            Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
+            Spacer(Modifier.size(14.dp))
+            Text(
+                text = "الوضع الصوتي (Skydive)",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = nmInk,
+                modifier = Modifier.weight(1f),
+            )
+            Text("تشغيل", fontSize = 13.sp, color = nmMuted)
         }
 
         // nanoMuse: Devices — the account's other Muses, one tap away like a chat (docs/every-device.md)

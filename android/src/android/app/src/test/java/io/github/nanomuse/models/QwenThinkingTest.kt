@@ -98,6 +98,17 @@ class QwenThinkingTest {
     }
 
     @Test
+    fun `omni flash free explicitly disables hidden thinking on OpenAI compatible gateways`() {
+        for (path in listOf("/relay.example/v1", "/dashscope.aliyuncs.com/compatible-mode/v1")) {
+            val body = capture("qwen/qwen3.8-omni-flash:free", ThinkingLevel.OFF, path = path)
+            assertFalse(body.getBoolean("enable_thinking"))
+            assertFalse(body.getJSONObject("extra_body").getBoolean("enable_thinking"))
+            assertFalse(body.has("thinking_budget"))
+            assertFalse(body.has("reasoning_effort"))
+        }
+    }
+
+    @Test
     fun `higher priority endpoint rules still control the wire format`() {
         for (path in listOf("/openrouter.ai/api/v1", "/mistral.ai/v1")) {
             val body = capture("qwen3.8-max", ThinkingLevel.OFF, path)

@@ -6395,24 +6395,6 @@ fun ChatScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "الوضع العادي · كتابة",
-                            color = skydiveWhite,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                .background(skydiveNavy)
-                                .border(1.dp, skydiveGold.copy(alpha = 0.72f), RoundedCornerShape(10.dp))
-                                .clickable {
-                                    if (skydiveActive) io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
-                                    if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
-                                        com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
-                                        com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
-                                        ComposerInputModePrefs.save(context, voice = false)
-                                    }
-                                }.padding(horizontal = 5.dp, vertical = 10.dp),
-                        )
-                        Text(
                             text = if (skydiveActive) "إيقاف · S2" else "Skydive · S2",
                             // nanoMuse: expose the Skydive revision on its entry control.
                             color = if (skydiveActive) skydiveNavy else skydiveWhite,
@@ -6448,6 +6430,21 @@ fun ChatScreen(
                                 }.padding(horizontal = 5.dp, vertical = 10.dp),
                         )
                         if (skydiveActive) {
+                            IconButton(
+                                onClick = {
+                                    io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                    com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                    ComposerInputModePrefs.save(context, voice = false)
+                                },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(skydiveGold)
+                                    .border(1.dp, skydiveGold, CircleShape),
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = "إغلاق Skydive والعودة للكتابة", tint = skydiveNavy)
+                            }
                             Text(
                                 text = if (skydiveTts) "الرد: نطق" else "الرد: صامت",
                                 color = if (skydiveTts) skydiveNavy else skydiveWhite,
