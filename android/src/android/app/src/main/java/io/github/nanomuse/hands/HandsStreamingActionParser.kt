@@ -88,7 +88,8 @@ internal class HandsStreamingActionParser {
     }
 
     private fun thoughtBeforeActions(text: String): String {
-        val prefix = text.substringBefore(ACTIONS_PATTERN.find(text)?.range?.first ?: text.length)
+        val actionStart = ACTIONS_PATTERN.find(text)?.range?.first ?: text.length
+        val prefix = text.substring(0, actionStart)
         return prefix.replace(MARKDOWN_FENCE, "").replace(Regex("\\s+"), " ").trim().take(120)
     }
 
