@@ -454,9 +454,33 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     }
 
     private fun resolveApp(name: String): HandsApps.App? {
-        return if (background) HandsApps.exactTarget(HandsApps.launchable(context), name)
-        else HandsApps.resolve(context, name)
+        val apps = HandsApps.launchable(context)
+        if (background) return HandsApps.exactTarget(apps, name)
+        val query = normalizeHandsName(name)
+        val notePackages = setOf(
+            "com.miui.notes", "com.google.android.keep", "com.microsoft.office.onenote",
+            "com.samsung.android.app.notes", "com.coloros.note", "com.huawei.notepad",
+        )
+        if (query in setOf("ملاحظات", "مذكرات", "مذكرة", "notes", "note")) {
+            apps.firstOrNull { it.packageName in notePackages }?.let { return it }
+            apps.firstOrNull {
+                val label = normalizeHandsName(it.label)
+                label.contains("ملاحظ") || label.contains("مذكر") || label.contains("note")
+            }?.let { return it }
+        }
+        return HandsApps.resolve(context, name) ?: apps.firstOrNull { app ->
+            val label = normalizeHandsName(app.label)
+            label == query || (query.length >= 3 && (label.contains(query) || query.contains(label)))
+        }
     }
+
+    private fun normalizeHandsName(value: String): String = value.trim().lowercase()
+        .replace(Regex("[\\p{Mn}\\p{Cf}]"), "")
+        .replace(Regex("[أإآ]"), "ا")
+        .replace('ة', 'ه').replace('ى', 'ي')
+        .removePrefix("ال")
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
     fun run(opts: Options): Result {
         approvalContext = opts.approvalContext
@@ -1897,11 +1921,19 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             val bounds = Rect()
             node.getBoundsInScreen(bounds)
             val labels = listOfNotNull(node.contentDescription?.toString(), node.text?.toString())
-            val match = query.isNotBlank() && labels.any { label -> accessibilityLabelMatchesTarget(query, label) }
+            val match = query.isNotBlank() && labels.any { label ->
+                accessibilityLabelMatchesTarget(query, label) ||
+                    normalizeHandsName(label).let { normalized ->
+                        val wanted = normalizeHandsName(query)
+                        normalized == wanted || (wanted.length >= 2 && normalized.contains(wanted)) ||
+                            (normalized.length >= 2 && wanted.contains(normalized))
+                    }
+            }
             val containsPoint = bounds.contains(x, y)
             if ((match || containsPoint) && !bounds.isEmpty) {
                 val area = bounds.width().toLong() * bounds.height().toLong()
-                val score = (if (match) 0L else 1_000_000_000L) + area
+                val exact = labels.any { normalizeHandsName(it) == normalizeHandsName(query) }
+                val score = (if (exact) 0L else if (match) 100_000L else 1_000_000_000L) + area
                 if (score < bestScore) { best = node; bestBounds = Rect(bounds); bestScore = score }
             }
             for (i in 0 until node.childCount) visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)

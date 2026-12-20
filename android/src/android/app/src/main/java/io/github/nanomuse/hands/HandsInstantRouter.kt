@@ -36,6 +36,10 @@ internal class HandsInstantRouter {
 
         if (text in setOf("كمان", "كمل", "مره ثانيه", "again", "keep going", "شوي كمان", "a little more")) return null
 
+        // A correction such as "افتح سكر اليوتيوب" must never open the app first. Closing is
+        // intentionally routed home so an in-app player cannot consume the command.
+        if (CLOSE_COMMAND_PATTERN.containsMatchIn(text)) return Route(HandsAction.Home)
+
         when (text) {
             "رجوع", "ارجع", "back", "go back" -> return Route(HandsAction.Back)
             "الرئيسيه", "هوم", "home", "go home" -> return Route(HandsAction.Home)
@@ -55,13 +59,19 @@ internal class HandsInstantRouter {
             }
         }
 
-        val appMatch = Regex("^(?:افتح|شغل|open) (.+)$").matchEntire(text) ?: return null
-        val query = appMatch.groupValues[1].trim()
+        val appMatch = OPEN_APP_PATTERN.matchEntire(text) ?: return null
+        val query = stripArabicArticle(appMatch.groupValues[1].trim())
         if (query.isEmpty()) return null
-        val candidates = apps.filter { it.label.equals(query, true) || it.packageName.equals(query, true) }
-            .ifEmpty {
-                HandsApps.alias(query)?.let { aliases -> apps.filter { it.packageName in aliases } } ?: emptyList()
-            }
+        val normalizedQuery = normalizeAppName(query)
+        val packageAliases = knownPackageAliases(normalizedQuery).orEmpty() +
+            HandsApps.alias(normalizedQuery).orEmpty()
+        val candidates = apps.filter { app ->
+            val label = normalizeAppName(stripArabicArticle(app.label))
+            val packageName = app.packageName.lowercase()
+            label == normalizedQuery || packageName == normalizedQuery ||
+                packageAliases.contains(app.packageName) ||
+                (normalizedQuery.length >= 3 && (label.contains(normalizedQuery) || normalizedQuery.contains(label)))
+        }
         return candidates.singleOrNull()?.let { Route(HandsAction.OpenApp(it.label)) }
     }
 
@@ -105,5 +115,29 @@ internal class HandsInstantRouter {
         return value
     }
 
-    companion object { private val lastScrollAt = ConcurrentHashMap<ScrollKey, Long>() }
+    private fun stripArabicArticle(value: String): String = value.removePrefix("ال").trim()
+
+    private fun normalizeAppName(value: String): String = value.trim().lowercase()
+        .replace("ي", "ي")
+        .replace(Regex("[\\p{Mn}\\p{Cf}]"), "")
+        .replace(Regex("[.،,؟?!]+$"), "")
+        .replace(Regex("\\s+"), " ")
+
+    private fun knownPackageAliases(query: String): Set<String>? = when (query) {
+        "telegram", "تليجرام", "تيليجرام", "تلغرام" -> setOf("org.telegram.messenger", "org.telegram.messenger.web")
+        "whatsapp", "واتساب", "واتس اب", "واتسآب" -> setOf("com.whatsapp", "com.whatsapp.w4b")
+        "youtube", "يوتيوب", "يوتوب" -> setOf("com.google.android.youtube")
+        "notes", "note", "ملاحظات", "مذكرات", "مذكرة" -> setOf(
+            "com.miui.notes", "com.google.android.keep", "com.microsoft.office.onenote",
+            "com.samsung.android.app.notes", "com.coloros.note", "com.huawei.notepad",
+        )
+        "settings", "اعدادات" -> setOf("com.android.settings")
+        else -> null
+    }
+
+    companion object {
+        private val lastScrollAt = ConcurrentHashMap<ScrollKey, Long>()
+        private val OPEN_APP_PATTERN = Regex("^(?:افتح|شغل|open)\\s+(.+)$")
+        private val CLOSE_COMMAND_PATTERN = Regex("(?:^| )(?:سكر|اغلق|اطلع من|close|exit|quit)(?: |$)")
+    }
 }

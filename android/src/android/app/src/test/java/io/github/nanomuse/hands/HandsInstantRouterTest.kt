@@ -5,7 +5,12 @@ import org.junit.Test
 
 class HandsInstantRouterTest {
     private val router = HandsInstantRouter()
-    private val apps = listOf(HandsApps.App("واتساب", "com.whatsapp"), HandsApps.App("Telegram", "org.telegram.messenger"))
+    private val apps = listOf(
+        HandsApps.App("واتساب", "com.whatsapp"),
+        HandsApps.App("Telegram", "org.telegram.messenger"),
+        HandsApps.App("YouTube", "com.google.android.youtube"),
+        HandsApps.App("Notes", "com.miui.notes"),
+    )
 
     @Test fun acceptsSingleCommandsInArabicAndEnglish() {
         assertTrue(router.route("لو سمحت انزل", "s", "com.example", apps)!!.action is HandsAction.Scroll)
@@ -20,6 +25,17 @@ class HandsInstantRouterTest {
         assertNull(router.route("افتح واتساب وابعت لأحمد مرحبا", "s", "com.example", apps))
         assertNull(router.route("scroll down and click buy", "s", "com.example", apps))
         assertNull(router.route("افتح وات", "s", "com.example", apps))
+    }
+
+    @Test fun routesArabicAppAliasesInstantly() {
+        assertEquals("Telegram", (router.route("افتح التليجرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+        assertEquals("YouTube", (router.route("افتح اليوتيوب", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+        assertEquals("Notes", (router.route("افتح الملاحظات", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)
+    }
+
+    @Test fun routesCloseAndCorrectionCommandsHomeInstantly() {
+        assertEquals(HandsAction.Home, router.route("سكر اليوتيوب", "s", "com.google.android.youtube", apps)!!.action)
+        assertEquals(HandsAction.Home, router.route("افتح سكر اليوتيوب اغلق اليوتيوب", "s", "com.google.android.youtube", apps)!!.action)
     }
 
     @Test fun continuationRequiresSameSessionAndAppWithin15Seconds() {
