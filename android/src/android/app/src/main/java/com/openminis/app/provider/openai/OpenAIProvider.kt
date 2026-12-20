@@ -54,6 +54,20 @@ import java.util.concurrent.TimeUnit
 import com.openminis.app.provider.failOnSilentEmptyCompletion
 import io.github.nanomuse.chat.failOnIncompleteCompletion // nanoMuse: a partial EOF must enter bounded retry.
 
+// nanoMuse: Retry a request only when the provider explicitly names an unsupported option.
+/** Return a copy with only an explicitly rejected request parameter removed. */
+internal fun retryBodyWithoutUnsupportedParameter(body: JSONObject, errorBody: String): JSONObject? {
+    val error = errorBody.lowercase()
+    val unsupported = listOf(
+        "unsupported", "not supported", "does not support", "doesn't support", "unknown parameter",
+        "unrecognized", "extra_forbidden", "unexpected field", "invalid parameter",
+    ).any(error::contains)
+    if (!unsupported) return null
+    val candidates = listOf("response_format", "reasoning_effort", "reasoning", "thinking")
+    val rejected = candidates.firstOrNull { key -> body.has(key) && error.contains(key) } ?: return null
+    return JSONObject(body.toString()).apply { remove(rejected) }
+}
+
 class OpenAIProvider private constructor(
     private val apiKey: String?,
     private val oauthTokenProvider: (suspend () -> String)?,
@@ -651,8 +665,10 @@ class OpenAIProvider private constructor(
         imageParts: List<LLMMessage.ImagePart>,
         tools: List<AgentToolDefinition>,
         thinkingLevel: ThinkingLevel,
+        retryBody: JSONObject? = null,
+        retryCount: Int = 0,
     ): Flow<LLMStreamChunk> = callbackFlow {
-        val body = if (isCodexImageModel) {
+        val body = retryBody ?: if (isCodexImageModel) {
             // [T-gpt-image2-codex-backend-route-android] gpt-image-2 on an
             // OpenAI OAuth (Codex) instance is driven through the Codex backend
             // image_generation tool (chatgpt.com/backend-api/codex/responses),
@@ -843,6 +859,32 @@ class OpenAIProvider private constructor(
         if (!response.isSuccessful) {
             val errorBody = response.body?.string() ?: ""
             val retryAfterHeader = response.header("Retry-After")
+            // nanoMuse: An explicit parameter rejection gets one compatibility retry.
+            val compatibleRetryBody = if (response.code == 400 && retryCount == 0) {
+                retryBodyWithoutUnsupportedParameter(body, errorBody)
+            } else null
+            if (compatibleRetryBody != null) {
+                response.close()
+                com.openminis.app.logging.AppLogger.warning(
+                    "OpenAIProvider",
+                    "HTTP 400 explicitly rejected a request parameter; retrying once without that parameter",
+                )
+                rawStreamMessage(
+                    messages = messages,
+                    systemPrompt = systemPrompt,
+                    maxTokens = maxTokens,
+                    temperature = temperature,
+                    imageParts = imageParts,
+                    tools = tools,
+                    thinkingLevel = thinkingLevel,
+                    retryBody = compatibleRetryBody,
+                    retryCount = retryCount + 1,
+                ).collect { chunk ->
+                    if (!trySend(chunk).isSuccess) throw CancellationException("HTTP compatibility retry was cancelled")
+                }
+                channel.close()
+                return@callbackFlow
+            }
             // T321: full error body — debug-only, but kept unconditional here
             // since non-2xx is rare and the body is critical for diagnosis.
             com.openminis.app.logging.AppLogger.error(

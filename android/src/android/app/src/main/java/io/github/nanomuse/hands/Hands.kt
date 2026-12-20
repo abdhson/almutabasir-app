@@ -352,7 +352,7 @@ object Hands {
             append("A task is rarely all screen. Find the number with a command and the button with the screen. The app checks permission before acting.\n")
             if (on && r.canStart) {
                 val appArgument = if (r.backgroundScreen) "--app \"<app name or package>\"" else "[--app \"<app name>\"]"
-                append("Use `hands_run` when it is available. Give it one clear task and the app name or package for a background screen run. ")
+                append("Use `hands_run` when it is available. For an explicit request to control Android, open settings, manage an app, or act on visible screen content, call it directly in the same response instead of claiming the task cannot be done in chat. Preserve the app and exact goal named by the user. Give it one clear task and the app name or package for a background screen run. ")
                 append("The equivalent CLI is `nanomuse-hands run --task \"<one clear task>\" $appArgument` ")
                 append("(screen model: ${r.model?.label}). It looks at screenshots, never the accessibility tree, and taps, types and swipes. ")
                 if (r.backgroundScreen) {

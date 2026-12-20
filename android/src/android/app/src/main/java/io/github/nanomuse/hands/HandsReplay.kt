@@ -158,6 +158,7 @@ internal object HandsReplay {
             is HandsAction.Scroll -> make(Action.SCROLL, detail = action.direction)
             is HandsAction.InputText -> make(Action.TYPE) // no typed values or raw model reasoning in the viewer
             is HandsAction.OpenApp -> make(Action.OPEN, detail = action.appName)
+            is HandsAction.OpenSettings, is HandsAction.CopyText -> make(Action.OTHER)
             is HandsAction.KeyboardEnter -> make(Action.ENTER)
             is HandsAction.Back -> make(Action.BACK)
             is HandsAction.Home -> make(Action.HOME)

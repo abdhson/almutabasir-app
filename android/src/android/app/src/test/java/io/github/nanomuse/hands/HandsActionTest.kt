@@ -84,6 +84,8 @@ class HandsActionTest {
         assertTrue(fin.complete)
         val bare = HandsAction.fromJson(JSONObject("""{"action_type":"status","answer":"?"}""")) as HandsAction.Status
         assertFalse(bare.complete)
+        val evidenced = HandsAction.fromJson(JSONObject("""{"action_type":"status","goal_status":"complete","answer":"Enabled","evidence":"Developer options checked"}""")) as HandsAction.Status
+        assertEquals("Developer options checked", evidenced.evidence)
     }
 
     @Test fun `wait is bounded in milliseconds`() {
@@ -100,18 +102,35 @@ class HandsActionTest {
         assertThrows(HandsAction.Companion.FormatError::class.java) { HandsAction.fromJson(JSONObject("""{"action_type":"scroll","direction":"sideways"}""")) }
     }
 
-    @Test fun `voice batches require pure JSON and accept at most four valid actions`() {
+    @Test fun `voice batches accept prose markdown and type or tool keys`() {
         val parsed = HandsAction.parseVoiceBatch(
-            """{"actions":[{"action_type":"back"},{"action_type":"home"},{"action_type":"scroll","direction":"down"},{"action_type":"wait","seconds":1}]}""",
+            """Here is the plan:\n```json\n{"actions":[{"action_type":"back"},{"type":"home"},{"action_type":"scroll","direction":"down"},{"tool":"wait","seconds":1}]}\n```\nContinue.""",
         )
         assertEquals(4, parsed.actions.size)
+        assertTrue(parsed.actions[0] is HandsAction.Back)
+        assertTrue(parsed.actions[1] is HandsAction.Home)
         assertTrue(HandsAction.hasCompleteVoiceJson("""{"action_type":"back"}"""))
         assertFalse(HandsAction.hasCompleteVoiceJson("""{"actions":[{"action_type":"back"}"""))
-        assertThrows(HandsAction.Companion.FormatError::class.java) {
-            HandsAction.parseVoiceBatch("Here is the JSON: {\"action_type\":\"back\"}")
-        }
+        assertTrue(HandsAction.hasCompleteVoiceJson("prefix ```json {\"action_type\":\"back\"} trailing"))
+        assertEquals(HandsAction.Back, HandsAction.parseVoiceBatch("Here is the JSON: {\"type\":\"back\"}").action)
+        assertEquals(HandsAction.Back, HandsAction.parseVoiceBatch("""{"action":{"action_type":"back"}}""").action)
         assertThrows(HandsAction.Companion.FormatError::class.java) {
             HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"back"},{"action_type":"home"},{"action_type":"back"},{"action_type":"home"},{"action_type":"back"}]}""")
+        }
+    }
+
+    @Test fun `settings and copy actions parse with required validation`() {
+        assertEquals(
+            HandsAction.OpenSettings("app_info", "org.telegram.messenger"),
+            HandsAction.parseVoiceBatch("""{"tool":"open_settings","target":"app_info","package_name":"org.telegram.messenger"}""").action,
+        )
+        assertEquals(HandsAction.CopyText("visible text"),
+            HandsAction.parseVoiceBatch("""{"type":"copy_text","text":"visible text"}""").action)
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("""{"action_type":"open_settings","target":"app_info"}""")
+        }
+        assertThrows(HandsAction.Companion.FormatError::class.java) {
+            HandsAction.parseVoiceBatch("""{"action_type":"copy_text","text":""}""")
         }
     }
 

@@ -3,6 +3,8 @@ package io.github.nanomuse.hands
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -15,6 +17,7 @@ import android.os.PowerManager
 import io.github.nanomuse.hands.pairing.HandsWireless
 import android.provider.Settings
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 import com.openminis.app.R
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.accessibility.safeAccessibilityCall
@@ -83,6 +86,16 @@ private fun rateLimitedCause(error: Throwable): LLMError.RateLimited? {
     return null
 }
 
+internal fun handsModelCallTimedOut(error: Throwable): Boolean {
+    var current: Throwable? = error
+    repeat(8) {
+        val cause = current ?: return false
+        if (cause is java.util.concurrent.TimeoutException || cause.javaClass.simpleName == "TimeoutCancellationException") return true
+        current = cause.cause
+    }
+    return false
+}
+
 /** A bounded, latest-wins mailbox so rapid speech cannot accumulate stale screen goals. */
 internal class HandsVoiceCommandQueue {
     private val commands = ArrayBlockingQueue<String>(1)
@@ -145,6 +158,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val appsContext: String = "",
         /** The package that was in front when the person spoke. */
         val foreground: String? = null,
+        /** The visible label of the app that was in front when the person spoke. */
+        val foregroundLabel: String? = null,
     )
 
     sealed class Outcome(val code: String) {
@@ -387,16 +402,17 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             safeAccessibilityCall(Unit) {
             if (node == null || depth > 20 || rows.size >= 80 || !seen.add(node) || !node.isVisibleToUser) return@safeAccessibilityCall
             val description = node.contentDescription?.toString().orEmpty()
+            val text = node.text?.toString().orEmpty()
             val interactive = node.isClickable || node.isLongClickable || node.isEditable ||
                 node.isScrollable || node.isFocusable || node.isCheckable
-            if ((interactive || description.isNotBlank()) && node.isEnabled) {
+            if (interactive || description.isNotBlank() || text.isNotBlank()) {
                 val label = when {
                     node.isPassword -> "password field (content hidden)"
                     node.isEditable -> (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) node.hintText?.toString() else null)
                         ?.takeIf { it.isNotBlank() }
                         ?: node.viewIdResourceName?.substringAfterLast('/')
                         ?: "editable field"
-                    else -> node.text?.toString()?.takeIf { it.isNotBlank() }
+                    else -> text.takeIf { it.isNotBlank() }
                         ?: description.takeIf { it.isNotBlank() }
                         ?: node.viewIdResourceName?.substringAfterLast('/')
                         ?: "control"
@@ -414,6 +430,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     if (node.isScrollable) add("scrollable")
                     // nanoMuse: expose focus state, never the editable node's current value.
                     if (node.isFocused) add("focused")
+                    if (node.isCheckable) {
+                        val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) node.stateDescription?.toString().orEmpty() else ""
+                        add(state.ifBlank { "checkable" })
+                    }
+                    if (!node.isEnabled) add("disabled")
                 }.joinToString(",")
                 rows += "- ${role.ifBlank { "control" }}: $label [${flags.ifBlank { "interactive" }}] @ $x,$y"
             }
@@ -579,17 +600,29 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             val apps = if (background) listOfNotNull(app) else HandsApps.launchable(context)
             var currentTask = opts.task
             // nanoMuse: voice runs avoid the screenshot-only prompt and duplicated app rosters.
-            fun systemPrompt(task: String): String = (if (opts.voiceSession) {
+            fun systemPrompt(
+                task: String,
+                foregroundPackage: String? = opts.foreground,
+                foregroundLabel: String? = opts.foregroundLabel,
+            ): String = (if (opts.voiceSession) {
                 HandsPrompt.voiceSystem(
                     task = task,
                     agentName = opts.agentName,
                     language = opts.language,
                     installedApps = opts.appsContext.takeIf { it.isNotBlank() }
                         ?: apps.take(MAX_APPS_IN_PROMPT).joinToString(", ") { "${it.label}: ${it.packageName}" },
-                    foreground = opts.foreground,
+                    foreground = foregroundPackage,
+                    foregroundLabel = foregroundLabel,
                 )
             } else {
-                HandsPrompt.system(task, apps.map { it.label }.take(MAX_APPS_IN_PROMPT), opts.agentName, opts.language)
+                HandsPrompt.system(
+                    task,
+                    apps.map { it.label }.take(MAX_APPS_IN_PROMPT),
+                    opts.agentName,
+                    opts.language,
+                    foregroundPackage,
+                    foregroundLabel,
+                )
             }) + (if (background) "\nYou are operating only the named app on a separate display. Home and switching apps are unavailable. For logins, protected screens or steps that a person must perform in the app, use take_over. The user can choose to bring the open app to their phone and finish there. Use ask_user for a question they can answer in chat." else "")
             fun voiceSystemPrompt(task: String): String = systemPrompt(task)
             var system = voiceSystemPrompt(currentTask)
@@ -600,6 +633,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             var blackScreens = 0
             var modelErrors = 0
             var rateLimitRetries = 0
+            var timeoutRetries = 0
+            var unverifiedCompletions = 0
             var windowChanges = 0
             var interruptedLooks = 0
             val queuedVoiceActions = java.util.ArrayDeque<HandsAction>()
@@ -631,6 +666,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 formatErrors = 0
                 modelErrors = 0
                 rateLimitRetries = 0
+                timeoutRetries = 0
+                unverifiedCompletions = 0
                 lastFingerprint = ""
                 unchangedStreak = 0
                 visionEscalations = 0
@@ -787,7 +824,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
                 // ── think ──
                 val voiceElements = if (voiceSession) compactAccessibilityContext(svc, screenW, screenH) else ""
-                val foregroundNow = if (voiceSession) runCatching { foregroundPackage(svc) }.getOrNull() else null
+                val foregroundNow = runCatching { foregroundPackage(svc) }.getOrNull()
+                system = systemPrompt(
+                    currentTask,
+                    foregroundNow,
+                    foregroundNow?.let { HandsApps.labelOf(context, it) },
+                )
                 // nanoMuse: a chat destination missing from the first tree gets an image before input.
                 val automaticVision = voiceSession && HandsVoiceVisionPolicy.shouldAttachScreenshot(
                     foregroundNow,
@@ -840,17 +882,20 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue@taskLoop
                 }
                 where.step = steps
-                val thinkingFrom = System.currentTimeMillis()
                 if (background && !inspection.current(checkNotNull(observation))) {
                     steps--
                     continue
                 }
+                val modelTimeoutMs = if (sendImage) MODEL_VISION_TIMEOUT_MS else MODEL_TEXT_TIMEOUT_MS
+                var modelStopReason: String? = null
+                val thinkingFrom = android.os.SystemClock.elapsedRealtime()
                 val reply = if (queuedAction != null) queuedVoiceReply else try {
                     checkRunning()
                     HandsModelCall.await(
                         parentJob = runModelJob,
                         callingContext = calling,
-                        timeoutMs = MODEL_TIMEOUT_MS,
+                        timeoutMs = modelTimeoutMs,
+                        graceMs = MODEL_TIMEOUT_GRACE_MS,
                         shouldCancel = {
                             stop.get() || (background && !inspection.current(checkNotNull(observation)))
                         },
@@ -861,11 +906,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         provider.streamMessage(
                             messages = messages,
                             systemPrompt = system,
-                            maxTokens = 512,
+                            maxTokens = ACTION_RESPONSE_MAX_TOKENS,
                             temperature = 0.0,
                             thinkingLevel = ThinkingLevel.OFF,
                         ).takeWhile { chunk ->
                             if (chunk is com.openminis.app.data.model.LLMStreamChunk.Text) response.append(chunk.text)
+                            if (chunk is com.openminis.app.data.model.LLMStreamChunk.Finished) modelStopReason = chunk.stopReason
                             val complete = if (voiceSession) HandsAction.hasCompleteVoiceJson(response.toString())
                                 else runCatching { HandsAction.parse(response.toString()) }.isSuccess
                             !complete
@@ -881,6 +927,19 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                     if (background && !inspection.current(checkNotNull(observation))) {
                         steps--
+                        continue
+                    }
+                    if (handsModelCallTimedOut(t)) {
+                        if (timeoutRetries >= MODEL_TIMEOUT_RETRIES) {
+                            return finish(
+                                Outcome.Failed("The screen model timed out twice (${modelTimeoutMs}ms per attempt). The task stopped for a technical timeout; no completion is reported."),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        timeoutRetries++
+                        steps--
+                        lastResult = "The screen model timed out after ${modelTimeoutMs}ms. Retry once using the latest screen."
+                        log += "step $steps: model call timeout; one immediate retry scheduled"
                         continue
                     }
                     val rateLimit = rateLimitedCause(t)
@@ -926,7 +985,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                     continue
                 }
-                val thoughtMs = System.currentTimeMillis() - thinkingFrom
+                timeoutRetries = 0
+                val thoughtMs = if (queuedAction == null) android.os.SystemClock.elapsedRealtime() - thinkingFrom else 0L
                 checkRunning()
                 val beforeActionPreemption = nextPreemption()
                 if (beforeActionPreemption != null) {
@@ -962,17 +1022,27 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                 } catch (e: HandsAction.Companion.FormatError) {
                     formatErrors++
-                    if (formatErrors >= 3) return finish(Outcome.Failed("the screen model did not answer in the action format (${e.message})"), steps, runId, lastScreen, traceDir, log, model.label)
+                    val formatKind = if (modelStopReason.equals("length", ignoreCase = true) || modelStopReason.equals("max_tokens", ignoreCase = true)) {
+                        "JSON truncated at max_tokens (${e.message})"
+                    } else e.message ?: "invalid JSON/action format"
+                    val excerpt = reply.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ").replace(Regex("\\s+"), " ").trim().take(160).ifBlank { "<empty>" }
+                    if (formatErrors >= 2) {
+                        return finish(
+                            Outcome.Failed("screen model format error after one correction: $formatKind; reply excerpt: “$excerpt”"),
+                            steps, runId, lastScreen, traceDir, log, model.label,
+                        )
+                    }
                     val formatErrorResult = if (voiceSession) {
-                        "your reply could not be read (${e.message}); return one strict JSON object with an actions array of 1 to 4 valid actions only."
+                        "Your previous reply could not be parsed ($formatKind). Return ONLY a valid JSON object with a non-empty action_type matching the schema. Put one to four actions in an actions array. No Markdown or explanatory text."
                     } else {
-                        "your reply could not be read (${e.message}); answer with `Thought:` and one JSON `Action:` only."
+                        "Your previous reply could not be parsed ($formatKind). Return ONLY a valid JSON object with a non-empty action_type matching the schema, in the required Thought/Action format."
                     }
                     if (voiceSession) voiceVisionFallback = true
                     lastResult = formatErrorResult
                     log += "step $steps: unreadable reply"
                     trace(traceDir, steps, "", reply, formatErrorResult, lastScreen)
-                    step(runId, steps, "unreadable", "failed", thoughtMs)
+                    step(runId, steps, "unreadable", "retry", thoughtMs)
+                    steps--
                     continue
                 }
                 if (queuedAction == null && voiceSession && parsed.needVision) {
@@ -1077,6 +1147,53 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 if (action !is HandsAction.KeyboardEnter) lastTypedUserCredential = false
                 when (action) {
                     is HandsAction.Status -> {
+                        if (action.complete) {
+                            val expectedPackage = HandsTaskVerifier.expectedForegroundPackage(currentTask, apps)
+                            val observedPackage = if (background) runCatching { display.foregroundPackage() }.getOrNull()
+                                else runCatching { foregroundPackage(svc) }.getOrNull()
+                            val recentScreenObserved = !lastScreen.isNullOrBlank()
+                            val resultText = lastResult.orEmpty()
+                            val reportsFailure = listOf("rejected", "unavailable", "not available", "could not", "no installed app", "failed")
+                                .any { resultText.contains(it, ignoreCase = true) }
+                            val actionEvidence = resultText.isBlank() || !reportsFailure &&
+                                listOf("not verified", "unverified", "do not report success").none { resultText.contains(it, ignoreCase = true) }
+                            val uiEvidence = compactAccessibilityContext(svc, screenW, screenH)
+                            val needsEffectEvidence = HandsTaskVerifier.requiresVisibleEffectEvidence(currentTask)
+                            val effectVerified = !needsEffectEvidence ||
+                                HandsTaskVerifier.confirmsVisibleEffect(
+                                    currentTask,
+                                    action.evidence,
+                                    uiEvidence,
+                                    visualEvidenceAvailable = sendImage && queuedAction == null,
+                                )
+                            val answerEvidence = HandsTaskVerifier.hasSubstantiveCompletionAnswer(action.answer)
+                            val packageVerified = HandsTaskVerifier.foregroundTargetVerified(currentTask, apps, observedPackage)
+                            val verified = recentScreenObserved && actionEvidence && answerEvidence && packageVerified && effectVerified
+                            if (!verified) {
+                                unverifiedCompletions++
+                                val reason = when {
+                                    HandsTaskVerifier.requiresForegroundPackageVerification(currentTask) && expectedPackage == null ->
+                                        "the requested app could not be resolved to a package for foreground verification"
+                                    expectedPackage != null && !packageVerified ->
+                                        "expected foreground package $expectedPackage, observed ${observedPackage ?: "unknown"}"
+                                    needsEffectEvidence && !effectVerified -> "the requested effect lacks matching visible evidence"
+                                    !answerEvidence -> "the completion answer is empty"
+                                    !actionEvidence -> "the last action reported failure or was not verified"
+                                    else -> "no fresh screen evidence was available"
+                                }
+                                lastResult = "The requested completion is unverified ($reason). Inspect the current screen and continue; do not report success."
+                                trace(traceDir, steps, parsed.thought, reply, "completion withheld: $reason", lastScreen)
+                                if (unverifiedCompletions >= 2) {
+                                    return finish(
+                                        Outcome.Failed("completion could not be verified after one further inspection: $reason"),
+                                        steps, runId, lastScreen, traceDir, log, model.label,
+                                    )
+                                }
+                                step(runId, steps, "status", "retry", thoughtMs)
+                                steps--
+                                continue@taskLoop
+                            }
+                        }
                         trace(traceDir, steps, parsed.thought, reply, "finished", lastScreen)
                         if (action.complete && voiceSession) {
                             turns.clear()
@@ -1260,9 +1377,53 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                                 applyVoiceCommand(preempted)
                                 continue@taskLoop
                             }
-                            "opened ${requested.label}."
+                            val observedPackage = runCatching { foregroundPackage(svc) }.getOrNull()
+                            if (observedPackage == requested.packageName) {
+                                unverifiedCompletions = 0
+                                "opened ${requested.label}; foreground verified as ${requested.packageName}."
+                            } else {
+                                "the launch request for ${requested.label} did not verify; foreground package is ${observedPackage ?: "unknown"}. Do not report success."
+                            }
                         } else {
                             "no installed app matches “${action.appName}”. Installed: " + apps.take(40).joinToString(", ") { it.label } + ". Open it from the home screen if you must."
+                        }
+                    }
+                    is HandsAction.OpenSettings -> {
+                        if (background) return finish(
+                            Outcome.Infeasible("System Settings cannot be opened from a single-app background task."),
+                            steps, runId, lastScreen, traceDir, log, model.label,
+                        )
+                        progress(HandsRunProgress.Phase.ACTING, step = steps, action = progressAction(action))
+                        val packageName = action.packageName ?: runCatching { foregroundPackage(svc) }.getOrNull()
+                        val opened = HandsSettingsTarget.open(context, action.target, packageName)
+                        invalidateScreenAfterAction()
+                        if (opened) {
+                            val preempted = settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                continue@taskLoop
+                            }
+                            val observedPackage = runCatching { foregroundPackage(svc) }.getOrNull()
+                            lastResult = if (observedPackage == "com.android.settings") {
+                                "opened settings target ${action.target}; foreground verified in com.android.settings."
+                            } else {
+                                "settings launch was requested but not verified; foreground package is ${observedPackage ?: "unknown"}. Do not report success."
+                            }
+                        } else {
+                            lastResult = "could not open settings target ${action.target}; no success is reported."
+                        }
+                    }
+                    is HandsAction.CopyText -> {
+                        progress(HandsRunProgress.Phase.ACTING, step = steps, action = progressAction(action))
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val copied = clipboard != null && action.text.isNotBlank() && runCatching {
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Hands", action.text))
+                        }.isSuccess
+                        if (copied) {
+                            runCatching { Toast.makeText(context, R.string.image_copied_toast, Toast.LENGTH_SHORT).show() }
+                            lastResult = "copied the requested text to the clipboard; clipboard write verified."
+                        } else {
+                            lastResult = "copy to clipboard failed or the requested text was empty; do not report success."
                         }
                     }
                     HandsAction.Back -> {
@@ -1312,7 +1473,14 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         lastResult = "waited ${waitMs}ms (or until the screen changed)."
                     }
                 }
-                trace(traceDir, steps, parsed.thought, reply, lastResult ?: "", actionScreenForTrace)
+                trace(
+                    traceDir,
+                    steps,
+                    if (action is HandsAction.CopyText) "Copied requested visible text." else parsed.thought,
+                    if (action is HandsAction.CopyText) "[copy_text payload redacted]" else reply,
+                    lastResult ?: "",
+                    actionScreenForTrace,
+                )
                 // The trace retains the image used for this action; no later turn or progress card
                 // can accidentally reuse it as the current screen.
                 lastScreen = null
@@ -1452,6 +1620,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         is HandsAction.InputText -> "type"
         HandsAction.KeyboardEnter -> "enter"
         is HandsAction.OpenApp -> "open_app"
+        is HandsAction.OpenSettings -> "open_settings"
+        is HandsAction.CopyText -> "copy_text"
         HandsAction.Back -> "back"
         HandsAction.Home -> "home"
         is HandsAction.Wait -> "wait"
@@ -1475,6 +1645,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         is HandsAction.InputText -> HandsRunProgress.Action.TYPE
         HandsAction.KeyboardEnter -> HandsRunProgress.Action.ENTER
         is HandsAction.OpenApp -> HandsRunProgress.Action.OPEN_APP
+        is HandsAction.OpenSettings, is HandsAction.CopyText -> HandsRunProgress.Action.OTHER
         HandsAction.Back -> HandsRunProgress.Action.BACK
         HandsAction.Home -> HandsRunProgress.Action.HOME
         is HandsAction.Wait -> HandsRunProgress.Action.WAIT
@@ -1943,6 +2114,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (action is HandsAction.InputText && TapWords.looksSecret(action.field)) {
             return context.getString(R.string.nm_hands_replay_type)
         }
+        if (action is HandsAction.CopyText) return "Copy requested visible text"
         val clean = thought
             .replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
             .replace(Regex("\\s+"), " ")
@@ -1971,7 +2143,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         // nanoMuse: keep the live voice tree useful for loop checks, but bound what reaches the model.
         private const val MAX_VOICE_TREE_CHARS = 3_200
         private const val HISTORY_IMAGES = 1
-        private const val MODEL_TIMEOUT_MS = 90_000L
+        private const val MODEL_TEXT_TIMEOUT_MS = 15_000L
+        private const val MODEL_VISION_TIMEOUT_MS = 18_000L
+        private const val MODEL_TIMEOUT_GRACE_MS = 1_000L
+        private const val MODEL_TIMEOUT_RETRIES = 1
+        private const val ACTION_RESPONSE_MAX_TOKENS = 1_536
         private const val TAKE_OVER_TIMEOUT_MS = 5 * 60_000L
         private const val MAX_RUN_MS = 30 * 60_000L
         private const val ACCESSIBILITY_QUIET_MS = 120L

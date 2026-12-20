@@ -46,22 +46,32 @@ class HandsVoiceVisionPolicyTest {
     }
 
     @Test
-    fun voicePromptDescribesTreeFocusSearchAndYoutubeClosureWithoutScreenshotOnlyClaim() {
-        val voice = HandsPrompt.voiceSystem("send hello", "nanoMuse", "English", "WhatsApp: com.whatsapp", "WhatsApp")
-        val imagePrompt = HandsPrompt.system("send hello", emptyList(), "nanoMuse", "English")
+    fun voicePromptSharesHandsRulesAndAddsLiveAppContextAndTools() {
+        val voice = HandsPrompt.voiceSystem("send hello", "nanoMuse", "English", "WhatsApp: com.whatsapp", "com.whatsapp", "WhatsApp")
+        val imagePrompt = HandsPrompt.system("send hello", emptyList(), "nanoMuse", "English", "com.whatsapp", "WhatsApp")
         assertTrue(voice.contains("accessibility tree first"))
-        assertTrue(voice.contains("marked focused"))
-        assertTrue(voice.contains("do not tap that field again"))
-        assertTrue(voice.contains("mini-player down"))
+        assertTrue(voice.contains("If it is already focused, do not tap it again"))
+        assertTrue(voice.contains("swipe it down"))
         assertTrue(voice.contains("Do not tap its video surface"))
         assertTrue(voice.contains("Home only when the user explicitly asks"))
         assertFalse(voice.contains("there is no accessibility tree"))
-        assertTrue(voice.contains("start_coordinate:[x,y],end_coordinate:[x,y]"))
+        assertTrue(voice.contains("open_settings"))
+        assertTrue(voice.contains("copy_text"))
+        assertTrue(voice.contains("never tap the final Clear all data control"))
+        assertTrue(voice.contains("Current app label: WhatsApp"))
+        assertTrue(voice.contains("Current app package: com.whatsapp"))
+        assertTrue(imagePrompt.contains("Current app label: WhatsApp"))
+        assertTrue(imagePrompt.contains("Current app package: com.whatsapp"))
+        assertTrue(voice.contains("goal_status infeasible"))
+        assertTrue(voice.contains("visible phrase") && voice.contains("\"evidence\""))
+        assertTrue(voice.contains("Do not retry or work around it"))
+        assertTrue(voice.contains("\"start_coordinate\":[x,y],\"end_coordinate\":[x,y]"))
         assertFalse(voice.contains("start_x"))
         val swipe = HandsAction.parseVoiceBatch("""{"actions":[{"action_type":"swipe","start_coordinate":[100,400],"end_coordinate":[100,700]}]}""")
         assertTrue(swipe.actions.single() is HandsAction.Swipe)
-        assertTrue(voice.contains("never bypass or retry a refusal"))
-        assertTrue(voice.length < imagePrompt.length)
+        assertTrue(voice.contains("If refused, finish with goal_status infeasible"))
+        assertTrue(voice.contains("Verify any change on the next screenshot"))
+        assertTrue(voice.length > imagePrompt.length)
         assertEquals(1, Regex("Installed apps").findAll(voice).count())
     }
 

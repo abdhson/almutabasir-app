@@ -88,9 +88,10 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         epoch: Long? = null,
         appsContext: String = "",
         foreground: String? = null,
+        foregroundLabel: String? = null,
     ): NativeOffloadResult {
         val approvalContext = HandsChatTool.approvalContext(currentCoroutineContext())
-        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle, voiceSession, epoch, appsContext, foreground) }
+        return runInterruptible(Dispatchers.IO) { run(task, app, maxSteps, sessionId, approvalContext, toolTitle, voiceSession, epoch, appsContext, foreground, foregroundLabel) }
     }
 
     private fun run(
@@ -104,6 +105,7 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
         epoch: Long? = null,
         appsContext: String = "",
         foreground: String? = null,
+        foregroundLabel: String? = null,
     ): NativeOffloadResult {
         val goal = task.trim()
         if (goal.isEmpty()) return NativeOffloadResult(2, "A screen task is required.\n")
@@ -131,6 +133,7 @@ class HandsOffloadHandler(private val context: Context) : NativeOffloadHandler {
                     epoch = epoch,
                     appsContext = appsContext,
                     foreground = foreground,
+                    foregroundLabel = foregroundLabel,
                 ),
             )
         } finally {

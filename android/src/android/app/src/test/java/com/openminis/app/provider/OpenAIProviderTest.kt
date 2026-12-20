@@ -7,6 +7,7 @@ import com.openminis.app.data.model.LLMStreamChunk
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.provider.openai.OpenAIModelsApi
 import com.openminis.app.provider.openai.OpenAIProvider
+import com.openminis.app.provider.openai.retryBodyWithoutUnsupportedParameter
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -121,6 +122,36 @@ class OpenAIProviderTest {
         // nanoMuse: the usage chunk did arrive; only the zero cache count is dropped.
         assertEquals(10, response.usage?.inputTokens)
         assertNull(response.usage?.cacheReadInputTokens)
+    }
+
+    // nanoMuse: An explicitly unsupported response parameter is removed for one retry only.
+    @Test
+    fun `HTTP 400 for unsupported response_format retries once without only that field`() = runBlocking {
+        provider.chatExtraBody = mapOf(
+            "response_format" to JSONObject("""{"type":"json_object"}"""),
+            "client_tag" to "hands",
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(400)
+                .setBody("""{"error":{"message":"Unsupported parameter: response_format"}}"""),
+        )
+        server.enqueue(sseReply(text = "recovered"))
+
+        val result = provider.sendMessage(listOf(LLMMessage(LLMMessage.Role.USER, "test")), null, 100)
+        assertEquals("recovered", result.text)
+        assertEquals(2, server.requestCount)
+        val first = JSONObject(server.takeRequest().body.readUtf8())
+        val second = JSONObject(server.takeRequest().body.readUtf8())
+        assertTrue(first.has("response_format"))
+        assertFalse(second.has("response_format"))
+        assertEquals("hands", second.getString("client_tag"))
+        assertEquals("test", second.getJSONArray("messages").getJSONObject(0).getString("content"))
+
+        val untouched = JSONObject("""{"reasoning_effort":"low","stream":true}""")
+        assertNull(retryBodyWithoutUnsupportedParameter(untouched, "model not found"))
+        val retry = retryBodyWithoutUnsupportedParameter(untouched, "Unknown parameter: reasoning_effort")
+        assertFalse(retry!!.has("reasoning_effort"))
+        assertTrue(retry.getBoolean("stream"))
     }
 
     // nanoMuse: a stream with no content and no finish_reason is the documented transient

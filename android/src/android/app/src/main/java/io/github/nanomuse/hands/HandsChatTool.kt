@@ -19,7 +19,7 @@ internal object HandsChatTool {
 
     fun definition() = AgentToolDefinition(
         name = NAME,
-        description = "Operate an installed app on this phone. Use this directly for screen work requested in chat. The result reports confirmed progress and any blocked step.",
+        description = "Operate Android settings or an installed app on this phone. Use this directly for device, settings, or app-control requests in chat instead of claiming the task cannot be done. The result reports confirmed progress and any blocked step.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Short description shown in the chat, in the user's language."),
             "task" to AgentToolParam("string", "One specific screen task based on the user's request."),
@@ -51,6 +51,7 @@ internal object HandsChatTool {
                 epoch = args.optLong("epoch").takeIf { it > 0L },
                 appsContext = args.optString("apps"),
                 foreground = args.optString("foreground").takeIf { it.isNotBlank() },
+                foregroundLabel = args.optString("foreground_label").takeIf { it.isNotBlank() },
             )
         } catch (cancelled: CancellationException) {
             throw cancelled

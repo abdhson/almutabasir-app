@@ -3,6 +3,8 @@ package io.github.nanomuse.hands
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -14,6 +16,21 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicReference
 
 class HandsModelCallTest {
+    @Test
+    fun `model timeout detector accepts hard deadline and coroutine timeout only`() {
+        assertTrue(handsModelCallTimedOut(TimeoutException("hard deadline")))
+        val coroutineTimeout = runBlocking {
+            try {
+                withTimeout(1L) { delay(20L) }
+                null
+            } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+                error
+            }
+        }
+        assertTrue(coroutineTimeout != null && handsModelCallTimedOut(coroutineTimeout))
+        assertTrue(!handsModelCallTimedOut(IllegalStateException("HTTP 400")))
+    }
+
     @Test
     fun `returns model reply normally and detaches handle`() {
         val parent = Job()

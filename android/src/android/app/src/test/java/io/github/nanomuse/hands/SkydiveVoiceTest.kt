@@ -169,7 +169,9 @@ class SkydiveVoiceTest {
         assertTrue(HandsAction.hasCompleteVoiceJson(complete))
         assertEquals(2, HandsAction.parseVoiceBatch(complete).actions.size)
         val five = (1..5).joinToString(",") { """{"action_type":"click","x":$it,"y":10}""" }
-        assertFalse(HandsAction.hasCompleteVoiceJson("""{"actions":[$five]}"""))
+        val tooMany = """{"actions":[$five]}"""
+        assertTrue(HandsAction.hasCompleteVoiceJson(tooMany))
+        assertTrue(runCatching { HandsAction.parseVoiceBatch(tooMany) }.isFailure)
         // need_vision asks for a screenshot with the same reply.
         assertTrue(HandsAction.parseVoiceBatch("""{"need_vision":true,"actions":[{"action_type":"click","x":1,"y":2}]}""").needVision)
     }
