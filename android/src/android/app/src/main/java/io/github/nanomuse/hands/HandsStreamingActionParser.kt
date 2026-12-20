@@ -89,8 +89,8 @@ internal class HandsStreamingActionParser {
 
     private fun thoughtBeforeActions(text: String): String {
         val actionStart = ACTIONS_PATTERN.find(text)?.range?.first ?: text.length
-        val prefix = text.substring(0, actionStart)
-        return prefix.replace(MARKDOWN_FENCE, "").replace(Regex("\\s+"), " ").trim().take(120)
+        val prefix = text.substring(0, actionStart).substringBefore("```")
+        return prefix.replace(Regex("\\s+"), " ").trim().take(120)
     }
 
     private fun withoutThinking(text: String): String? {
@@ -112,6 +112,5 @@ internal class HandsStreamingActionParser {
 
     companion object {
         private val ACTIONS_PATTERN = Regex("\\\"actions\\\"\\s*:\\s*\\[")
-        private val MARKDOWN_FENCE = Regex("```(?:json)?", RegexOption.IGNORE_CASE)
     }
 }
