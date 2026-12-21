@@ -6,6 +6,25 @@ import org.junit.Test
 
 class HandsLocalTargetMatcherTest {
     @Test
+    fun normalizesArabicDiacriticsHamzaAndDialectFallback() {
+        assertEquals(
+            HandsLocalTargetMatcher.normalizeArabicForMatching("عالم التّطوّر"),
+            HandsLocalTargetMatcher.normalizeArabicForMatching("عالم التطور"),
+        )
+        assertEquals(
+            HandsLocalTargetMatcher.normalizeArabicForMatching("أبو حسون"),
+            HandsLocalTargetMatcher.normalizeArabicForMatching("ابو حسون"),
+        )
+        assertEquals(
+            "كروب",
+            HandsLocalTargetMatcher.bestMatch(
+                "افتح جروب",
+                listOf(HandsLocalTargetMatcher.Candidate("كروب")),
+            )?.label,
+        )
+    }
+
+    @Test
     fun matchesVisibleArabicConversationAndIgnoresSearch() {
         val candidates = listOf(
             HandsLocalTargetMatcher.Candidate("البحث في المحادثات"),
