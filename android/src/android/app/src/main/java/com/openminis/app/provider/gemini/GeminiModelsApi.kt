@@ -42,13 +42,14 @@ object GeminiModelsApi {
     ): List<LLMModel> = withContext(Dispatchers.IO) {
         if (cloudCodeFallback) return@withContext LLMModel.allGemini
 
-        val cacheKey = (if (isOAuth) "oauth|" else "key|") + apiKey
+        val normalizedBase = GeminiProvider.normalizeGeminiBaseUrl(basePath)
+        val cacheKey = (if (isOAuth) "oauth|" else "key|") + normalizedBase + "|" + apiKey
         if (context != null && !forceRefresh) {
             cache.load(context, cacheKey)?.let { return@withContext it }
         }
 
         val builder = Request.Builder()
-        val modelsURL = "${GeminiProvider.normalizeBasePath(basePath)}/models"
+        val modelsURL = "$normalizedBase/models"
         if (isOAuth) {
             builder.url(modelsURL)
             builder.header("Authorization", "Bearer $apiKey")

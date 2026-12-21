@@ -48,18 +48,27 @@ class GeminiProvider(
     private val sessionId = java.util.UUID.randomUUID().toString()
     private val useCloudCode: Boolean
         get() = oauthTokenProvider != null && !gcpProjectId.isNullOrBlank()
+    private val normalizedBasePath = normalizeGeminiBaseUrl(basePath)
 
     companion object {
-        /** Gemini's native REST surface is versioned as /v1beta, not /v1. */
-        fun normalizeBasePath(customBaseURL: String?): String {
-            val base = customBaseURL?.trim()?.trimEnd('/')
-            if (base.isNullOrEmpty()) return "https://generativelanguage.googleapis.com/v1beta"
-            return when {
-                base.endsWith("/v1beta") -> base
-                base.endsWith("/v1") -> base.removeSuffix("/v1") + "/v1beta"
-                else -> "$base/v1beta"
+        /**
+         * Return the one canonical native Gemini REST base used by every request.
+         * The shared appendV1Suffix setting is intentionally ignored here.
+         */
+        fun normalizeGeminiBaseUrl(customBaseURL: String?): String {
+            var base = customBaseURL?.trim()?.trimEnd('/').orEmpty()
+            if (base.isEmpty()) base = "https://generativelanguage.googleapis.com"
+            base = when {
+                base.endsWith("/v1beta/openai") -> base.removeSuffix("/v1beta/openai")
+                base.endsWith("/v1beta") -> base.removeSuffix("/v1beta")
+                base.endsWith("/v1") -> base.removeSuffix("/v1")
+                else -> base
             }
+            return "$base/v1beta"
         }
+
+        @Deprecated("Use normalizeGeminiBaseUrl")
+        fun normalizeBasePath(customBaseURL: String?): String = normalizeGeminiBaseUrl(customBaseURL)
     }
 
     private suspend fun buildAuthorizedRequest(method: String, body: JSONObject): Request {
@@ -78,12 +87,12 @@ class GeminiProvider(
                     put("request", body)
                 }
             } else {
-                builder.url("$basePath/models/${model.id}:$method")
+                builder.url("$normalizedBasePath/models/${model.id}:$method")
                 wireBody = body
             }
         } else {
             val sep = if (method.contains("?")) "&" else "?"
-            builder.url("$basePath/models/${model.id}:${method}${sep}key=$apiKey")
+            builder.url("$normalizedBasePath/models/${model.id}:${method}${sep}key=$apiKey")
             wireBody = body
         }
         return builder

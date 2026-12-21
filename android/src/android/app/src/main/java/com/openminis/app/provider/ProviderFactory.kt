@@ -43,7 +43,7 @@ object ProviderFactory {
                 // Gemini native REST uses /v1beta. The shared provider setting
                 // appendV1Suffix is for OpenAI/Anthropic-compatible APIs and
                 // must not turn a Gemini base into /v1.
-                val geminiBase = GeminiProvider.normalizeBasePath(instance.customBaseURL)
+                val geminiBase = GeminiProvider.normalizeGeminiBaseUrl(instance.customBaseURL)
                 // nanoMuse: route Gemini OAuth instances through Bearer token + optional Cloud Code Assist
                 if (instance.credentialType == ProviderCredential.oauth && context != null) {
                     val oauthManager = com.openminis.app.auth.GeminiOAuthManager(context, instance.id)

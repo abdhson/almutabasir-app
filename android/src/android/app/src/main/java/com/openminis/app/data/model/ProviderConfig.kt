@@ -257,7 +257,8 @@ data class ProviderInstance(
     /** Returns the effective API base URL, applying v1 suffix if configured. */
     val effectiveBaseURL: String?
         get() {
-            val base = customBaseURL?.trimEnd('/') ?: return null
+            val base = customBaseURL?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return null
+            if (providerType == ProviderType.gemini) return base
             return if (appendV1Suffix && !base.endsWith("/v1")) "$base/v1" else base
         }
 
