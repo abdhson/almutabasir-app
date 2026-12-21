@@ -115,7 +115,7 @@ fun MuseBottomBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HomeTab.entries.forEach { tab ->
+            listOf(HomeTab.CHAT, HomeTab.LIBRARY, HomeTab.SETTINGS).forEach { tab ->
                 val isSelected = tab == selected
                 val indicator by animateColorAsState(
                     targetValue = if (isSelected) nmSelectedBg

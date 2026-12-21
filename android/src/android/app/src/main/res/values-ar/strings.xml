@@ -2788,6 +2788,10 @@
     <string name="settings_hub_control_voice">التحكم والصوت</string>
     <string name="settings_hub_identity_appearance">الهوية والمظهر</string>
     <string name="settings_hub_privacy_memory">الخصوصية والذاكرة</string>
+    <string name="settings_hub_intelligence_subtitle">الموفّرون والنماذج واستخدام السحابة</string>
+    <string name="settings_hub_control_voice_subtitle">اللمس والصوت والوصول إلى الجهاز</string>
+    <string name="settings_hub_identity_appearance_subtitle">الهوية والصورة والمظهر واللغة</string>
+    <string name="settings_hub_privacy_memory_subtitle">الذاكرة والأمان وبياناتك</string>
     <string name="settings_hub_privacy_security">الخصوصية والأمان</string>
     <string name="settings_hub_results">نتائج البحث</string>
     <string name="settings_hub_search_hint">ابحث داخل الإعدادات</string>

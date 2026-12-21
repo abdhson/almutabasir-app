@@ -426,7 +426,11 @@ fun NanoMuseHome(
                         showMain()
                     } else {
                         focusManager.clearFocus(force = true)
-                        tab = picked
+                        if (picked == HomeTab.SETTINGS) {
+                            navController.safeNavigate(com.openminis.app.ui.navigation.Routes.SETTINGS)
+                        } else {
+                            tab = picked
+                        }
                     }
                 })
             },
@@ -575,6 +579,7 @@ fun NanoMuseHome(
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit
+                                HomeTab.SETTINGS -> Unit
                             }
                         }
                         }

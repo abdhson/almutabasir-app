@@ -1951,6 +1951,11 @@
     <string name="settings_hub_identity_appearance">Identity and appearance</string>
     <string name="settings_hub_privacy_memory">Privacy and memory</string>
     <string name="settings_hub_advanced">Advanced</string>
+    <string name="settings_hub_intelligence_subtitle">Providers, models, and cloud usage</string>
+    <string name="settings_hub_control_voice_subtitle">Touch, voice, and device access</string>
+    <string name="settings_hub_identity_appearance_subtitle">Identity, avatar, theme, and language</string>
+    <string name="settings_hub_privacy_memory_subtitle">Memory, security, and your data</string>
+    <string name="settings_hub_advanced_subtitle">Connectors, devices, and developer tools</string>
     <string name="settings_hub_models_services">Models and services</string>
     <string name="settings_hub_memory_data">Memory and data</string>
     <string name="settings_hub_privacy_security">Privacy and security</string>

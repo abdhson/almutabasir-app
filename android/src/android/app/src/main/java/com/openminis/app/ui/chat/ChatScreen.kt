@@ -2960,7 +2960,7 @@ fun ChatScreen(
                             )
                         } else
                         IconButton(onClick = { showChatMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.nm_more))
                         }
                         MinisMenu(
                             expanded = showChatMenu,
