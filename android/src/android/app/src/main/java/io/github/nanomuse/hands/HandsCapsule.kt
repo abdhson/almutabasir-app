@@ -388,6 +388,7 @@ class HandsCapsule(
 
     fun hide() = onMain {
         ended = true
+        stage?.clear()
         main.removeCallbacks(hideOverlayMenu)
         windowAnimator?.cancel()
         windowAnimator = null
@@ -470,7 +471,7 @@ class HandsCapsule(
      * would pass through anyway ([passThrough]).
      */
     fun dodge(x: Int, y: Int) {
-        // nanoMuse: automatic avoidance may use the top only; a user's dragged position wins.
+        // Keep the upper third clear; the old top-edge fallback still covered contact controls.
         if (backgroundPreview || userPositionedCapsule) return
         val latch = CountDownLatch(1)
         var moved = false
@@ -484,12 +485,18 @@ class HandsCapsule(
                 val margin = dp(8)
                 val inside = x >= loc[0] - margin && x <= loc[0] + v.width + margin &&
                     y >= loc[1] - margin && y <= loc[1] + v.height + margin
-                if (!inside) return@post
-                val topGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                val topY = statusBarHeight() + dp(6)
-                if (p.gravity != topGravity || p.y != topY) {
-                    p.gravity = topGravity
-                    p.y = topY
+                val dm = context.resources.displayMetrics
+                val upperTarget = y <= (dm.heightPixels * 0.34f).toInt()
+                if (!inside && !upperTarget) return@post
+                if (duckedGravity == null) {
+                    duckedGravity = p.gravity
+                    duckedY = p.y
+                }
+                val bottomGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                val bottomY = navigationBarHeight() + dp(12)
+                if (p.gravity != bottomGravity || p.y != bottomY) {
+                    p.gravity = bottomGravity
+                    p.y = bottomY
                     wm.updateViewLayout(v, p)
                     moved = true
                 }
@@ -503,6 +510,29 @@ class HandsCapsule(
         if (moved) Thread.sleep(120)
     }
 
+    /** Restores the capsule's pre-duck position after the injected gesture finishes. */
+    fun restoreAfterDodge() {
+        if (backgroundPreview || userPositionedCapsule) return
+        val latch = CountDownLatch(1)
+        main.post {
+            try {
+                val v = root ?: return@post
+                val p = params ?: return@post
+                val gravity = duckedGravity ?: return@post
+                p.gravity = gravity
+                p.y = duckedY ?: statusBarHeight() + dp(6)
+                wm.updateViewLayout(v, p)
+                duckedGravity = null
+                duckedY = null
+            } catch (t: Throwable) {
+                AppLogger.warning(TAG, "restore dodge: ${t.message}")
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await(300, TimeUnit.MILLISECONDS)
+    }
+
     // ── building ───────────────────────────────────────────────────────────
 
     private fun onMain(block: () -> Unit) {
@@ -512,6 +542,8 @@ class HandsCapsule(
 
     @Volatile private var ended = false
     @Volatile private var userPositionedCapsule = false
+    private var duckedGravity: Int? = null
+    private var duckedY: Int? = null
 
     private fun ensure() {
         if (root != null || ended) return

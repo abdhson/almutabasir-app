@@ -1420,7 +1420,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                                 )
                             val answerEvidence = HandsTaskVerifier.hasSubstantiveCompletionAnswer(action.answer)
                             val packageVerified = HandsTaskVerifier.foregroundTargetVerified(currentTask, apps, observedPackage)
-                            val verified = recentScreenObserved && actionEvidence && answerEvidence && packageVerified && effectVerified
+                            // A completion can legitimately arrive with a changed window or a
+                            // direct accessibility effect before a fresh screenshot is stored.
+                            // Do not reject that case solely because lastScreen is blank.
+                            val directEffectEvidence = action.evidence.isNotBlank() &&
+                                (effectVerified || packageVerified)
+                            val verified = (recentScreenObserved || directEffectEvidence) &&
+                                actionEvidence && answerEvidence && packageVerified && effectVerified
                             if (!verified) {
                                 unverifiedCompletions++
                                 val reason = when {
@@ -1833,6 +1839,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 runModelJob.cancel()
                 inFlightDecision.get()?.cancel()
                 if (::display.isInitialized) runCatching { display.close() }.onFailure { AppLogger.warning(TAG, "closing background display: ${it.message}") }
+                capsule.stage?.clear()
                 if (voiceSession && SkydiveVoiceController.active.value) {
                     capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
                 } else {
@@ -2143,7 +2150,14 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     } else bounds
                     val fx = rect?.takeIf { !it.isEmpty }?.centerX()?.coerceIn(0, (svc.resources.displayMetrics.widthPixels - 1).coerceAtLeast(0)) ?: px
                     val fy = rect?.takeIf { !it.isEmpty }?.centerY()?.coerceIn(0, (svc.resources.displayMetrics.heightPixels - 1).coerceAtLeast(0)) ?: py
-                    return tap(svc, fx, fy, durationMs)
+                    val gestureWorked = tap(svc, fx, fy, durationMs)
+                    if (gestureWorked) return true
+                    // One bounded semantic retry is safer than replaying the same
+                    // coordinate through several model turns when an overlay moved.
+                    if (actionNode != null && safeAccessibilityCall(false) {
+                            actionNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        }) return true
+                    return false
                 }
             }
             return tap(svc, px, py, durationMs)
@@ -2168,10 +2182,16 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (background) return perform()
         capsule.dodge(px, py)
         capsule.stage?.aim(px, py, fxLabel(action))
-        if (voiceSession) {
-            if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
-        } else Thread.sleep(AIM_MS)
-        return capsule.passThrough { perform() }.also { capsule.stage?.ripple(px, py) }
+        return try {
+            if (voiceSession) {
+                if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
+            } else Thread.sleep(AIM_MS)
+            capsule.passThrough { perform() }.also { capsule.stage?.ripple(px, py) }
+        } finally {
+            // Never leave the previous target label/ripple over the next screen.
+            capsule.stage?.clear()
+            capsule.restoreAfterDodge()
+        }
     }
 
     private fun tap(svc: MinisAccessibilityService, x: Int, y: Int, durationMs: Long): Boolean {
