@@ -226,6 +226,21 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(8.dp))
 
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                singleLine = true,
+                label = { Text(stringResource(R.string.settings_hub_search_label)) },
+                placeholder = { Text(stringResource(R.string.settings_hub_search_hint)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings_back)) } }
+                } else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
+            Spacer(Modifier.height(12.dp))
+
             if (selectedHub != null) {
                 SettingsSubpage(
                     hub = selectedHub!!,
@@ -259,31 +274,7 @@ fun SettingsScreen(
                     onAnnouncementsClick = onAnnouncementsClick,
                     onAboutClick = onAboutClick,
                 )
-            } else {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.settings_hub_search_label)) },
-                    placeholder = { Text(stringResource(R.string.settings_hub_search_hint)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
-                        { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings_back)) } }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                )
-                Spacer(Modifier.height(12.dp))
-
-                if (searchQuery.isBlank()) {
-                    SettingsHubCard(SettingsHub.INTELLIGENCE) { selectedHub = SettingsHub.INTELLIGENCE }
-                    SettingsHubCard(SettingsHub.CONTROL_VOICE) { selectedHub = SettingsHub.CONTROL_VOICE }
-                    SettingsHubCard(SettingsHub.IDENTITY) { selectedHub = SettingsHub.IDENTITY }
-                    SettingsHubCard(SettingsHub.PRIVACY_MEMORY) { selectedHub = SettingsHub.PRIVACY_MEMORY }
-                    SettingsHubCard(SettingsHub.ADVANCED) { selectedHub = SettingsHub.ADVANCED }
-                    SettingsFooter(context)
-                } else {
-
+            } else if (searchQuery.isNotBlank()) {
                 val results = searchTargets.filter { target ->
                     SettingsSearchIndex.matches(target.title, target.keywords, searchQuery)
                 }
@@ -306,7 +297,15 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
+            } else {
+                // Root of Settings is intentionally a hub: exactly five closed cards.
+                // No SettingsSubpage or legacy SettingsCategoryCard is composed here.
+                SettingsHubCard(SettingsHub.INTELLIGENCE) { selectedHub = SettingsHub.INTELLIGENCE }
+                SettingsHubCard(SettingsHub.CONTROL_VOICE) { selectedHub = SettingsHub.CONTROL_VOICE }
+                SettingsHubCard(SettingsHub.IDENTITY) { selectedHub = SettingsHub.IDENTITY }
+                SettingsHubCard(SettingsHub.PRIVACY_MEMORY) { selectedHub = SettingsHub.PRIVACY_MEMORY }
+                SettingsHubCard(SettingsHub.ADVANCED) { selectedHub = SettingsHub.ADVANCED }
+                SettingsFooter(context)
             }
 
             Spacer(Modifier.height(24.dp))
