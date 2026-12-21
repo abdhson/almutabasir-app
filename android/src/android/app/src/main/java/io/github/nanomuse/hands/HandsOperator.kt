@@ -1531,8 +1531,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     is HandsAction.Swipe -> {
                         val (x1, y1) = action.from.toPixels(screenW, screenH)
                         val (x2, y2) = action.to.toPixels(screenW, screenH)
-                        val expectedPackage = foregroundPackage(svc)
-                        val ok = sweep(svc, x1, y1, x2, y2, SWIPE_MS, fxLabel(action), expectedPackage)
+                        val ok = sweep(svc, x1, y1, x2, y2, SWIPE_MS, fxLabel(action))
                         invalidateScreenAfterAction()
                         lastResult = if (ok) "swiped from ($x1, $y1) to ($x2, $y2)." else "the swipe was rejected by the system."
                         val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
@@ -1543,8 +1542,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                     is HandsAction.Scroll -> {
                         val (from, to) = HandsScroll.gesture(action.direction, action.distance, screenW, screenH)
-                        val expectedPackage = foregroundPackage(svc)
-                        val ok = sweep(svc, from.first, from.second, to.first, to.second, SCROLL_MS, fxLabel(action), expectedPackage)
+                        val ok = sweep(svc, from.first, from.second, to.first, to.second, SCROLL_MS, fxLabel(action))
                         invalidateScreenAfterAction()
                         lastResult = if (ok) "scrolled ${action.direction}." else "the scroll was rejected by the system."
                         val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
@@ -2115,23 +2113,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             }
             val containsPoint = bounds.contains(x, y)
             if ((match || containsPoint) && !bounds.isEmpty) {
-                var actionable: AccessibilityNodeInfo? = node
-                var parentDepth = 0
-                while (actionable != null && parentDepth++ < 16) {
-                    val usable = safeAccessibilityCall(false) {
-                        actionable!!.isClickable && actionable!!.isEnabled && actionable!!.isVisibleToUser
-                    }
-                    if (usable) break
-                    actionable = safeAccessibilityCall<AccessibilityNodeInfo?>(null) { actionable!!.parent }
-                }
-                if (actionable == null) return@safeAccessibilityCall
-                val actionBounds = Rect()
-                safeAccessibilityCall(Unit) { actionable!!.getBoundsInScreen(actionBounds) }
-                if (actionBounds.isEmpty) return@safeAccessibilityCall
                 val area = bounds.width().toLong() * bounds.height().toLong()
                 val exact = labels.any { normalizeHandsName(it) == normalizeHandsName(query) }
                 val score = (if (exact) 0L else if (match) 100_000L else 1_000_000_000L) + area
-                if (score < bestScore) { best = actionable; bestBounds = actionBounds; bestScore = score }
+                if (score < bestScore) { best = node; bestBounds = Rect(bounds); bestScore = score }
             }
             for (i in 0 until node.childCount) visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)
             }
@@ -2142,38 +2127,45 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     private fun tapAction(svc: MinisAccessibilityService, action: HandsAction, px: Int, py: Int, approvedPackage: String?, approvedWords: String?): Boolean {
         fun tapTarget(durationMs: Long): Boolean {
-            if (!foregroundStillExpected(svc, approvedPackage)) return false
+            if (SafetyLevels.autoApprovesLocal && foregroundPackage(svc) != approvedPackage) return false
             if ((voiceSession || background || SafetyLevels.autoApprovesLocal) && ScreenWords.at(roots(svc), px, py) != approvedWords) return false
             if (action is HandsAction.Click && durationMs <= 60L) {
                 checkRunning()
                 if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
                 val (matched, bounds) = semanticClickNode(svc, action.target, px, py)
-                if (matched != null && safeAccessibilityCall(false) {
-                        matched.isClickable && matched.isEnabled && matched.isVisibleToUser
-                    }) {
-                    val actionNode = matched
-                    if (!foregroundStillExpected(svc, approvedPackage)) return false
-                    if (safeAccessibilityCall(false) {
+                if (matched != null) {
+                    val chain = ArrayList<AccessibilityNodeInfo>(8)
+                    var cursor: AccessibilityNodeInfo? = matched
+                    var depth = 0
+                    while (cursor != null && depth++ < 16) {
+                        val node = cursor ?: break
+                        chain += node
+                        if (safeAccessibilityCall(false) { node.isClickable }) break
+                        cursor = safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.parent }
+                    }
+                    val clickableIndex = firstClickableAncestorIndex(chain.map { node ->
+                        safeAccessibilityCall(false) { node.isClickable }
+                    })
+                    val actionNode = clickableIndex?.let(chain::get)
+                    if (actionNode != null && safeAccessibilityCall(false) {
                             actionNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                         }) return true
-                    val rect = safeAccessibilityCall<Rect?>(null) {
+                    val rect = if (actionNode != null) safeAccessibilityCall<Rect?>(null) {
                         Rect().also(actionNode::getBoundsInScreen)
-                    }
+                    } else bounds
                     val fx = rect?.takeIf { !it.isEmpty }?.centerX()?.coerceIn(0, (svc.resources.displayMetrics.widthPixels - 1).coerceAtLeast(0)) ?: px
                     val fy = rect?.takeIf { !it.isEmpty }?.centerY()?.coerceIn(0, (svc.resources.displayMetrics.heightPixels - 1).coerceAtLeast(0)) ?: py
-                    val gestureWorked = tap(svc, fx, fy, durationMs, approvedPackage)
+                    val gestureWorked = tap(svc, fx, fy, durationMs)
                     if (gestureWorked) return true
-                    // Re-read the tree: the old node may now be stale or belong to another window.
-                    if (!foregroundStillExpected(svc, approvedPackage)) return false
-                    val (freshNode, _) = semanticClickNode(svc, action.target, px, py)
-                    if (freshNode != null && safeAccessibilityCall(false) {
-                            freshNode.isClickable && freshNode.isEnabled && freshNode.isVisibleToUser &&
-                                freshNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    // One bounded semantic retry is safer than replaying the same
+                    // coordinate through several model turns when an overlay moved.
+                    if (actionNode != null && safeAccessibilityCall(false) {
+                            actionNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                         }) return true
                     return false
                 }
             }
-            return if (action !is HandsAction.Click) tap(svc, px, py, durationMs, approvedPackage) else false
+            return tap(svc, px, py, durationMs)
         }
         fun perform(): Boolean {
             return when (action) {
@@ -2207,26 +2199,23 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         }
     }
 
-    private fun tap(svc: MinisAccessibilityService, x: Int, y: Int, durationMs: Long, expectedPackage: String? = null): Boolean {
+    private fun tap(svc: MinisAccessibilityService, x: Int, y: Int, durationMs: Long): Boolean {
         checkRunning()
-        if (!foregroundStillExpected(svc, expectedPackage)) return false
         if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.tap(x, y, durationMs)
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()); lineTo(x + 0.5f, y + 0.5f) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
 
-    private fun swipe(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long, expectedPackage: String? = null): Boolean {
-        if (!foregroundStillExpected(svc, expectedPackage)) return false
+    private fun swipe(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Boolean {
         if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         val path = Path().apply { moveTo(x1.toFloat(), y1.toFloat()); lineTo(x2.toFloat(), y2.toFloat()) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
 
     /** A swipe with its picture: the ring waits [AIM_MS] at the start, then travels with the finger. */
-    private fun sweep(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long, label: String, expectedPackage: String? = null): Boolean {
+    private fun sweep(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long, label: String): Boolean {
         checkRunning()
-        if (!foregroundStillExpected(svc, expectedPackage)) return false
         if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.swipe(x1, y1, x2, y2, durationMs)
         capsule.dodge(x1, y1)
@@ -2234,13 +2223,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (voiceSession) {
             if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
         } else Thread.sleep(AIM_MS)
-        return capsule.passThrough { swipe(svc, x1, y1, x2, y2, durationMs, expectedPackage) }
-    }
-
-    private fun foregroundStillExpected(svc: MinisAccessibilityService, expectedPackage: String?): Boolean {
-        if (background) return true
-        val current = foregroundPackage(svc) ?: return false
-        return expectedPackage == null || current == expectedPackage
+        return capsule.passThrough { swipe(svc, x1, y1, x2, y2, durationMs) }
     }
 
     /** The action's name for the ring's label, in the user's language. */
