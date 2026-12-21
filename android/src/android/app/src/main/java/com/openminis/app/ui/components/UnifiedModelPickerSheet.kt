@@ -330,7 +330,7 @@ fun UnifiedModelPickerSheet(
                                     if (groupSelected) Icons.Default.CheckCircle
                                     else Icons.Default.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (groupSelected) Color(0xFF34C759)
+                                    tint = if (groupSelected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                     modifier = Modifier.size(22.dp),
                                 )
@@ -492,10 +492,10 @@ fun UnifiedModelPickerSheet(
                                                 fontSize = 9.sp,
                                                 lineHeight = 11.sp,
                                                 fontWeight = FontWeight.Medium,
-                                                color = Color(0xFF34C759),
+                                                color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier
                                                     .background(
-                                                        Color(0xFF34C759).copy(alpha = 0.1f),
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                                                         RoundedCornerShape(50),
                                                     )
                                                     .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -585,10 +585,10 @@ fun UnifiedModelPickerSheet(
                                             fontSize = 9.sp,
                                             lineHeight = 11.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = Color(0xFF34C759),
+                                            color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier
                                                 .background(
-                                                    Color(0xFF34C759).copy(alpha = 0.1f),
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                                                     RoundedCornerShape(50),
                                                 )
                                                 .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -831,7 +831,7 @@ private fun SelectionMark(selected: Boolean) {
     Icon(
         if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
         contentDescription = null,
-        tint = if (selected) Color(0xFF015CFB)
+        tint = if (selected) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
         modifier = Modifier.size(20.dp),
     )

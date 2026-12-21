@@ -562,7 +562,7 @@ class MainActivity : ComponentActivity() {
             val darkTheme = when (themeMode) {
                 1 -> false
                 2 -> true
-                else -> isSystemInDarkTheme()
+                else -> true
             }
             val fontScale = fontScaleForLevel(appBaseLevel)
 

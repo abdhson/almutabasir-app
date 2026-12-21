@@ -16,45 +16,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // Values recovered from the legacy Almutabasir Compose theme in the reference APK.
-private val TealPrimary = Color(0xFF1D6FC1)
+private val TealPrimary = Color(0xFF9A7B1F)
 private val TealOnPrimary = Color(0xFFFFFFFF)
-private val TealPrimaryContainer = Color(0xFFDCEBFA)
-private val TealOnPrimaryContainer = Color(0xFF0B345B)
-private val TealSecondary = Color(0xFF536B84)
+private val TealPrimaryContainer = Color(0xFFF1D77D)
+private val TealOnPrimaryContainer = Color(0xFF332900)
+private val TealSecondary = Color(0xFF68758A)
 private val TealOnSecondary = Color(0xFFFFFFFF)
-private val TealSecondaryContainer = Color(0xFFDDE7F0)
-private val TealOnSecondaryContainer = Color(0xFF24394E)
-private val TealTertiary = Color(0xFF147F8D)
+private val TealSecondaryContainer = Color(0xFFDCE3EF)
+private val TealOnSecondaryContainer = Color(0xFF263140)
+private val TealTertiary = Color(0xFFB58D22)
 private val TealOnTertiary = Color(0xFFFFFFFF)
 private val TealTertiaryContainer = Color(0xFFD6F0F1)
 private val TealOnTertiaryContainer = Color(0xFF103C42)
-private val TealBackground = Color(0xFFEEF3F8)
-private val TealOnBackground = Color(0xFF122236)
-private val TealSurface = Color(0xFFEEF3F8)
-private val TealOnSurface = Color(0xFF122236)
-private val TealSurfaceVariant = Color(0xFF1D6FC1)
-private val TealOnSurfaceVariant = Color(0xFF536A83)
-private val TealOutline = Color(0xFF8198AE)
+private val TealBackground = Color(0xFFF7F8FC)
+private val TealOnBackground = Color(0xFF182235)
+private val TealSurface = Color(0xFFF7F8FC)
+private val TealOnSurface = Color(0xFF182235)
+private val TealSurfaceVariant = Color(0xFFE5EAF2)
+private val TealOnSurfaceVariant = Color(0xFF66748A)
+private val TealOutline = Color(0xFFB8C1D0)
 
-private val TealDarkPrimary = Color(0xFF68B9FF)
-private val TealDarkOnPrimary = Color(0xFF062441)
-private val TealDarkPrimaryContainer = Color(0xFF153C60)
-private val TealDarkOnPrimaryContainer = Color(0xFFDCEEFF)
-private val TealDarkSecondary = Color(0xFFB3C7DB)
-private val TealDarkOnSecondary = Color(0xFF1E344A)
-private val TealDarkSecondaryContainer = Color(0xFF29435C)
-private val TealDarkOnSecondaryContainer = Color(0xFFE0EDF8)
-private val TealDarkTertiary = Color(0xFF73D5D9)
-private val TealDarkOnTertiary = Color(0xFF07363A)
-private val TealDarkTertiaryContainer = Color(0xFF17494D)
-private val TealDarkOnTertiaryContainer = Color(0xFFD3F4F5)
-private val TealDarkBackground = Color(0xFF081321)
-private val TealDarkOnBackground = Color(0xFFEAF3FC)
-private val TealDarkSurface = Color(0xFF081321)
-private val TealDarkOnSurface = Color(0xFFEAF3FC)
-private val TealDarkSurfaceVariant = Color(0xFF14263A)
-private val TealDarkOnSurfaceVariant = Color(0xFFB2C4D7)
-private val TealDarkOutline = Color(0xFF59728B)
+private val TealDarkPrimary = Color(0xFFE5C158)
+private val TealDarkOnPrimary = Color(0xFF382B00)
+private val TealDarkPrimaryContainer = Color(0xFF5A4700)
+private val TealDarkOnPrimaryContainer = Color(0xFFFFE39A)
+private val TealDarkSecondary = Color(0xFFB7C1D3)
+private val TealDarkOnSecondary = Color(0xFF283342)
+private val TealDarkSecondaryContainer = Color(0xFF3C485B)
+private val TealDarkOnSecondaryContainer = Color(0xFFDCE5F5)
+private val TealDarkTertiary = Color(0xFFE5C158)
+private val TealDarkOnTertiary = Color(0xFF382B00)
+private val TealDarkTertiaryContainer = Color(0xFF5A4700)
+private val TealDarkOnTertiaryContainer = Color(0xFFFFE39A)
+private val TealDarkBackground = Color(0xFF0B1220)
+private val TealDarkOnBackground = Color(0xFFF8FAFC)
+private val TealDarkSurface = Color(0xFF0B1220)
+private val TealDarkOnSurface = Color(0xFFF8FAFC)
+private val TealDarkSurfaceVariant = Color(0xFF131E33)
+private val TealDarkOnSurfaceVariant = Color(0xFF94A3B8)
+private val TealDarkOutline = Color(0xFF46546C)
 
 private val NeutralGroupedBg = Color(0xFFEEF3F8)
 private val NeutralGroupedCard = Color(0xFFFFFFFF)
@@ -62,9 +62,9 @@ private val NeutralGroupedCardElevated = Color(0xFFF7FAFD)
 private val NeutralOutline = Color(0xFFD5E0EA)
 
 private val NeutralDarkGroupedBg = Color(0xFF081321)
-private val NeutralDarkGroupedCard = Color(0xFF112338)
-private val NeutralDarkGroupedCardElevated = Color(0xFF1A3047)
-private val NeutralDarkOutline = Color(0xFF294057)
+private val NeutralDarkGroupedCard = Color(0xFF131E33)
+private val NeutralDarkGroupedCardElevated = Color(0xFF192945)
+private val NeutralDarkOutline = Color(0xFF46546C)
 
 private val LightColorScheme = lightColorScheme(
     primary = TealPrimary,
@@ -127,11 +127,11 @@ fun minisFabColor(): Color = LocalChatPalette.current.fabAccent
 // App-wide shape system — larger corners for a modern, friendly feel
 // DropdownMenu uses extraSmall, Dialog uses extraLarge, BottomSheet uses extraLarge
 private val MinisShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),   // DropdownMenu, Tooltip, OutlinedTextField default
-    small = RoundedCornerShape(12.dp),        // Chip, TextField
-    medium = RoundedCornerShape(20.dp),       // Card, Snackbar
-    large = RoundedCornerShape(24.dp),        // NavigationDrawer
-    extraLarge = RoundedCornerShape(28.dp),   // Dialog, BottomSheet
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 @Composable

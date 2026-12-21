@@ -1946,6 +1946,11 @@
 
     <!-- Almutabasir Settings category labels and terminal entry. -->
     <string name="settings_hub_personalization">Personalization</string>
+    <string name="settings_hub_intelligence">Intelligence and providers</string>
+    <string name="settings_hub_control_voice">Control and voice</string>
+    <string name="settings_hub_identity_appearance">Identity and appearance</string>
+    <string name="settings_hub_privacy_memory">Privacy and memory</string>
+    <string name="settings_hub_advanced">Advanced</string>
     <string name="settings_hub_models_services">Models and services</string>
     <string name="settings_hub_memory_data">Memory and data</string>
     <string name="settings_hub_privacy_security">Privacy and security</string>

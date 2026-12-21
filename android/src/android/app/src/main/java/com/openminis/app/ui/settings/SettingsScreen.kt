@@ -230,19 +230,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
 
             if (searchQuery.isBlank()) {
-                SettingsCategoryCard(stringResource(R.string.settings_hub_personalization), Icons.Outlined.Face, 4) {
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_soul), onSoulClick, Icons.Outlined.AutoAwesome)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_avatar_title), onAvatarClick, Icons.Outlined.Face)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_appearance), onAppearanceClick, Icons.Outlined.Palette)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    val modelValue = if (defaultGroup == null) stringResource(R.string.nm_settings_no_model_sub)
-                        else modelLine.ifEmpty { stringResource(R.string.nm_settings_no_model) }
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_models_title), onModelsClick, Icons.Outlined.Settings, value = modelValue)
-                }
-
-                SettingsCategoryCard(stringResource(R.string.settings_hub_models_services), Icons.Outlined.CloudQueue, 6) {
+                SettingsCategoryCard(stringResource(R.string.settings_hub_intelligence), Icons.Outlined.CloudQueue, 5) {
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_manage_providers), onProvidersClick, Icons.Outlined.Lock)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_model_groups), onModelGroupsClick, Icons.Outlined.Settings)
@@ -268,56 +256,38 @@ fun SettingsScreen(
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_token_usage), onUsageClick, Icons.Outlined.BarChart)
                 }
 
-                SettingsCategoryCard(stringResource(R.string.settings_hub_memory_data), Icons.Outlined.Psychology, 5) {
+                SettingsCategoryCard(stringResource(R.string.settings_hub_control_voice), Icons.Outlined.TouchApp, 5) {
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_hands_title), onHandsClick, Icons.Outlined.TouchApp, value = stringResource(if (io.github.nanomuse.hands.Hands.enabled(context)) R.string.nm_hands_on else R.string.nm_hands_off))
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.bg_section_header), onBackgroundClick, Icons.Outlined.BatteryFull)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_permissions), onPermissionsClick, Icons.Outlined.Shield)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_pc_title), onComputersClick, Icons.Outlined.Computer)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_coding_title), onCodingClick, Icons.Outlined.Terminal)
+                }
+
+                SettingsCategoryCard(stringResource(R.string.settings_hub_identity_appearance), Icons.Outlined.Face, 4) {
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_soul), onSoulClick, Icons.Outlined.AutoAwesome)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_avatar_title), onAvatarClick, Icons.Outlined.Face)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_appearance), onAppearanceClick, Icons.Outlined.Palette)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    val modelValue = if (defaultGroup == null) stringResource(R.string.nm_settings_no_model_sub) else modelLine.ifEmpty { stringResource(R.string.nm_settings_no_model) }
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_models_title), onModelsClick, Icons.Outlined.Settings, value = modelValue)
+                }
+
+                SettingsCategoryCard(stringResource(R.string.settings_hub_privacy_memory), Icons.Outlined.Psychology, 9) {
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_memory), onMemoryClick, Icons.Outlined.Psychology)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_sysfiles_title), onSystemFilesClick, Icons.Outlined.Description)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_skills), onSkillsClick, Icons.Outlined.Extension)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_data_title), onDataControlsClick, Icons.Outlined.Storage)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_env_vars), onEnvVarsClick, Icons.Outlined.Terminal)
-                }
-
-                SettingsCategoryCard(stringResource(R.string.settings_hub_privacy_security), Icons.Outlined.Shield, 5) {
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_permissions), onPermissionsClick, Icons.Outlined.Shield)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_access_settings_title), onLockSettingsClick, Icons.Outlined.Lock)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(
-                        title = stringResource(R.string.nm_hands_title),
-                        onClick = onHandsClick,
-                        icon = Icons.Outlined.TouchApp,
-                        value = stringResource(if (io.github.nanomuse.hands.Hands.enabled(context)) R.string.nm_hands_on else R.string.nm_hands_off),
-                    )
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    run {
-                        val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
-                        val me = remember { io.github.nanomuse.hub.Hub.deviceId(context) }
-                        val computers = hubDevices.count { it.id != me && it.isComputer }
-                        io.github.nanomuse.ui.muse.MuseRow(
-                            title = stringResource(R.string.nm_pc_title),
-                            onClick = onComputersClick,
-                            icon = Icons.Outlined.Computer,
-                            value = if (computers == 0) stringResource(R.string.nm_pc_none_short) else computers.toString(),
-                        )
-                    }
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    run {
-                        val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
-                        val me = remember { io.github.nanomuse.hub.Hub.deviceId(context) }
-                        val withCoding = hubDevices.count { it.id != me && it.online && it.actions.contains("coding.sessions") }
-                        io.github.nanomuse.ui.muse.MuseRow(
-                            title = stringResource(R.string.nm_coding_title),
-                            onClick = onCodingClick,
-                            icon = Icons.Outlined.Terminal,
-                            value = if (withCoding == 0) stringResource(R.string.nm_pc_none_short) else withCoding.toString(),
-                        )
-                    }
-                }
-
-                SettingsCategoryCard(stringResource(R.string.settings_hub_storage_backup), Icons.Outlined.Backup, 4) {
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_backup_restore), onBackupClick, Icons.Outlined.Backup)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_storage), onRootfsClick, Icons.Outlined.Inventory2)
@@ -325,18 +295,24 @@ fun SettingsScreen(
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_shared_folders), onSharedFoldersClick, Icons.Outlined.Folder)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_mount_external_folders), onMountedFoldersClick, Icons.Outlined.FolderShared)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_skills), onSkillsClick, Icons.Outlined.Extension)
                 }
 
-                SettingsCategoryCard(stringResource(R.string.settings_hub_diagnostics_help), Icons.Outlined.Info, 8) {
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.bg_section_header), onBackgroundClick, Icons.Outlined.BatteryFull)
+                SettingsCategoryCard(stringResource(R.string.settings_hub_advanced), Icons.Outlined.Terminal, 8) {
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_connectors_title), onConnectorsClick, Icons.Outlined.Link)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_network_title), onNetworkClick, Icons.Outlined.Language)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_env_vars), onEnvVarsClick, Icons.Outlined.Terminal)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_section_logs), onLogsClick, Icons.Outlined.Description)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.nm_announcements_title), onAnnouncementsClick, Icons.Outlined.Info)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_terminal), onTerminalClick, Icons.Outlined.Terminal)
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_about_minis), onAboutClick, Icons.Outlined.Info)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                    io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_terminal), onTerminalClick, Icons.Outlined.Terminal)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(
                         title = stringResource(R.string.settings_feedback),
