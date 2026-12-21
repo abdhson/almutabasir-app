@@ -49,6 +49,19 @@ class GeminiProvider(
     private val useCloudCode: Boolean
         get() = oauthTokenProvider != null && !gcpProjectId.isNullOrBlank()
 
+    companion object {
+        /** Gemini's native REST surface is versioned as /v1beta, not /v1. */
+        fun normalizeBasePath(customBaseURL: String?): String {
+            val base = customBaseURL?.trim()?.trimEnd('/')
+            if (base.isNullOrEmpty()) return "https://generativelanguage.googleapis.com/v1beta"
+            return when {
+                base.endsWith("/v1beta") -> base
+                base.endsWith("/v1") -> base.removeSuffix("/v1") + "/v1beta"
+                else -> "$base/v1beta"
+            }
+        }
+    }
+
     private suspend fun buildAuthorizedRequest(method: String, body: JSONObject): Request {
         val builder = Request.Builder()
         val wireBody: JSONObject
@@ -553,7 +566,10 @@ class GeminiProvider(
     }
 
     private fun mapHttpError(statusCode: Int, body: String, retryAfterHeader: String? = null): LLMError {
-        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey()
+        if (statusCode == 401 || statusCode == 403) {
+            val diagnostic = if (body.length <= 32_768) body else body.take(32_768) + "…"
+            return LLMError.InvalidApiKey("HTTP $statusCode: $diagnostic")
+        }
         val errorObj = io.github.nanomuse.cloud.RelayRefusal.errorObject(body)
         val retryAfterS = io.github.nanomuse.cloud.RelayRefusal.parseRetryAfterSeconds(errorObj, retryAfterHeader)
         // nanoMuse: keep the service's diagnostic visible in chat, including details beyond the preview.

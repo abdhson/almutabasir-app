@@ -34,6 +34,7 @@ object GeminiModelsApi {
      */
     suspend fun fetchModels(
         apiKey: String,
+        basePath: String? = null,
         isOAuth: Boolean = false,
         cloudCodeFallback: Boolean = false,
         context: Context? = null,
@@ -47,11 +48,12 @@ object GeminiModelsApi {
         }
 
         val builder = Request.Builder()
+        val modelsURL = "${GeminiProvider.normalizeBasePath(basePath)}/models"
         if (isOAuth) {
-            builder.url("https://generativelanguage.googleapis.com/v1beta/models")
+            builder.url(modelsURL)
             builder.header("Authorization", "Bearer $apiKey")
         } else {
-            builder.url("https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey")
+            builder.url("$modelsURL?key=${android.net.Uri.encode(apiKey)}")
         }
 
         // [T-android-default-ua] brand outbound /v1beta/models request.

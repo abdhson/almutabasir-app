@@ -40,23 +40,25 @@ object ProviderFactory {
                 else AnthropicProvider(apiKey, model, isOAuth = isOAuth)
             }
             ProviderType.gemini -> {
+                // Gemini native REST uses /v1beta. The shared provider setting
+                // appendV1Suffix is for OpenAI/Anthropic-compatible APIs and
+                // must not turn a Gemini base into /v1.
+                val geminiBase = GeminiProvider.normalizeBasePath(instance.customBaseURL)
                 // nanoMuse: route Gemini OAuth instances through Bearer token + optional Cloud Code Assist
                 if (instance.credentialType == ProviderCredential.oauth && context != null) {
                     val oauthManager = com.openminis.app.auth.GeminiOAuthManager(context, instance.id)
                     GeminiProvider(
                         apiKey = "",
                         model = model,
-                        basePath = basePath ?: "https://generativelanguage.googleapis.com/v1beta",
+                        basePath = geminiBase,
                         oauthTokenProvider = {
                             oauthManager.validAccessToken()
                                 ?: throw com.openminis.app.data.model.LLMError.InvalidApiKey()
                         },
                         gcpProjectId = oauthManager.gcpProjectId,
                     )
-                } else if (basePath != null) {
-                    GeminiProvider(apiKey, model, basePath)
                 } else {
-                    GeminiProvider(apiKey, model)
+                    GeminiProvider(apiKey, model, geminiBase)
                 }
             }
             // [T-android-provider-type-parity] openAIResponses shares this

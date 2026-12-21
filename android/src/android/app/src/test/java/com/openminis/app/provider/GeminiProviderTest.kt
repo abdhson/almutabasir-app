@@ -412,6 +412,22 @@ class GeminiProviderTest {
     // -- Provider metadata --
 
     @Test
+    fun `gemini custom base always uses v1beta`() {
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeBasePath("https://generativelanguage.googleapis.com"),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeBasePath("https://generativelanguage.googleapis.com/v1"),
+        )
+        assertEquals(
+            "https://proxy.example/v1beta",
+            GeminiProvider.normalizeBasePath("https://proxy.example/v1beta/"),
+        )
+    }
+
+    @Test
     fun `provider name is Google`() {
         assertEquals("Google", provider.name)
     }
