@@ -1289,7 +1289,7 @@
     <string name="nm_cloud_ev_sign_out">تم تسجيل الخروج</string>
     <string name="nm_cloud_ev_sign_out_all">تم تسجيل الخروج من جميع الأجهزة</string>
     <string name="nm_cloud_ev_upstream_error">أعاد موفّر النموذج خطأً</string>
-    <string name="nm_cloud_fine_print">يحفظ الخادم معرّف الحساب ومعرّفًا مقنّعًا وإحصاءات الاستخدام واسم وكيلك ومظهره. توضّح سياسة الخصوصية بقية التفاصيل وما يمكنك تعطيله.</string>
+    <string name="nm_cloud_fine_print">يحفظ الخادم معرّف الحساب ومعرّفًا مقنّعًا وإحصاءات الاستخدام واسم وكيلك ومظهره لتشغيل الخدمة.</string>
     <string name="nm_cloud_forgot_password">نسيت كلمة المرور؟ سجّل الدخول بالرمز</string>
     <string name="nm_cloud_how_it_works">تعمل سحابة المُتَبَصِّر كموفّر عادي في التطبيق. تظهر نماذجها ضمن الموفّرين ويمكن دمجها مع موفّراتك في مجموعة نماذج.</string>
     <string name="nm_cloud_identifier">أدخل بريدك الإلكتروني</string>

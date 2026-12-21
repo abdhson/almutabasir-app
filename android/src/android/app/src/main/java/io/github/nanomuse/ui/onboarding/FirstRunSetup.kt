@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -198,7 +199,7 @@ fun FirstRunSetupScreen(
     )
     val onSurface = MaterialTheme.colorScheme.onSurface
 
-    Surface(color = MuseTones.surface, modifier = Modifier.fillMaxSize()) {
+    Surface(color = MuseTones.canvas, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -527,13 +528,25 @@ private fun Page(
             Button(
                 onClick = onPrimary,
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = MuseTones.action, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MuseTones.action,
+                    contentColor = MuseTones.canvas,
+                ),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) {
                 Text(primaryLabel, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
             if (secondaryLabel != null) {
-                TextButton(onClick = onSecondary) { Text(secondaryLabel, color = MuseTones.action, fontSize = 14.sp) }
+                Button(
+                    onClick = onSecondary,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MuseTones.action.copy(alpha = 0.75f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MuseTones.surface,
+                        contentColor = MuseTones.action,
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) { Text(secondaryLabel, fontSize = 14.sp) }
             } else {
                 Spacer(Modifier.height(12.dp))
             }
@@ -587,22 +600,29 @@ private fun HeroGlyph(icon: ImageVector) {
     }
 }
 
-/** One thing the agent does: glyph, a title, a line under it. */
+/** One thing the agent does, presented as a compact navy card. */
 @Composable
 private fun FeatureRow(icon: ImageVector, title: String, subtitle: String) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(MuseTones.fill),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = onSurface, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = onSurface)
-            Text(subtitle, fontSize = 13.sp, lineHeight = 17.sp, color = muted)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MuseTones.surface,
+        border = BorderStroke(1.dp, MuseTones.hairline.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MuseTones.fill),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = MuseTones.action, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = onSurface)
+                Text(subtitle, fontSize = 13.sp, lineHeight = 17.sp, color = muted)
+            }
         }
     }
 }
@@ -651,7 +671,8 @@ private fun NoticeCard(title: String, body: String) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MuseTones.fill,
+        color = MuseTones.surface,
+        border = BorderStroke(1.dp, MuseTones.hairline.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth().clickable {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(io.github.nanomuse.ui.cloud.NOTICE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         },

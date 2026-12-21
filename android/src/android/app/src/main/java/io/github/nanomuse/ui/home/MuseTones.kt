@@ -38,10 +38,10 @@ object MuseTones {
         @Composable @ReadOnlyComposable get() = if (dark) Color(0xFF0B1220) else Color(0xFFF7F8FC)
 
     val action: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFE5C158) else Color(0xFF9A7B1F)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFD4AF37) else Color(0xFF9A7B1F)
 
     val signal: Color
-        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFE5C158) else Color(0xFF9A7B1F)
+        @Composable @ReadOnlyComposable get() = if (dark) Color(0xFFD4AF37) else Color(0xFF9A7B1F)
 
     private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }
