@@ -60,6 +60,9 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: ALMUTABASIR branding guard
+        run: python3 scripts/check-almutabasir-branding.py
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # gomobile@latest wants the current Go; GOTOOLCHAIN=auto below lets `go` fetch a
