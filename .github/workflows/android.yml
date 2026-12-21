@@ -93,7 +93,7 @@ jobs:
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:assembleDebug --console=plain --no-daemon
+          ./gradlew :app:clean :app:assembleDebug --console=plain --no-daemon --rerun-tasks
 
       # Our unit tests (io.github.nanomuse.*: the guards, the hub client, the sandbox paths, the
       # strings' parity), plus the upstream provider and sandbox tests, the two OpenMinis packages
@@ -118,8 +118,16 @@ jobs:
 
       - name: Badging
         run: |
+          set -euo pipefail
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/aapt" dump badging android/src/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package:|application-label:|native-code"
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          badging="$($bt/aapt dump badging "$apk")"
+          printf '%s\n' "$badging" | grep -E "^package:|application-label:|native-code"
+          expected_sha="${GITHUB_SHA::7}"
+          expected_version="v2.1 (${expected_sha})"
+          printf '%s\n' "$badging" | grep -F "versionCode='60'" >/dev/null
+          printf '%s\n' "$badging" | grep -F "versionName='${expected_version}'" >/dev/null
+          echo "Verified APK metadata: versionCode=60 versionName=${expected_version}"
 
       - name: Resolve short commit
         id: build_meta
@@ -127,7 +135,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ALMUTABASIR-v2.0-${{ steps.build_meta.outputs.short_sha }}-debug-apk
+          name: ALMUTABASIR-v2.1-${{ steps.build_meta.outputs.short_sha }}-debug-apk
           path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error

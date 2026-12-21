@@ -70,8 +70,10 @@ android {
         applicationId = "io.github.almutabasir.app" // nanoMuse: downstream Almutabasir app identity
         minSdk = 26
         targetSdk = 35
-        versionCode = 59
-        versionName = "v2.0 ($buildCommitShort)"
+        // Single source of truth for the package metadata embedded in every APK.
+        // Each uploaded build advances both values and carries its source revision.
+        versionCode = 60
+        versionName = "v2.1 ($buildCommitShort)"
         // nanoMuse: carry the exact build revision to the runtime capsule title.
         buildConfigField("String", "GIT_COMMIT_SHORT", "\"$buildCommitShort\"")
 
