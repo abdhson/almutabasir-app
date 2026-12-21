@@ -2788,7 +2788,6 @@
     <string name="settings_hub_control_voice">التحكم والصوت</string>
     <string name="settings_hub_identity_appearance">الهوية والمظهر</string>
     <string name="settings_hub_privacy_memory">الخصوصية والذاكرة</string>
-    <string name="settings_hub_advanced">متقدم</string>
     <string name="settings_hub_privacy_security">الخصوصية والأمان</string>
     <string name="settings_hub_results">نتائج البحث</string>
     <string name="settings_hub_search_hint">ابحث داخل الإعدادات</string>
