@@ -1774,7 +1774,7 @@
     <string name="settings_hub_diagnostics_help">诊断与帮助</string>
     <string name="settings_terminal">终端</string>
 
-    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <!-- ALMUTABASIR: Ideas card text restored from the supplied reference. -->
     <string name="nm_ideas_section_travel_title" formatted="false">出行</string>
     <string name="nm_ideas_item_palestine_free_title" formatted="false">巴勒斯坦是阿拉伯的，将永远是自由的阿拉伯土地</string>
     <string name="nm_ideas_item_palestine_free_body" formatted="false">我可以帮你写一段简短而有人情味的信息，表达对巴勒斯坦的热爱，以及对自由与尊严的期盼。</string>

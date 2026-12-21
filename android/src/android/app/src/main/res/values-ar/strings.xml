@@ -44,7 +44,10 @@
     <string name="abc_shareactionprovider_share_with">مشاركة مع</string>
     <string name="abc_shareactionprovider_share_with_application">مشاركة مع %s</string>
     <string name="abc_toolbar_collapse_description">تصغير</string>
-    <string name="about_github_repository">مستودع GitHub</string>
+    <string name="about_github_repository">روابط المالك</string>
+    <string name="about_telegram">تيليجرام</string>
+    <string name="about_tiktok">تيك توك</string>
+    <string name="about_facebook">فيسبوك</string>
     <string name="about_links">الروابط</string>
     <string name="about_minis_tagline">مساعد ذكاء اصطناعي شخصي قيد التطوير النشط لأجهزتك. استخدم مفاتيح API الخاصة بك؛ لا يتضمن ملف APK هذا أي نموذج ذكاء اصطناعي.</string>
     <string name="about_title">حول التطبيق</string>
@@ -3277,7 +3280,7 @@
     <string name="webpreview_stop">إيقاف التحميل</string>
     <string name="nm_sync_local_only">لا يزامن التطبيق سجل المحادثات ولا يرفعه كنسخة حساب؛ تُرسل الرسائل إلى خدمة النموذج المختارة فقط لمعالجة الطلب والرد.</string>
 
-    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <!-- ALMUTABASIR: Ideas card text restored from the supplied reference. -->
     <string name="nm_ideas_section_travel_title" formatted="false">السفر والتنقّل</string>
     <string name="nm_ideas_item_palestine_free_title" formatted="false">فلسطين عربية، وستبقى عربية وحرّة</string>
     <string name="nm_ideas_item_palestine_free_body" formatted="false">أصوغ لك رسالة قصيرة تعبّر عن محبة فلسطين والتطلع إلى الحرية والكرامة بلغة إنسانية.</string>

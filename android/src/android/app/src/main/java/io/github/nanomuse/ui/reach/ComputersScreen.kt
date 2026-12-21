@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
+import com.openminis.app.OwnerLinks
 import com.openminis.app.ui.components.openExternalUrl
 import com.openminis.app.ui.settings.SettingsRow
 import com.openminis.app.ui.settings.SettingsScaffold
@@ -46,7 +47,7 @@ import java.text.DateFormat
 import java.util.Date
 
 const val ROUTE_COMPUTERS = "nanomuse/computers"
-const val DESKTOP_DOWNLOAD_URL = "https://nanomuse.cn/#download"
+const val DESKTOP_DOWNLOAD_URL = OwnerLinks.TELEGRAM
 
 /**
  * Settings → Computers: the account's computers, as the hub knows them. One way in — nanoMuse

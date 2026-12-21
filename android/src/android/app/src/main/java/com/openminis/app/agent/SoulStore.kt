@@ -377,7 +377,7 @@ lang: "auto"
             tmp.delete()
         }
         _cachedMetadata.value = file.metadata
-        // nanoMuse: the agent's name is the account's — the other devices hear of a change
+        // The agent's name is the account's — the other devices hear of a change
         io.github.nanomuse.cloud.ProfileSync.changed()
         io.github.nanomuse.sync.DocsSync.changed("soul")
     }
@@ -526,7 +526,7 @@ object SystemPromptBuilder {
             return identityTrimmed + styleBlock(style) + "\n\n" + soulEditHint + "\n\n"
         }
 
-        // nanoMuse: soft length recommendation only — never drop the user's SOUL.md body silently.
+        // Soft length recommendation only — never drop the user's SOUL.md body silently.
         // Only apply a generous safety ceiling (16,000 chars) so extreme pastes cannot blow context.
         val check = SoulStore.isOverLimit(trimmed)
         if (check.isOverLimit) {

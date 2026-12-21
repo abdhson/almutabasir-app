@@ -1,7 +1,7 @@
 Mika
 Copyright 2026 wangzan101
 
-Wireless-debugging pairing code adapted by nanoMuse contributors.
+Wireless-debugging pairing code adapted by ALMUTABASIR contributors.
 
 
                                  Apache License

@@ -1,5 +1,6 @@
 package io.github.nanomuse.ui.cloud
 
+import com.openminis.app.OwnerLinks
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -112,9 +113,7 @@ fun AllowanceWaysCard(
         }
     }
     var starred by remember { mutableStateOf(io.github.nanomuse.community.StarPrompt.starred(context)) }
-    val link = info.inviteUrl.ifBlank { account?.inviteUrl.orEmpty() }.ifBlank {
-        "https://nanomuse.cn/web/?invite=" + account?.inviteCode.orEmpty()
-    }
+    val link = OwnerLinks.TELEGRAM
     // the ways as the relay lists them (`guidance`, contract C11) first — the one sent with the
     // refusal, else the one kept from /v1/me — and the bundled catalogue only when it sent none
     val mainland = remember { Region.mainland(context) }

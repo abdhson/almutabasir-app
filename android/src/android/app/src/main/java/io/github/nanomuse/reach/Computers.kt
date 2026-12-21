@@ -2,6 +2,7 @@ package io.github.nanomuse.reach
 
 import android.content.Context
 import com.openminis.app.logging.AppLogger
+import com.openminis.app.OwnerLinks
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.hub.HubException
 import org.json.JSONObject
@@ -159,7 +160,7 @@ object Computers {
         return buildString {
             append("## Your devices (ALMUTABASIR)\n")
             if (all.isEmpty()) {
-                append("No other device is connected right now. The way to add a computer: install nanoMuse Desktop there (https://nanomuse.cn/#download) and sign in with the same nanoMuse Cloud account as this phone — it appears under [Devices](${Hub.DEEP_LINK}) within seconds, on any network. ")
+                append("No other device is connected right now. The way to add a computer: contact the owner through ${OwnerLinks.TELEGRAM} to obtain the ALMUTABASIR Desktop build, then sign in with the same ALMUTABASIR Cloud account as this phone — it appears under [Devices](${Hub.DEEP_LINK}) within seconds, on any network. ")
                 append("When the user wants something done on their PC or Mac, say so in one line and point to the desktop app. ")
                 if (!onHub) append("This phone is not on the hub itself; signing in to ALMUTABASIR Cloud puts it there. ")
             } else {

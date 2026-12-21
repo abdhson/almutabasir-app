@@ -1,5 +1,6 @@
 package io.github.nanomuse.ui.cloud
 
+import com.openminis.app.OwnerLinks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -1058,7 +1059,7 @@ private fun InviteCard(a: NanoMuseCloud.Account) {
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1500); copied = false } }
-    val link = a.inviteUrl.ifBlank { "https://nanomuse.cn/web/?invite=" + a.inviteCode }
+    val link = OwnerLinks.TELEGRAM
     MuseCard {
         Column(Modifier.padding(16.dp)) {
             Text(
