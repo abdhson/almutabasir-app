@@ -1480,7 +1480,6 @@
     <string name="nm_data_kept">حُفظ %1$d دورًا حتى الآن.</string>
     <string name="nm_data_off_toast">متوقف. لن تُضاف أي بيانات أخرى إلى مجموعة التدريب.</string>
     <string name="nm_data_on_toast">مفعّل. يمكنك إيقافه هنا في أي وقت.</string>
-    <string name="nm_data_privacy">سياسة الخصوصية</string>
     <string name="nm_data_record_empty">لا يحتوي السجل على أي بيانات لهذا الحساب حتى الآن.</string>
     <string name="nm_data_record_held">يحتوي السجل على %1$d دورًا لهذا الحساب (%2$d منها نُفّذ باستخدام مفاتيحك الخاصة)، و%3$d صورة.</string>
     <string name="nm_data_record_keep_days">يحتفظ هذا المرحّل بالدور لمدة %1$d يومًا.</string>
@@ -2804,7 +2803,6 @@
     <string name="settings_mount_external_folders">إرفاق مجلدات خارجية</string>
     <string name="settings_mount_external_folders_subtitle">ربط المجلدات المحددة ضمن /var/almutabasir/mounts/</string>
     <string name="settings_permissions_subtitle">التحكم في وصول Agent إلى الميزات الحساسة للخصوصية</string>
-    <string name="settings_privacy_policy">سياسة الخصوصية</string>
     <string name="settings_section_about">حول</string>
     <string name="settings_section_agent_runtime">بيئة تشغيل الوكيل</string>
     <string name="settings_section_appearance">المظهر</string>

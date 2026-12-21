@@ -175,6 +175,11 @@ object SkydiveVoiceController {
         _status.value = "تعذّر بدء Skydive"
     }
 
+    fun clearError() {
+        lastTurnError = ""
+        _error.value = ""
+    }
+
     fun stop(context: Context? = appContext) {
         _active.value = false
         configureFastSpeech(false)

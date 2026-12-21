@@ -488,7 +488,7 @@
     <string name="nm_avatar_share_subtitle">Pumili ng card. Ipapadala ito sa pamamagitan ng share sheet ng system.</string>
     <string name="nm_avatar_share_system">Ibahagi</string>
     <string name="nm_avatar_share_bubble">Hi, ako si %1$s, isang personal na AI agent. Kilalanin ang ALMUTABASIR: open source, tumatakbo sa telepono mo.</string>
-    <string name="nm_avatar_share_tagline">Ang personal mong AI agent, open source · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Ang personal mong AI agent, open source · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Mga image at video model</string>
@@ -895,7 +895,6 @@
     <string name="nm_data_delete_confirm">Aalisin sa server ang record ng mga chat mo at ang mga itinagong training turn. Hindi na ito maibabalik.</string>
     <string name="nm_data_deleted">Binura: %1$d turn ng record, %2$d file, %3$d training turn.</string>
     <string name="nm_data_sign_in">Mag-sign in sa ALMUTABASIR Cloud para gamitin ito.</string>
-    <string name="nm_data_privacy">Patakaran sa privacy</string>
     <string name="nm_data_status_on">Naka-on</string>
     <string name="nm_data_status_off">Naka-off</string>
     <string name="nm_data_turns">%1$d turn</string>

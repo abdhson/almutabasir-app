@@ -491,7 +491,7 @@
     <string name="nm_avatar_share_subtitle">Alege un card. Pleacă prin fereastra de partajare a sistemului.</string>
     <string name="nm_avatar_share_system">Partajează</string>
     <string name="nm_avatar_share_bubble">Bună, sunt %1$s, un agent AI personal. Fă cunoștință cu ALMUTABASIR: open source, rulează pe telefonul tău.</string>
-    <string name="nm_avatar_share_tagline">Agentul tău AI personal, open source · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Agentul tău AI personal, open source · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Modele de imagine și video</string>
@@ -898,7 +898,6 @@
     <string name="nm_data_delete_confirm">Înregistrarea conversațiilor tale și schimburile de antrenare păstrate sunt eliminate de pe server. Nu se poate anula.</string>
     <string name="nm_data_deleted">Șters: %1$d schimburi din înregistrare, %2$d fișiere, %3$d schimburi de antrenare.</string>
     <string name="nm_data_sign_in">Conectează-te la ALMUTABASIR Cloud pentru a-l folosi.</string>
-    <string name="nm_data_privacy">Politica de confidențialitate</string>
     <string name="nm_data_status_on">Pornit</string>
     <string name="nm_data_status_off">Oprit</string>
     <string name="nm_data_turns">%1$d schimburi</string>

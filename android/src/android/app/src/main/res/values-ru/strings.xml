@@ -286,7 +286,6 @@
     <string name="settings_section_about">О приложении</string>
     <string name="settings_about_minis">О ALMUTABASIR</string>
     <string name="settings_about_subtitle">Версия и информация о проекте</string>
-    <string name="settings_privacy_policy">Политика конфиденциальности</string>
     <string name="settings_feedback">Обратная связь</string>
     <string name="settings_submit_github_issues">Создать issue на GitHub</string>
     <string name="settings_feedback_telegram">Обратная связь (Telegram)</string>

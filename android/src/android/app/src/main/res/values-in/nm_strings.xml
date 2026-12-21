@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">Pilih kartu. Dibagikan lewat lembar berbagi sistem.</string>
     <string name="nm_avatar_share_system">Bagikan</string>
     <string name="nm_avatar_share_bubble">Hai, aku %1$s, agen AI pribadi. Kenalan dengan ALMUTABASIR: open source, berjalan di ponselmu.</string>
-    <string name="nm_avatar_share_tagline">Agen AI pribadimu, open source · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Agen AI pribadimu, open source · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Model gambar &amp; video</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">Rekaman chat-mu dan giliran latih yang disimpan akan dihapus dari server. Ini tidak bisa dibatalkan.</string>
     <string name="nm_data_deleted">Dihapus: %1$d giliran rekaman, %2$d berkas, %3$d giliran latih.</string>
     <string name="nm_data_sign_in">Masuk ke ALMUTABASIR Cloud untuk memakainya.</string>
-    <string name="nm_data_privacy">Kebijakan privasi</string>
     <string name="nm_data_status_on">Nyala</string>
     <string name="nm_data_status_off">Mati</string>
     <string name="nm_data_turns">%1$d giliran</string>

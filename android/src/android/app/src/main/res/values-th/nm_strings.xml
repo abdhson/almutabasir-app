@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">เลือกการ์ดหนึ่งใบ จะส่งผ่านหน้าแชร์ของระบบ</string>
     <string name="nm_avatar_share_system">แชร์</string>
     <string name="nm_avatar_share_bubble">สวัสดี ฉันคือ %1$s เอเจนต์ AI ส่วนตัว มาทำความรู้จัก ALMUTABASIR โอเพนซอร์ส ทำงานบนโทรศัพท์ของคุณ</string>
-    <string name="nm_avatar_share_tagline">เอเจนต์ AI ส่วนตัวของคุณ โอเพนซอร์ส · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">เอเจนต์ AI ส่วนตัวของคุณ โอเพนซอร์ส · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">โมเดลภาพและวิดีโอ</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">บันทึกแชทของคุณและรอบฝึกที่เก็บไว้จะถูกลบออกจากเซิร์ฟเวอร์ ย้อนกลับไม่ได้</string>
     <string name="nm_data_deleted">ลบแล้ว: บันทึก %1$d รอบ ไฟล์ %2$d ไฟล์ รอบฝึก %3$d รอบ</string>
     <string name="nm_data_sign_in">ลงชื่อเข้าใช้ ALMUTABASIR Cloud เพื่อใช้งาน</string>
-    <string name="nm_data_privacy">นโยบายความเป็นส่วนตัว</string>
     <string name="nm_data_status_on">เปิด</string>
     <string name="nm_data_status_off">ปิด</string>
     <string name="nm_data_turns">%1$d รอบสนทนา</string>

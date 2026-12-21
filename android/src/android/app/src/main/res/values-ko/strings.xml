@@ -284,7 +284,6 @@
     <string name="settings_section_about">정보</string>
     <string name="settings_about_minis">ALMUTABASIR 정보</string>
     <string name="settings_about_subtitle">버전 및 프로젝트 정보</string>
-    <string name="settings_privacy_policy">개인정보 처리방침</string>
     <string name="settings_feedback">피드백</string>
     <string name="settings_submit_github_issues">GitHub Issue 제출</string>
     <string name="settings_feedback_telegram">피드백 (Telegram)</string>

@@ -18,4 +18,7 @@ object SkydiveFeaturePrefs {
     }
 
     internal fun shouldShowEntry(enabled: Boolean): Boolean = enabled
+
+    internal fun shouldShowCard(enabled: Boolean, active: Boolean, hasError: Boolean): Boolean =
+        enabled && (active || hasError)
 }

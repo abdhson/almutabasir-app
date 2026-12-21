@@ -188,7 +188,6 @@ fun SettingsScreen(
         SettingsSearchTarget(stringResource(R.string.settings_section_logs), "logs diagnostics export", onLogsClick),
         SettingsSearchTarget(stringResource(R.string.nm_announcements_title), "announcements notices service", onAnnouncementsClick),
         SettingsSearchTarget(stringResource(R.string.settings_about_minis), "about version open source", onAboutClick),
-        SettingsSearchTarget(stringResource(R.string.settings_privacy_policy), "privacy policy", onClick = { openExternalUrl(context, io.github.nanomuse.cloud.NanoMuseCloud.PRIVACY_URL) }),
         SettingsSearchTarget(stringResource(R.string.settings_feedback), "feedback report bug", onClick = { openExternalUrl(context, buildBugReportUrl()) }),
     )
     Scaffold(
@@ -340,12 +339,6 @@ fun SettingsScreen(
                     io.github.nanomuse.ui.muse.MuseRow(stringResource(R.string.settings_about_minis), onAboutClick, Icons.Outlined.Info)
                     io.github.nanomuse.ui.muse.MuseRowDivider()
                     io.github.nanomuse.ui.muse.MuseRow(
-                        title = stringResource(R.string.settings_privacy_policy),
-                        onClick = { openExternalUrl(context, io.github.nanomuse.cloud.NanoMuseCloud.PRIVACY_URL) },
-                        icon = Icons.Outlined.FrontHand,
-                    )
-                    io.github.nanomuse.ui.muse.MuseRowDivider()
-                    io.github.nanomuse.ui.muse.MuseRow(
                         title = stringResource(R.string.settings_feedback),
                         onClick = { openExternalUrl(context, buildBugReportUrl()) },
                         icon = Icons.Outlined.Feedback,
@@ -398,7 +391,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_feedback_telegram),
                     onClick = {
                         showFeedbackSheet = false
-                        openExternalUrl(context, "https://t.me/+2NzhOJuzRyI1YmM1")
+                        openExternalUrl(context, "https://t.me/master_abdo")
                     },
                 )
                 FeedbackSheetItem(
@@ -474,70 +467,7 @@ private fun FeedbackSheetItem(
  * Details (fenced code block), Expected Behavior, and Additional
  * Information.
  */
-private fun buildBugReportUrl(): String {
-    val osVersion = android.os.Build.VERSION.RELEASE
-    val sdkInt = android.os.Build.VERSION.SDK_INT
-    val versionName = BuildConfig.VERSION_NAME
-    val versionCode = BuildConfig.VERSION_CODE
-    val manufacturer = android.os.Build.MANUFACTURER
-    val model = android.os.Build.MODEL
-
-    // Body matches the spec template. Triple-backtick fences are written
-    // as "```" — they survive percent-encoding cleanly. Indentation here
-    // is significant: trimIndent() removes the common Kotlin indentation
-    // but preserves the Markdown structure as-is.
-    val body = """
-        ## 📝 Problem Summary
-
-        <!-- Briefly describe the issue you encountered -->
-
-
-        ## 📱 Basic Information
-
-        | Field | Value |
-        |-------|-------|
-        | Platform | Android |
-        | OS Version | Android $osVersion (API $sdkInt) |
-        | ALMUTABASIR Version | $versionName (build $versionCode) |
-        | Device Model | $manufacturer $model |
-
-        ## 🔁 Steps to Reproduce
-
-        1.
-        2.
-        3.
-
-        ## ❌ Error Details
-
-        ```
-        paste error here
-        ```
-
-        ## ✅ Expected Behavior
-
-
-
-        ## 🗂️ Additional Information
-
-    """.trimIndent()
-
-    val encodedBody = java.net.URLEncoder.encode(body, "UTF-8")
-    // Title carries a "[Bug] " prefix with a trailing space so the cursor
-    // lands after it on GitHub's page; encode the space as %20 explicitly
-    // since URLEncoder turns spaces into '+' which GitHub also accepts but
-    // the spec calls for the literal "[Bug] " form.
-    val title = java.net.URLEncoder.encode("[Bug] ", "UTF-8")
-    // nanoMuse: the repository uses an issue form (app_bug_report.yml), which
-    // takes its fields as query parameters; `body` is ignored by forms.
-    val version = java.net.URLEncoder.encode("$versionName ($versionCode)", "UTF-8")
-    val device = java.net.URLEncoder.encode("Android $osVersion (API $sdkInt), $manufacturer $model", "UTF-8")
-    return "https://github.com/nano-muse/nanoMuse/issues/new" +
-        "?template=app_bug_report.yml" +
-        "&title=$title" +
-        "&version=$version" +
-        "&device=$device" +
-        "&body=$encodedBody"
-}
+private fun buildBugReportUrl(): String = "https://t.me/master_abdo"
 
 /**
  * Compose a `mailto:` URL with a prefilled subject and body that include

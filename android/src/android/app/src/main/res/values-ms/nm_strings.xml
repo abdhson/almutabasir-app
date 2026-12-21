@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">Pilih satu kad. Ia dihantar melalui helaian kongsi sistem.</string>
     <string name="nm_avatar_share_system">Kongsi</string>
     <string name="nm_avatar_share_bubble">Hai, saya %1$s, ejen AI peribadi. Kenali ALMUTABASIR: sumber terbuka, berjalan di telefon anda.</string>
-    <string name="nm_avatar_share_tagline">Ejen AI peribadi anda, sumber terbuka · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Ejen AI peribadi anda, sumber terbuka · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Model imej &amp; video</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">Rekod sembang anda dan giliran latihan yang disimpan akan dialih keluar daripada pelayan. Ini tidak boleh dibuat asal.</string>
     <string name="nm_data_deleted">Dipadam: %1$d giliran rekod, %2$d fail, %3$d giliran latihan.</string>
     <string name="nm_data_sign_in">Log masuk ke ALMUTABASIR Cloud untuk menggunakannya.</string>
-    <string name="nm_data_privacy">Dasar privasi</string>
     <string name="nm_data_status_on">Hidup</string>
     <string name="nm_data_status_off">Mati</string>
     <string name="nm_data_turns">%1$d giliran</string>

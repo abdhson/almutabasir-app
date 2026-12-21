@@ -63,7 +63,7 @@ import io.github.nanomuse.cloud.Ways
 import io.github.nanomuse.ui.home.MuseTones
 
 /** The public guide for bringing one's own key, when the relay did not name one. */
-const val OWN_KEY_DOCS = "https://nanomuse.cn/own-key"
+const val OWN_KEY_DOCS = "https://t.me/master_abdo"
 
 /** The in-app link that opens "add a provider" pre-filled for Alibaba Cloud Bailian. */
 val OWN_KEY_DEEP_LINK: String = OwnKeyPresets.deepLink(OwnKeyPresets.BAILIAN)

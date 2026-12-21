@@ -488,7 +488,7 @@
     <string name="nm_avatar_share_subtitle">Elige una tarjeta. Sale por el menú de compartir del sistema.</string>
     <string name="nm_avatar_share_system">Compartir</string>
     <string name="nm_avatar_share_bubble">Hola, soy %1$s, un agente de IA personal. Conoce ALMUTABASIR: código abierto, funciona en tu teléfono.</string>
-    <string name="nm_avatar_share_tagline">Tu agente de IA personal, de código abierto · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Tu agente de IA personal, de código abierto · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Modelos de imagen y vídeo</string>
@@ -895,7 +895,6 @@
     <string name="nm_data_delete_confirm">El registro de tus chats y los turnos de entrenamiento guardados se eliminan del servidor. Esto no se puede deshacer.</string>
     <string name="nm_data_deleted">Eliminado: %1$d turnos del registro, %2$d archivos, %3$d turnos de entrenamiento.</string>
     <string name="nm_data_sign_in">Inicia sesión en ALMUTABASIR Cloud para usarlo.</string>
-    <string name="nm_data_privacy">Política de privacidad</string>
     <string name="nm_data_status_on">Activado</string>
     <string name="nm_data_status_off">Desactivado</string>
     <string name="nm_data_turns">%1$d turnos</string>

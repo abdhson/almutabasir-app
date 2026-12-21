@@ -494,7 +494,7 @@
     <string name="nm_avatar_share_subtitle">Выберите карточку. Она уйдёт через системное меню «Поделиться».</string>
     <string name="nm_avatar_share_system">Поделиться</string>
     <string name="nm_avatar_share_bubble">Привет, я %1$s, личный ИИ-агент. Знакомьтесь с ALMUTABASIR: открытый код, работает на вашем телефоне.</string>
-    <string name="nm_avatar_share_tagline">Ваш личный ИИ-агент с открытым кодом · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Ваш личный ИИ-агент с открытым кодом · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Модели изображений и видео</string>
@@ -901,7 +901,6 @@
     <string name="nm_data_delete_confirm">Запись ваших чатов и сохранённые обучающие реплики удаляются с сервера. Это нельзя отменить.</string>
     <string name="nm_data_deleted">Удалено: реплик записи %1$d, файлов %2$d, обучающих реплик %3$d.</string>
     <string name="nm_data_sign_in">Войдите в ALMUTABASIR Cloud, чтобы этим пользоваться.</string>
-    <string name="nm_data_privacy">Политика конфиденциальности</string>
     <string name="nm_data_status_on">Вкл.</string>
     <string name="nm_data_status_off">Выкл.</string>
     <string name="nm_data_turns">Реплик: %1$d</string>

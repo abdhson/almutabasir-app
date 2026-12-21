@@ -284,7 +284,6 @@
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_about_minis">ALMUTABASIR Hakkında</string>
     <string name="settings_about_subtitle">Sürüm ve proje bilgileri</string>
-    <string name="settings_privacy_policy">Gizlilik Politikası</string>
     <string name="settings_feedback">Geri Bildirim</string>
     <string name="settings_submit_github_issues">GitHub Issue Gönder</string>
     <string name="settings_feedback_telegram">Geri Bildirim (Telegram)</string>

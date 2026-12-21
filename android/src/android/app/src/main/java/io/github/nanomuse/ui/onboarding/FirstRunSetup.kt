@@ -173,8 +173,6 @@ object FirstRunSetup {
     }
 }
 
-private const val PRIVACY_URL = NanoMuseCloud.PRIVACY_URL
-
 @Composable
 fun FirstRunSetupScreen(
     agentName: String,
@@ -266,7 +264,6 @@ private fun WelcomePage(onSignIn: () -> Unit, onOwnKey: () -> Unit) {
         secondaryLabel = stringResource(R.string.nm_welcome_own_key),
         onSecondary = onOwnKey,
         finePrint = stringResource(R.string.nm_welcome_fine_print),
-        onLearnMore = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } },
     ) {
         FeatureRow(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.nm_welcome_feat_chat), stringResource(R.string.nm_welcome_feat_chat_sub))
         Spacer(Modifier.height(10.dp))

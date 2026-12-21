@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">카드를 고르세요. 시스템 공유 시트로 내보냅니다.</string>
     <string name="nm_avatar_share_system">공유</string>
     <string name="nm_avatar_share_bubble">안녕하세요, 저는 개인 AI 에이전트 %1$s예요. ALMUTABASIR를 만나 보세요: 오픈 소스이고, 휴대전화에서 실행돼요.</string>
-    <string name="nm_avatar_share_tagline">나만의 AI 에이전트, 오픈 소스 · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">나만의 AI 에이전트, 오픈 소스 · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">이미지 및 동영상 모델</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">채팅 기록과 보관된 학습 턴이 서버에서 삭제됩니다. 되돌릴 수 없습니다.</string>
     <string name="nm_data_deleted">삭제됨: 기록 %1$d턴, 파일 %2$d개, 학습 턴 %3$d턴.</string>
     <string name="nm_data_sign_in">쓰려면 ALMUTABASIR Cloud에 로그인하세요.</string>
-    <string name="nm_data_privacy">개인정보 처리방침</string>
     <string name="nm_data_status_on">켬</string>
     <string name="nm_data_status_off">끔</string>
     <string name="nm_data_turns">%1$d턴</string>

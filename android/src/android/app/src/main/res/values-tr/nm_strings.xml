@@ -488,7 +488,7 @@
     <string name="nm_avatar_share_subtitle">Bir kart seç. Sistemin paylaşım sayfasıyla gönderilir.</string>
     <string name="nm_avatar_share_system">Paylaş</string>
     <string name="nm_avatar_share_bubble">Merhaba, ben %1$s, kişisel bir yapay zekâ ajanıyım. ALMUTABASIR ile tanış: açık kaynak, telefonunda çalışır.</string>
-    <string name="nm_avatar_share_tagline">Kişisel yapay zekâ ajanın, açık kaynak · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Kişisel yapay zekâ ajanın, açık kaynak · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Görsel ve video modelleri</string>
@@ -895,7 +895,6 @@
     <string name="nm_data_delete_confirm">Sohbetlerinin kaydı ve saklanan eğitim turları sunucudan kaldırılır. Bu geri alınamaz.</string>
     <string name="nm_data_deleted">Silindi: kayıttan %1$d tur, %2$d dosya, %3$d eğitim turu.</string>
     <string name="nm_data_sign_in">Kullanmak için ALMUTABASIR Cloud’da oturum aç.</string>
-    <string name="nm_data_privacy">Gizlilik politikası</string>
     <string name="nm_data_status_on">Açık</string>
     <string name="nm_data_status_off">Kapalı</string>
     <string name="nm_data_turns">%1$d tur</string>

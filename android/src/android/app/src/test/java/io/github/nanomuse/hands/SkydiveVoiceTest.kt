@@ -49,6 +49,13 @@ class SkydiveVoiceTest {
             SkydiveVoiceController.planVoiceCommand("اكتب رسالة في واتساب", taskInFlight = false).route)
     }
 
+    @Test fun `skydive error can be dismissed without stopping the controller`() {
+        SkydiveVoiceController.reportStartupError("Invalid API key")
+        assertEquals("Invalid API key", SkydiveVoiceController.error.value)
+        SkydiveVoiceController.clearError()
+        assertEquals("", SkydiveVoiceController.error.value)
+    }
+
     @Test fun `Arabic normalization keeps speech natural for the model`() {
         assertEquals("افتح واتساب", SkydiveVoiceController.normalizedUtterance("إِفْتَح واتساب"))
         assertTrue(SkydiveVoiceController.shouldAcceptVoiceTask("افتح واتساب", false, null, 0L, 1_000L))

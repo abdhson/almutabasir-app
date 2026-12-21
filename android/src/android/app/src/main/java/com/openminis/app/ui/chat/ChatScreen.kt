@@ -2684,7 +2684,10 @@ fun ChatScreen(
                                     .clickable(
                                         interactionSource = modelPickerInteraction,
                                         indication = ripple(),
-                                    ) { showModelPicker = true }
+                                    ) {
+                                        showChatMenu = false
+                                        showModelPicker = true
+                                    }
                                     .padding(horizontal = 4.dp, vertical = 1.dp),
                             ) {
                                 // Line 1: green dot + group name + dropdown arrow (iOS: "● Default ⌄")
@@ -3161,11 +3164,14 @@ fun ChatScreen(
                                     val enabled = !skydiveEnabled
                                     skydiveEnabled = enabled
                                     SkydiveFeaturePrefs.setEnabled(context, enabled)
-                                    if (!enabled && io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
-                                        io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
-                                        com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
-                                        com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
-                                        ComposerInputModePrefs.save(context, voice = false)
+                                    if (!enabled) {
+                                        io.github.nanomuse.hands.SkydiveVoiceController.clearError()
+                                        if (io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                            io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                            com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                            com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                            ComposerInputModePrefs.save(context, voice = false)
+                                        }
                                     }
                                 },
                                 leadingIcon = { Icon(Icons.Filled.Mic, contentDescription = null) },
@@ -3175,11 +3181,14 @@ fun ChatScreen(
                                         onCheckedChange = { enabled ->
                                             skydiveEnabled = enabled
                                             SkydiveFeaturePrefs.setEnabled(context, enabled)
-                                            if (!enabled && io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
-                                                io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
-                                                com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
-                                                com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
-                                                ComposerInputModePrefs.save(context, voice = false)
+                                            if (!enabled) {
+                                                io.github.nanomuse.hands.SkydiveVoiceController.clearError()
+                                                if (io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                                    io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                                    com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                                    ComposerInputModePrefs.save(context, voice = false)
+                                                }
                                             }
                                         },
                                     )
@@ -4538,6 +4547,7 @@ fun ChatScreen(
                                         coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
                                         safeMutate { viewModel.retryLast() }
                                     },
+                                    onDismiss = { viewModel.dismissLastInlineError() },
                                 )
                             }
                             is FlatChatItem.AssistantLegacyContent -> BoundsTrackedBlock(
@@ -6428,7 +6438,7 @@ fun ChatScreen(
                     val skydiveWhite = Color(0xFFFFFFFF)
                     val skydiveSecondary = Color(0xFFCBD5E1)
                     val skydiveListening = skydiveActive && skydiveMicStatus == "جاري الاستماع…"
-                    if (SkydiveFeaturePrefs.shouldShowEntry(skydiveEnabled) || skydiveActive) Row(
+                    if (SkydiveFeaturePrefs.shouldShowEntry(skydiveEnabled)) Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -6535,7 +6545,7 @@ fun ChatScreen(
                         }
                     }
                     // nanoMuse: terminal palette is explicit so status colors never invert with the theme.
-                    if (skydiveActive || skydiveError.isNotBlank()) {
+                    if (SkydiveFeaturePrefs.shouldShowCard(skydiveEnabled, skydiveActive, skydiveError.isNotBlank())) {
                         // nanoMuse: sanitize internal placeholder values before showing Skydive text.
                         Surface(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
@@ -6575,13 +6585,29 @@ fun ChatScreen(
                                         color = Color(0xFF4A1B1F),
                                         contentColor = Color(0xFFFFC4C0),
                                     ) {
-                                        Text(
-                                            "الخطأ: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveError)}",
-                                            color = Color(0xFFFFC4C0),
-                                            fontSize = 13.sp,
-                                            maxLines = 4,
-                                            modifier = Modifier.fillMaxWidth().padding(9.dp),
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(start = 9.dp, end = 3.dp, top = 3.dp, bottom = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                "الخطأ: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveError)}",
+                                                color = Color(0xFFFFC4C0),
+                                                fontSize = 13.sp,
+                                                maxLines = 4,
+                                                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                                            )
+                                            IconButton(
+                                                onClick = { io.github.nanomuse.hands.SkydiveVoiceController.clearError() },
+                                                modifier = Modifier.size(30.dp),
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Close,
+                                                    contentDescription = "إغلاق خطأ Skydive",
+                                                    tint = Color(0xFFFFC4C0),
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
                                     }
                                     // nanoMuse: expose the screen-model cause and a direct route to its picker.
                                     if (skydiveScreenModel.isNotBlank()) {

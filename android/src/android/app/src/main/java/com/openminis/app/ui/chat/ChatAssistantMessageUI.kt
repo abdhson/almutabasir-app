@@ -454,7 +454,11 @@ internal fun BoundsTrackedBlock(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
+internal fun InlineErrorBanner(
+    error: String,
+    onRetry: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
+) {
     val clipboard = LocalClipboardManager.current
     // nanoMuse: keep a compact preview, and make the full error visible and copyable.
     var showDetails by remember(error) { mutableStateOf(false) }
@@ -515,6 +519,19 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.chat_longpress_retry), color = Color(0xFFFF3B30), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (onDismiss != null) {
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "إغلاق الخطأ",
+                    tint = Color(0xFFFF3B30),
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

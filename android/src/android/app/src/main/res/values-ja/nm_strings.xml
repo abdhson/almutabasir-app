@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">カードを選んでください。システムの共有シートから送られます。</string>
     <string name="nm_avatar_share_system">共有</string>
     <string name="nm_avatar_share_bubble">こんにちは、%1$s です。パーソナル AI エージェントです。ALMUTABASIR をどうぞ：オープンソースで、スマートフォンの上で動きます。</string>
-    <string name="nm_avatar_share_tagline">あなたのパーソナル AI エージェント、オープンソース · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">あなたのパーソナル AI エージェント、オープンソース · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">画像・動画モデル</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">チャットの記録と保持している学習ターンがサーバーから削除されます。元に戻せません。</string>
     <string name="nm_data_deleted">削除しました：記録 %1$d ターン、ファイル %2$d 件、学習ターン %3$d ターン。</string>
     <string name="nm_data_sign_in">使うには ALMUTABASIR Cloud にサインインしてください。</string>
-    <string name="nm_data_privacy">プライバシーポリシー</string>
     <string name="nm_data_status_on">オン</string>
     <string name="nm_data_status_off">オフ</string>
     <string name="nm_data_turns">%1$d ターン</string>

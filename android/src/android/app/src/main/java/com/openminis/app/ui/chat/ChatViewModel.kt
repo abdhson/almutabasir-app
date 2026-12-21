@@ -7254,6 +7254,11 @@ class ChatViewModel(
         }
     }
 
+    /** Dismiss the visible inline error without retrying the failed turn. */
+    fun dismissLastInlineError() {
+        clearInlineError()
+    }
+
     /**
      * [T-error-persist-android] Fire-and-forget: clear the persisted error
      * sticker on the session's last assistant row. Called from the resume / retry
