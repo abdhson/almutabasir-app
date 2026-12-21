@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Reject legacy branding in Android user-facing resources and identity text."""
-from pathlib import Path
-import re
 import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = ("nanoMuse", "nanomuse", "NanoMuse", "nano-muse", "nano_muse", "نانو موس", "نانو موسى", "nanomuse.cn")
