@@ -45,6 +45,9 @@ class AccessibilityServiceDiagnosticsTest {
         assertTrue(service.contains("AccessibilityServiceEndReason.ON_UNBIND"))
         assertTrue(service.contains("AccessibilityServiceEndReason.ON_DESTROY"))
         assertTrue(service.contains("AccessibilityServiceEndReason.EXCEPTION"))
+        assertTrue(service.contains("override fun onRebind(intent: Intent?)"))
+        assertTrue(service.contains("service rebound by framework"))
+        assertTrue(service.contains("return safeAccessibilityCall(true)"))
 
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertEquals(2, Regex("android:stopWithTask=\"false\"").findAll(manifest).count())

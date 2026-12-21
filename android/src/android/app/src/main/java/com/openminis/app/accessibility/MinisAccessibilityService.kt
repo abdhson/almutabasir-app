@@ -200,7 +200,18 @@ class MinisAccessibilityService : AccessibilityService() {
         AccessibilityServiceDiagnostics.record(this, AccessibilityServiceEndReason.ON_UNBIND)
         markConnection(AccessibilityConnection.DISCONNECTED)
         AppLogger.warning(TAG, "service unbound by framework")
-        return safeAccessibilityCall(false) { super.onUnbind(intent) }
+        // Returning true keeps the framework's rebind path available after an OEM
+        // task-removal/unbind cycle (notably when the app is swiped from Recents).
+        return safeAccessibilityCall(true) {
+            super.onUnbind(intent)
+            true
+        }
+    }
+
+    override fun onRebind(intent: Intent?) {
+        super.onRebind(intent)
+        markConnection(AccessibilityConnection.CONNECTED)
+        AppLogger.info(TAG, "service rebound by framework")
     }
 
     override fun onDestroy() {
