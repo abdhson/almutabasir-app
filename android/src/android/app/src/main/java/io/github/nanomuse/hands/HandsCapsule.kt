@@ -411,16 +411,19 @@ class HandsCapsule(
     }
 
     /** Hides the capsule and the stage for a screenshot and waits until the frame is gone; [restore] brings them back. */
-    fun hideForCapture() {
+    fun hideForCapture(): Boolean {
         val latch = CountDownLatch(1)
+        var applied = false
         main.post {
-            root?.visibility = View.INVISIBLE
-            stage?.setVisible(false)
-            latch.countDown()
+            try {
+                root?.visibility = View.INVISIBLE
+                applied = (root == null || root?.visibility == View.INVISIBLE) &&
+                    (stage?.setVisibleAndWait(false) != false)
+            } finally {
+                latch.countDown()
+            }
         }
-        latch.await(300, TimeUnit.MILLISECONDS)
-        // One more frame so the compositor has dropped it.
-        Thread.sleep(80)
+        return latch.await(300, TimeUnit.MILLISECONDS) && applied
     }
 
     fun restore() = onMain {
@@ -433,8 +436,8 @@ class HandsCapsule(
      * crosses it reaches the app underneath instead of Stop. Waits for the window manager to
      * apply the flag before the gesture and puts it back after.
      */
-    fun <T> passThrough(gesture: () -> T): T {
-        setPassThrough(true)
+    fun passThrough(gesture: () -> Boolean): Boolean {
+        if (!setPassThrough(true)) return false
         try {
             return gesture()
         } finally {
@@ -442,27 +445,27 @@ class HandsCapsule(
         }
     }
 
-    private fun setPassThrough(on: Boolean) {
+    private fun setPassThrough(on: Boolean): Boolean {
         val latch = CountDownLatch(1)
+        var applied = false
         main.post {
             try {
-                val v = root ?: return@post
-                val p = params ?: return@post
+                val v = root ?: run { applied = true; return@post }
+                val p = params ?: run { applied = false; return@post }
                 val flags = if (on) p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 else p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                 if (flags != p.flags) {
                     p.flags = flags
                     wm.updateViewLayout(v, p)
                 }
+                applied = (((p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0) == on)
             } catch (t: Throwable) {
                 AppLogger.warning(TAG, "pass-through: ${t.message}")
             } finally {
                 latch.countDown()
             }
         }
-        latch.await(300, TimeUnit.MILLISECONDS)
-        // The touchable region follows the next relayout.
-        if (on) Thread.sleep(60)
+        return latch.await(300, TimeUnit.MILLISECONDS) && applied
     }
 
     /**

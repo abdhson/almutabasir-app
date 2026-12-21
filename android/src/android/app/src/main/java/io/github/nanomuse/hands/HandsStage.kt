@@ -91,6 +91,33 @@ class HandsStage(private val context: Context) {
         v.visibility = if (visible) View.VISIBLE else View.INVISIBLE
     }
 
+    /** Applies visibility on the main looper and reports when the view state was actually set. */
+    fun setVisibleAndWait(visible: Boolean, timeoutMs: Long = 300L): Boolean {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            val v = view ?: return true
+            if (!visible) v.clearMarks()
+            v.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+            return true
+        }
+        val latch = CountDownLatch(1)
+        var applied = false
+        main.post {
+            try {
+                val v = view
+                if (v == null) {
+                    applied = true
+                } else {
+                    if (!visible) v.clearMarks()
+                    v.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+                    applied = v.visibility == if (visible) View.VISIBLE else View.INVISIBLE
+                }
+            } finally {
+                latch.countDown()
+            }
+        }
+        return latch.await(timeoutMs, TimeUnit.MILLISECONDS) && applied
+    }
+
     fun mood(m: Mood) = onMain { view?.mood = m }
 
     /** The ring locks on to ([x], [y]) with [label] beside it. */

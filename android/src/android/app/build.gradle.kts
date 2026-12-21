@@ -72,8 +72,8 @@ android {
         targetSdk = 35
         // Single source of truth for the package metadata embedded in every APK.
         // Each uploaded build advances both values and carries its source revision.
-        versionCode = 61
-        versionName = "v2.2 ($buildCommitShort)"
+        versionCode = 62
+        versionName = "v2.3 ($buildCommitShort)"
         // nanoMuse: carry the exact build revision to the runtime capsule title.
         buildConfigField("String", "GIT_COMMIT_SHORT", "\"$buildCommitShort\"")
 
