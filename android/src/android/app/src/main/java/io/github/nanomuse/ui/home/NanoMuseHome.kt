@@ -388,10 +388,6 @@ fun NanoMuseHome(
                     currentSessionId = chatSessionId,
                     currentDeviceChatId = deviceChatId,
                     onOpenMain = { closeDrawer(); showMain() },
-                    onStartSkydive = {
-                        closeDrawer()
-                        io.github.nanomuse.hands.SkydiveVoiceController.start(context, chatSessionId)
-                    },
                     onOpenSession = { id -> closeDrawer(); showSession(id) },
                     onOpenDeviceChat = { id -> closeDrawer(); showDeviceConversation(id) },
                     onNewChat = {

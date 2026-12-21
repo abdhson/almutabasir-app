@@ -607,6 +607,7 @@ fun ChatScreen(
     val nmReadReplies = nmTtsEnabled && !nmTtsMuted
     val nmTtsFinalOnly by io.github.nanomuse.speech.rememberFinalReplyOnly()
     val nmShowVoiceInput by io.github.nanomuse.speech.rememberShowVoiceInputButton() // nanoMuse: off by default so keyboard dictation is preferred
+    var skydiveEnabled by remember { mutableStateOf(SkydiveFeaturePrefs.isEnabled(context)) }
     val nmReplyTts = remember { com.openminis.app.speech.ReadAloudPlayer(context) }
     DisposableEffect(nmReplyTts) { onDispose { nmReplyTts.shutdown() } }
     val nmLastAssistantId = messages.lastOrNull { it.role == "assistant" }?.id
@@ -3149,6 +3150,36 @@ fun ChatScreen(
                                             } else {
                                                 s.setEnabled(false)
                                                 nmReplyTts.stop()
+                                            }
+                                        },
+                                    )
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Skydive") },
+                                onClick = {
+                                    val enabled = !skydiveEnabled
+                                    skydiveEnabled = enabled
+                                    SkydiveFeaturePrefs.setEnabled(context, enabled)
+                                    if (!enabled && io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                        io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                        com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                        com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                        ComposerInputModePrefs.save(context, voice = false)
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Filled.Mic, contentDescription = null) },
+                                trailingIcon = {
+                                    SettingsSwitch(
+                                        checked = skydiveEnabled,
+                                        onCheckedChange = { enabled ->
+                                            skydiveEnabled = enabled
+                                            SkydiveFeaturePrefs.setEnabled(context, enabled)
+                                            if (!enabled && io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                                io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                                com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                                com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                                ComposerInputModePrefs.save(context, voice = false)
                                             }
                                         },
                                     )
@@ -6342,6 +6373,14 @@ fun ChatScreen(
                         )
                     }
                     val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
+                    LaunchedEffect(skydiveEnabled, skydiveActive) {
+                        if (!skydiveEnabled && skydiveActive) {
+                            io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                            com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                            com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                            ComposerInputModePrefs.save(context, voice = false)
+                        }
+                    }
                     // nanoMuse: expose framework connection state to Skydive's recovery UI.
                     val accessibilityConnection by com.openminis.app.accessibility.MinisAccessibilityService.connection.collectAsState()
                     // nanoMuse: combine the Settings grant, AccessibilityManager and live Flow state.
@@ -6389,7 +6428,7 @@ fun ChatScreen(
                     val skydiveWhite = Color(0xFFFFFFFF)
                     val skydiveSecondary = Color(0xFFCBD5E1)
                     val skydiveListening = skydiveActive && skydiveMicStatus == "جاري الاستماع…"
-                    Row(
+                    if (SkydiveFeaturePrefs.shouldShowEntry(skydiveEnabled) || skydiveActive) Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
