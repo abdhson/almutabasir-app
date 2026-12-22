@@ -257,7 +257,7 @@ fun BotLabScreen(
         Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = Color.LightGray)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
             items(messages.reversed(), key = { it.id }) { message ->
-                Text(message.text, color = if (message.role == "user") LabGold else Color.White, modifier = Modifier.padding(vertical = 6.dp))
+                Text(message.content, color = if (message.role == "user") LabGold else Color.White, modifier = Modifier.padding(vertical = 6.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
