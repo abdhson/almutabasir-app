@@ -99,6 +99,7 @@ private val trackingGreen = Color(0xFF34A853)
 @Composable
 fun GoalsTab(
     header: @Composable () -> Unit,
+    onBack: (() -> Unit)? = null,
     onStartGoal: (GoalCategory) -> Unit,
     onOpenSession: (String) -> Unit,
     onEditRoutine: (String?) -> Unit,
@@ -138,9 +139,11 @@ fun GoalsTab(
         contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
     ) {
         item(key = "header") { header() }
+        onBack?.let { back -> item(key = "back") { TextButton(onClick = back) { Text("‹  " + stringResource(R.string.nm_back_to_library)) } } }
         item(key = "title") {
             io.github.nanomuse.ui.home.MusePageTitle(stringResource(R.string.nm_goals_title))
         }
+        item(key = "intro") { Text(stringResource(R.string.nm_goals_intro), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
 
         // ── Tracking ─────────────────────────────────────────────────
         item(key = "tracking") {

@@ -547,6 +547,7 @@ fun NanoMuseHome(
                             when (page) {
                                 HomeTab.FEED -> FeedTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onDiscuss = { discussPost(it) },
                                     onOpenGoal = { goal -> goal.sessionId?.let { showSession(it) } ?: run { tab = HomeTab.GOALS } },
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
@@ -554,6 +555,7 @@ fun NanoMuseHome(
                                 )
                                 HomeTab.IDEAS -> IdeasTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onSendToChat = { sendToMainChat(it) },
                                     onCreateRoutine = { createRoutine(it) },
                                     onStartGoal = { category, seed -> startGoal(category, seed) },
@@ -561,6 +563,7 @@ fun NanoMuseHome(
                                 )
                                 HomeTab.GOALS -> GoalsTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onStartGoal = { startGoal(it) },
                                     onOpenSession = { showSession(it) },
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
@@ -576,6 +579,7 @@ fun NanoMuseHome(
                                         navController.safeNavigate(Routes.FILE_PREVIEW)
                                     },
                                     onOpenSession = { showSession(it) },
+                                    onOpenTab = { tab = it },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit

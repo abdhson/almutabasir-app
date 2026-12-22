@@ -30,6 +30,9 @@ import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -72,6 +75,7 @@ import io.github.nanomuse.library.LibraryEntry
 import io.github.nanomuse.library.LibraryIndex
 import io.github.nanomuse.library.LibraryKind
 import io.github.nanomuse.ui.home.relativeDay
+import io.github.nanomuse.ui.home.HomeTab
 
 /**
  * Muse's Library: a two-way segmented control (artifacts / media) over what the agent made,
@@ -85,6 +89,7 @@ fun LibraryTab(
     chatRepository: ChatRepository,
     onPreview: (FileItem) -> Unit,
     onOpenSession: (String) -> Unit,
+    onOpenTab: (HomeTab) -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
@@ -111,6 +116,20 @@ fun LibraryTab(
         contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
     ) {
         item(key = "header") { header() }
+        item(key = "quick-access-title") {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.nm_library_quick_access_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.nm_library_quick_access_intro), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item(key = "quick-access") {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LibraryQuickAccessCard(Icons.Outlined.Lightbulb, stringResource(R.string.nm_tab_ideas), stringResource(R.string.nm_ideas_intro)) { onOpenTab(HomeTab.IDEAS) }
+                LibraryQuickAccessCard(Icons.Outlined.RssFeed, stringResource(R.string.nm_tab_feed), stringResource(R.string.nm_feed_quick_intro)) { onOpenTab(HomeTab.FEED) }
+                LibraryQuickAccessCard(Icons.Outlined.CheckBox, stringResource(R.string.nm_tab_goals), stringResource(R.string.nm_goals_intro)) { onOpenTab(HomeTab.GOALS) }
+            }
+        }
         item(key = "segments") {
             Segmented(
                 labels = listOf(stringResource(R.string.nm_library_artifacts), stringResource(R.string.nm_library_media)),
@@ -151,6 +170,21 @@ fun LibraryTab(
             items(shown, key = { it.item.file.absolutePath }) { entry ->
                 LibraryRow(entry = entry, onClick = { onPreview(entry.item) }, onOpenSession = onOpenSession)
             }
+        }
+    }
+}
+
+@Composable
+private fun LibraryQuickAccessCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(io.github.nanomuse.ui.home.MuseTones.fill).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = title, tint = io.github.nanomuse.ui.home.MuseTones.action, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(body, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

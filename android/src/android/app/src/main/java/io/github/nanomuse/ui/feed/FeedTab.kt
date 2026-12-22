@@ -115,6 +115,7 @@ private val likeRed = Color(0xFFE0245E)
 @Composable
 fun FeedTab(
     header: @Composable () -> Unit,
+    onBack: (() -> Unit)? = null,
     onDiscuss: (FeedPost) -> Unit,
     onOpenGoal: (io.github.nanomuse.goals.Goal) -> Unit,
     onEditRoutine: (String) -> Unit,
@@ -166,6 +167,8 @@ fun FeedTab(
         contentPadding = PaddingValues(bottom = 28.dp + bottomInset),
     ) {
         item(key = "header") { header() }
+        onBack?.let { back -> item(key = "back") { TextButton(onClick = back) { Text("‹  " + stringResource(R.string.nm_back_to_library)) } } }
+        item(key = "intro-summary") { Text(stringResource(R.string.nm_feed_quick_intro), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
         deadline?.let { item(key = "deadline") { GoalDeadlineCard(it, onOpenGoal) } }
 
         if (days.isEmpty()) {

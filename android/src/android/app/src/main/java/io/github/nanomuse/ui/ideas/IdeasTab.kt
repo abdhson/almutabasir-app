@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import io.github.nanomuse.ideas.Ideas
 @Composable
 fun IdeasTab(
     header: @Composable () -> Unit,
+    onBack: (() -> Unit)? = null,
     onSendToChat: (String) -> Unit,
     onCreateRoutine: (Idea) -> Unit,
     onStartGoal: (GoalCategory, String) -> Unit,
@@ -78,7 +80,9 @@ fun IdeasTab(
         contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
     ) {
         item(key = "header") { header() }
+        onBack?.let { back -> item(key = "back") { TextButton(onClick = back) { Text("‹  " + stringResource(R.string.nm_back_to_library)) } } }
         item(key = "title") { io.github.nanomuse.ui.home.MusePageTitle(stringResource(R.string.nm_ideas_title)) }
+        item(key = "intro") { Text(stringResource(R.string.nm_ideas_intro), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
         sections.forEachIndexed { index, section ->
             if (index > 0) {
                 item(key = "section-" + section.id) {

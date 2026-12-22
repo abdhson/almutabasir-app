@@ -3359,4 +3359,10 @@
     <string name="nm_accessibility_diag_unbound">فصل Android خدمة إمكانية الوصول. قد يحاول إعادة الاتصال.</string>
     <string name="nm_accessibility_diag_destroyed">أوقف Android خدمة إمكانية الوصول. قد يعيد تشغيلها؛ إن لم تفعل، أعد فتح التطبيق أو راجع الإعدادات.</string>
     <string name="nm_accessibility_diag_exception">توقفت الخدمة بسبب خطأ داخلي. لم يُحفظ محتوى الشاشة أو نص الخطأ.</string>
+    <string name="nm_library_quick_access_title">وصول سريع</string>
+    <string name="nm_library_quick_access_intro">الأفكار والخلاصة والأهداف موجودة هنا للوصول السريع، من دون ازدحام الشريط السفلي.</string>
+    <string name="nm_ideas_intro">استكشف اقتراحات عملية يمكنك إرسالها إلى المحادثة أو تحويلها إلى روتين أو هدف.</string>
+    <string name="nm_feed_quick_intro">خلاصة قصيرة تجمع ما يستحق انتباهك من ذاكرتك ومحادثاتك وأهدافك.</string>
+    <string name="nm_goals_intro">أنشئ أهدافك وتابع تقدمك وروتيناتك في مكان واحد.</string>
+    <string name="nm_back_to_library">العودة إلى المكتبة</string>
 </resources>
