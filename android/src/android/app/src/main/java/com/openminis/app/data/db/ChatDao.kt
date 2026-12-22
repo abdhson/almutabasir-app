@@ -57,10 +57,10 @@ data class SessionTailRow(
 @Dao
 interface ChatDao {
     // Sessions
-    @Query("SELECT * FROM sessions ORDER BY updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY updated_at DESC")
     fun observeSessions(): Flow<List<ChatSessionEntity>>
 
-    @Query("SELECT * FROM sessions ORDER BY updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY updated_at DESC")
     suspend fun listSessions(): List<ChatSessionEntity>
 
     @Query("SELECT * FROM sessions WHERE id = :id")

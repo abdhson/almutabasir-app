@@ -113,6 +113,7 @@ class ChatViewModel(
     val memoryRepository: MemoryRepository? = null,
     val skillRepository: com.openminis.app.data.repository.SkillRepository? = null,
     val mcpRepository: com.openminis.app.data.repository.MCPRepository? = null,
+    private val botRepository: com.openminis.app.data.repository.BotRepository? = null,
 ) : ViewModel(io.github.nanomuse.cloud.Provenance.scope(sessionId)) { // nanoMuse: the scope names the chat, so every model call made under it says which conversation and turn it belongs to (relay 0.31)
 
     companion object {
@@ -471,6 +472,7 @@ class ChatViewModel(
             memoryRepository: MemoryRepository?,
             skillRepository: com.openminis.app.data.repository.SkillRepository?,
             mcpRepository: com.openminis.app.data.repository.MCPRepository? = null,
+            botRepository: com.openminis.app.data.repository.BotRepository? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -482,6 +484,7 @@ class ChatViewModel(
                     memoryRepository = memoryRepository,
                     skillRepository = skillRepository,
                     mcpRepository = mcpRepository,
+                    botRepository = botRepository,
                 ) as T
             }
         }
@@ -492,6 +495,10 @@ class ChatViewModel(
     // Frozen per bot-session at creation; editing a BotEntity must not rewrite history.
     private var botSystemPromptSnapshot: String? = null
     private var botConfigVersionSnapshot: Int? = null
+    private val _botDisplayName = MutableStateFlow<String?>(null)
+    val botDisplayName: StateFlow<String?> = _botDisplayName.asStateFlow()
+    private val _botIconKey = MutableStateFlow<String?>(null)
+    val botIconKey: StateFlow<String?> = _botIconKey.asStateFlow()
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
@@ -4013,6 +4020,12 @@ class ChatViewModel(
             _sessionCategory.value = session.category
             botSystemPromptSnapshot = session.botSystemPromptSnapshot
             botConfigVersionSnapshot = session.botConfigVersion
+            session.botId?.let { botId ->
+                botRepository?.getBot(botId)?.let { bot ->
+                    _botDisplayName.value = bot.name
+                    _botIconKey.value = bot.iconKey
+                }
+            }
             _memoryEnabled.value = session.memoryEnabled != 0
             // T239: hydrate persisted thinking-mode override. null = unset
             // (use OFF as the legacy default); non-null = explicit user

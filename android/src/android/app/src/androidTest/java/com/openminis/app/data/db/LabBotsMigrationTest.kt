@@ -92,4 +92,45 @@ class LabBotsMigrationTest {
             helper.close()
         }
     }
+
+    @Test
+    fun upgrade13To14_addsTeamTablesAndPreservesBotAndSessionRows() {
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+            ).name(file.absolutePath).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(13) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                },
+            ).build(),
+        )
+        try {
+            val supportDb = helper.writableDatabase
+            AppDatabase.MIGRATION_12_13.migrate(supportDb)
+            db.execSQL("INSERT INTO bots(id, name, icon_key, description, system_prompt, model_entry_id, provider_instance_id, created_at, updated_at) VALUES ('b1', 'Bot', 'smart_toy', '', 'Prompt', 'm1', 'p1', 1, 1)")
+            AppDatabase.MIGRATION_13_14.migrate(supportDb)
+            listOf("agent_teams", "team_sessions", "team_messages", "blackboard_entries", "team_subtasks", "team_run_traces").forEach { table ->
+                db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)).use { cursor ->
+                    assertTrue("missing $table", cursor.moveToFirst())
+                }
+            }
+            listOf("index_team_run_traces_session_id", "index_team_run_traces_turn_id", "index_team_run_traces_created_at").forEach { index ->
+                db.rawQuery("SELECT name FROM sqlite_master WHERE type='index' AND name=?", arrayOf(index)).use { cursor ->
+                    assertTrue("missing $index", cursor.moveToFirst())
+                }
+            }
+            db.rawQuery("SELECT name, system_prompt FROM bots WHERE id='b1'", null).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Bot", cursor.getString(0))
+                assertEquals("Prompt", cursor.getString(1))
+            }
+            db.rawQuery("SELECT bot_id FROM sessions WHERE id='public'", null).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+            }
+        } finally {
+            helper.close()
+        }
+    }
 }

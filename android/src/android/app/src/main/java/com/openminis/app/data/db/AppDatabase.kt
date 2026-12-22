@@ -6,6 +6,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.openminis.app.multiagent.db.AgentTeamDao
+import com.openminis.app.multiagent.db.AgentTeamEntity
+import com.openminis.app.multiagent.db.BlackboardEntryEntity
+import com.openminis.app.multiagent.db.TeamMessageEntity
+import com.openminis.app.multiagent.db.TeamSessionEntity
+import com.openminis.app.multiagent.db.TeamSubTaskEntity
+import com.openminis.app.multiagent.db.RunTraceEntity
 
 @Database(
     entities = [
@@ -15,8 +22,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WebAppShortcutEntity::class,
         FolderEntity::class,
         BotEntity::class,
+        AgentTeamEntity::class,
+        TeamSessionEntity::class,
+        TeamMessageEntity::class,
+        BlackboardEntryEntity::class,
+        TeamSubTaskEntity::class,
+        RunTraceEntity::class,
     ],
-    version = 13,
+    version = 14,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -27,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun webAppShortcutDao(): WebAppShortcutDao
     abstract fun botDao(): BotDao
+    abstract fun agentTeamDao(): AgentTeamDao
 
     companion object {
         @Volatile
@@ -343,6 +357,72 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = Unit
         }
 
+        /** Multi-agent tables only; all existing application tables remain untouched. */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS agent_teams (
+                    id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
+                    orchestration_mode TEXT NOT NULL, captain_bot_id TEXT NOT NULL,
+                    member_bot_ids_json TEXT NOT NULL, auto_send_enabled INTEGER NOT NULL,
+                    require_approval_for_destructive_tools INTEGER NOT NULL, max_rounds INTEGER NOT NULL,
+                    max_hops_per_turn INTEGER NOT NULL, max_tokens_per_run INTEGER NOT NULL,
+                    max_cost_usd_per_run REAL, per_agent_timeout_sec INTEGER NOT NULL,
+                    show_internal_deliberation_by_default INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_teams_updated_at ON agent_teams(updated_at)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS team_sessions (
+                    id TEXT NOT NULL PRIMARY KEY, team_id TEXT NOT NULL, title TEXT NOT NULL,
+                    status TEXT NOT NULL, active_turn_id TEXT, total_input_tokens INTEGER NOT NULL,
+                    total_output_tokens INTEGER NOT NULL, estimated_cost REAL NOT NULL,
+                    current_round INTEGER NOT NULL, current_hop INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_sessions_team_id ON team_sessions(team_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_sessions_updated_at ON team_sessions(updated_at)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS team_messages (
+                    id TEXT NOT NULL PRIMARY KEY, session_id TEXT NOT NULL, turn_id TEXT NOT NULL,
+                    sender_type TEXT NOT NULL, sender_bot_id TEXT, target_bot_ids_json TEXT NOT NULL,
+                    message_kind TEXT NOT NULL, content TEXT NOT NULL, structured_payload_json TEXT,
+                    is_internal_deliberation INTEGER NOT NULL, round_index INTEGER NOT NULL,
+                    hop_index INTEGER NOT NULL, model_used TEXT, input_tokens INTEGER NOT NULL,
+                    output_tokens INTEGER NOT NULL, latency_ms INTEGER, reply_to_message_id TEXT,
+                    status TEXT NOT NULL, created_at INTEGER NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_messages_session_id ON team_messages(session_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_messages_turn_id ON team_messages(turn_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_messages_created_at ON team_messages(created_at)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS blackboard_entries (
+                    id TEXT NOT NULL PRIMARY KEY, session_id TEXT NOT NULL, key TEXT NOT NULL,
+                    category TEXT NOT NULL, value_json TEXT NOT NULL, author_bot_id TEXT,
+                    version INTEGER NOT NULL, updated_at INTEGER NOT NULL)""")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_blackboard_entries_session_id_key ON blackboard_entries(session_id, key)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS team_subtasks (
+                    id TEXT NOT NULL PRIMARY KEY, session_id TEXT NOT NULL, turn_id TEXT NOT NULL,
+                    parent_task_id TEXT, assigned_bot_id TEXT NOT NULL, title TEXT NOT NULL,
+                    instructions TEXT NOT NULL, expected_output_format TEXT NOT NULL,
+                    depends_on_task_ids_json TEXT NOT NULL, status TEXT NOT NULL,
+                    result_artifact_key TEXT, retry_count INTEGER NOT NULL, max_retries INTEGER NOT NULL,
+                    error_message TEXT)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_subtasks_session_id ON team_subtasks(session_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_subtasks_parent_task_id ON team_subtasks(parent_task_id)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS team_run_traces (
+                    id TEXT NOT NULL PRIMARY KEY, session_id TEXT NOT NULL, turn_id TEXT NOT NULL,
+                    actor_bot_id TEXT NOT NULL, target_bot_ids_json TEXT NOT NULL, event TEXT NOT NULL,
+                    started_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL, input_tokens INTEGER NOT NULL,
+                    output_tokens INTEGER NOT NULL, error TEXT, metadata_json TEXT, created_at INTEGER NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_run_traces_session_id ON team_run_traces(session_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_run_traces_turn_id ON team_run_traces(turn_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_team_run_traces_created_at ON team_run_traces(created_at)")
+            }
+        }
+
+        /**
+         * Reverse compatibility path. It intentionally does not DROP any table:
+         * Room accepts the downgrade while preserving all team data, and the
+         * newer schema can be reopened losslessly after upgrading again.
+         */
+        val MIGRATION_14_13 = object : Migration(14, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) = Unit
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -357,6 +437,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                         MIGRATION_11_12, MIGRATION_12_11, MIGRATION_12_13, MIGRATION_13_12,
+                        MIGRATION_13_14, MIGRATION_14_13,
                     )
                     .build()
                     .also { INSTANCE = it }

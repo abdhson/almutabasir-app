@@ -1,0 +1,161 @@
+package com.openminis.app.multiagent.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import com.openminis.app.data.repository.BotRepository
+import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.multiagent.db.AgentTeamEntity
+import com.openminis.app.multiagent.model.AgentTeamConfig
+import com.openminis.app.multiagent.model.OrchestrationMode
+import com.openminis.app.multiagent.orchestration.TeamPreset
+import com.openminis.app.multiagent.orchestration.TeamOrchestrator
+import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.multiagent.repository.AgentTeamRepository
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+
+private val TeamBackground = Color(0xFF0B1220)
+private val TeamCard = Color(0xFF131E33)
+
+@Composable
+fun AgentTeamListScreen(
+    repository: AgentTeamRepository,
+    onBack: () -> Unit,
+    onOpenSession: (String) -> Unit,
+    botRepository: BotRepository? = null,
+    providerRepository: ProviderRepository? = null,
+) {
+    val teams by repository.observeTeams().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var editorTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
+    var roomTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(Modifier.fillMaxSize().background(TeamBackground).padding(16.dp).imePadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onBack) { Text("رجوع") }
+                Text("فرق الوكلاء", color = Color.White, modifier = Modifier.weight(1f))
+                Button(onClick = { creating = true }) { Text("إنشاء فريق") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = botRepository != null && providerRepository != null,
+                    onClick = {
+                        val entry = providerRepository?.config?.value?.modelEntries?.firstOrNull()
+                        if (botRepository != null && entry != null) scope.launch {
+                            val preset = TeamPreset.createGrokTeam(botRepository, entry.id, entry.providerInstanceId)
+                            repository.save(preset.config)
+                            notice = "تم إنشاء فريق Grok من أربعة بوتات"
+                        }
+                    },
+                ) { Text("إنشاء فريق Grok الجاهز") }
+                Text("${teams.size} فريق", color = Color.LightGray, modifier = Modifier.padding(top = 12.dp))
+            }
+            notice?.let { Text(it, color = Color(0xFF9FE6B8), modifier = Modifier.padding(vertical = 8.dp)) }
+            if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = Color.LightGray)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                items(teams, key = { it.id }) { team ->
+                    TeamCard(team, repository, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
+                }
+            }
+        }
+    }
+
+    if (creating || editorTarget != null) {
+        AgentTeamEditorSheet(repository, editorTarget, botRepository, onDismiss = { creating = false; editorTarget = null })
+    }
+    deleteTarget?.let { team ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("حذف الفريق؟") },
+            text = { Text("سيُحذف تعريف الفريق وجلساته وسجلّه، ولن تُمسح البوتات المشاركة.") },
+            confirmButton = { TextButton(onClick = { scope.launch { repository.deleteTeam(team.id); deleteTarget = null } }) { Text("حذف") } },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("إلغاء") } },
+        )
+    }
+    roomTarget?.let { team -> TeamRoom(repository, team, botRepository, providerRepository, onClose = { roomTarget = null }, onOpenSession = onOpenSession) }
+}
+
+@Composable
+private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TeamCard)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(team.name, color = Color.White)
+            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: ${team.captainBotId}", color = Color.LightGray)
+            Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = Color.Gray)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onRun) { Text("تشغيل") }
+                TextButton(onClick = onEdit) { Text("تعديل") }
+                TextButton(onClick = onDelete) { Text("حذف") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, botRepository: BotRepository?, providerRepository: ProviderRepository?, onClose: () -> Unit, onOpenSession: (String) -> Unit) {
+    val context = LocalContext.current
+    var sessionId by remember(team.id) { mutableStateOf<String?>(null) }
+    var showBlackboard by remember { mutableStateOf(false) }
+    LaunchedEffect(team.id) { sessionId = repository.createSession(team, "جلسة ${team.name}").id }
+    val controller = sessionId?.let { id -> remember(id) { TeamRoomController(context, AppDatabase.getInstance(context), TeamOrchestrator(AppDatabase.getInstance(context)), id) } }
+    if (controller == null) Text("جارٍ فتح غرفة الفريق…", color = Color.White)
+    else {
+        AgentTeamRoomScreen(
+            controller = controller,
+            teamName = team.name,
+            mode = team.orchestrationMode,
+            teamConfig = repository.config(team),
+            botRepository = botRepository,
+            providerRepository = providerRepository,
+            handles = parseIds(team.memberBotIdsJson),
+            onBack = onClose,
+            onOpenBlackboard = { showBlackboard = true },
+        )
+        if (showBlackboard) TeamBlackboardSheet(controller, onDismiss = { showBlackboard = false })
+    }
+}
+
+private fun parseIds(json: String): List<String> = runCatching {
+    val array = JSONArray(json)
+    List(array.length()) { array.getString(it) }
+}.getOrDefault(emptyList())

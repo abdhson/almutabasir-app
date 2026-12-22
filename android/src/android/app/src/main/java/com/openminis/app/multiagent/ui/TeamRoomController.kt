@@ -1,0 +1,207 @@
+package com.openminis.app.multiagent.ui
+
+import android.content.Context
+import android.content.Intent
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.data.repository.BotRepository
+import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.multiagent.db.BlackboardEntryEntity
+import com.openminis.app.multiagent.db.RunTraceEntity
+import com.openminis.app.multiagent.db.TeamMessageEntity
+import com.openminis.app.multiagent.db.TeamSessionEntity
+import com.openminis.app.multiagent.db.TeamSubTaskEntity
+import com.openminis.app.multiagent.model.AgentTeamConfig
+import com.openminis.app.multiagent.model.TeamSubTaskSpec
+import com.openminis.app.multiagent.model.BlackboardCategory
+import com.openminis.app.multiagent.orchestration.AgentInvoker
+import com.openminis.app.multiagent.orchestration.PendingToolAction
+import com.openminis.app.multiagent.orchestration.TeamOrchestrator
+import com.openminis.app.multiagent.orchestration.LlmAgentInvoker
+import com.openminis.app.provider.ProviderFactory
+import com.openminis.app.multiagent.service.AgentTeamForegroundService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.stateIn
+import org.json.JSONArray
+
+/** State holder for the team room. Room remains the source of truth for persisted data. */
+class TeamRoomController(
+    private val appContext: Context,
+    private val database: AppDatabase,
+    private val orchestrator: TeamOrchestrator,
+    val sessionId: String,
+) : ViewModel() {
+    private val dao = database.agentTeamDao()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var runJob: Job? = null
+    private var lastRun: RunRequest? = null
+
+    val session: StateFlow<TeamSessionEntity?> = dao.observeSession(sessionId)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), null)
+    val messages: StateFlow<List<TeamMessageEntity>> = dao.observeMessages(sessionId)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+    val blackboard: StateFlow<List<BlackboardEntryEntity>> = dao.observeBlackboard(sessionId)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+    val subtasks: StateFlow<List<TeamSubTaskEntity>> = dao.observeSubtasks(sessionId)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+    val traces: StateFlow<List<RunTraceEntity>> = dao.observeRunTraces(sessionId)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _pendingActions = MutableStateFlow<List<PendingToolAction>>(emptyList())
+    val pendingActions: StateFlow<List<PendingToolAction>> = _pendingActions.asStateFlow()
+    private val _runError = MutableStateFlow<String?>(null)
+    val runError: StateFlow<String?> = _runError.asStateFlow()
+
+    fun start(
+        config: AgentTeamConfig,
+        prompt: String,
+        botPrompts: Map<String, String>,
+        invoker: AgentInvoker,
+        allowedToolsByBot: Map<String, Set<String>> = emptyMap(),
+        subTasks: List<TeamSubTaskSpec> = emptyList(),
+        fallbackModelId: String? = null,
+        modelIdsByBot: Map<String, String> = emptyMap(),
+    ) {
+        val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot)
+        lastRun = request
+        runJob?.cancel()
+        runJob = scope.launch {
+            _runError.value = null
+            startForeground("تشغيل ${config.name}")
+            try {
+                orchestrator.runTurn(
+                    config = config,
+                    sessionId = sessionId,
+                    userPrompt = prompt,
+                    botPrompts = botPrompts,
+                    invoker = invoker,
+                    allowedToolsByBot = allowedToolsByBot,
+                    subTasks = subTasks,
+                    fallbackModelId = fallbackModelId,
+                    modelIdsByBot = modelIdsByBot,
+                ).collect { refreshPending() }
+                startForeground("اكتمل تشغيل ${config.name}")
+            } catch (t: Throwable) {
+                if (t !is kotlinx.coroutines.CancellationException) _runError.value = t.message ?: "فشل تشغيل الفريق"
+                startForeground("تعذر تشغيل الفريق")
+            } finally {
+                refreshPending()
+            }
+        }
+    }
+
+    fun retryLastRun() { lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot) } }
+
+    /** Builds the same provider path used by the app without copying credentials into team data. */
+    fun startUsingRepositories(
+        config: AgentTeamConfig,
+        prompt: String,
+        botRepository: BotRepository,
+        providerRepository: ProviderRepository,
+    ) {
+        scope.launch {
+            val bots = config.memberBotIds.mapNotNull { botRepository.getBot(it) }
+            val entries = providerRepository.config.value.modelEntries
+            val providers = entries.mapNotNull { entry ->
+                val instance = providerRepository.instance(entry.providerInstanceId) ?: return@mapNotNull null
+                entry.id to ProviderFactory.create(
+                    instance = instance,
+                    apiKey = providerRepository.usableApiKey(instance).orEmpty(),
+                    model = entry.model,
+                    context = appContext,
+                )
+            }.toMap()
+            val modelIds = bots.associate { it.id to it.modelEntryId }
+            val prompts = bots.associate { it.id to it.systemPrompt }
+            val allowed = bots.associate { bot ->
+                bot.id to runCatching {
+                    val array = JSONArray(bot.mcpIdsJson)
+                    List(array.length()) { array.getString(it) }.toSet()
+                }.getOrDefault(emptySet())
+            }
+            val defaultModel = config.memberBotIds.asSequence().mapNotNull { modelIds[it] }.firstOrNull()
+            if (defaultModel == null || providers.isEmpty()) {
+                _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
+                return@launch
+            }
+            start(config, prompt, prompts, LlmAgentInvoker(providers, defaultModel), allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds)
+        }
+    }
+    fun pause() { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") }
+    fun resume() { orchestrator.resume(sessionId); startForeground("استئناف الفريق") }
+    fun cancel() { orchestrator.cancel(sessionId); runJob?.cancel(); startForeground("تم إلغاء الفريق") }
+    fun interruptWithUserMessage(message: String) { orchestrator.interruptWithUserMessage(sessionId, message) }
+
+    fun approvePendingAction(actionId: String, note: String? = null) { scope.launch { orchestrator.approvePendingAction(actionId, note); refreshPending() } }
+    fun rejectPendingAction(actionId: String, note: String? = null) { scope.launch { orchestrator.rejectPendingAction(actionId, note); refreshPending() } }
+    fun refreshPending() { _pendingActions.value = orchestrator.pendingActions(sessionId) }
+    fun renameSession(title: String) { scope.launch { dao.renameSession(sessionId, title.trim().ifBlank { "جلسة فريق" }) } }
+    fun clearMessages() { scope.launch { dao.deleteMessagesForSession(sessionId) } }
+
+    fun exportMarkdown(): String = buildString {
+        appendLine("# جلسة الفريق")
+        messages.value.forEach { appendLine("- ${it.senderBotId ?: "المستخدم"} (${it.messageKind}): ${it.content}") }
+        appendLine("\n## Blackboard")
+        blackboard.value.forEach { appendLine("- ${it.category}: ${it.key} = ${it.valueJson}") }
+        appendLine("\n## Run Trace")
+        traces.value.forEach { appendLine("- ${it.event} · ${it.actorBotId} · ${it.durationMs}ms") }
+    }
+
+    fun exportJson(): String = org.json.JSONObject().apply {
+        put("sessionId", sessionId)
+        put("messages", org.json.JSONArray(messages.value.map { org.json.JSONObject().put("sender", it.senderBotId).put("kind", it.messageKind).put("content", it.content).put("model", it.modelUsed) }))
+        put("blackboard", org.json.JSONArray(blackboard.value.map { org.json.JSONObject().put("category", it.category).put("key", it.key).put("value", it.valueJson) }))
+        put("runTrace", org.json.JSONArray(traces.value.map { org.json.JSONObject().put("event", it.event).put("actor", it.actorBotId).put("durationMs", it.durationMs) }))
+    }.toString(2)
+
+    fun upsertBlackboard(category: BlackboardCategory, key: String, value: String) {
+        scope.launch {
+            dao.upsertBlackboard(com.openminis.app.multiagent.db.BlackboardEntryEntity(
+                id = "$sessionId:$key", sessionId = sessionId, key = key,
+                category = category.name, valueJson = org.json.JSONObject.quote(value),
+                authorBotId = null, version = 1, updatedAt = System.currentTimeMillis(),
+            ))
+        }
+    }
+
+    private fun startForeground(status: String) {
+        val intent = Intent(appContext, AgentTeamForegroundService::class.java)
+            .putExtra(AgentTeamForegroundService.EXTRA_STATUS, status)
+        androidx.core.content.ContextCompat.startForegroundService(appContext, intent)
+    }
+
+    override fun onCleared() { runJob?.cancel(); scope.cancel(); super.onCleared() }
+
+    private data class RunRequest(
+        val config: AgentTeamConfig,
+        val prompt: String,
+        val botPrompts: Map<String, String>,
+        val invoker: AgentInvoker,
+        val allowedToolsByBot: Map<String, Set<String>>,
+        val subTasks: List<TeamSubTaskSpec>,
+        val fallbackModelId: String?,
+        val modelIdsByBot: Map<String, String>,
+    )
+
+    companion object {
+        fun factory(context: Context, sessionId: String, orchestrator: TeamOrchestrator): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = TeamRoomController(
+                    context.applicationContext,
+                    AppDatabase.getInstance(context),
+                    orchestrator,
+                    sessionId,
+                ) as T
+            }
+    }
+}

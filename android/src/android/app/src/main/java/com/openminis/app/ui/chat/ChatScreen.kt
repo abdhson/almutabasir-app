@@ -41,6 +41,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -560,6 +561,9 @@ fun ChatScreen(
             memoryRepository = memoryRepository,
             skillRepository = skillRepository,
             mcpRepository = mcpRepository,
+            botRepository = com.openminis.app.data.repository.BotRepository(
+                com.openminis.app.data.db.AppDatabase.getInstance(context),
+            ),
         ),
     )
     // nanoMuse: one lifecycle-aware presence hook for Muse and classic, including draft promotion.
@@ -739,6 +743,8 @@ fun ChatScreen(
     val error by viewModel.error.collectAsState()
     val modelName by viewModel.modelName.collectAsState()
     val sessionTitle by viewModel.sessionTitle.collectAsState()
+    val botDisplayName by viewModel.botDisplayName.collectAsState()
+    val botIconKey by viewModel.botIconKey.collectAsState()
     val sessionCategory by viewModel.sessionCategory.collectAsState()
     val attachments by viewModel.attachments.collectAsState()
     // [T-android-paste-placeholder] Folded pastes, rendered as chips above the
@@ -2604,10 +2610,11 @@ fun ChatScreen(
                             val topBarSoul by com.openminis.app.agent.SoulStore
                                 .cachedMetadata.collectAsState()
                             val appDisplayName = stringResource(R.string.app_name)
-                            val displayTitle = io.github.nanomuse.identity.NanoMuseIdentity.displayName(
+                            val defaultDisplayTitle = io.github.nanomuse.identity.NanoMuseIdentity.displayName(
                                 topBarSoul.name,
                                 appDisplayName,
                             )
+                            val displayTitle = botDisplayName?.takeIf { it.isNotBlank() } ?: defaultDisplayTitle
                             val nmPillTitle = if (nmSideChat) {
                                 sessionTitle?.trim()?.ifEmpty { null }
                                     ?: stringResource(R.string.nm_drawer_untitled)
@@ -2642,25 +2649,33 @@ fun ChatScreen(
                                         onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
                                     )
                                 }
-                            } else Text(
-                                text = displayTitle,
-                                fontSize = 16.sp,
-                                lineHeight = 19.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ChatColors.primaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = noFontPad,
+                            } else Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 modifier = Modifier
-                                    // nanoMuse: the name sits in a capsule under the face (Muse's name pill).
                                     .clip(CircleShape)
-                                    // nanoMuse: not userBubble, which is now the
-                                    // white message pill; the capsule keeps a
-                                    // neutral wash.
                                     .background(ChatColors.secondaryBg)
                                     .clickable { io.github.nanomuse.ui.header.openSoulSettings(context) }
                                     .padding(horizontal = 12.dp, vertical = 3.dp),
-                            )
+                            ) {
+                                if (botDisplayName != null) {
+                                    val botIcon = when (botIconKey) {
+                                        "smart_toy" -> Icons.Outlined.SmartToy
+                                        else -> Icons.Default.AutoAwesome
+                                    }
+                                    Icon(botIcon, contentDescription = botIconKey, tint = ChatColors.secondaryText, modifier = Modifier.size(16.dp))
+                                }
+                                Text(
+                                    text = displayTitle,
+                                    fontSize = 16.sp,
+                                    lineHeight = 19.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChatColors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = noFontPad,
+                                )
+                            }
                             // nanoMuse: outside the home shell the status line
                             // takes the model rows' slot; inside the home shell it
                             // is inside the name tag, so the rows stay put.
@@ -6301,10 +6316,12 @@ fun ChatScreen(
                                             animationSpec = tween(durationMillis = fadeMs),
                                             label = "composerPlaceholder",
                                         ) { idx ->
+                                            // [MULTI-AGENT HOOK] Prefer the persisted bot identity for bot chats.
                                             Text(
                                                 if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
                                                 // nanoMuse: Muse's pill says just "Message".
                                                 else if (nmPill) stringResource(R.string.nm_composer_placeholder)
+                                                else if (!botDisplayName.isNullOrBlank()) "رسالة إلى ${botDisplayName}"
                                                 else composerPlaceholderText(idx, soulName.name),
                                                 color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),

@@ -1,0 +1,70 @@
+package com.openminis.app.multiagent
+
+import com.openminis.app.multiagent.model.AgentTeamConfig
+import com.openminis.app.multiagent.model.MessageKind
+import com.openminis.app.multiagent.model.OrchestrationMode
+import com.openminis.app.multiagent.model.TeamEnvelope
+import com.openminis.app.multiagent.orchestration.TeamOutputParser
+import com.openminis.app.multiagent.orchestration.TeamSafety
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TeamCoreTest {
+    private val config = AgentTeamConfig("team", "team", captainBotId = "a", memberBotIds = listOf("a", "b"), maxRounds = 2, maxHopsPerTurn = 2)
+
+    @Test fun `invalid json falls back without crash and extracts mentions`() {
+        val envelope = TeamOutputParser.parse("@researcher check this result")
+        assertEquals(MessageKind.HANDOFF, envelope.kind)
+        assertEquals(listOf("@researcher"), envelope.mentions)
+    }
+
+    @Test fun `valid envelope preserves approval and updates`() {
+        val envelope = TeamOutputParser.parse("""{"kind":"CRITIQUE","summary":"risk","message":"fix","needs_human_approval":true,"blackboard_updates":[{"category":"FACT","key":"x","value":"y"}]}""")
+        assertEquals(MessageKind.CRITIQUE, envelope.kind)
+        assertTrue(envelope.needsHumanApproval)
+        assertEquals(1, envelope.blackboardUpdates.size)
+    }
+
+    @Test fun `safety blocks destructive tools and repeated output`() {
+        val safety = TeamSafety(config)
+        assertTrue(safety.beforeTool("delete", destructive = true).awaitingApproval)
+        val response = TeamEnvelope(MessageKind.DRAFT, "same", "same")
+        assertTrue(safety.recordEnvelope("a", response).allowed)
+        assertTrue(safety.recordEnvelope("a", response).allowed)
+        assertFalse(safety.recordEnvelope("a", response).allowed)
+    }
+
+    @Test fun `safety enforces hop limit`() {
+        val safety = TeamSafety(config)
+        assertTrue(safety.beforeHop().allowed)
+        assertTrue(safety.beforeHop().allowed)
+        assertFalse(safety.beforeHop().allowed)
+    }
+
+    @Test fun `safety enforces rounds and token budget`() {
+        assertTrue(TeamSafety(config).beforeRound(2).allowed)
+        assertFalse(TeamSafety(config).beforeRound(3).allowed)
+        val tokenLimited = TeamSafety(config.copy(maxTokensPerRun = 4))
+        assertTrue(tokenLimited.recordTokens(1, 1).allowed)
+        assertFalse(tokenLimited.recordTokens(2, 1).allowed)
+    }
+
+    @Test fun `retry policy accepts throttling and uses exponential backoff`() {
+        val safety = TeamSafety(config)
+        assertTrue(safety.shouldRetry(0, IllegalStateException("HTTP 429")))
+        assertTrue(safety.shouldRetry(1, IllegalStateException("HTTP 503")))
+        assertFalse(safety.shouldRetry(3, IllegalStateException("HTTP 503")))
+        assertEquals(250L, safety.retryDelayMs(0))
+        assertEquals(500L, safety.retryDelayMs(1))
+    }
+
+    @Test fun `all orchestration modes are represented in the model contract`() {
+        assertEquals(4, OrchestrationMode.values().size)
+        assertTrue(OrchestrationMode.values().contains(OrchestrationMode.DEBATE_4PHASE))
+        assertTrue(OrchestrationMode.values().contains(OrchestrationMode.GROUP_CHAT_MENTION))
+        assertTrue(OrchestrationMode.values().contains(OrchestrationMode.ORCHESTRATOR_WORKER))
+        assertTrue(OrchestrationMode.values().contains(OrchestrationMode.PIPELINE_SEQUENTIAL))
+    }
+}

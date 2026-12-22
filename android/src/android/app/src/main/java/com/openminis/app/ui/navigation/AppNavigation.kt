@@ -39,6 +39,8 @@ import com.openminis.app.ui.bots.BotLabDraftHolder
 import com.openminis.app.ui.bots.BotLabScreen
 import com.openminis.app.ui.bots.BotEditorScreen
 import com.openminis.app.ui.bots.BotListScreen
+import com.openminis.app.multiagent.repository.AgentTeamRepository
+import com.openminis.app.multiagent.ui.AgentTeamListScreen
 import com.openminis.app.ui.chat.ChatScreen
 import com.openminis.app.ui.sessions.SessionListScreen
 import com.openminis.app.ui.settings.AboutScreen
@@ -204,6 +206,7 @@ object Routes {
     const val SCHEDULED_TASK_RUNS = "scheduled_tasks/runs/{taskId}"
     fun scheduledTaskRuns(taskId: String): String = "scheduled_tasks/runs/$taskId"
     const val BOTS = "lab_bots"
+    const val AGENT_TEAMS = "lab_bots/teams"
     const val BOT_EDITOR = "lab_bots/editor?botId={botId}"
     const val BOT_LAB = "lab_bots/lab"
     fun botEditor(botId: String? = null): String = "lab_bots/editor?botId=${android.net.Uri.encode(botId ?: "")}"
@@ -844,6 +847,17 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
                 onEdit = { id -> navController.safeNavigate(Routes.botEditor(id)) },
                 onOpenChat = { id -> navController.safeNavigate(Routes.chat(id)) },
+                onOpenTeams = { navController.safeNavigate(Routes.AGENT_TEAMS) },
+            )
+        }
+
+        composable(Routes.AGENT_TEAMS) {
+            AgentTeamListScreen(
+                repository = remember { AgentTeamRepository(AppDatabase.getInstance(context)) },
+                onBack = { navController.safePopBackStack() },
+                onOpenSession = { navController.safeNavigate(Routes.AGENT_TEAMS) },
+                botRepository = botRepository,
+                providerRepository = providerRepository,
             )
         }
 

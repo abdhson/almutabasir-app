@@ -1,0 +1,44 @@
+package com.openminis.app.multiagent.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AgentTeamDao {
+    @Query("SELECT * FROM agent_teams ORDER BY updated_at DESC") fun observeTeams(): Flow<List<AgentTeamEntity>>
+    @Query("SELECT * FROM agent_teams WHERE id = :id LIMIT 1") suspend fun getTeam(id: String): AgentTeamEntity?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertTeam(team: AgentTeamEntity)
+    @Query("DELETE FROM agent_teams WHERE id = :id") suspend fun deleteTeam(id: String)
+    @Query("DELETE FROM team_messages WHERE session_id IN (SELECT id FROM team_sessions WHERE team_id = :teamId)") suspend fun deleteMessagesForTeam(teamId: String)
+    @Query("DELETE FROM blackboard_entries WHERE session_id IN (SELECT id FROM team_sessions WHERE team_id = :teamId)") suspend fun deleteBlackboardForTeam(teamId: String)
+    @Query("DELETE FROM team_subtasks WHERE session_id IN (SELECT id FROM team_sessions WHERE team_id = :teamId)") suspend fun deleteSubtasksForTeam(teamId: String)
+    @Query("DELETE FROM team_run_traces WHERE session_id IN (SELECT id FROM team_sessions WHERE team_id = :teamId)") suspend fun deleteTracesForTeam(teamId: String)
+    @Query("DELETE FROM team_sessions WHERE team_id = :teamId") suspend fun deleteSessionsForTeam(teamId: String)
+    @Query("SELECT * FROM team_sessions WHERE id = :id LIMIT 1") suspend fun getSession(id: String): TeamSessionEntity?
+    @Query("SELECT * FROM team_sessions WHERE id = :id LIMIT 1") fun observeSession(id: String): Flow<TeamSessionEntity?>
+    @Query("SELECT * FROM team_sessions WHERE team_id = :teamId ORDER BY updated_at DESC") fun observeSessions(teamId: String): Flow<List<TeamSessionEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSession(session: TeamSessionEntity)
+    @Query("UPDATE team_sessions SET status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateSessionState(sessionId: String, status: String, round: Int, hop: Int, updatedAt: Long)
+    @Query("UPDATE team_sessions SET title = :title, updated_at = :updatedAt WHERE id = :sessionId") suspend fun renameSession(sessionId: String, title: String, updatedAt: Long = System.currentTimeMillis())
+    @Query("DELETE FROM team_messages WHERE session_id = :sessionId") suspend fun deleteMessagesForSession(sessionId: String)
+    @Query("SELECT * FROM team_messages WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun messages(sessionId: String): List<TeamMessageEntity>
+    @Query("SELECT * FROM team_messages WHERE session_id = :sessionId ORDER BY created_at ASC") fun observeMessages(sessionId: String): Flow<List<TeamMessageEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMessage(message: TeamMessageEntity)
+    @Query("SELECT * FROM team_messages WHERE session_id = :sessionId AND is_internal_deliberation = 0 ORDER BY created_at ASC") suspend fun visibleMessages(sessionId: String): List<TeamMessageEntity>
+    @Query("SELECT * FROM blackboard_entries WHERE session_id = :sessionId ORDER BY updated_at ASC") suspend fun blackboard(sessionId: String): List<BlackboardEntryEntity>
+    @Query("SELECT * FROM blackboard_entries WHERE session_id = :sessionId ORDER BY updated_at ASC") fun observeBlackboard(sessionId: String): Flow<List<BlackboardEntryEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertBlackboard(entry: BlackboardEntryEntity)
+    @Query("DELETE FROM blackboard_entries WHERE session_id = :sessionId") suspend fun clearBlackboard(sessionId: String)
+    @Query("SELECT * FROM team_subtasks WHERE session_id = :sessionId ORDER BY rowid ASC") suspend fun subtasks(sessionId: String): List<TeamSubTaskEntity>
+    @Query("SELECT * FROM team_subtasks WHERE session_id = :sessionId ORDER BY rowid ASC") fun observeSubtasks(sessionId: String): Flow<List<TeamSubTaskEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSubtask(task: TeamSubTaskEntity)
+    @Query("UPDATE team_subtasks SET status = :status, retry_count = :retryCount, result_artifact_key = :resultArtifactKey, error_message = :errorMessage WHERE id = :taskId") suspend fun updateSubtask(taskId: String, status: String, retryCount: Int, resultArtifactKey: String?, errorMessage: String?)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertRunTrace(trace: RunTraceEntity)
+    @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun runTraces(sessionId: String): List<RunTraceEntity>
+    @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") fun observeRunTraces(sessionId: String): Flow<List<RunTraceEntity>>
+    @Transaction suspend fun appendEvent(session: TeamSessionEntity, message: TeamMessageEntity, updates: List<BlackboardEntryEntity>) { upsertSession(session); insertMessage(message); updates.forEach(::upsertBlackboard) }
+}

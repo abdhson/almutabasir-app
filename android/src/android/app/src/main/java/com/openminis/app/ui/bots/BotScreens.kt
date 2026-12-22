@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openminis.app.data.db.BotEntity
 import com.openminis.app.data.repository.BotRepository
+import com.openminis.app.multiagent.repository.AgentTeamRepository
 import com.openminis.app.data.repository.MCPRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.chat.ChatViewModel
@@ -69,14 +73,18 @@ fun BotListScreen(
     onBack: () -> Unit,
     onEdit: (String?) -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenTeams: () -> Unit = {},
 ) {
     val bots by botRepository.observeBots().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val teamRepository = remember { AgentTeamRepository(com.openminis.app.data.db.AppDatabase.getInstance(LocalContext.current)) }
     var deleteTarget by remember { mutableStateOf<BotEntity?>(null) }
+    var teamDeleteWarning by remember { mutableStateOf<Pair<BotEntity, List<String>>?>(null) }
     Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Text("المختبر والبوتات", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = onOpenTeams) { Text("الفرق") }
             Button(onClick = { onEdit(null) }) { Text("إنشاء") }
         }
         Spacer(Modifier.height(12.dp))
@@ -118,9 +126,23 @@ fun BotListScreen(
             title = { Text("حذف البوت؟") },
             text = { Text("سيُحذف البوت وكل جلساته المرتبطة به فقط. لن تُحذف أي جلسة عامة.") },
             confirmButton = {
-                TextButton(onClick = { scope.launch { botRepository.deleteBotAndSessions(bot.id); deleteTarget = null } }) { Text("حذف") }
+                TextButton(onClick = {
+                    scope.launch {
+                        val teams = teamRepository.teamsUsingBot(bot.id)
+                        if (teams.isNotEmpty()) teamDeleteWarning = bot to teams.map { it.name }
+                        else { botRepository.deleteBotAndSessions(bot.id); deleteTarget = null }
+                    }
+                }) { Text("حذف") }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("إلغاء") } },
+        )
+    }
+    teamDeleteWarning?.let { (bot, teams) ->
+        AlertDialog(
+            onDismissRequest = { teamDeleteWarning = null },
+            title = { Text("البوت مشارك في فريق") },
+            text = { Text("لا يمكن حذف ${bot.name} بصمت. الفرق المتأثرة: ${teams.joinToString("، ")}. أزل البوت من هذه الفرق أولاً.") },
+            confirmButton = { TextButton(onClick = { teamDeleteWarning = null }) { Text("حسناً") } },
         )
     }
 }
@@ -247,21 +269,28 @@ fun BotLabScreen(
         }
     }
     val messages = vm?.messages?.collectAsState(initial = emptyList())?.value.orEmpty()
+    val isStreaming = vm?.isStreaming?.collectAsState(initial = false)?.value == true
+    val listState = rememberLazyListState()
+    LaunchedEffect(messages.size, isStreaming) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(0)
+    }
     var input by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(ChatColors.background).imePadding().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("إلغاء") }
             Text("مختبر ${draft.name}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
         }
+        if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
         Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = Color.LightGray)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
             items(messages.reversed(), key = { it.id }) { message ->
                 Text(message.content, color = if (message.role == "user") LabGold else Color.White, modifier = Modifier.padding(vertical = 6.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, label = { Text("رسالة الاختبار") }, modifier = Modifier.weight(1f))
+            // [MULTI-AGENT HOOK] Keep the temporary lab composer identity-specific.
+            OutlinedTextField(input, { input = it }, label = { Text("رسالة إلى ${draft.name}") }, modifier = Modifier.weight(1f))
             IconButton(onClick = { if (input.isNotBlank()) { vm?.sendMessage(input); input = "" } }, enabled = vm != null) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = "إرسال", tint = LabGold)
             }
