@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.openminis.app.multiagent.db.TeamMessageEntity
@@ -148,10 +147,15 @@ fun AgentTeamRoomScreen(
 }
 
 private fun share(context: android.content.Context, text: String, filename: String) {
+    val safeText = if (text.length > MAX_SHARE_CHARS) {
+        text.take(MAX_SHARE_CHARS) + "\n\n[تم اختصار السجل لتفادي تجاوز حد المشاركة]"
+    } else {
+        text
+    }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, filename)
-        putExtra(Intent.EXTRA_TEXT, text)
+        putExtra(Intent.EXTRA_TEXT, safeText)
     }
     runCatching {
         if (intent.resolveActivity(context.packageManager) != null) {
@@ -159,6 +163,8 @@ private fun share(context: android.content.Context, text: String, filename: Stri
         }
     }
 }
+
+private const val MAX_SHARE_CHARS = 200_000
 
 @Composable
 private fun TeamMessageCard(message: TeamMessageEntity) {

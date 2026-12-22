@@ -85,24 +85,24 @@ fun BotListScreen(
     Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع") }
-            Text("المختبر والبوتات", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("المختبر والبوتات", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             OutlinedButton(onClick = onOpenTeams) { Text("الفرق") }
             Button(onClick = { onEdit(null) }) { Text("إنشاء") }
         }
         Spacer(Modifier.height(12.dp))
         if (bots.isEmpty()) {
-            Text("أنشئ بوتًا بتعليماته ونموذجه، ثم اختبره قبل الحفظ.", color = Color.LightGray)
+            Text("أنشئ بوتًا بتعليماته ونموذجه، ثم اختبره قبل الحفظ.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(bots, key = { it.id }) { bot ->
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF131E33))) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = LabGold, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(bot.name, fontWeight = FontWeight.Bold, color = Color.White)
-                            if (bot.description.isNotBlank()) Text(bot.description, color = Color.LightGray, maxLines = 2)
-                            Text("إصدار التعليمات ${bot.configVersion}", color = Color.Gray)
+                            Text(bot.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            if (bot.description.isNotBlank()) Text(bot.description, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            Text("إصدار التعليمات ${bot.configVersion}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = {
                             scope.launch {
@@ -114,9 +114,9 @@ fun BotListScreen(
                                 onOpenChat(session.id)
                             }
                         }) { Icon(Icons.Outlined.PlayArrow, contentDescription = "فتح المحادثة", tint = LabGold) }
-                        IconButton(onClick = { onEdit(bot.id) }) { Icon(Icons.Outlined.Edit, contentDescription = "تعديل", tint = Color.White) }
-                        IconButton(onClick = { scope.launch { botRepository.copy(bot) } }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "نسخ", tint = Color.White) }
-                        IconButton(onClick = { deleteTarget = bot }) { Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = Color.White) }
+                        IconButton(onClick = { onEdit(bot.id) }) { Icon(Icons.Outlined.Edit, contentDescription = "تعديل", tint = MaterialTheme.colorScheme.onSurface) }
+                        IconButton(onClick = { scope.launch { botRepository.copy(bot) } }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "نسخ", tint = MaterialTheme.colorScheme.onSurface) }
+                        IconButton(onClick = { deleteTarget = bot }) { Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.onSurface) }
                     }
                 }
             }
@@ -192,7 +192,7 @@ fun BotEditorScreen(
                     Text(selectedEntry?.model?.displayName ?: "اختيار النموذج")
                 }
             }
-            item { Text("الموصلات المتاحة", fontWeight = FontWeight.Bold, color = Color.White) }
+            item { Text("الموصلات المتاحة", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
             items(servers, key = { it.id }) { server ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Checkbox(
@@ -200,8 +200,8 @@ fun BotEditorScreen(
                         onCheckedChange = { checked -> selectedMcps = if (checked) selectedMcps + server.id else selectedMcps - server.id },
                     )
                     Column {
-                        Text(server.id, color = Color.White)
-                        if (!server.note.isNullOrBlank()) Text(server.note.orEmpty(), color = Color.Gray)
+                        Text(server.id, color = MaterialTheme.colorScheme.onSurface)
+                        if (!server.note.isNullOrBlank()) Text(server.note.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -292,10 +292,10 @@ fun BotLabScreen(
             Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
         }
         if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
-        Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = Color.LightGray)
+        Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
             items(messages.reversed(), key = { it.id }) { message ->
-                Text(message.content, color = if (message.role == "user") LabGold else Color.White, modifier = Modifier.padding(vertical = 6.dp))
+                Text(message.content, color = if (message.role == "user") LabGold else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

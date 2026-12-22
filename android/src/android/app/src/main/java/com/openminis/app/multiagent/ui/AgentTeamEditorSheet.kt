@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.multiagent.db.AgentTeamEntity
@@ -69,8 +68,8 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { OrchestrationMode.values().forEach { value -> TextButton(onClick = { mode = value.name }) { Text(value.name.take(9)) } } }
-                Row { Checkbox(autoSend, { autoSend = it }); Text("autoSendEnabled", color = Color.White) }
-                Row { Checkbox(approval, { approval = it }); Text("requireApprovalForDestructiveTools", color = Color.White) }
+                Row { Checkbox(autoSend, { autoSend = it }); Text("autoSendEnabled", color = MaterialTheme.colorScheme.onSurface) }
+                Row { Checkbox(approval, { approval = it }); Text("requireApprovalForDestructiveTools", color = MaterialTheme.colorScheme.onSurface) }
                 TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "إخفاء الإعدادات المتقدمة" else "الإعدادات المتقدمة") }
                 if (advanced) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -81,7 +80,7 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
                         OutlinedTextField(tokens, { tokens = it.filter(Char::isDigit) }, label = { Text("التوكنات") }, modifier = Modifier.weight(1f))
                         OutlinedTextField(timeout, { timeout = it.filter(Char::isDigit) }, label = { Text("المهلة") }, modifier = Modifier.weight(1f))
                     }
-                    Row { Checkbox(showDeliberation, { showDeliberation = it }); Text("إظهار المداولة افتراضياً", color = Color.White) }
+                    Row { Checkbox(showDeliberation, { showDeliberation = it }); Text("إظهار المداولة افتراضياً", color = MaterialTheme.colorScheme.onSurface) }
                 }
             }
         },
@@ -89,7 +88,7 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
             scope.launch {
                 repository.save(AgentTeamConfig(
                     id = target?.id ?: java.util.UUID.randomUUID().toString(), name = name,
-                    captainBotId = captain.ifBlank { selected.first() }, memberBotIds = selected,
+                    captainBotId = captain.ifBlank { selected.firstOrNull().orEmpty() }, memberBotIds = selected,
                     orchestrationMode = runCatching { OrchestrationMode.valueOf(mode) }.getOrDefault(OrchestrationMode.DEBATE_4PHASE),
                     autoSendEnabled = autoSend, requireApprovalForDestructiveTools = approval,
                     maxRounds = rounds.toIntOrNull()?.coerceIn(1, 10) ?: 3,

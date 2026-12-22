@@ -48,6 +48,7 @@ class TeamRoomController(
     private var runJob: Job? = null
     private var lastRun: RunRequest? = null
     private val runActive = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
@@ -77,6 +78,7 @@ class TeamRoomController(
         fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
     ) {
+        if (closed.get()) return
         if (!runActive.compareAndSet(false, true)) return
         _isRunning.value = true
         val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot)
@@ -99,8 +101,10 @@ class TeamRoomController(
                 ).collect { refreshPending() }
                 startForeground("اكتمل تشغيل ${config.name}")
             } catch (t: Throwable) {
-                if (t !is kotlinx.coroutines.CancellationException) _runError.value = t.message ?: "فشل تشغيل الفريق"
-                startForeground("تعذر تشغيل الفريق")
+                if (t !is kotlinx.coroutines.CancellationException) {
+                    _runError.value = t.message ?: "فشل تشغيل الفريق"
+                    startForeground("تعذر تشغيل الفريق")
+                }
             } finally {
                 refreshPending()
                 runActive.set(false)
@@ -193,10 +197,17 @@ class TeamRoomController(
     private fun startForeground(status: String) {
         val intent = Intent(appContext, AgentTeamForegroundService::class.java)
             .putExtra(AgentTeamForegroundService.EXTRA_STATUS, status)
-        androidx.core.content.ContextCompat.startForegroundService(appContext, intent)
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(appContext, intent) }
+            .onFailure { _runError.value = it.message ?: "تعذر بدء خدمة الفريق" }
     }
 
-    fun close() { orchestrator.cancel(sessionId); runJob?.cancel(); orchestrator.close(); scope.cancel() }
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        orchestrator.cancel(sessionId)
+        runJob?.cancel()
+        orchestrator.close()
+        scope.cancel()
+    }
 
     override fun onCleared() { close(); super.onCleared() }
 

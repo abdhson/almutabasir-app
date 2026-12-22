@@ -68,10 +68,18 @@ class TeamOrchestrator(
 
     suspend fun approvePendingAction(actionId: String, note: String? = null): String? {
         val action = pending[actionId] ?: return null
-        val result = executeApprovedTool(action.call)
-        dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_approved", System.currentTimeMillis(), 0, 0, 0, null, JSONObject().put("tool", action.call.toolId).put("note", note).toString()))
-        action.completion.complete(ToolApproval(true, result, note))
-        return result
+        return try {
+            val result = executeApprovedTool(action.call)
+            dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_approved", System.currentTimeMillis(), 0, 0, 0, null, JSONObject().put("tool", action.call.toolId).put("note", note).toString()))
+            action.completion.complete(ToolApproval(true, result, note))
+            result
+        } catch (error: CancellationException) {
+            action.completion.complete(ToolApproval(false, note = "تم إلغاء تنفيذ الأداة"))
+            throw error
+        } catch (error: Exception) {
+            action.completion.complete(ToolApproval(false, note = "فشل تنفيذ الأداة: ${error.message.orEmpty()}"))
+            null
+        }
     }
     suspend fun rejectPendingAction(actionId: String, note: String? = null) {
         val action = pending[actionId] ?: return
@@ -306,13 +314,35 @@ class TeamOrchestrator(
         channel.send(ActorMessage(prompt, reply))
         return withTimeout(120_000L) { reply.await() }
     }
-    private suspend fun checkpoint(sessionId: String, state: ControlState) { if (state.cancelled) throw CancellationException("team cancelled"); while (state.paused && !state.cancelled) state.resume.await(); if (state.cancelled) throw CancellationException("team cancelled") }
+    private suspend fun checkpoint(sessionId: String, state: ControlState) {
+        if (state.cancelled) throw CancellationException("team cancelled")
+        while (state.paused && !state.cancelled) state.awaitResume()
+        if (state.cancelled) throw CancellationException("team cancelled")
+    }
     private suspend fun persistTrace(trace: AgentRunTrace) { dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), trace.sessionId, trace.turnId, trace.actorBotId, JSONArray(trace.targetBotIds).toString(), trace.event, trace.startedAt, trace.durationMs, trace.inputTokens, trace.outputTokens, trace.error, trace.metadataJson)) }
     private suspend fun persistUserPrompt(sessionId: String, turnId: String, prompt: String) = dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.USER.name, null, "[]", MessageKind.USER_PROMPT.name, prompt, null, false, 0, 0, null, 0, 0, null, null, TeamMessageStatus.SENT.name, System.currentTimeMillis()))
     private suspend fun persistResponse(sessionId: String, turnId: String, botId: String, request: ActorMessage, envelope: TeamEnvelope, result: AgentInvocationResult) { envelope.blackboardUpdates.map { BlackboardEntryEntity(UUID.randomUUID().toString(), sessionId, it.key, it.category.name, JSONObject.quote(it.value), botId, 1, System.currentTimeMillis()) }.forEach { dao.upsertBlackboard(it) }; dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.AGENT.name, botId, JSONArray(envelope.mentions).toString(), envelope.kind.name, envelope.message, JSONObject().put("summary", envelope.summary).toString(), !envelope.done, 0, 0, result.modelUsed, result.inputTokens, result.outputTokens, result.latencyMs, null, TeamMessageStatus.SENT.name, System.currentTimeMillis())) }
     private suspend fun updateStatus(sessionId: String, status: TeamSessionStatus, round: Int, hop: Int) = dao.updateSessionState(sessionId, status.name, round, hop, System.currentTimeMillis())
     private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
-    private class ControlState { @Volatile var paused = false; @Volatile var cancelled = false; @Volatile var interruption: String? = null; var resume = CompletableDeferred<Unit>(); fun signal() { if (!resume.isCompleted) resume.complete(Unit); resume = CompletableDeferred() } }
+    private class ControlState {
+        @Volatile var paused = false
+        @Volatile var cancelled = false
+        @Volatile var interruption: String? = null
+        private val resumeLock = Any()
+        private var resume = CompletableDeferred<Unit>()
+
+        suspend fun awaitResume() {
+            val waiter = synchronized(resumeLock) { resume }
+            waiter.await()
+        }
+
+        fun signal() {
+            synchronized(resumeLock) {
+                if (!resume.isCompleted) resume.complete(Unit)
+                resume = CompletableDeferred()
+            }
+        }
+    }
     companion object { private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done." }
 }
