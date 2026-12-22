@@ -131,30 +131,39 @@ class TeamOrchestrator(
         while (remaining.isNotEmpty()) { checkpoint(sid, st); val ready = remaining.filter { it.dependsOnTaskIds.all(done::contains) }; if (ready.isEmpty()) error("DAG has a cycle or missing dependency")
             val wave: List<ActorResult> = coroutineScope {
                 ready.map { task ->
-                    async<ActorResult> {
-                        var attempt = 0
-                        while (true) {
-                            try {
-                                val result = dispatch(m[task.assignedBotId]!!, task.instructions, s, sid, st)
-                                dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null)
-                                return@async result
-                            } catch (error: Throwable) {
-                                if (error is CancellationException) throw error
-                                if (++attempt > task.maxRetries) {
-                                    dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, error.message)
-                                    throw error
-                                }
-                                dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, error.message)
-                                delay(s.retryDelayMs(attempt - 1))
-                            }
-                        }
-                    }
+                    async { dispatchWorkerWithRetry(task, m, s, sid, st) }
                 }.awaitAll()
             }
             output.addAll(wave)
             ready.forEach { done += it.id; remaining.remove(it) }
         }
         output += dispatch(m[c.captainBotId]!!, "Review worker outputs and provide the final answer for: $p", s, sid, st); return output
+    }
+
+    private suspend fun dispatchWorkerWithRetry(
+        task: TeamSubTaskSpec,
+        mailboxes: Map<String, Channel<ActorMessage>>,
+        safety: TeamSafety,
+        sessionId: String,
+        state: ControlState,
+    ): ActorResult {
+        var attempt = 0
+        while (true) {
+            try {
+                val result = dispatch(mailboxes[task.assignedBotId]!!, task.instructions, safety, sessionId, state)
+                dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null)
+                return result
+            } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+                if (++attempt > task.maxRetries) {
+                    dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, error.message)
+                    throw error
+                }
+                dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, error.message)
+                delay(safety.retryDelayMs(attempt - 1))
+            }
+        }
+        throw IllegalStateException("Worker retry loop ended unexpectedly")
     }
 
     private suspend fun dispatch(channel: Channel<ActorMessage>, prompt: String, safety: TeamSafety, sessionId: String, state: ControlState): ActorResult { checkpoint(sessionId, state); val reply = Channel<ActorResult>(1); channel.send(ActorMessage(prompt, reply)); return reply.receive() }
