@@ -355,7 +355,12 @@ lang: "auto"
         val file = fileLocation(context)
         if (!file.exists()) return null
         return try {
-            SoulMDParser.parse(file.readText())
+            val parsed = SoulMDParser.parse(file.readText())
+            if (io.github.nanomuse.identity.NanoMuseIdentity.isLegacyDefaultName(parsed.metadata.name)) {
+                parsed.copy(metadata = parsed.metadata.copy(name = SoulMetadata.DEFAULT.name))
+            } else {
+                parsed
+            }
         } catch (t: Throwable) {
             AppLogger.warning(TAG, "SOUL.md load failed: ${t.message}")
             null

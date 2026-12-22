@@ -289,7 +289,8 @@ fun NanoMuseHome(
     val requestBrief = remember(homeMessages) { io.github.nanomuse.ui.header.requestBrief(homeMessages.lastOrNull { it.role == "user" }?.content) }
     val statusLine = rememberNanoMuseStatusLine(streaming, mood, replying = replying, request = requestBrief)
     val soul by SoulStore.cachedMetadata.collectAsState()
-    val agentName = soul.name.trim().ifEmpty { stringResource(R.string.app_name) }
+    val appDisplayName = stringResource(R.string.app_name)
+    val agentName = io.github.nanomuse.identity.NanoMuseIdentity.displayName(soul.name, appDisplayName)
 
     fun readyMainChat(): com.openminis.app.ui.chat.ChatViewModel? {
         val vm = mainVm
@@ -363,7 +364,7 @@ fun NanoMuseHome(
     // Back: close the drawer → leave a non-chat tab → leave a side chat → (system) leave the app.
     val homeShown = phase == HomePhase.HOME
     BackHandler(enabled = homeShown && drawerState.isOpen) { closeDrawer() }
-    BackHandler(enabled = homeShown && !drawerState.isOpen && tab != HomeTab.CHAT) { tab = HomeTab.CHAT }
+    BackHandler(enabled = homeShown && !drawerState.isOpen && tab != HomeTab.CHAT) { tab = parentTabForBack(tab) }
     BackHandler(enabled = homeShown && !drawerState.isOpen && tab == HomeTab.CHAT && deviceChatId != null) { deviceChatId = null }
     BackHandler(enabled = homeShown && !drawerState.isOpen && tab == HomeTab.CHAT && deviceChatId == null && !isMainChat && mainSessionId != null) { showMain() }
 
@@ -647,6 +648,11 @@ fun NanoMuseHome(
 }
 
 private enum class HomePhase { LOADING, SETUP, HOME }
+
+internal fun parentTabForBack(tab: HomeTab): HomeTab = when (tab) {
+    HomeTab.IDEAS, HomeTab.FEED, HomeTab.GOALS -> HomeTab.LIBRARY
+    else -> HomeTab.CHAT
+}
 
 /** The big-face header on the four pages, with Muse's round hamburger and "•••" (sliders on the feed). */
 @Composable

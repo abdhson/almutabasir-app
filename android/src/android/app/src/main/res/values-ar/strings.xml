@@ -1452,7 +1452,7 @@
     <string name="nm_connectors_how_key">يتطلب مفتاحًا من الخدمة: %1$s. يُحفظ المفتاح في مدخل MCP على هذا الهاتف فقط.</string>
     <string name="nm_connectors_how_none">متاح للجميع؛ لا يلزم تسجيل الدخول.</string>
     <string name="nm_connectors_how_oauth">سجّل الدخول باستخدام حساب %1$s في المتصفح؛ ويسجّل ALMUTABASIR نفسه لدى الخدمة، فلا حاجة إلى إدخال أي شيء. يبقى الرمز المميز على هذا الهاتف.</string>
-    <string name="nm_connectors_intro">أتح للوكيل الوصول إلى الخدمات التي تستخدمها. كل موصل هو خادم MCP بعيد خاص بمزوّد الخدمة؛ ويتطلب معظمها تسجيل الدخول باستخدام حسابك الحالي، بينما يتطلب بعضها مفتاحًا. الخدمة المتصلة هي مدخل خادم MCP يمكن للوكيل استخدامه في أي محادثة.</string>
+    <string name="nm_connectors_intro">اربط المُتَبَصِّر بخدماتك المفضلة ليقرأ البيانات أو ينفذ المهام فيها مباشرةً داخل المحادثة. معظم الموصلات تعمل بتسجيل الدخول المعتاد أو بمفتاح وصول يُحفظ محليًا على هاتفك.</string>
     <string name="nm_connectors_key_placeholder">ألصق المفتاح</string>
     <string name="nm_connectors_manage">الإدارة في MCP</string>
     <string name="nm_connectors_needs_sign_in">يلزم تسجيل الدخول</string>
@@ -3365,4 +3365,21 @@
     <string name="nm_feed_quick_intro">خلاصة قصيرة تجمع ما يستحق انتباهك من ذاكرتك ومحادثاتك وأهدافك.</string>
     <string name="nm_goals_intro">أنشئ أهدافك وتابع تقدمك وروتيناتك في مكان واحد.</string>
     <string name="nm_back_to_library">العودة إلى المكتبة</string>
+    <string name="nm_models_results_count">%1$d من %2$d نموذج مطابق</string>
+    <string name="nm_models_total_count">%1$d نموذج</string>
+    <string name="nm_models_filter_all">الكل</string>
+    <string name="nm_models_filter_favorites">المفضلة</string>
+    <string name="nm_models_filter_vision">نماذج الرؤية</string>
+    <string name="nm_models_filter_audio">نماذج الصوت</string>
+    <string name="nm_models_filter_free">مجانية</string>
+    <string name="nm_models_filter_all_providers">كل المزوّدين</string>
+    <string name="nm_models_favorites_section">المفضلة والمثبتة</string>
+    <string name="nm_models_favorites_empty">اضغط على أيقونة النجمة بجانب أي نموذج لتثبيته هنا.</string>
+    <string name="nm_models_pin">تثبيت في المفضلة</string>
+    <string name="nm_models_unpin">إزالة من المفضلة</string>
+    <string name="nm_models_badge_free">مجاني</string>
+    <string name="settings_root_intro">تحكّم في النماذج والتحكم بالشاشة والهوية والخصوصية والأدوات المتقدمة من مكان واحد.</string>
+    <string name="settings_hub_intelligence_intro">أضف مزوّدي الذكاء الاصطناعي، ونظّم مجموعات النماذج، واختر النموذج المناسب لكل مهمة.</string>
+    <string name="settings_hub_control_voice_intro">اضبط التحكم باللمس والصوت والعمل في الخلفية وأذونات الجهاز للوصول السلس.</string>
+    <string name="soul_lang_ar">العربية</string>
 </resources>

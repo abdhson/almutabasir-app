@@ -2603,7 +2603,11 @@ fun ChatScreen(
                             // stays recognizable under the same Muse face.
                             val topBarSoul by com.openminis.app.agent.SoulStore
                                 .cachedMetadata.collectAsState()
-                            val displayTitle = topBarSoul.name.trim().ifEmpty { stringResource(R.string.app_name) }
+                            val appDisplayName = stringResource(R.string.app_name)
+                            val displayTitle = io.github.nanomuse.identity.NanoMuseIdentity.displayName(
+                                topBarSoul.name,
+                                appDisplayName,
+                            )
                             val nmPillTitle = if (nmSideChat) {
                                 sessionTitle?.trim()?.ifEmpty { null }
                                     ?: stringResource(R.string.nm_drawer_untitled)

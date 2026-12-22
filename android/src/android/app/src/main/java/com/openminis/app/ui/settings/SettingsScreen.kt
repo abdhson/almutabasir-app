@@ -61,12 +61,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState // nanoMuse
 import androidx.compose.runtime.collectAsState // nanoMuse: the hub's device list for the Coding row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -153,7 +155,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showFeedbackSheet by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedHub by remember { mutableStateOf<SettingsHub?>(null) }
+    var selectedHubName by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedHub = selectedHubName?.let { saved -> SettingsHub.values().firstOrNull { it.name == saved } }
+    fun selectHub(hub: SettingsHub?) { selectedHubName = hub?.name }
+    BackHandler(enabled = selectedHub != null) { selectHub(null) }
     // nanoMuse: Muse's settings page — the round back glyph, the title centred,
     // white cards of outlined-glyph rows on the grey canvas, no section headers
     // or subtitles. Every OpenMinis entry is kept; they are regrouped the way
@@ -206,9 +211,13 @@ fun SettingsScreen(
         containerColor = io.github.nanomuse.ui.home.MuseTones.canvas,
         topBar = {
             io.github.nanomuse.ui.muse.MuseTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = {
+                    Text(
+                        stringResource(selectedHub?.titleRes ?: R.string.settings_title),
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = { if (selectedHub != null) selectedHub = null else onBack() }) {
+                    IconButton(onClick = { if (selectedHub != null) selectHub(null) else onBack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.settings_back),
@@ -300,11 +309,15 @@ fun SettingsScreen(
             } else {
                 // Root of Settings is intentionally a hub: exactly five closed cards.
                 // No SettingsSubpage or legacy SettingsCategoryCard is composed here.
-                SettingsHubCard(SettingsHub.INTELLIGENCE) { selectedHub = SettingsHub.INTELLIGENCE }
-                SettingsHubCard(SettingsHub.CONTROL_VOICE) { selectedHub = SettingsHub.CONTROL_VOICE }
-                SettingsHubCard(SettingsHub.IDENTITY) { selectedHub = SettingsHub.IDENTITY }
-                SettingsHubCard(SettingsHub.PRIVACY_MEMORY) { selectedHub = SettingsHub.PRIVACY_MEMORY }
-                SettingsHubCard(SettingsHub.ADVANCED) { selectedHub = SettingsHub.ADVANCED }
+                io.github.nanomuse.ui.muse.MuseCaption(
+                    stringResource(R.string.settings_root_intro),
+                    Modifier.padding(bottom = 6.dp),
+                )
+                SettingsHubCard(SettingsHub.INTELLIGENCE) { selectHub(SettingsHub.INTELLIGENCE) }
+                SettingsHubCard(SettingsHub.CONTROL_VOICE) { selectHub(SettingsHub.CONTROL_VOICE) }
+                SettingsHubCard(SettingsHub.IDENTITY) { selectHub(SettingsHub.IDENTITY) }
+                SettingsHubCard(SettingsHub.PRIVACY_MEMORY) { selectHub(SettingsHub.PRIVACY_MEMORY) }
+                SettingsHubCard(SettingsHub.ADVANCED) { selectHub(SettingsHub.ADVANCED) }
                 SettingsFooter(context)
             }
 
@@ -441,6 +454,17 @@ private fun SettingsSubpage(
             "الإعلانات" to onAnnouncementsClick,
             "حول التطبيق" to onAboutClick,
             "السجلات" to onLogsClick,
+        )
+    }
+    val introRes = when (hub) {
+        SettingsHub.INTELLIGENCE -> R.string.settings_hub_intelligence_intro
+        SettingsHub.CONTROL_VOICE -> R.string.settings_hub_control_voice_intro
+        else -> null
+    }
+    if (introRes != null) {
+        io.github.nanomuse.ui.muse.MuseCaption(
+            stringResource(introRes),
+            Modifier.padding(bottom = 6.dp),
         )
     }
     io.github.nanomuse.ui.muse.MuseCard {

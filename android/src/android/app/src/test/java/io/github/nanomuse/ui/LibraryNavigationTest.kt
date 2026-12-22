@@ -32,4 +32,18 @@ class LibraryNavigationTest {
         assertTrue(arabic.contains("name=\"nm_feed_quick_intro\""))
         assertTrue(arabic.contains("name=\"nm_goals_intro\""))
     }
+
+    @Test
+    fun systemBackFromLibraryChildTabsReturnsToLibrary() {
+        val home = source("src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt")
+        assertTrue(home.contains("tab = parentTabForBack(tab)"))
+        assertTrue(home.contains("HomeTab.IDEAS, HomeTab.FEED, HomeTab.GOALS -> HomeTab.LIBRARY"))
+    }
+
+    @Test
+    fun settingsHubUsesSaveableStateAndBackHandler() {
+        val settings = source("src/main/java/com/openminis/app/ui/settings/SettingsScreen.kt")
+        assertTrue(settings.contains("rememberSaveable { mutableStateOf<String?>(null) }"))
+        assertTrue(settings.contains("BackHandler(enabled = selectedHub != null) { selectHub(null) }"))
+    }
 }

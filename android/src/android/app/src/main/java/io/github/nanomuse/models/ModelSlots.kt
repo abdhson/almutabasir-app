@@ -7,6 +7,8 @@ import com.openminis.app.data.model.ModelGroup
 import com.openminis.app.data.model.ProviderCredential
 import com.openminis.app.data.model.ProviderInstance
 import com.openminis.app.data.model.ProviderType
+import com.openminis.app.data.model.hasAudioInput
+import com.openminis.app.data.model.hasAudioOutput
 import com.openminis.app.data.model.hasImageInput
 import com.openminis.app.data.repository.ProviderRepository
 import io.github.nanomuse.avatar.ImageGen
@@ -58,6 +60,9 @@ object ModelSlots {
         val entryId: String? = null,
         val recommended: Boolean = false,
         val displayName: String? = null,
+        val supportsVision: Boolean = false,
+        val supportsAudio: Boolean = false,
+        val isFree: Boolean = false,
     )
 
     /** One group of the picker: nanoMuse Cloud first when signed in, then each configured own provider. */
@@ -254,13 +259,33 @@ object ModelSlots {
         Slot.CHAT -> {
             val rec = if (cloud) NanoMuseCloud.recommendedModelId(context) else defaultOf(context, inst, slot)
             chatEntriesOf(context, inst).map {
-                Option(inst, it.model.id, it.id, recommended = it.model.id.equals(rec, ignoreCase = true), displayName = it.model.displayName)
+                Option(
+                    inst,
+                    it.model.id,
+                    it.id,
+                    recommended = it.model.id.equals(rec, ignoreCase = true),
+                    displayName = it.model.displayName,
+                    supportsVision = it.model.hasImageInput,
+                    supportsAudio = it.model.hasAudioInput || it.model.hasAudioOutput ||
+                        ModelPickerSupport.looksLikeAudio(it.model.id, it.model.displayName),
+                    isFree = ModelPickerSupport.isFree(it.model.id, it.model.displayName),
+                )
             }
         }
         Slot.HANDS -> {
             val rec = if (cloud) NanoMuseCloud.sightedModelId(context) else defaultOf(context, inst, slot)
             handsEntriesOf(context, inst).map {
-                Option(inst, it.model.id, it.id, recommended = it.model.id.equals(rec, ignoreCase = true), displayName = it.model.displayName)
+                Option(
+                    inst,
+                    it.model.id,
+                    it.id,
+                    recommended = it.model.id.equals(rec, ignoreCase = true),
+                    displayName = it.model.displayName,
+                    supportsVision = true,
+                    supportsAudio = it.model.hasAudioInput || it.model.hasAudioOutput ||
+                        ModelPickerSupport.looksLikeAudio(it.model.id, it.model.displayName),
+                    isFree = ModelPickerSupport.isFree(it.model.id, it.model.displayName),
+                )
             }
         }
         Slot.IMAGE -> {
@@ -269,7 +294,15 @@ object ModelSlots {
                 val listed = ImageGen.availableModels(context, inst)
                 val rec = if (cloud) listed.firstOrNull() else ImageGen.recommendedModel(context, inst).takeIf { it.isNotBlank() }
                 val ids = listed.ifEmpty { listOfNotNull(rec) }
-                ids.map { Option(inst, it, recommended = it.equals(rec, ignoreCase = true)) }
+                ids.map {
+                    Option(
+                        inst,
+                        it,
+                        recommended = it.equals(rec, ignoreCase = true),
+                        supportsVision = true,
+                        isFree = ModelPickerSupport.isFree(it),
+                    )
+                }
             }
         }
         Slot.VIDEO -> {
@@ -279,7 +312,14 @@ object ModelSlots {
                 // what the key answered for plus the person's own video entries; the default
                 // alone until a first check has run and nothing is listed (#508)
                 val ids = MediaModels.videoChoices(context, inst).ifEmpty { listOf(rec) }
-                ids.map { Option(inst, it, recommended = it.equals(rec, ignoreCase = true)) }
+                ids.map {
+                    Option(
+                        inst,
+                        it,
+                        recommended = it.equals(rec, ignoreCase = true),
+                        isFree = ModelPickerSupport.isFree(it),
+                    )
+                }
             }
         }
     }
