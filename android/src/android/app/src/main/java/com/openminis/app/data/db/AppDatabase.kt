@@ -14,6 +14,8 @@ import com.openminis.app.multiagent.db.TeamSessionEntity
 import com.openminis.app.multiagent.db.TeamSubTaskEntity
 import com.openminis.app.multiagent.db.RunTraceEntity
 
+const val APP_DATABASE_VERSION = 14
+
 @Database(
     entities = [
         ChatSessionEntity::class,
@@ -29,7 +31,7 @@ import com.openminis.app.multiagent.db.RunTraceEntity
         TeamSubTaskEntity::class,
         RunTraceEntity::class,
     ],
-    version = 14,
+    version = APP_DATABASE_VERSION,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no

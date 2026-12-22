@@ -28,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -170,14 +171,16 @@ fun BotEditorScreen(
     var selectedMcps by remember(bot?.id) { mutableStateOf(mcpIds(bot).toSet()) }
     var pickerOpen by remember { mutableStateOf(false) }
     val selectedEntry = config.modelEntries.firstOrNull { it.id == selectedId }
+    val canTest = BotDraft(name, icon, description, prompt, selectedEntry?.id, selectedEntry?.providerInstanceId, selectedMcps).canStartLab()
     Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع") }
-            Text(if (bot == null) "إنشاء بوت" else "تعديل البوت", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (bot == null) "إنشاء بوت" else "تعديل البوت", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Button(onClick = {
                 val draft = BotDraft(name, icon, description, prompt, selectedEntry?.id, selectedEntry?.providerInstanceId, selectedMcps)
+                if (!draft.canStartLab()) return@Button
                 onLab(draft)
-            }, enabled = name.isNotBlank() && selectedEntry != null && prompt.isNotBlank()) { Text("اختبر") }
+            }, enabled = canTest) { Text("اختبر") }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, modifier = Modifier.fillMaxWidth()) }
@@ -241,6 +244,12 @@ data class BotDraft(
     val mcpIds: Set<String>,
 )
 
+fun BotDraft.canStartLab(): Boolean =
+    name.isNotBlank() &&
+        systemPrompt.isNotBlank() &&
+        !modelEntryId.isNullOrBlank() &&
+        !providerInstanceId.isNullOrBlank()
+
 @Composable
 fun BotLabScreen(
     draft: BotDraft,
@@ -257,6 +266,7 @@ fun BotLabScreen(
     var sessionId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
+        if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
         val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
         mcpRepository?.servers?.value?.forEach { server ->
