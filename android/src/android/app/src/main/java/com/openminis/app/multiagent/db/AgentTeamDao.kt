@@ -40,5 +40,10 @@ interface AgentTeamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertRunTrace(trace: RunTraceEntity)
     @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun runTraces(sessionId: String): List<RunTraceEntity>
     @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") fun observeRunTraces(sessionId: String): Flow<List<RunTraceEntity>>
-    @Transaction suspend fun appendEvent(session: TeamSessionEntity, message: TeamMessageEntity, updates: List<BlackboardEntryEntity>) { upsertSession(session); insertMessage(message); updates.forEach(::upsertBlackboard) }
+    @Transaction
+    suspend fun appendEvent(session: TeamSessionEntity, message: TeamMessageEntity, updates: List<BlackboardEntryEntity>) {
+        upsertSession(session)
+        insertMessage(message)
+        for (entry in updates) upsertBlackboard(entry)
+    }
 }

@@ -77,7 +77,8 @@ fun BotListScreen(
 ) {
     val bots by botRepository.observeBots().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    val teamRepository = remember { AgentTeamRepository(com.openminis.app.data.db.AppDatabase.getInstance(LocalContext.current)) }
+    val context = LocalContext.current
+    val teamRepository = remember(context) { AgentTeamRepository(com.openminis.app.data.db.AppDatabase.getInstance(context)) }
     var deleteTarget by remember { mutableStateOf<BotEntity?>(null) }
     var teamDeleteWarning by remember { mutableStateOf<Pair<BotEntity, List<String>>?>(null) }
     Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {

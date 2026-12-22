@@ -39,9 +39,9 @@ class TeamOrchestrator(
     private val pending = ConcurrentHashMap<String, PendingToolAction>()
 
     fun pause(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.paused = true; scope.launch { dao.updateSessionState(sessionId, TeamSessionStatus.PAUSED.name, 0, 0, System.currentTimeMillis()) } }
-    fun resume(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.resume.signal(); controls[sessionId]?.paused = false }
-    fun cancel(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.cancelled = true; controls[sessionId]?.resume.signal() }
-    fun interruptWithUserMessage(sessionId: String, message: String) { controls.getOrPut(sessionId) { ControlState() }.interruption = message; controls[sessionId]?.paused = false; controls[sessionId]?.resume.signal() }
+    fun resume(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.signal(); controls[sessionId]?.paused = false }
+    fun cancel(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.cancelled = true; controls[sessionId]?.signal() }
+    fun interruptWithUserMessage(sessionId: String, message: String) { controls.getOrPut(sessionId) { ControlState() }.interruption = message; controls[sessionId]?.paused = false; controls[sessionId]?.signal() }
     fun pendingActions(sessionId: String): List<PendingToolAction> = pending.values.filter { it.sessionId == sessionId }
 
     suspend fun approvePendingAction(actionId: String, note: String? = null): String? {
@@ -129,7 +129,30 @@ class TeamOrchestrator(
         val tasks = if (supplied.isNotEmpty()) supplied else c.memberBotIds.filter { it != c.captainBotId }.map { TeamSubTaskSpec(assignedBotId = it, title = "Worker $it", instructions = p) }
         val done = mutableSetOf<String>(); val output = mutableListOf<ActorResult>(); val remaining = tasks.toMutableList()
         while (remaining.isNotEmpty()) { checkpoint(sid, st); val ready = remaining.filter { it.dependsOnTaskIds.all(done::contains) }; if (ready.isEmpty()) error("DAG has a cycle or missing dependency")
-            val wave = coroutineScope { ready.map { task -> async { var attempt = 0; while (true) try { val r = dispatch(m[task.assignedBotId]!!, task.instructions, s, sid, st); dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null); return@async r } catch (e: Throwable) { if (e is CancellationException) throw e; if (++attempt > task.maxRetries) { dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, e.message); throw e }; dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, e.message); delay(s.retryDelayMs(attempt - 1)) } } }.awaitAll() }; output += wave; ready.forEach { done += it.id; remaining.remove(it) }
+            val wave: List<ActorResult> = coroutineScope {
+                ready.map { task ->
+                    async<ActorResult> {
+                        var attempt = 0
+                        while (true) {
+                            try {
+                                val result = dispatch(m[task.assignedBotId]!!, task.instructions, s, sid, st)
+                                dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null)
+                                return@async result
+                            } catch (error: Throwable) {
+                                if (error is CancellationException) throw error
+                                if (++attempt > task.maxRetries) {
+                                    dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, error.message)
+                                    throw error
+                                }
+                                dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, error.message)
+                                delay(s.retryDelayMs(attempt - 1))
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+            output.addAll(wave)
+            ready.forEach { done += it.id; remaining.remove(it) }
         }
         output += dispatch(m[c.captainBotId]!!, "Review worker outputs and provide the final answer for: $p", s, sid, st); return output
     }
