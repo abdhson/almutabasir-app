@@ -6352,7 +6352,7 @@ fun ChatScreen(
                                     // right than every other composer
                                     // element.
                                     contentPadding = PaddingValues(
-                                        start = 12.dp,
+                                        start = 16.dp,
                                         top = 7.dp,
                                         end = if (nmShowExpandComposer) 30.dp else 12.dp,
                                         bottom = 7.dp,

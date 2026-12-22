@@ -11,6 +11,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+internal fun botEntryBinding(modelEntryId: String): String =
+    "{\"type\":\"entry\",\"entryId\":${org.json.JSONObject.quote(modelEntryId)}}"
+
 class BotRepository(private val database: AppDatabase) {
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val botDao = database.botDao()
@@ -79,7 +82,7 @@ class BotRepository(private val database: AppDatabase) {
             modelId = bot.modelEntryId,
             createdAt = now,
             updatedAt = now,
-            modelBinding = bot.modelEntryId,
+            modelBinding = botEntryBinding(bot.modelEntryId),
             source = "bot",
             botId = bot.id,
             botSystemPromptSnapshot = bot.systemPrompt,
@@ -102,7 +105,7 @@ class BotRepository(private val database: AppDatabase) {
             modelId = modelEntryId,
             createdAt = now,
             updatedAt = now,
-            modelBinding = modelEntryId,
+            modelBinding = botEntryBinding(modelEntryId),
             source = "bot_lab",
             botId = null,
             botSystemPromptSnapshot = systemPrompt,

@@ -891,6 +891,7 @@ class ChatViewModel(
      *  this, opening a session that previously fell back mid-run flashes the
      *  default model name for one frame before the persisted binding settles. */
     private val sessionLoaded = MutableStateFlow(false)
+    val sessionReady: StateFlow<Boolean> = sessionLoaded.asStateFlow()
     val nmSessionReady: Boolean get() = sessionLoaded.value // nanoMuse: guard UI clears before a send.
 
     // nanoMuse: automated callers must wait for history, not merely the selected provider.

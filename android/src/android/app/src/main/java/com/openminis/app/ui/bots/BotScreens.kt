@@ -60,6 +60,7 @@ import com.openminis.app.ui.components.UnifiedModelPickerSheet
 import com.openminis.app.ui.theme.ChatColors
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOf
 import org.json.JSONArray
@@ -272,21 +273,28 @@ fun BotLabScreen(
 ) {
     val context = LocalContext.current
     var sessionId by remember { mutableStateOf<String?>(null) }
+    var setupError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
-        val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
-        val enabledMcpIds = draft.mcpIds
-        withContext(Dispatchers.IO) {
-            mcpRepository?.servers?.value?.forEach { server ->
-                mcpRepository.setSessionOverride(session.id, server.id, server.id in enabledMcpIds)
+        try {
+            val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
+            val enabledMcpIds = draft.mcpIds
+            withContext(Dispatchers.IO) {
+                mcpRepository?.servers?.value?.forEach { server ->
+                    mcpRepository.setSessionOverride(session.id, server.id, server.id in enabledMcpIds)
+                }
             }
+            sessionId = session.id
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            setupError = error.message?.takeIf { it.isNotBlank() } ?: "تعذر تجهيز جلسة المختبر"
         }
-        sessionId = session.id
     }
     val vm = sessionId?.let { id ->
         remember(id) {
-            ChatViewModel(id, chatRepository, providerRepository, context, memoryRepository, skillRepository, mcpRepository)
+            ChatViewModel(id, chatRepository, providerRepository, context, memoryRepository, skillRepository, mcpRepository, botRepository)
         }
     }
     // Keep collectAsState calls unconditional. A conditional produceState slot can
@@ -295,8 +303,14 @@ fun BotLabScreen(
         ?: remember { flowOf(emptyList<com.openminis.app.ui.chat.ChatMessage>()) }
     val streamingFlow = vm?.isStreaming
         ?: remember { flowOf(false) }
+    val readyFlow = vm?.sessionReady
+        ?: remember { flowOf(false) }
+    val errorFlow = vm?.error
+        ?: remember { flowOf<String?>(null) }
     val messages by messagesFlow.collectAsState(initial = emptyList())
     val isStreaming by streamingFlow.collectAsState(initial = false)
+    val sessionReady by readyFlow.collectAsState(initial = false)
+    val error by errorFlow.collectAsState(initial = null)
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, isStreaming) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(0)
@@ -309,6 +323,9 @@ fun BotLabScreen(
             Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
         }
         if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
+        if (vm != null && !sessionReady) Text("جارٍ تجهيز جلسة المختبر…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        setupError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
             items(messages.reversed(), key = { it.id }) { message ->
@@ -318,7 +335,13 @@ fun BotLabScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             // [MULTI-AGENT HOOK] Keep the temporary lab composer identity-specific.
             OutlinedTextField(input, { input = it }, label = { Text("رسالة إلى ${draft.name}") }, modifier = Modifier.weight(1f))
-            IconButton(onClick = { if (input.isNotBlank()) { vm?.sendMessage(input); input = "" } }, enabled = vm != null) {
+            IconButton(onClick = {
+                if (sessionReady && input.isNotBlank()) {
+                    val text = input
+                    vm?.sendMessage(text)
+                    input = ""
+                }
+            }, enabled = vm != null && sessionReady) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = "إرسال", tint = LabGold)
             }
         }

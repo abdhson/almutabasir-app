@@ -25,13 +25,15 @@ import com.openminis.app.multiagent.db.AgentTeamEntity
 import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.model.OrchestrationMode
 import com.openminis.app.multiagent.repository.AgentTeamRepository
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 @Composable
 fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntity?, botRepository: BotRepository?, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val bots by (botRepository?.observeBots()?.collectAsState(initial = emptyList()) ?: remember { mutableStateOf(emptyList()) })
+    val botsFlow = botRepository?.observeBots() ?: remember { flowOf(emptyList()) }
+    val bots by botsFlow.collectAsState(initial = emptyList())
     var name by remember(target?.id) { mutableStateOf(target?.name ?: "فريق جديد") }
     var selected by remember(target?.id) { mutableStateOf(target?.let { parseEditorIds(it.memberBotIdsJson) } ?: bots.take(2).map { it.id }) }
     var captain by remember(target?.id) { mutableStateOf(target?.captainBotId ?: selected.firstOrNull().orEmpty()) }
