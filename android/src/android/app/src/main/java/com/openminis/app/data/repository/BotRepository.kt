@@ -113,8 +113,10 @@ class BotRepository(private val database: AppDatabase) {
     }
 
     suspend fun discardLabSession(sessionId: String) {
-        chatDao.deleteMessages(sessionId)
-        chatDao.deleteSession(sessionId)
+        database.withTransaction {
+            chatDao.deleteMessages(sessionId)
+            chatDao.deleteSession(sessionId)
+        }
     }
 
     fun discardLabSessionEventually(sessionId: String) {

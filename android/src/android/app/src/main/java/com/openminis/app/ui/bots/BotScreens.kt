@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -58,6 +59,9 @@ import com.openminis.app.ui.components.PickerModalityFilter
 import com.openminis.app.ui.components.UnifiedModelPickerSheet
 import com.openminis.app.ui.theme.ChatColors
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flowOf
 import org.json.JSONArray
 
 private val LabGold = Color(0xFFD4AF37)
@@ -82,7 +86,7 @@ fun BotListScreen(
     val teamRepository = remember(context) { AgentTeamRepository(com.openminis.app.data.db.AppDatabase.getInstance(context)) }
     var deleteTarget by remember { mutableStateOf<BotEntity?>(null) }
     var teamDeleteWarning by remember { mutableStateOf<Pair<BotEntity, List<String>>?>(null) }
-    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(ChatColors.background).statusBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Text("المختبر والبوتات", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -108,8 +112,11 @@ fun BotListScreen(
                             scope.launch {
                                 val session = botRepository.existingSessionForBot(bot.id)
                                     ?: botRepository.createBotSession(bot)
-                                mcpRepository?.servers?.value?.forEach { server ->
-                                    mcpRepository.setSessionOverride(session.id, server.id, server.id in mcpIds(bot))
+                                val enabledMcpIds = mcpIds(bot).toSet()
+                                withContext(Dispatchers.IO) {
+                                    mcpRepository?.servers?.value?.forEach { server ->
+                                        mcpRepository.setSessionOverride(session.id, server.id, server.id in enabledMcpIds)
+                                    }
                                 }
                                 onOpenChat(session.id)
                             }
@@ -160,8 +167,9 @@ fun BotEditorScreen(
     onLab: (BotDraft) -> Unit,
 ) {
     val config by providerRepository.config.collectAsState()
-    val servers = mcpRepository?.servers?.collectAsState()?.value
-        ?: emptyList<com.openminis.app.data.repository.MCPRepository.MCPServerConfig>()
+    val serversFlow = mcpRepository?.servers
+        ?: remember { flowOf(emptyList<com.openminis.app.data.repository.MCPRepository.MCPServerConfig>()) }
+    val servers by serversFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var name by remember(bot?.id) { mutableStateOf(bot?.name ?: "") }
     var icon by remember(bot?.id) { mutableStateOf(bot?.iconKey ?: "smart_toy") }
@@ -172,7 +180,7 @@ fun BotEditorScreen(
     var pickerOpen by remember { mutableStateOf(false) }
     val selectedEntry = config.modelEntries.firstOrNull { it.id == selectedId }
     val canTest = BotDraft(name, icon, description, prompt, selectedEntry?.id, selectedEntry?.providerInstanceId, selectedMcps).canStartLab()
-    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(ChatColors.background).statusBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Text(if (bot == null) "إنشاء بوت" else "تعديل البوت", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -268,8 +276,11 @@ fun BotLabScreen(
         if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
         val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
-        mcpRepository?.servers?.value?.forEach { server ->
-            mcpRepository.setSessionOverride(session.id, server.id, server.id in draft.mcpIds)
+        val enabledMcpIds = draft.mcpIds
+        withContext(Dispatchers.IO) {
+            mcpRepository?.servers?.value?.forEach { server ->
+                mcpRepository.setSessionOverride(session.id, server.id, server.id in enabledMcpIds)
+            }
         }
         sessionId = session.id
     }
@@ -278,17 +289,23 @@ fun BotLabScreen(
             ChatViewModel(id, chatRepository, providerRepository, context, memoryRepository, skillRepository, mcpRepository)
         }
     }
-    val messages = vm?.messages?.collectAsState(initial = emptyList())?.value.orEmpty()
-    val isStreaming = vm?.isStreaming?.collectAsState(initial = false)?.value == true
+    // Keep collectAsState calls unconditional. A conditional produceState slot can
+    // be restored as SaveableHolder when the ViewModel appears after session creation.
+    val messagesFlow = vm?.messages
+        ?: remember { flowOf(emptyList<com.openminis.app.ui.chat.ChatMessage>()) }
+    val streamingFlow = vm?.isStreaming
+        ?: remember { flowOf(false) }
+    val messages by messagesFlow.collectAsState(initial = emptyList())
+    val isStreaming by streamingFlow.collectAsState(initial = false)
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, isStreaming) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
     var input by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(ChatColors.background).imePadding().navigationBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(ChatColors.background).statusBarsPadding().imePadding().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("إلغاء") }
-            Text("مختبر ${draft.name}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("مختبر ${draft.name}", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
         }
         if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
@@ -307,7 +324,10 @@ fun BotLabScreen(
         }
     }
     androidx.compose.runtime.DisposableEffect(sessionId) {
-        onDispose { sessionId?.let(botRepository::discardLabSessionEventually) }
+        onDispose {
+            vm?.cancelStream()
+            sessionId?.let(botRepository::discardLabSessionEventually)
+        }
     }
 }
 

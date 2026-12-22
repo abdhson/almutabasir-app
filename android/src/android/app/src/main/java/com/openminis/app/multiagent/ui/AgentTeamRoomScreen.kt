@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -66,7 +67,7 @@ fun AgentTeamRoomScreen(
         (listOf("@all") + handles.filter { it.startsWith(mentionQuery, ignoreCase = true) }.map { "@$it" }).distinct()
     } else emptyList()
 
-    Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(12.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().navigationBarsPadding().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Column(Modifier.weight(1f)) {
