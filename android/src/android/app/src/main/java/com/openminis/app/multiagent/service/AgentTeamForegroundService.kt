@@ -64,7 +64,7 @@ class AgentTeamForegroundService : Service() {
     fun persistStatus(status: String) {
         serviceScope.launch {
             prefs.edit().putString(KEY_STATUS, status).putLong(KEY_UPDATED_AT, System.currentTimeMillis()).apply()
-            if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this@AgentTeamForegroundService, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                 runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(status)) }
             }
         }
