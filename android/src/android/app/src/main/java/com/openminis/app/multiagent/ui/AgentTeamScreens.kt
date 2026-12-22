@@ -82,8 +82,12 @@ fun AgentTeamListScreen(
                         val entry = providerRepository?.config?.value?.modelEntries?.firstOrNull()
                         if (botRepository != null && entry != null) scope.launch {
                             val preset = TeamPreset.createGrokTeam(botRepository, entry.id, entry.providerInstanceId)
-                            repository.save(preset.config)
-                            notice = "تم إنشاء فريق Grok من أربعة بوتات"
+                            if (preset == null) {
+                                notice = "اختر نموذجاً وموصلاً صالحين أولاً"
+                            } else {
+                                repository.save(preset.config)
+                                notice = "تم إنشاء فريق Grok من أربعة بوتات"
+                            }
                         }
                     },
                 ) { Text("إنشاء فريق Grok الجاهز") }

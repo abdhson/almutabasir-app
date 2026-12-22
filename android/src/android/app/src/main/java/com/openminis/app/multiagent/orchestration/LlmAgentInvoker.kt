@@ -36,7 +36,9 @@ class LlmAgentInvoker(
                 val llmError = error as? LLMError
                 val fallbackAllowed = llmError?.isFallbackable == true && fallbackId != null && selectedId != fallbackId
                 if (fallbackAllowed) {
-                    selectedId = fallbackId!!
+                    val nextModel = fallbackId
+                    if (nextModel == null) break
+                    selectedId = nextModel
                     attempt = 0
                     continue
                 }
@@ -49,19 +51,14 @@ class LlmAgentInvoker(
 
     private suspend fun invokeOnce(request: AgentInvocation, modelId: String): AgentInvocationResult {
         val provider = providersByModel[modelId] ?: error("No provider configured for model $modelId")
-        val unknownToolIds = request.allowedToolIds - toolsById.keys
-        require(unknownToolIds.isEmpty()) {
-            "Unknown team tool ids: ${unknownToolIds.sorted().joinToString(", ")}"
-        }
-        val tools = request.allowedToolIds.mapNotNull { toolsById[it] }
+        val resolvedTools = TeamToolAllowList.resolve(request.allowedToolIds, toolsById.keys)
+        val tools = resolvedTools.localToolIds.mapNotNull { toolsById[it] }
         val messages = listOf(LLMMessage(LLMMessage.Role.USER, request.userPrompt))
         val started = System.currentTimeMillis()
-        if (!request.streaming) {
+        // LLMResponse has no tool-call field. Use the streaming protocol whenever
+        // tools are present so tool_use cannot become a false text-only success.
+        if (!request.streaming && tools.isEmpty()) {
             val response = provider.sendMessage(messages, request.systemPrompt, request.maxTokens, tools = tools)
-            val stopReason = response.stopReason.orEmpty().lowercase()
-            if (stopReason == "tool_use" || stopReason == "tool_calls" || stopReason == "function_call") {
-                error("Provider returned $stopReason without tool-call details; retry with streaming enabled")
-            }
             return AgentInvocationResult(response.text, response.usage?.inputTokens ?: 0, response.usage?.outputTokens ?: 0, modelId, System.currentTimeMillis() - started)
         }
         val text = StringBuilder()
@@ -78,6 +75,15 @@ class LlmAgentInvoker(
             }
         }
         return AgentInvocationResult(text.toString(), inputTokens, outputTokens, modelId, System.currentTimeMillis() - started, calls)
+    }
+}
+
+data class TeamToolAllowList(val localToolIds: Set<String>, val externalMcpIds: Set<String>) {
+    companion object {
+        fun resolve(requestedIds: Set<String>, localToolIds: Set<String>): TeamToolAllowList {
+            val local = requestedIds.intersect(localToolIds)
+            return TeamToolAllowList(local, requestedIds - local)
+        }
     }
 }
 

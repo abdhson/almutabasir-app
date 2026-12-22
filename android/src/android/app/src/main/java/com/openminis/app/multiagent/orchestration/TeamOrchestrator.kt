@@ -268,7 +268,8 @@ class TeamOrchestrator(
             output.addAll(wave)
             ready.forEach { done += it.id; remaining.remove(it) }
         }
-        output += dispatch(m[c.captainBotId]!!, "Review worker outputs and provide the final answer for: $p", s, sid, st); return output
+        output += dispatch(m.getValue(c.captainBotId), "Review worker outputs and provide the final answer for: $p", s, sid, st)
+        return output
     }
 
     private suspend fun dispatchWorkerWithRetry(
@@ -281,7 +282,9 @@ class TeamOrchestrator(
         var attempt = 0
         while (true) {
             try {
-                val result = dispatch(mailboxes[task.assignedBotId]!!, task.instructions, safety, sessionId, state)
+                val workerMailbox = mailboxes[task.assignedBotId]
+                    ?: error("No mailbox for worker ${task.assignedBotId}")
+                val result = dispatch(workerMailbox, task.instructions, safety, sessionId, state)
                 dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null)
                 return result
             } catch (error: Throwable) {

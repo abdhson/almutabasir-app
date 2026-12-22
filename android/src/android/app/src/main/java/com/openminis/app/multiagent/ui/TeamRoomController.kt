@@ -19,6 +19,7 @@ import com.openminis.app.multiagent.orchestration.AgentInvoker
 import com.openminis.app.multiagent.orchestration.PendingToolAction
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.LlmAgentInvoker
+import com.openminis.app.multiagent.orchestration.TeamToolAllowList
 import com.openminis.app.provider.ProviderFactory
 import com.openminis.app.multiagent.service.AgentTeamForegroundService
 import kotlinx.coroutines.CoroutineScope
@@ -136,11 +137,11 @@ class TeamRoomController(
             }.toMap()
             val modelIds = bots.associate { it.id to it.modelEntryId }
             val prompts = bots.associate { it.id to it.systemPrompt }
-            val knownToolIds = AgentTools.makeAgentTools().map { it.name }.toSet()
             val allowed = bots.associate { bot ->
                 bot.id to runCatching {
                     val array = JSONArray(bot.mcpIdsJson)
-                    List(array.length()) { array.getString(it) }.toSet().intersect(knownToolIds)
+                    val requestedIds = List(array.length()) { array.getString(it) }.toSet()
+                    TeamToolAllowList.resolve(requestedIds, AgentTools.makeAgentTools().map { it.name }.toSet()).localToolIds
                 }.getOrDefault(emptySet())
             }
             val missingProvider = bots.firstOrNull { modelIds[it.id].isNullOrBlank() || modelIds[it.id] !in providers }

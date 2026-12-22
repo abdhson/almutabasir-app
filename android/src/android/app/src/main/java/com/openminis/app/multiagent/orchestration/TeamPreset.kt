@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.first
 object TeamPreset {
     data class PresetResult(val config: AgentTeamConfig, val createdBotIds: List<String>)
 
-    suspend fun createGrokTeam(botRepository: BotRepository, modelEntryId: String, providerInstanceId: String): PresetResult {
+    suspend fun createGrokTeam(botRepository: BotRepository, modelEntryId: String, providerInstanceId: String): PresetResult? {
+        if (modelEntryId.isBlank() || providerInstanceId.isBlank()) return null
         val existing = botRepository.observeBots()
         // The caller supplies a snapshot list to avoid changing any existing bot. This helper
         // is intentionally pure with respect to existing ids and creates only missing handles.
@@ -27,6 +28,7 @@ object TeamPreset {
             ids += bot.id
             if (bot !in current) created += bot.id
         }
+        if (ids.size < 2) return null
         return PresetResult(AgentTeamConfig(name = "Grok 4-Bot Team", description = "فريق متعدد الوكلاء جاهز", orchestrationMode = OrchestrationMode.DEBATE_4PHASE, captainBotId = ids.first(), memberBotIds = ids), created)
     }
 }
