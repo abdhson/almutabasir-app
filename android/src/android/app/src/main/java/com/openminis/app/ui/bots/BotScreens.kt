@@ -1,0 +1,278 @@
+package com.openminis.app.ui.bots
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.openminis.app.data.db.BotEntity
+import com.openminis.app.data.repository.BotRepository
+import com.openminis.app.data.repository.MCPRepository
+import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.ui.chat.ChatViewModel
+import com.openminis.app.ui.components.PickerModalityFilter
+import com.openminis.app.ui.components.UnifiedModelPickerSheet
+import com.openminis.app.ui.theme.ChatColors
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+
+private val LabGold = Color(0xFFD4AF37)
+
+object BotLabDraftHolder {
+    var draft: BotDraft? = null
+}
+
+@Composable
+fun BotListScreen(
+    botRepository: BotRepository,
+    providerRepository: ProviderRepository,
+    mcpRepository: MCPRepository?,
+    onBack: () -> Unit,
+    onEdit: (String?) -> Unit,
+    onOpenChat: (String) -> Unit,
+) {
+    val bots by botRepository.observeBots().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var deleteTarget by remember { mutableStateOf<BotEntity?>(null) }
+    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("رجوع") }
+            Text("المختبر والبوتات", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button(onClick = { onEdit(null) }) { Text("إنشاء") }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (bots.isEmpty()) {
+            Text("أنشئ بوتًا بتعليماته ونموذجه، ثم اختبره قبل الحفظ.", color = Color.LightGray)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(bots, key = { it.id }) { bot ->
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF131E33))) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = LabGold, modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(bot.name, fontWeight = FontWeight.Bold, color = Color.White)
+                            if (bot.description.isNotBlank()) Text(bot.description, color = Color.LightGray, maxLines = 2)
+                            Text("إصدار التعليمات ${bot.configVersion}", color = Color.Gray)
+                        }
+                        IconButton(onClick = {
+                            scope.launch {
+                                val session = botRepository.existingSessionForBot(bot.id)
+                                    ?: botRepository.createBotSession(bot)
+                                mcpRepository?.servers?.value?.forEach { server ->
+                                    mcpRepository.setSessionOverride(session.id, server.id, server.id in mcpIds(bot))
+                                }
+                                onOpenChat(session.id)
+                            }
+                        }) { Icon(Icons.Outlined.PlayArrow, contentDescription = "فتح المحادثة", tint = LabGold) }
+                        IconButton(onClick = { onEdit(bot.id) }) { Icon(Icons.Outlined.Edit, contentDescription = "تعديل", tint = Color.White) }
+                        IconButton(onClick = { scope.launch { botRepository.copy(bot) } }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "نسخ", tint = Color.White) }
+                        IconButton(onClick = { deleteTarget = bot }) { Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = Color.White) }
+                    }
+                }
+            }
+        }
+    }
+    deleteTarget?.let { bot ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("حذف البوت؟") },
+            text = { Text("سيُحذف البوت وكل جلساته المرتبطة به فقط. لن تُحذف أي جلسة عامة.") },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { botRepository.deleteBotAndSessions(bot.id); deleteTarget = null } }) { Text("حذف") }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("إلغاء") } },
+        )
+    }
+}
+
+@Composable
+fun BotEditorScreen(
+    bot: BotEntity?,
+    botRepository: BotRepository,
+    providerRepository: ProviderRepository,
+    mcpRepository: MCPRepository?,
+    onBack: () -> Unit,
+    onSaved: (BotEntity) -> Unit,
+    onLab: (BotDraft) -> Unit,
+) {
+    val config by providerRepository.config.collectAsState()
+    val servers = mcpRepository?.servers?.collectAsState()?.value
+        ?: emptyList<com.openminis.app.data.repository.MCPRepository.MCPServerConfig>()
+    val scope = rememberCoroutineScope()
+    var name by remember(bot?.id) { mutableStateOf(bot?.name ?: "") }
+    var icon by remember(bot?.id) { mutableStateOf(bot?.iconKey ?: "smart_toy") }
+    var description by remember(bot?.id) { mutableStateOf(bot?.description ?: "") }
+    var prompt by remember(bot?.id) { mutableStateOf(bot?.systemPrompt ?: "") }
+    var selectedId by remember(bot?.id) { mutableStateOf(bot?.modelEntryId) }
+    var selectedMcps by remember(bot?.id) { mutableStateOf(mcpIds(bot).toSet()) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    val selectedEntry = config.modelEntries.firstOrNull { it.id == selectedId }
+    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("رجوع") }
+            Text(if (bot == null) "إنشاء بوت" else "تعديل البوت", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button(onClick = {
+                val draft = BotDraft(name, icon, description, prompt, selectedEntry?.id, selectedEntry?.providerInstanceId, selectedMcps)
+                onLab(draft)
+            }, enabled = name.isNotBlank() && selectedEntry != null && prompt.isNotBlank()) { Text("اختبر") }
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(icon, { icon = it }, label = { Text("مفتاح الأيقونة") }, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(description, { description = it }, label = { Text("الوصف") }, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(prompt, { prompt = it }, label = { Text("تعليمات النظام") }, minLines = 7, modifier = Modifier.fillMaxWidth()) }
+            item {
+                OutlinedButton(onClick = { pickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(selectedEntry?.model?.displayName ?: "اختيار النموذج")
+                }
+            }
+            item { Text("الموصلات المتاحة", fontWeight = FontWeight.Bold, color = Color.White) }
+            items(servers, key = { it.id }) { server ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Checkbox(
+                        checked = server.id in selectedMcps,
+                        onCheckedChange = { checked -> selectedMcps = if (checked) selectedMcps + server.id else selectedMcps - server.id },
+                    )
+                    Column {
+                        Text(server.id, color = Color.White)
+                        if (!server.note.isNullOrBlank()) Text(server.note.orEmpty(), color = Color.Gray)
+                    }
+                }
+            }
+            item {
+                Button(onClick = {
+                    if (selectedEntry == null) return@Button
+                    scope.launch {
+                        val saved = botRepository.save(
+                            bot?.id, name, icon, description, prompt,
+                            selectedEntry.id, selectedEntry.providerInstanceId,
+                            JSONArray(selectedMcps.toList()).toString(),
+                        )
+                        onSaved(saved)
+                    }
+                }, enabled = name.isNotBlank() && prompt.isNotBlank() && selectedEntry != null, modifier = Modifier.fillMaxWidth()) { Text("حفظ البوت") }
+            }
+        }
+    }
+    if (pickerOpen) {
+        UnifiedModelPickerSheet(
+            providerRepository = providerRepository,
+            title = "اختيار نموذج البوت",
+            modalityFilter = PickerModalityFilter.ALL,
+            boundGroup = null,
+            boundGroupName = null,
+            selectedId = selectedId,
+            onSelect = { selectedId = it },
+            onDismiss = { pickerOpen = false },
+        )
+    }
+}
+
+data class BotDraft(
+    val name: String,
+    val iconKey: String,
+    val description: String,
+    val systemPrompt: String,
+    val modelEntryId: String?,
+    val providerInstanceId: String?,
+    val mcpIds: Set<String>,
+)
+
+@Composable
+fun BotLabScreen(
+    draft: BotDraft,
+    botRepository: BotRepository,
+    chatRepository: com.openminis.app.data.repository.ChatRepository,
+    providerRepository: ProviderRepository,
+    memoryRepository: com.openminis.app.data.repository.MemoryRepository?,
+    skillRepository: com.openminis.app.data.repository.SkillRepository?,
+    mcpRepository: MCPRepository?,
+    onBack: () -> Unit,
+    onSave: (BotDraft) -> Unit,
+) {
+    val context = LocalContext.current
+    var sessionId by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        val entryId = draft.modelEntryId ?: return@LaunchedEffect
+        val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
+        mcpRepository?.servers?.value?.forEach { server ->
+            mcpRepository.setSessionOverride(session.id, server.id, server.id in draft.mcpIds)
+        }
+        sessionId = session.id
+    }
+    val vm = sessionId?.let { id ->
+        remember(id) {
+            ChatViewModel(id, chatRepository, providerRepository, context, memoryRepository, skillRepository, mcpRepository)
+        }
+    }
+    val messages = vm?.messages?.collectAsState(initial = emptyList())?.value.orEmpty()
+    var input by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(ChatColors.background).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("إلغاء") }
+            Text("مختبر ${draft.name}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
+        }
+        Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = Color.LightGray)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
+            items(messages.reversed(), key = { it.id }) { message ->
+                Text(message.text, color = if (message.role == "user") LabGold else Color.White, modifier = Modifier.padding(vertical = 6.dp))
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(input, { input = it }, label = { Text("رسالة الاختبار") }, modifier = Modifier.weight(1f))
+            IconButton(onClick = { if (input.isNotBlank()) { vm?.sendMessage(input); input = "" } }, enabled = vm != null) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = "إرسال", tint = LabGold)
+            }
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(sessionId) {
+        onDispose { sessionId?.let { id -> scope.launch { botRepository.discardLabSession(id) } } }
+    }
+}
+
+private fun mcpIds(bot: BotEntity?): List<String> = runCatching {
+    val array = JSONArray(bot?.mcpIdsJson ?: "[]")
+    List(array.length()) { array.getString(it) }
+}.getOrDefault(emptyList())

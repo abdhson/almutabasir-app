@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.openminis.app.deeplink.DeepLinkAction
@@ -27,8 +28,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.launch
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.data.repository.BotRepository
+import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.ui.bots.BotDraft
+import com.openminis.app.ui.bots.BotLabDraftHolder
+import com.openminis.app.ui.bots.BotLabScreen
+import com.openminis.app.ui.bots.BotEditorScreen
+import com.openminis.app.ui.bots.BotListScreen
 import com.openminis.app.ui.chat.ChatScreen
 import com.openminis.app.ui.sessions.SessionListScreen
 import com.openminis.app.ui.settings.AboutScreen
@@ -193,6 +202,10 @@ object Routes {
     // [T-android-scheduled-tasks-run-records] per-task execution log.
     const val SCHEDULED_TASK_RUNS = "scheduled_tasks/runs/{taskId}"
     fun scheduledTaskRuns(taskId: String): String = "scheduled_tasks/runs/$taskId"
+    const val BOTS = "lab_bots"
+    const val BOT_EDITOR = "lab_bots/editor?botId={botId}"
+    const val BOT_LAB = "lab_bots/lab"
+    fun botEditor(botId: String? = null): String = "lab_bots/editor?botId=${android.net.Uri.encode(botId ?: "")}"
 
     fun logDetail(fileName: String) = "log_detail/$fileName"
     fun sessionStorageDetail(sessionId: String) = "session_storage/$sessionId"
@@ -233,6 +246,7 @@ fun AppNavigation(
     initialDeepLink: DeepLinkAction? = null,
 ) {
     val context = LocalContext.current
+    val botRepository = remember { BotRepository(AppDatabase.getInstance(context)) }
 
     // T219-5: use the application-scoped singleton from MinisApp so UI
     // add/remove shares state with PRootKernel and the lifecycle re-probe
@@ -601,6 +615,7 @@ fun AppNavigation(
                     memoryRepository = memoryRepository,
                     skillRepository = skillRepository,
                     mcpRepository = mcpRepository,
+                    botRepository = botRepository,
                 )
             } else
             ChatSplitScaffoldRoute(
@@ -818,6 +833,82 @@ fun AppNavigation(
                 skillRepository = skillRepository,
                 mcpRepository = mcpRepository,
             )
+        }
+
+        composable(Routes.BOTS) {
+            BotListScreen(
+                botRepository = botRepository,
+                providerRepository = providerRepository,
+                mcpRepository = mcpRepository,
+                onBack = { navController.safePopBackStack() },
+                onEdit = { id -> navController.safeNavigate(Routes.botEditor(id)) },
+                onOpenChat = { id -> navController.safeNavigate(Routes.chat(id)) },
+            )
+        }
+
+        composable(
+            route = Routes.BOT_EDITOR,
+            arguments = listOf(navArgument("botId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = ""
+            }),
+        ) { entry ->
+            val botId = entry.arguments?.getString("botId")?.takeIf { it.isNotBlank() }
+            val bot by produceState<com.openminis.app.data.db.BotEntity?>(initialValue = null, botId) {
+                value = botId?.let { botRepository.getBot(it) }
+            }
+            BotEditorScreen(
+                bot = bot,
+                botRepository = botRepository,
+                providerRepository = providerRepository,
+                mcpRepository = mcpRepository,
+                onBack = { navController.safePopBackStack() },
+                onSaved = { navController.safePopBackStack() },
+                onLab = { draft ->
+                    BotLabDraftHolder.draft = draft
+                    navController.safeNavigate(Routes.BOT_LAB)
+                },
+            )
+        }
+
+        composable(Routes.BOT_LAB) {
+            val draft = BotLabDraftHolder.draft
+            if (draft == null) {
+                LaunchedEffect(Unit) { navController.safePopBackStack() }
+            } else {
+                val scope = rememberCoroutineScope()
+                BotLabScreen(
+                    draft = draft,
+                    botRepository = botRepository,
+                    chatRepository = chatRepository,
+                    providerRepository = providerRepository,
+                    memoryRepository = memoryRepository,
+                    skillRepository = skillRepository,
+                    mcpRepository = mcpRepository,
+                    onBack = { BotLabDraftHolder.draft = null; navController.safePopBackStack() },
+                    onSave = { savedDraft ->
+                        scope.launch {
+                            val modelEntryId = savedDraft.modelEntryId
+                            val providerInstanceId = savedDraft.providerInstanceId
+                            if (modelEntryId != null && providerInstanceId != null) {
+                                botRepository.save(
+                                    existingId = null,
+                                    name = savedDraft.name,
+                                    iconKey = savedDraft.iconKey,
+                                    description = savedDraft.description,
+                                    systemPrompt = savedDraft.systemPrompt,
+                                    modelEntryId = modelEntryId,
+                                    providerInstanceId = providerInstanceId,
+                                    mcpIdsJson = org.json.JSONArray(savedDraft.mcpIds.toList()).toString(),
+                                )
+                                BotLabDraftHolder.draft = null
+                                navController.safePopBackStack()
+                            }
+                        }
+                    },
+                )
+            }
         }
 
         composable(Routes.SETTINGS) {

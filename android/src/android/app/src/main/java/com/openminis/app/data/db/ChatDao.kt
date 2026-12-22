@@ -90,6 +90,15 @@ interface ChatDao {
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: String)
 
+    @Query("SELECT * FROM sessions WHERE bot_id = :botId ORDER BY updated_at DESC")
+    suspend fun listSessionsForBot(botId: String): List<ChatSessionEntity>
+
+    @Query("DELETE FROM messages WHERE session_id IN (SELECT id FROM sessions WHERE bot_id = :botId)")
+    suspend fun deleteMessagesForBot(botId: String)
+
+    @Query("DELETE FROM sessions WHERE bot_id = :botId")
+    suspend fun deleteSessionsForBot(botId: String)
+
     // Full-text search across session titles and message content
     @Query("""
         SELECT DISTINCT s.* FROM sessions s

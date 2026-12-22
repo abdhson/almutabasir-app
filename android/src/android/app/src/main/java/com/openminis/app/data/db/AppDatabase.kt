@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CompactMarkerEntity::class,
         WebAppShortcutEntity::class,
         FolderEntity::class,
+        BotEntity::class,
     ],
-    version = 12,
+    version = 13,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -25,6 +26,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun webAppShortcutDao(): WebAppShortcutDao
+    abstract fun botDao(): BotDao
 
     companion object {
         @Volatile
@@ -308,6 +310,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Lab & Bots: additive schema only; existing sessions remain bot_id=NULL. */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS bots (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        icon_key TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        system_prompt TEXT NOT NULL,
+                        model_entry_id TEXT NOT NULL,
+                        provider_instance_id TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        is_archived INTEGER NOT NULL DEFAULT 0,
+                        memory_policy TEXT NOT NULL DEFAULT 'INHERIT',
+                        mcp_ids_json TEXT NOT NULL DEFAULT '[]',
+                        config_version INTEGER NOT NULL DEFAULT 1
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_bots_updated_at ON bots(updated_at)")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN bot_id TEXT")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN bot_system_prompt_snapshot TEXT")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN bot_config_version INTEGER")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sessions_bot_id ON sessions(bot_id)")
+            }
+        }
+
+        /** No-op reverse path preserves additive columns during downgrade. */
+        val MIGRATION_13_12 = object : Migration(13, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) = Unit
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -321,7 +356,7 @@ abstract class AppDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-                        MIGRATION_11_12, MIGRATION_12_11,
+                        MIGRATION_11_12, MIGRATION_12_11, MIGRATION_12_13, MIGRATION_13_12,
                     )
                     .build()
                     .also { INSTANCE = it }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -90,6 +91,7 @@ fun LibraryTab(
     onPreview: (FileItem) -> Unit,
     onOpenSession: (String) -> Unit,
     onOpenTab: (HomeTab) -> Unit,
+    onOpenBots: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
@@ -128,6 +130,12 @@ fun LibraryTab(
                 LibraryQuickAccessCard(Icons.Outlined.Lightbulb, stringResource(R.string.nm_tab_ideas), stringResource(R.string.nm_ideas_intro)) { onOpenTab(HomeTab.IDEAS) }
                 LibraryQuickAccessCard(Icons.Outlined.RssFeed, stringResource(R.string.nm_tab_feed), stringResource(R.string.nm_feed_quick_intro)) { onOpenTab(HomeTab.FEED) }
                 LibraryQuickAccessCard(Icons.Outlined.CheckBox, stringResource(R.string.nm_tab_goals), stringResource(R.string.nm_goals_intro)) { onOpenTab(HomeTab.GOALS) }
+                LibraryQuickAccessCard(
+                    Icons.Outlined.SmartToy,
+                    "المختبر والبوتات",
+                    "أنشئ بوتًا، اختر نموذجه، واختبر تعليماته برد فعلي قبل الحفظ.",
+                    onOpenBots,
+                )
             }
         }
         item(key = "segments") {

@@ -113,6 +113,7 @@ fun NanoMuseHome(
     memoryRepository: MemoryRepository?,
     skillRepository: SkillRepository?,
     mcpRepository: MCPRepository?,
+    botRepository: com.openminis.app.data.repository.BotRepository,
 ) {
     val context = LocalContext.current
     val chatBackground = io.github.nanomuse.ui.chat.rememberChatBackgroundColor()
@@ -581,6 +582,7 @@ fun NanoMuseHome(
                                     },
                                     onOpenSession = { showSession(it) },
                                     onOpenTab = { tab = it },
+                                    onOpenBots = { navController.safeNavigate(com.openminis.app.ui.navigation.Routes.BOTS) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit

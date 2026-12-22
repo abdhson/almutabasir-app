@@ -489,6 +489,10 @@ class ChatViewModel(
 
     private val mediaStore = com.openminis.app.data.storage.MediaStore(context)
 
+    // Frozen per bot-session at creation; editing a BotEntity must not rewrite history.
+    private var botSystemPromptSnapshot: String? = null
+    private var botConfigVersionSnapshot: Int? = null
+
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
 
@@ -4007,6 +4011,8 @@ class ChatViewModel(
             val session = chatRepository.getSession(sessionId) ?: return@launch
             _sessionTitle.value = session.title ?: "New Chat"
             _sessionCategory.value = session.category
+            botSystemPromptSnapshot = session.botSystemPromptSnapshot
+            botConfigVersionSnapshot = session.botConfigVersion
             _memoryEnabled.value = session.memoryEnabled != 0
             // T239: hydrate persisted thinking-mode override. null = unset
             // (use OFF as the legacy default); non-null = explicit user
@@ -10758,6 +10764,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 io.github.nanomuse.hands.Hands.promptParagraph(context),
             ),
             volatileSections = listOf(
+                botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let {
+                    "Bot instructions (snapshot v${botConfigVersionSnapshot ?: 1}):\n$it"
+                },
                 skillFragment,
                 mcpFragment,
                 namingAddendum,
