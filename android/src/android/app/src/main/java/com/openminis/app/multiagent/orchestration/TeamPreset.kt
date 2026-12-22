@@ -13,7 +13,7 @@ object TeamPreset {
         val existing = botRepository.observeBots()
         // The caller supplies a snapshot list to avoid changing any existing bot. This helper
         // is intentionally pure with respect to existing ids and creates only missing handles.
-        val current = existing.firstOrNull().orEmpty()
+        val current = existing.first()
         val byHandle = current.associateBy { it.name.substringAfter("@", "").lowercase() }
         val roles = listOf(
             "captain" to "القائد والمنسق: فكك المهمة، احسم التعارضات، واكتب النتيجة النهائية.",
