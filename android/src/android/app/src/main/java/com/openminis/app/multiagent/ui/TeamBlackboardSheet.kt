@@ -4,10 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,18 +35,21 @@ fun TeamBlackboardSheet(controller: TeamRoomController, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Blackboard") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     listOf(BlackboardCategory.GOAL, BlackboardCategory.CONSTRAINT, BlackboardCategory.FACT, BlackboardCategory.DECISION).forEach { tab ->
                         TextButton(onClick = { category = tab }) { Text(tab.name.take(7)) }
                     }
                 }
-                entries.filter { it.category == category.name }.forEach { Text("${it.key}: ${it.valueJson}") }
-                Text("المهام: ${tasks.size} · الموافقات المنتظرة: ${pending.size}", color = Color.Gray)
+                entries.filter { it.category == category.name }.forEach { Text("${it.key}: ${it.valueJson}", color = MaterialTheme.colorScheme.onSurface) }
+                Text("المهام: ${tasks.size} · الموافقات المنتظرة: ${pending.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 tasks.forEach { task ->
-                    Text("${task.title} · ${task.status} · يعتمد على ${task.dependsOnTaskIdsJson}", color = Color.LightGray)
+                    Text("${task.title} · ${task.status} · يعتمد على ${task.dependsOnTaskIdsJson}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                pending.forEach { action -> Text("موافقة: ${action.botId} · ${action.call.toolId}", color = Color(0xFFE7C66A)) }
+                pending.forEach { action -> Text("موافقة: ${action.botId} · ${action.call.toolId}", color = MaterialTheme.colorScheme.tertiary) }
                 OutlinedTextField(key, { key = it }, label = { Text("المفتاح") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value, { value = it }, label = { Text("القيمة / القيد") }, modifier = Modifier.fillMaxWidth())
             }

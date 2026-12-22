@@ -5,9 +5,14 @@ import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.data.db.BotEntity
 import com.openminis.app.data.db.ChatSessionEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class BotRepository(private val database: AppDatabase) {
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val botDao = database.botDao()
     private val chatDao = database.chatDao()
 
@@ -110,6 +115,10 @@ class BotRepository(private val database: AppDatabase) {
     suspend fun discardLabSession(sessionId: String) {
         chatDao.deleteMessages(sessionId)
         chatDao.deleteSession(sessionId)
+    }
+
+    fun discardLabSessionEventually(sessionId: String) {
+        cleanupScope.launch { discardLabSession(sessionId) }
     }
 
     suspend fun existingSessionForBot(botId: String): ChatSessionEntity? =

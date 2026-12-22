@@ -19,9 +19,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
@@ -53,21 +55,24 @@ fun AgentTeamRoomScreen(
     val traces by controller.traces.collectAsState()
     var input by remember { mutableStateOf("") }
     var deliberation by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
+    val notes = remember { mutableStateMapOf<String, String>() }
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf(teamName) }
     val context = LocalContext.current
-    val suggestions = if (input.contains("@") && !input.substringAfterLast("@").contains(" ")) {
-        (listOf("@all") + handles.map { "@$it" }).distinct()
+    val mentionStart = input.lastIndexOf('@')
+    val mentionQuery = if (mentionStart >= 0) input.substring(mentionStart + 1) else ""
+    val validMention = mentionStart == 0 || (mentionStart > 0 && input[mentionStart - 1].isWhitespace())
+    val suggestions = if (validMention && !mentionQuery.contains(" ")) {
+        (listOf("@all") + handles.filter { it.startsWith(mentionQuery, ignoreCase = true) }.map { "@$it" }).distinct()
     } else emptyList()
 
     Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Column(Modifier.weight(1f)) {
-                Text(teamName)
-                Text("$mode · ${session?.status ?: TeamSessionStatus.IDLE.name} · الجولة ${session?.currentRound ?: 0}", color = Color.Gray)
+                Text(teamName, color = MaterialTheme.colorScheme.onBackground)
+                Text("$mode · ${session?.status ?: TeamSessionStatus.IDLE.name} · الجولة ${session?.currentRound ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = onOpenBlackboard) { Text("Blackboard") }
             TextButton(onClick = { menuOpen = true }) { Text("⋮") }
@@ -86,36 +91,37 @@ fun AgentTeamRoomScreen(
             OutlinedButton(onClick = { controller.cancel() }) { Text("إلغاء") }
             TextButton(onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة") }
         }
-        Text("الوكلاء: ${if (session?.status == TeamSessionStatus.RUNNING.name) "● يعملون" else "○ ينتظرون"} · التوكنات ${session?.totalInputTokens ?: 0}/${session?.totalOutputTokens ?: 0}", color = Color.Gray)
+        Text("الوكلاء: ${if (session?.status == TeamSessionStatus.RUNNING.name) "● يعملون" else "○ ينتظرون"} · التوكنات ${session?.totalInputTokens ?: 0}/${session?.totalOutputTokens ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
         if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) { Text(if (deliberation) "إخفاء مسار المداولة والنقاش الداخلي" else "عرض مسار المداولة (${traces.size})") }
         if (deliberation && canShowDeliberation) {
             messages.filter { it.isInternalDeliberation }.takeLast(20).forEach { message -> TeamMessageCard(message) }
-            traces.takeLast(20).forEach { trace -> Text("${trace.event} · ${trace.actorBotId} · ${trace.durationMs}ms", color = Color.Gray) }
+            traces.takeLast(20).forEach { trace -> Text("${trace.event} · ${trace.actorBotId} · ${trace.durationMs}ms", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             messages.lastOrNull { it.messageKind == "FINAL" }?.let { message ->
-                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(10.dp)) { Text("النتيجة النهائية", color = Color(0xFF9FE6B8)); Text(message.content) } }
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(10.dp)) { Text("النتيجة النهائية", color = MaterialTheme.colorScheme.primary); Text(message.content, color = MaterialTheme.colorScheme.onSurface) } }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(messages, key = { it.id }) { message -> TeamMessageCard(message) }
-            if (pending.isNotEmpty()) item(key = "approval-header") { Text("بانتظار موافقتك", color = Color(0xFFE7C66A)) }
+            if (pending.isNotEmpty()) item(key = "approval-header") { Text("بانتظار موافقتك", color = MaterialTheme.colorScheme.tertiary) }
             pending.forEach { action ->
                 item(key = "approval-${action.id}") {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp)) {
                             Text("${action.botId} يطلب تنفيذ ${action.call.toolId}")
-                            Text(action.call.argumentsJson, color = Color.Gray)
-                            OutlinedTextField(note, { note = it }, label = { Text("ملاحظة اختيارية") }, modifier = Modifier.fillMaxWidth())
+                            Text(action.call.argumentsJson, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val actionNote = notes[action.id].orEmpty()
+                            OutlinedTextField(actionNote, { notes[action.id] = it }, label = { Text("ملاحظة اختيارية") }, modifier = Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { controller.approvePendingAction(action.id, note.ifBlank { null }); note = "" }) { Text("موافقة وتنفيذ") }
-                                TextButton(onClick = { controller.rejectPendingAction(action.id, note.ifBlank { null }); note = "" }) { Text("رفض") }
+                                Button(onClick = { controller.approvePendingAction(action.id, actionNote.ifBlank { null }); notes.remove(action.id) }) { Text("موافقة وتنفيذ") }
+                                TextButton(onClick = { controller.rejectPendingAction(action.id, actionNote.ifBlank { null }); notes.remove(action.id) }) { Text("رفض") }
                             }
                         }
                     }
                 }
             }
         }
-        if (mode == "GROUP_CHAT_MENTION" && messages.any { it.targetBotIdsJson != "[]" }) Text("@mention handoff ظاهر في المحادثة", color = Color(0xFF8EBBFF))
+        if (mode == "GROUP_CHAT_MENTION" && messages.any { it.targetBotIdsJson != "[]" }) Text("@mention handoff ظاهر في المحادثة", color = MaterialTheme.colorScheme.primary)
         if (suggestions.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 suggestions.forEach { suggestion -> TextButton(onClick = { input = input.substringBeforeLast("@") + suggestion + " " }) { Text(suggestion) } }
@@ -123,7 +129,8 @@ fun AgentTeamRoomScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(input, { input = it }, label = { Text("رسالة إلى الفريق — @all أو @handle") }, modifier = Modifier.weight(1f))
-            Button(enabled = input.isNotBlank() && botRepository != null && providerRepository != null, onClick = {
+            val isRunning by controller.isRunning.collectAsState()
+            Button(enabled = !isRunning && input.isNotBlank() && botRepository != null && providerRepository != null, onClick = {
                 if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
                 input = ""
             }) { Text("إرسال") }
@@ -141,20 +148,25 @@ fun AgentTeamRoomScreen(
 }
 
 private fun share(context: android.content.Context, text: String, filename: String) {
-    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+    val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, filename)
         putExtra(Intent.EXTRA_TEXT, text)
-    }, "مشاركة سجل الفريق"))
+    }
+    runCatching {
+        if (intent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(Intent.createChooser(intent, "مشاركة سجل الفريق"))
+        }
+    }
 }
 
 @Composable
 private fun TeamMessageCard(message: TeamMessageEntity) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
-            Text("${message.senderBotId ?: "المستخدم"} · ${message.messageKind} · ${message.modelUsed ?: "—"}", color = Color.Gray)
-            Text(message.content)
-            if (message.targetBotIdsJson != "[]") Text("handoff: ${message.targetBotIdsJson}", color = Color(0xFF8EBBFF))
+            Text("${message.senderBotId ?: "المستخدم"} · ${message.messageKind} · ${message.modelUsed ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(message.content, color = MaterialTheme.colorScheme.onSurface)
+            if (message.targetBotIdsJson != "[]") Text("handoff: ${message.targetBotIdsJson}", color = MaterialTheme.colorScheme.primary)
         }
     }
 }

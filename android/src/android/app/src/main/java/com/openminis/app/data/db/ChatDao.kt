@@ -103,7 +103,9 @@ interface ChatDao {
     @Query("""
         SELECT DISTINCT s.* FROM sessions s
         LEFT JOIN messages m ON m.session_id = s.id
-        WHERE s.title LIKE :pattern OR m.parts_json LIKE :pattern
+        WHERE (s.source IS NULL OR s.source != 'bot_lab')
+          AND s.id NOT GLOB '__lab__*'
+          AND (s.title LIKE :pattern OR m.parts_json LIKE :pattern)
         ORDER BY s.updated_at DESC
     """)
     suspend fun searchSessions(pattern: String): List<ChatSessionEntity>
@@ -365,7 +367,7 @@ interface ChatDao {
     suspend fun updateLastAssistantError(sessionId: String, errorInfo: String?)
 
     // Pinned sessions first, then by updated_at
-    @Query("SELECT * FROM sessions ORDER BY CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END, pinned_at DESC, updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END, pinned_at DESC, updated_at DESC")
     fun observeSessionsSorted(): Flow<List<ChatSessionEntity>>
 
     // Compact markers — session-scoped archival summaries. "Append-only": rows

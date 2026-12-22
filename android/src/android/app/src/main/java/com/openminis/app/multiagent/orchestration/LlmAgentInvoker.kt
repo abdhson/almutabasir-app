@@ -49,11 +49,19 @@ class LlmAgentInvoker(
 
     private suspend fun invokeOnce(request: AgentInvocation, modelId: String): AgentInvocationResult {
         val provider = providersByModel[modelId] ?: error("No provider configured for model $modelId")
+        val unknownToolIds = request.allowedToolIds - toolsById.keys
+        require(unknownToolIds.isEmpty()) {
+            "Unknown team tool ids: ${unknownToolIds.sorted().joinToString(", ")}"
+        }
         val tools = request.allowedToolIds.mapNotNull { toolsById[it] }
         val messages = listOf(LLMMessage(LLMMessage.Role.USER, request.userPrompt))
         val started = System.currentTimeMillis()
         if (!request.streaming) {
             val response = provider.sendMessage(messages, request.systemPrompt, request.maxTokens, tools = tools)
+            val stopReason = response.stopReason.orEmpty().lowercase()
+            if (stopReason == "tool_use" || stopReason == "tool_calls" || stopReason == "function_call") {
+                error("Provider returned $stopReason without tool-call details; retry with streaming enabled")
+            }
             return AgentInvocationResult(response.text, response.usage?.inputTokens ?: 0, response.usage?.outputTokens ?: 0, modelId, System.currentTimeMillis() - started)
         }
         val text = StringBuilder()

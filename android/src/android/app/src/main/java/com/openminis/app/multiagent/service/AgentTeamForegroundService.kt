@@ -7,9 +7,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.openminis.app.MainActivity
 import com.openminis.app.R
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +29,13 @@ class AgentTeamForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        startForeground(NOTIFICATION_ID, notification(prefs.getString(KEY_STATUS, "تشغيل فريق")))
+        val wasTimedOut = prefs.getBoolean(KEY_RESUME_PENDING, false)
+        if (wasTimedOut) prefs.edit().remove(KEY_RESUME_PENDING).putString(KEY_STATUS, "جاهز لاستئناف الفريق").apply()
+        try {
+            startForeground(NOTIFICATION_ID, notification(prefs.getString(KEY_STATUS, "تشغيل فريق")))
+        } catch (_: SecurityException) {
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -56,8 +64,9 @@ class AgentTeamForegroundService : Service() {
     fun persistStatus(status: String) {
         serviceScope.launch {
             prefs.edit().putString(KEY_STATUS, status).putLong(KEY_UPDATED_AT, System.currentTimeMillis()).apply()
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.notify(NOTIFICATION_ID, notification(status))
+            if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(status)) }
+            }
         }
     }
 

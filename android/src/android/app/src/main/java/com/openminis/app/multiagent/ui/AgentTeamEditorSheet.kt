@@ -9,7 +9,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,20 +45,26 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
     var timeout by remember(target?.id) { mutableStateOf(target?.perAgentTimeoutSec?.toString() ?: "60") }
     var showDeliberation by remember(target?.id) { mutableStateOf(target?.showInternalDeliberationByDefault ?: false) }
     var advanced by remember { mutableStateOf(false) }
+    LaunchedEffect(bots.size, target?.id) {
+        if (target == null && selected.isEmpty() && bots.isNotEmpty()) {
+            selected = bots.take(2).map { it.id }
+            captain = selected.firstOrNull().orEmpty()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (target == null) "إنشاء فريق" else "محرر الفريق") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("اسم الفريق") }, singleLine = true)
-                Text("اختر 2 إلى 6 بوتات، ثم عيّن القائد", color = Color.Gray)
+                Text("اختر 2 إلى 6 بوتات، ثم عيّن القائد", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 bots.forEach { bot ->
                     Row(Modifier.fillMaxWidth()) {
                         Checkbox(checked = bot.id in selected, onCheckedChange = { checked ->
                             selected = if (checked && selected.size < 6) (selected + bot.id).distinct() else selected - bot.id
                             if (captain !in selected && selected.isNotEmpty()) captain = selected.first()
                         })
-                        Text("${bot.name} · ${if (captain == bot.id) "القائد" else "عضو"}", color = Color.White)
+                        Text("${bot.name} · ${if (captain == bot.id) "القائد" else "عضو"}", color = MaterialTheme.colorScheme.onSurface)
                         TextButton(onClick = { if (bot.id in selected) captain = bot.id }) { Text("اجعل قائداً") }
                     }
                 }

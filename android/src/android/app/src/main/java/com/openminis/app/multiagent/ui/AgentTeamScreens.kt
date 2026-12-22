@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -48,9 +50,6 @@ import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.multiagent.repository.AgentTeamRepository
 import kotlinx.coroutines.launch
 import org.json.JSONArray
-
-private val TeamBackground = Color(0xFF0B1220)
-private val TeamCard = Color(0xFF131E33)
 
 @Composable
 fun AgentTeamListScreen(
@@ -69,10 +68,10 @@ fun AgentTeamListScreen(
     var notice by remember { mutableStateOf<String?>(null) }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(Modifier.fillMaxSize().background(TeamBackground).padding(16.dp).imePadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp).imePadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onBack) { Text("رجوع") }
-                Text("فرق الوكلاء", color = Color.White, modifier = Modifier.weight(1f))
+            Text("فرق الوكلاء", color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                 Button(onClick = { creating = true }) { Text("إنشاء فريق") }
             }
             Spacer(Modifier.height(8.dp))
@@ -88,10 +87,10 @@ fun AgentTeamListScreen(
                         }
                     },
                 ) { Text("إنشاء فريق Grok الجاهز") }
-                Text("${teams.size} فريق", color = Color.LightGray, modifier = Modifier.padding(top = 12.dp))
+                Text("${teams.size} فريق", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
             }
-            notice?.let { Text(it, color = Color(0xFF9FE6B8), modifier = Modifier.padding(vertical = 8.dp)) }
-            if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = Color.LightGray)
+            notice?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                 items(teams, key = { it.id }) { team ->
                     TeamCard(team, repository, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
@@ -117,11 +116,11 @@ fun AgentTeamListScreen(
 
 @Composable
 private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = TeamCard)) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(team.name, color = Color.White)
-            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: ${team.captainBotId}", color = Color.LightGray)
-            Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = Color.Gray)
+            Text(team.name, color = MaterialTheme.colorScheme.onSurface)
+            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: ${team.captainBotId}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRun) { Text("تشغيل") }
                 TextButton(onClick = onEdit) { Text("تعديل") }
@@ -138,13 +137,21 @@ private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, bot
     var showBlackboard by remember { mutableStateOf(false) }
     LaunchedEffect(team.id) { sessionId = repository.createSession(team, "جلسة ${team.name}").id }
     val controller = sessionId?.let { id -> remember(id) { TeamRoomController(context, AppDatabase.getInstance(context), TeamOrchestrator(AppDatabase.getInstance(context)), id) } }
-    if (controller == null) Text("جارٍ فتح غرفة الفريق…", color = Color.White)
+    controller?.let { activeController ->
+        DisposableEffect(activeController) {
+            onDispose { activeController.close() }
+        }
+    }
+    if (controller == null) Text("جارٍ فتح غرفة الفريق…", color = MaterialTheme.colorScheme.onBackground)
     else {
-        AgentTeamRoomScreen(
+        val teamConfig = repository.config(team)
+        if (teamConfig == null) {
+            Text("تعذر فتح الفريق: بيانات الأعضاء تالفة.", color = MaterialTheme.colorScheme.error)
+        } else AgentTeamRoomScreen(
             controller = controller,
             teamName = team.name,
             mode = team.orchestrationMode,
-            teamConfig = repository.config(team),
+            teamConfig = teamConfig,
             botRepository = botRepository,
             providerRepository = providerRepository,
             handles = parseIds(team.memberBotIdsJson),

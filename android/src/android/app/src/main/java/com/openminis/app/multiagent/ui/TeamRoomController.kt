@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
+import java.util.concurrent.atomic.AtomicBoolean
+import com.openminis.app.tools.AgentTools
 import org.json.JSONArray
 
 /** State holder for the team room. Room remains the source of truth for persisted data. */
@@ -44,6 +46,9 @@ class TeamRoomController(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runJob: Job? = null
     private var lastRun: RunRequest? = null
+    private val runActive = AtomicBoolean(false)
+    private val _isRunning = MutableStateFlow(false)
+    val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
     val session: StateFlow<TeamSessionEntity?> = dao.observeSession(sessionId)
         .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), null)
@@ -71,6 +76,8 @@ class TeamRoomController(
         fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
     ) {
+        if (!runActive.compareAndSet(false, true)) return
+        _isRunning.value = true
         val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot)
         lastRun = request
         runJob?.cancel()
@@ -95,6 +102,8 @@ class TeamRoomController(
                 startForeground("تعذر تشغيل الفريق")
             } finally {
                 refreshPending()
+                runActive.set(false)
+                _isRunning.value = false
             }
         }
     }
@@ -110,26 +119,33 @@ class TeamRoomController(
     ) {
         scope.launch {
             val bots = config.memberBotIds.mapNotNull { botRepository.getBot(it) }
+            if (bots.size != config.memberBotIds.distinct().size) {
+                _runError.value = "أحد بوتات الفريق غير موجود"
+                return@launch
+            }
             val entries = providerRepository.config.value.modelEntries
             val providers = entries.mapNotNull { entry ->
                 val instance = providerRepository.instance(entry.providerInstanceId) ?: return@mapNotNull null
+                val apiKey = providerRepository.usableApiKey(instance) ?: return@mapNotNull null
                 entry.id to ProviderFactory.create(
                     instance = instance,
-                    apiKey = providerRepository.usableApiKey(instance).orEmpty(),
+                    apiKey = apiKey,
                     model = entry.model,
                     context = appContext,
                 )
             }.toMap()
             val modelIds = bots.associate { it.id to it.modelEntryId }
             val prompts = bots.associate { it.id to it.systemPrompt }
+            val knownToolIds = AgentTools.makeAgentTools().map { it.name }.toSet()
             val allowed = bots.associate { bot ->
                 bot.id to runCatching {
                     val array = JSONArray(bot.mcpIdsJson)
-                    List(array.length()) { array.getString(it) }.toSet()
+                    List(array.length()) { array.getString(it) }.toSet().intersect(knownToolIds)
                 }.getOrDefault(emptySet())
             }
+            val missingProvider = bots.firstOrNull { modelIds[it.id].isNullOrBlank() || modelIds[it.id] !in providers }
             val defaultModel = config.memberBotIds.asSequence().mapNotNull { modelIds[it] }.firstOrNull()
-            if (defaultModel == null || providers.isEmpty()) {
+            if (defaultModel == null || providers.isEmpty() || missingProvider != null) {
                 _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
                 return@launch
             }
@@ -179,7 +195,9 @@ class TeamRoomController(
         androidx.core.content.ContextCompat.startForegroundService(appContext, intent)
     }
 
-    override fun onCleared() { runJob?.cancel(); scope.cancel(); super.onCleared() }
+    fun close() { orchestrator.cancel(sessionId); runJob?.cancel(); orchestrator.close(); scope.cancel() }
+
+    override fun onCleared() { close(); super.onCleared() }
 
     private data class RunRequest(
         val config: AgentTeamConfig,

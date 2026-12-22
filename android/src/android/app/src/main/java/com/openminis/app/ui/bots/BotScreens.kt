@@ -264,7 +264,6 @@ fun BotLabScreen(
 ) {
     val context = LocalContext.current
     var sessionId by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
@@ -308,7 +307,7 @@ fun BotLabScreen(
         }
     }
     androidx.compose.runtime.DisposableEffect(sessionId) {
-        onDispose { sessionId?.let { id -> scope.launch { botRepository.discardLabSession(id) } } }
+        onDispose { sessionId?.let(botRepository::discardLabSessionEventually) }
     }
 }
 

@@ -46,13 +46,17 @@ class AgentTeamRepository(private val database: AppDatabase) {
         dao.deleteTeam(id)
     }
 
-    fun config(entity: AgentTeamEntity): AgentTeamConfig = AgentTeamConfig(
+    fun config(entity: AgentTeamEntity): AgentTeamConfig? = runCatching {
+        val memberBotIds = JSONArray(entity.memberBotIdsJson).let { ids ->
+            List(ids.length()) { ids.getString(it) }.distinct()
+        }
+        AgentTeamConfig(
         id = entity.id,
         name = entity.name,
         description = entity.description,
         orchestrationMode = runCatching { OrchestrationMode.valueOf(entity.orchestrationMode) }.getOrDefault(OrchestrationMode.DEBATE_4PHASE),
         captainBotId = entity.captainBotId,
-        memberBotIds = List(JSONArray(entity.memberBotIdsJson).length()) { JSONArray(entity.memberBotIdsJson).getString(it) },
+        memberBotIds = memberBotIds,
         autoSendEnabled = entity.autoSendEnabled,
         requireApprovalForDestructiveTools = entity.requireApprovalForDestructiveTools,
         maxRounds = entity.maxRounds,
@@ -63,5 +67,6 @@ class AgentTeamRepository(private val database: AppDatabase) {
         showInternalDeliberationByDefault = entity.showInternalDeliberationByDefault,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
-    )
+        )
+    }.getOrNull()
 }
