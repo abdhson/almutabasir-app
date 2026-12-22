@@ -1551,4 +1551,10 @@
     <string name="nm_accessibility_diag_unbound">Android a deconectat serviciul de accesibilitate. Este posibil să încerce reconectarea.</string>
     <string name="nm_accessibility_diag_destroyed">Android a oprit serviciul de accesibilitate. Este posibil să se reconecteze; dacă nu, redeschide aplicația sau verifică setările.</string>
     <string name="nm_accessibility_diag_exception">Serviciul s-a oprit din cauza unei erori interne. Conținutul ecranului și textul erorii nu au fost salvate.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
 </resources>

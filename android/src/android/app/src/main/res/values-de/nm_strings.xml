@@ -1547,4 +1547,10 @@
     <string name="nm_accessibility_diag_unbound">Android hat den Bedienungshilfedienst getrennt. Möglicherweise wird die Verbindung wiederhergestellt.</string>
     <string name="nm_accessibility_diag_destroyed">Android hat den Bedienungshilfedienst beendet. Vielleicht verbindet er sich erneut; andernfalls öffne die App neu oder prüfe die Einstellungen.</string>
     <string name="nm_accessibility_diag_exception">Der Dienst wurde durch einen internen Fehler beendet. Bildschirminhalte und Fehlermeldungen wurden nicht gespeichert.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
 </resources>

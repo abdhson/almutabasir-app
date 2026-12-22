@@ -1519,4 +1519,10 @@
     <string name="nm_accessibility_diag_unbound">Android 已断开无障碍服务，可能正在尝试重新连接。</string>
     <string name="nm_accessibility_diag_destroyed">Android 已停止无障碍服务，系统可能会重新连接；如果没有，请重新打开应用或检查无障碍设置。</string>
     <string name="nm_accessibility_diag_exception">无障碍服务因内部错误停止。屏幕内容和错误文本均未保存。</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
 </resources>
