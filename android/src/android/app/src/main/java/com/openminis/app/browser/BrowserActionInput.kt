@@ -45,11 +45,12 @@ data class BrowserActionInput(
     val cookies: List<Map<String, Any?>>? = null,
 ) {
     companion object {
+        private val malformedValuePrefix = Regex("^<value#[0-9a-fA-F]+>")
+
         fun parse(json: String): BrowserActionInput? {
             return try {
                 val obj = JSONObject(json)
-                val actionStr = obj.optString("action", "")
-                val action = BrowserAction.fromString(actionStr) ?: return null
+                val action = parseAction(obj.optString("action", "")) ?: return null
 
                 BrowserActionInput(
                     action = action,
@@ -81,6 +82,35 @@ data class BrowserActionInput(
             } catch (_: Exception) {
                 null
             }
+        }
+
+        /**
+         * Some model/tool transports can prefix an enum value with a token marker
+         * and escaped-newline artefacts (for example, `<value#6dd60f6a>nnavigate`).
+         * Repair only that exact marker form and only when the remaining suffix is
+         * one of the known browser actions; unknown values must remain rejected.
+         */
+        private fun parseAction(raw: String): BrowserAction? {
+            val direct = raw.trim()
+            BrowserAction.fromString(direct)?.let { return it }
+
+            val withoutMarker = malformedValuePrefix.replaceFirst(direct, "")
+            if (withoutMarker == direct) return null
+
+            val candidate = withoutMarker.trimStart()
+            BrowserAction.fromString(candidate)?.let { return it }
+
+            return BrowserAction.allValues.asSequence()
+                .mapNotNull { value ->
+                    if (!candidate.endsWith(value)) return@mapNotNull null
+                    val prefix = candidate.removeSuffix(value)
+                    if (prefix.isNotEmpty() && prefix.all { it == 'n' || it == '\n' || it == '\r' }) {
+                        BrowserAction.fromString(value)
+                    } else {
+                        null
+                    }
+                }
+                .firstOrNull()
         }
 
         /**
