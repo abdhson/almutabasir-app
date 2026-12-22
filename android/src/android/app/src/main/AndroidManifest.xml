@@ -504,7 +504,6 @@
         <service
             android:name=".multiagent.service.AgentTeamForegroundService"
             android:exported="false"
-            android:stopWithTask="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- Alarm broadcast receiver (also handles BOOT_COMPLETED for re-scheduling) -->
