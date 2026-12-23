@@ -4,11 +4,13 @@ import com.openminis.app.multiagent.orchestration.RunEvent
 import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import com.openminis.app.multiagent.orchestration.RunPolicy
 import com.openminis.app.multiagent.orchestration.runAttemptWithPolicy
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -16,13 +18,16 @@ import org.junit.Test
 
 class RunLifecycleTest {
     @Test fun timeoutIsBoundedPerAttempt() = runBlocking {
-        val result = withTimeoutOrNull(250L) {
+        var timedOut = false
+        try {
             runAttemptWithPolicy(RunPolicy(timeoutMs = 30L, maxAttempts = 1)) {
                 delay(500L)
                 "never"
             }
+        } catch (_: TimeoutCancellationException) {
+            timedOut = true
         }
-        assertEquals(null, result)
+        assertTrue(timedOut)
     }
 
     @Test fun firstEventIsStarted() {
@@ -32,14 +37,14 @@ class RunLifecycleTest {
     }
 
     @Test fun cancelJoinsAndDoesNotEraseDraft() = runBlocking {
-        var draft = "الو"
+        val draft = "الو"
         var joined = false
-        val job: Job = launch {
+        val job: Job = launch(start = CoroutineStart.LAZY) {
             try { delay(5_000L) } finally { joined = true }
         }
-        assertEquals(RunLifecycleState.CANCELLING, RunLifecycleState.CANCELLING)
-        job.cancel()
-        job.join()
+        assertEquals("CANCELLING", RunLifecycleState.CANCELLING.name)
+        job.start()
+        job.cancelAndJoin()
         assertTrue(joined)
         assertEquals("الو", draft)
     }
