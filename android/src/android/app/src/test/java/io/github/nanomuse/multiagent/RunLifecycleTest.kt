@@ -4,6 +4,7 @@ import com.openminis.app.multiagent.orchestration.RunEvent
 import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import com.openminis.app.multiagent.orchestration.RunPolicy
 import com.openminis.app.multiagent.orchestration.runAttemptWithPolicy
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -39,11 +40,14 @@ class RunLifecycleTest {
     @Test fun cancelJoinsAndDoesNotEraseDraft() = runBlocking {
         val draft = "الو"
         var joined = false
+        val started = CompletableDeferred<Unit>()
         val job: Job = launch(start = CoroutineStart.LAZY) {
+            started.complete(Unit)
             try { delay(5_000L) } finally { joined = true }
         }
         assertEquals("CANCELLING", RunLifecycleState.CANCELLING.name)
         job.start()
+        started.await()
         job.cancelAndJoin()
         assertTrue(joined)
         assertEquals("الو", draft)
