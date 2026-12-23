@@ -18,11 +18,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.multiagent.ui.LtrHandleText
 import com.openminis.app.multiagent.db.AgentTeamEntity
 
 /** One in-chat entry point for direct bots and team mentions. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UnifiedChatModeSheet(
     botRepository: BotRepository,
