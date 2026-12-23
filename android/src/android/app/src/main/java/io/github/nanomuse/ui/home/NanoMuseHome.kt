@@ -494,6 +494,8 @@ fun NanoMuseHome(
                                     navController.safeNavigate(Routes.FILE_PREVIEW)
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                                onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
+                                onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
