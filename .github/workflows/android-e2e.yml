@@ -1,0 +1,110 @@
+name: Android E2E · Maestro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  e2e:
+    name: emulator · Maestro unified chat
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
+      TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate test secret presence without printing values
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in TEST_EMAIL TEST_PASSWORD TEST_API_KEY TEST_API_BASE_URL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required repository secret: $name" >&2
+              exit 1
+            fi
+          done
+          echo "All required E2E secrets are present."
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache-dependency-path: android/deps/rclone-mobile/go.sum
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-35 build-tools;35.0.0 platform-tools emulator cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Native artifacts
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+
+      - name: Assemble debug APK
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Install Maestro
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run emulator and Maestro flow
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
+          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          force-avd-creation: true
+          wipe: true
+          script: |
+            set +e
+            mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
+            adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
+            maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" \
+              --format junit \
+              --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
+            status=$?
+            adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt"
+            adb shell screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/final-screen.png"
+            exit "$status"
+
+      - name: Upload E2E evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-e2e-maestro-${{ github.run_number }}
+          path: e2e-artifacts/
+          retention-days: 14
+          if-no-files-found: warn

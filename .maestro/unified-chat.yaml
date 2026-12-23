@@ -1,0 +1,112 @@
+appId: io.github.almutabasir.app
+
+---
+- launchApp:
+    clearState: true
+- takeScreenshot: 01-launch
+
+# The current app supports password sign-in (and also code sign-in). When the
+# account screen is present, use the repository secrets without ever writing
+# them to a file or displaying them in an assertion.
+- runFlow:
+    when:
+      visible: "تسجيل الدخول مجانًا"
+    commands:
+      - tapOn: "تسجيل الدخول مجانًا"
+      - extendedWaitUntil:
+          visible: "باستخدام كلمة المرور"
+          timeout: 20000
+- runFlow:
+    when:
+      visible: "باستخدام كلمة المرور"
+    commands:
+      - tapOn: "باستخدام كلمة المرور"
+      - tapOn: "أدخل بريدك الإلكتروني"
+      - inputText: ${TEST_EMAIL}
+      - tapOn: "كلمة المرور"
+      - inputText: ${TEST_PASSWORD}
+      - tapOn: "تسجيل الدخول"
+      - extendedWaitUntil:
+          visible: "أي نموذج يجيب؟"
+          timeout: 30000
+- takeScreenshot: 02-authenticated
+
+# A clean emulator normally takes the own-key path, which is the supported
+# offline-friendly route for a real provider-backed chat test.
+- runFlow:
+    when:
+      visible: "استخدم مفتاح API الخاص بك بدلًا من ذلك"
+    commands:
+      - tapOn: "استخدم مفتاح API الخاص بك بدلًا من ذلك"
+      - extendedWaitUntil:
+          visible: "إضافة موفّر خدمة"
+          timeout: 20000
+      - extendedWaitUntil:
+          visible: "Google Gemini"
+          timeout: 20000
+      - tapOn: "Google Gemini"
+      - extendedWaitUntil:
+          visible: "مفتاح API"
+          timeout: 20000
+      - tapOn: "مفتاح API"
+      - extendedWaitUntil:
+          visible: "Gemini API Key..."
+          timeout: 20000
+      - tapOn: "Gemini API Key..."
+      - inputText: ${TEST_API_KEY}
+      - tapOn: "عنوان API أساسي مخصص (اختياري)"
+      - inputText: ${TEST_API_BASE_URL}
+      - tapOn: "حفظ المزوّد"
+      - extendedWaitUntil:
+          visible: "النماذج"
+          timeout: 30000
+      - tapOn: "تخطّ الآن"
+- runFlow:
+    when:
+      visible: "تخطّ الآن"
+    commands:
+      - tapOn: "تخطّ الآن"
+- runFlow:
+    when:
+      visible: "بدء"
+    commands:
+      - tapOn: "بدء"
+- takeScreenshot: 03-chat-ready
+
+# Open the unified bot/team chooser from the chat menu.
+- tapOn: "البوتات والفرق داخل الدردشة"
+- extendedWaitUntil:
+    visible: "@all"
+    timeout: 20000
+- tapOn: "@all"
+- tapOn: "رسالة"
+- inputText: "مين معي"
+- tapOn: "Send"
+
+# The composer must return to its empty state immediately after send. The
+# placeholder is the stable visible contract for an empty composer.
+- extendedWaitUntil:
+    visible: "رسالة"
+    timeout: 5000
+- takeScreenshot: 04-after-send
+
+# A real response, an explicit error, or a timeout is acceptable; an indefinite
+# running state is not. The flow first waits for the visible terminal evidence.
+- extendedWaitUntil:
+    visible: "رسالة"
+    timeout: 90000
+- assertNotVisible: "قيد التشغيل"
+- takeScreenshot: 05-terminal
+
+# If the unified run is still active, the stop control must be visible and
+# usable. It is intentionally optional because a fast provider may already be
+# terminal by the time Maestro reaches this step.
+- runFlow:
+    when:
+      visible: "إلغاء التشغيل"
+    commands:
+      - tapOn: "إلغاء التشغيل"
+      - extendedWaitUntil:
+          visible: "رسالة"
+          timeout: 20000
+      - takeScreenshot: 06-after-cancel
