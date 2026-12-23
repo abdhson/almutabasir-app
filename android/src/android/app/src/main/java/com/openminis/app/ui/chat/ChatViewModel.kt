@@ -10655,7 +10655,7 @@ Memory system (currently DISABLED):
         val memoryToolListInStablePrefix = ""
         val memoryGuidanceInStablePrefix = ""
         val customBotIdentity = botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let { instructions ->
-            val name = botDisplayName.value.trim().ifBlank { "البوت المخصص" }
+            val name = (botDisplayName.value ?: "").trim().ifBlank { "البوت المخصص" }
             val handle = name.removePrefix("@").trim()
             """[STRICT CUSTOM BOT IDENTITY]
 You are $name (@$handle), not ALMUTABASIR and not a generic assistant.
