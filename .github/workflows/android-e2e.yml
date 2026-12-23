@@ -155,7 +155,7 @@ jobs:
           # Failure screenshots during credential entry can contain an address
           # or endpoint. Keep only known credential-free checkpoints until chat.
           if not any(root.rglob('03-chat-ready.png')):
-              allowed = {'pre-maestro-screen.png', '01-launch.png', '01-password-sign-in.png', '02-authenticated.png'}
+              allowed = {'pre-maestro-screen.png', '01-launch.png', '01-password-sign-in.png', '02-authenticated.png', '02-provider-configured.png'}
               for path in root.rglob('*.png'):
                   if path.name not in allowed:
                       path.unlink()

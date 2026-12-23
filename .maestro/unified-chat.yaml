@@ -54,14 +54,15 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      text: "Save Provider|حفظ المزوّد"
+      text: "Add Provider|إضافة موفّر خدمة|Save Provider|حفظ المزوّد"
     direction: DOWN
-- tapOn: "Save Provider|حفظ المزوّد"
+- tapOn: "Add Provider|إضافة موفّر خدمة|Save Provider|حفظ المزوّد"
 
 # Saving can show a capability card; Use it selects this provider for chat.
 - extendedWaitUntil:
     visible: "Use it for|استخدمه لـ|Choose models|اختر النماذج|Skip for now|تخطّ الآن|Start|بدء"
     timeout: 30000
+- takeScreenshot: 02-provider-configured
 - runFlow:
     when:
       visible: "Use it for|استخدمه لـ"
