@@ -54,6 +54,7 @@ class TeamRoomController(
     private val closed = AtomicBoolean(false)
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+    val activeHandles: StateFlow<List<String>> = orchestrator.activeHandles(sessionId).asStateFlow()
 
     val session: StateFlow<TeamSessionEntity?> = dao.observeSession(sessionId)
         .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)

@@ -161,3 +161,13 @@ internal fun teamMentionHandles(memberIds: List<String>, names: Map<String, Stri
     memberIds.mapNotNull { names[it]?.trim()?.removePrefix("@") }
         .filter { it.matches(Regex("[A-Za-z0-9_\\-]{1,40}")) && !uuidPattern.containsMatchIn(it) }
         .distinct()
+
+/** Keeps the room useful when a provider ends on DRAFT or a failed run has no FINAL. */
+internal fun teamVisibleMessages(messages: List<com.openminis.app.multiagent.db.TeamMessageEntity>, terminal: Boolean): List<com.openminis.app.multiagent.db.TeamMessageEntity> {
+    val users = messages.filter { it.senderType == "USER" }
+    val finals = messages.filter { it.messageKind == "FINAL" && it.content.isNotBlank() }
+    if (finals.isNotEmpty()) return (users + finals).distinctBy { it.id }.sortedBy { it.createdAt }
+    if (!terminal) return messages.filter { !it.isInternalDeliberation }
+    val fallback = messages.asReversed().firstOrNull { it.senderType == "AGENT" && it.content.isNotBlank() }
+    return (users + listOfNotNull(fallback)).distinctBy { it.id }.sortedBy { it.createdAt }
+}

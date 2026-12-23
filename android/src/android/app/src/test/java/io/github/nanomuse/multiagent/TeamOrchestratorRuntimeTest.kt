@@ -382,7 +382,7 @@ class TeamOrchestratorRuntimeTest {
         assertTrue(isSimpleTeamRosterQuestion("مين معي حاليا"))
         assertTrue(isSimpleTeamRosterQuestion("who is here"))
         val prompt = TeamContextBuilder().build("تعليمات الدور", "contract", emptyList(), emptyList(), emptySet(), identity = TeamAgentIdentity("الناقد", "@critic", "ضابط الجودة", listOf("@captain — القائد")))
-        assertTrue(prompt.contains("You are الناقد (@critic)"))
+        assertTrue(prompt.contains("أنت الناقد (@critic)"))
         assertTrue(prompt.contains("Never say you are a Google model, ALMUTABASIR"))
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)

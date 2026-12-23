@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -69,6 +72,7 @@ fun AgentTeamRoomScreen(
     val pending by controller.pendingActions.collectAsState()
     val traces by controller.traces.collectAsState()
     val runError by controller.runError.collectAsState()
+    val activeHandles by controller.activeHandles.collectAsState()
     val modelLabels = teamModelLabels(providerRepository)
     val actions = teamRoomActions(session?.status)
     var input by remember(controller) { mutableStateOf("") }
@@ -88,8 +92,14 @@ fun AgentTeamRoomScreen(
     } else emptyList()
     val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
     val totalSteps = teamTotalSteps(mode, teamConfig.memberBotIds.size, teamConfig.maxRounds, teamConfig.maxHopsPerTurn)
-    val finalMessages = messages.filter { it.messageKind == "FINAL" }
-    val visibleMessages = if (!deliberation && finalMessages.isNotEmpty()) finalMessages else messages.filter { !it.isInternalDeliberation || deliberation }
+    val terminal = session?.status in setOf("COMPLETED", "FAILED", "CANCELLED")
+    val visibleMessages = if (!deliberation) teamVisibleMessages(messages, terminal) else messages
+    val listState = rememberLazyListState()
+    LaunchedEffect(visibleMessages.size, deliberation) {
+        val nearBottom = visibleMessages.isNotEmpty() &&
+            listState.firstVisibleItemIndex >= (visibleMessages.size - 2).coerceAtLeast(0)
+        if (nearBottom) listState.animateScrollToItem(visibleMessages.lastIndex)
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -122,7 +132,7 @@ fun AgentTeamRoomScreen(
                 )
                 Text(teamTokenSummary(session?.totalInputTokens, session?.totalOutputTokens, teamConfig.maxTokensPerRun), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (actions.canCancel) Text(
-                    "الآن يكتب: @captain · مهلة ${teamConfig.perAgentTimeoutSec}ث",
+                    "الآن يكتب: ${activeHandles.ifEmpty { listOf("@captain") }.joinToString("، ") { isolateTeamHandles(it) }} · مهلة ${teamConfig.perAgentTimeoutSec}ث",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                 )
@@ -130,7 +140,11 @@ fun AgentTeamRoomScreen(
                 if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) {
                     Text(if (deliberation) "إخفاء المداولة" else "عرض المداولة (${traces.size})")
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     items(visibleMessages, key = { it.id }) { message ->
                         TeamMessageCard(message, botNames, modelLabels)
                     }
@@ -172,16 +186,25 @@ fun AgentTeamRoomScreen(
                         value = input,
                         onValueChange = { input = it },
                         label = { Text("رسالتك", maxLines = 1) },
-                        placeholder = { Text(isolateTeamHandles("اكتب للفريق أو استخدم @all")) },
+                        placeholder = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("اكتب للفريق أو استخدم")
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Text("@all") }
+                            }
+                        },
                         minLines = 2,
                         maxLines = 5,
                         visualTransformation = TeamHandleVisualTransformation,
                         modifier = Modifier.weight(1f).heightIn(min = 92.dp),
                     )
-                    Button(enabled = actions.canSend && input.isNotBlank() && botRepository != null && providerRepository != null, onClick = {
-                        if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
-                        input = ""
-                    }) { Text("إرسال", maxLines = 1, softWrap = false) }
+                    Button(
+                        enabled = actions.canSend && input.isNotBlank() && botRepository != null && providerRepository != null,
+                        onClick = {
+                            if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
+                            input = ""
+                        },
+                        modifier = Modifier.widthIn(min = 52.dp).heightIn(min = 48.dp),
+                    ) { Text("إرسال", maxLines = 1, softWrap = false) }
                 }
             }
         }
