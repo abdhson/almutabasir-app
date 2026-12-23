@@ -10654,7 +10654,19 @@ Memory system (currently DISABLED):
         // teaches the agent the read-only feedback contract without treating silence as dislike.
         val memoryToolListInStablePrefix = ""
         val memoryGuidanceInStablePrefix = ""
-        val base = identitySection + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
+        val customBotIdentity = botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let { instructions ->
+            val name = botDisplayName.value.trim().ifBlank { "البوت المخصص" }
+            val handle = name.removePrefix("@").trim()
+            """[STRICT CUSTOM BOT IDENTITY]
+You are $name (@$handle), not ALMUTABASIR and not a generic assistant.
+The following custom bot instructions override the application's default identity:
+$instructions
+Never claim to be a Google model, ALMUTABASIR, or another bot. Answer only as $name.
+
+""".trimIndent()
+        }
+        val effectiveIdentitySection = customBotIdentity ?: identitySection
+        val base = effectiveIdentitySection + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
 
 Available tools:
 - shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
@@ -10805,7 +10817,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 io.github.nanomuse.hands.Hands.promptParagraph(context),
             ),
             volatileSections = listOf(
-                botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let {
+                botSystemPromptSnapshot?.takeIf { it.isNotBlank() && customBotIdentity == null }?.let {
                     "Bot instructions (snapshot v${botConfigVersionSnapshot ?: 1}):\n$it"
                 },
                 skillFragment,

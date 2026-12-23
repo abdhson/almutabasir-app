@@ -49,6 +49,14 @@ internal fun isSimpleTeamGreeting(prompt: String): Boolean {
     return normalized in setOf("مرحبا", "مرحباً", "هلا", "سلام", "شكرا", "شكرًا", "شكراً", "شكراً لك", "شكرا لك")
 }
 
+internal fun isSimpleTeamRosterQuestion(prompt: String): Boolean {
+    val normalized = Normalizer.normalize(prompt, Normalizer.Form.NFKC)
+        .replace(Regex("[\\p{M}ـ]"), "")
+        .replace(Regex("[\\p{P}\\p{S}]"), " ")
+        .trim().replace(Regex("\\s+"), " ").lowercase()
+    return normalized in setOf("مين معي", "مين معي حاليا", "مين انتو", "شو ادواركم", "عرفوني على حالكم", "اعضاء الفريق", "مين بالفريق", "who is here")
+}
+
 private fun isSimpleTeamThanks(prompt: String): Boolean =
     Normalizer.normalize(prompt, Normalizer.Form.NFKC).replace(Regex("[\\p{M}ـ]"), "").contains("شكر")
 
@@ -172,6 +180,7 @@ class TeamOrchestrator internal constructor(
         config: AgentTeamConfig, sessionId: String, userPrompt: String, botPrompts: Map<String, String>, invoker: AgentInvoker,
         allowedToolsByBot: Map<String, Set<String>> = emptyMap(), subTasks: List<TeamSubTaskSpec> = emptyList(), fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
+        identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
     ): Flow<AgentRunTrace> = channelFlow {
         val currentRun = currentCoroutineContext()[Job]!!
         runLocks.getOrPut(sessionId) { Mutex() }.withLock {
@@ -184,7 +193,9 @@ class TeamOrchestrator internal constructor(
         val contextBuilder = TeamContextBuilder()
         val turnId = UUID.randomUUID().toString()
         val simpleGreeting = isSimpleTeamGreeting(userPrompt)
-        val state = ControlState(safeConfig.maxTokensPerRun)
+        val simpleRoster = isSimpleTeamRosterQuestion(userPrompt)
+        val simpleRequest = simpleGreeting || simpleRoster
+        val state = ControlState(safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L)
         controls[sessionId] = state
         val mailbox = safeConfig.memberBotIds.associateWith { Channel<ActorMessage>(Channel.BUFFERED) }
         val actors = mailbox.mapValues { (botId, channel) -> launch {
@@ -192,10 +203,14 @@ class TeamOrchestrator internal constructor(
                 try {
                     checkpoint(state)
                     val started = System.currentTimeMillis()
-                    val contract = OUTPUT_CONTRACT + if (simpleGreeting) SIMPLE_GREETING_CONTRACT else ""
-                    val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), contract, dao.blackboard(sessionId), dao.messages(sessionId), if (simpleGreeting) emptySet() else allowedToolsByBot[botId].orEmpty())
+                    val contract = OUTPUT_CONTRACT + when {
+                        simpleGreeting -> SIMPLE_GREETING_CONTRACT
+                        simpleRoster -> ROSTER_CONTRACT
+                        else -> ""
+                    }
+                    val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), contract, dao.blackboard(sessionId), dao.messages(sessionId), if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(), identity = identitiesByBot[botId])
                     val effectivePrompt = synchronized(state) { state.interruption?.also { state.interruption = null } } ?: message.prompt
-                    val reservation = state.reserveTokens(if (simpleGreeting) 128 else 1_536)
+                    val reservation = state.reserveTokens(if (simpleRequest) 128 else 1_536)
                     if (reservation == 0) {
                         val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "budget_exhausted", started, 0, error = "maxTokensPerRun exhausted")
                         persistTrace(trace)
@@ -204,7 +219,7 @@ class TeamOrchestrator internal constructor(
                         continue
                     }
                     val request = AgentInvocation(botId, prompt, effectivePrompt,
-                        if (simpleGreeting) emptySet() else allowedToolsByBot[botId].orEmpty(),
+                        if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
                         safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation)
                     state.usage.withLock { state.usageByBot[botId] = 0 to 0 }
                     val result = try {
@@ -228,6 +243,12 @@ class TeamOrchestrator internal constructor(
                         envelope = envelope.copy(kind = MessageKind.FINAL,
                             message = if (isSimpleTeamThanks(userPrompt)) "على الرحب والسعة." else "مرحباً! كيف أساعدك؟",
                             mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
+                    }
+                    if (simpleRoster && envelope.kind != MessageKind.ERROR) {
+                        envelope = envelope.copy(kind = MessageKind.FINAL, mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
+                    }
+                    if (state.isDuplicate(botId, message.round, envelope.message)) {
+                        envelope = envelope.copy(kind = MessageKind.STATUS, message = "تم تجاهل رد مكرر من هذا الوكيل.", mentions = emptyList(), blackboardUpdates = emptyList(), done = true)
                     }
                     val tokenDecision = if (state.isOverBudget()) TeamSafety.Decision(false, reason = "maxTokensPerRun exceeded") else TeamSafety.Decision(true)
                     val loopDecision = safety.recordEnvelope(botId, envelope)
@@ -275,7 +296,7 @@ class TeamOrchestrator internal constructor(
         try {
             updateStatus(sessionId, state)
             persistUserPrompt(sessionId, turnId, userPrompt)
-            val results = if (simpleGreeting) {
+            val results = if (simpleRequest) {
                 listOf(dispatch(mailbox.getValue(safeConfig.captainBotId), userPrompt, sessionId, state))
             } else when (safeConfig.orchestrationMode) {
                 OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
@@ -422,9 +443,10 @@ class TeamOrchestrator internal constructor(
             writeStatus(sessionId, state)
             state.round to state.hop
         }
+        state.currentActor = channel.toString()
         val reply = CompletableDeferred<ActorResult>()
         channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
-        return withTimeout(120_000L) { reply.await() }
+        return withTimeout(state.stepTimeoutMs) { reply.await() }
     }
 
     private suspend fun checkpoint(state: ControlState) {
@@ -456,7 +478,7 @@ class TeamOrchestrator internal constructor(
 
     private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>, val round: Int, val hop: Int)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
-    private class ControlState(private val maxTokens: Int) {
+    private class ControlState(private val maxTokens: Int, val stepTimeoutMs: Long) {
         val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
         @Volatile var interruption: String? = null
@@ -465,6 +487,7 @@ class TeamOrchestrator internal constructor(
         @Volatile var awaitingApproval = false
         @Volatile var terminalStatus: TeamSessionStatus? = null
         @Volatile var controlFailure: Throwable? = null
+        @Volatile var currentActor: String? = null
         val persistence = Mutex()
         val usage = Mutex()
         val usageByBot = mutableMapOf<String, Pair<Int, Int>>()
@@ -477,10 +500,16 @@ class TeamOrchestrator internal constructor(
         }
         @Synchronized fun hasBudget(): Boolean = usedTokens < maxTokens
         @Synchronized fun isOverBudget(): Boolean = usedTokens > maxTokens
+        private val seenMessages = mutableSetOf<String>()
+        @Synchronized fun isDuplicate(botId: String, round: Int, message: String): Boolean {
+            if (message.isBlank()) return false
+            return !seenMessages.add("$botId|$round|${message.trim().lowercase()}")
+        }
     }
 
     companion object {
         private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done. The message field is displayed to the user: it must contain only the natural-language answer, never handoff/routing metadata, mentions arrays, bot IDs, UUIDs, JSON control fields or internal delegation instructions. Put routing only in the structured mentions field."
         private const val SIMPLE_GREETING_CONTRACT = " This is only a greeting or thanks. Reply once, in one short Arabic sentence as captain; set kind=FINAL, done=true, mentions=[], blackboard_updates=[], needs_human_approval=false. Do not delegate, call tools, debate or repeat the greeting."
+        private const val ROSTER_CONTRACT = " This is a simple team-identification question. Reply once as captain only with a short ordered Arabic list of every member and role; set kind=FINAL, done=true, mentions=[], blackboard_updates=[], needs_human_approval=false. Do not delegate, debate or call tools."
     }
 }

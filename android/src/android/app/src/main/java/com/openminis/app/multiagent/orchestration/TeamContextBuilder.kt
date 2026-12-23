@@ -3,6 +3,13 @@ package com.openminis.app.multiagent.orchestration
 import com.openminis.app.multiagent.db.BlackboardEntryEntity
 import com.openminis.app.multiagent.db.TeamMessageEntity
 
+data class TeamAgentIdentity(
+    val name: String,
+    val handle: String,
+    val role: String,
+    val colleagues: List<String> = emptyList(),
+)
+
 class TeamContextBuilder {
     fun build(
         botSystemPrompt: String,
@@ -11,7 +18,17 @@ class TeamContextBuilder {
         relevantMessages: List<TeamMessageEntity>,
         allowedToolIds: Set<String>,
         memorySummary: String? = null,
+        identity: TeamAgentIdentity? = null,
     ): String = buildString {
+        identity?.let {
+            append("""[STRICT TEAM IDENTITY]
+You are ${it.name} (${it.handle}), and only ${it.role} in this team.
+Never say you are a Google model, ALMUTABASIR, a generic assistant, or another teammate.
+Do not repeat a teammate's answer or apologize repeatedly. Answer as this named agent only.
+Team colleagues: ${it.colleagues.joinToString("; ")}
+""".trimIndent())
+            append('\n')
+        }
         append(botSystemPrompt.trim())
         append("\n\n[TEAM OUTPUT CONTRACT]\n")
         append(outputContract)

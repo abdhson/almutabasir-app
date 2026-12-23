@@ -145,6 +145,13 @@ internal fun teamTokenSummary(inputTokens: Int?, outputTokens: Int?, maxTokens: 
     return "التوكنات: إدخال $input · إخراج $output · الإجمالي ${input + output} · الحد الأقصى ${maxTokens.coerceAtLeast(0)}"
 }
 
+internal fun teamTotalSteps(mode: String, memberCount: Int, rounds: Int, maxHops: Int): Int = when (mode) {
+    "DEBATE_4PHASE" -> ((memberCount - 1).coerceAtLeast(1) * rounds.coerceAtLeast(1) + 1).coerceAtLeast(1)
+    "PIPELINE_SEQUENTIAL" -> memberCount.coerceAtLeast(1)
+    "ORCHESTRATOR_WORKER" -> ((memberCount - 1).coerceAtLeast(1) + 1).coerceAtLeast(1)
+    else -> maxHops.coerceAtLeast(1)
+}
+
 /** Bulk selection is explicit; later per-member choices remain independent. */
 internal fun applyTeamModelChoice(memberIds: List<String>, choices: Map<String, String>, entryId: String): Map<String, String> =
     if (entryId.isBlank()) choices else choices + memberIds.distinct().associateWith { entryId }

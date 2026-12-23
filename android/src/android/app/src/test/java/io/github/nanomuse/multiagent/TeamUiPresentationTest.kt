@@ -19,6 +19,7 @@ import com.openminis.app.multiagent.ui.teamRoleDescriptionForDisplay
 import com.openminis.app.multiagent.ui.teamSessionStatusLabel
 import com.openminis.app.multiagent.ui.teamStageLabel
 import com.openminis.app.multiagent.ui.teamTokenSummary
+import com.openminis.app.multiagent.ui.teamTotalSteps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -159,6 +160,12 @@ class TeamUiPresentationTest {
         assertEquals(mapOf("captain" to "shared", "critic" to "custom"), applyTeamModelChoice(listOf("critic"), bulk, "custom"))
         assertEquals(bulk, applyTeamModelChoice(listOf("critic"), bulk, " "))
         assertEquals(bulk, applyTeamModelChoice(emptyList(), bulk, "new"))
+    }
+
+    @Test fun totalStepsIncludesFinalDecisionWithoutImpossibleSevenOfSix() {
+        assertEquals(7, teamTotalSteps("DEBATE_4PHASE", memberCount = 3, rounds = 3, maxHops = 6))
+        assertEquals(4, teamTotalSteps("PIPELINE_SEQUENTIAL", memberCount = 4, rounds = 3, maxHops = 6))
+        assertTrue(teamTotalSteps("GROUP_CHAT_MENTION", 4, 3, 6) >= 1)
     }
 
     @Test fun mentionSuggestionsUseFriendlyHandlesNotMemberUuids() {

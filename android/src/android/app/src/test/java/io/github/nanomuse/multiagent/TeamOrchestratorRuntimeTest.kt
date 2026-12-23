@@ -10,8 +10,11 @@ import com.openminis.app.multiagent.model.AgentInvocationResult
 import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.model.OrchestrationMode
 import com.openminis.app.multiagent.orchestration.AgentInvoker
+import com.openminis.app.multiagent.orchestration.TeamAgentIdentity
+import com.openminis.app.multiagent.orchestration.TeamContextBuilder
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.isSimpleTeamGreeting
+import com.openminis.app.multiagent.orchestration.isSimpleTeamRosterQuestion
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -375,6 +378,25 @@ class TeamOrchestratorRuntimeTest {
     }
 
     /** Proxy only replaces the Room boundary; all orchestration code runs unchanged. */
+    @Test fun `strict identity and roster question use one captain call`() = runBlocking {
+        assertTrue(isSimpleTeamRosterQuestion("مين معي حاليا"))
+        assertTrue(isSimpleTeamRosterQuestion("who is here"))
+        val prompt = TeamContextBuilder().build("تعليمات الدور", "contract", emptyList(), emptyList(), emptySet(), identity = TeamAgentIdentity("الناقد", "@critic", "ضابط الجودة", listOf("@captain — القائد")))
+        assertTrue(prompt.contains("You are الناقد (@critic)"))
+        assertTrue(prompt.contains("Never say you are a Google model, ALMUTABASIR"))
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<AgentInvocation>()
+        try {
+            orchestrator.runTurn(config(), "session", "مين معي", mapOf("captain" to "دور القائد"), AgentInvoker {
+                calls += it
+                answer("1. القائد\n2. الباحث")
+            }, identitiesByBot = mapOf("captain" to TeamAgentIdentity("القائد", "@captain", "المنسق", listOf("@worker — الباحث")))).toList()
+            assertEquals(listOf("captain"), calls.map { it.botId })
+            assertTrue(calls.single().systemPrompt.contains("team-identification"))
+        } finally { orchestrator.close() }
+    }
+
     private class RuntimeDao(initialInput: Int = 0, initialOutput: Int = 0) {
         val session = MutableStateFlow<TeamSessionEntity?>(TeamSessionEntity("session", "team", "جلسة", "IDLE", null, initialInput, initialOutput, 0.0, 0, 0, 0, 0))
         val messages = CopyOnWriteArrayList<TeamMessageEntity>()

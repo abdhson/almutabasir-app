@@ -87,6 +87,9 @@ fun AgentTeamRoomScreen(
             .map { "@$it" }.distinct()
     } else emptyList()
     val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
+    val totalSteps = teamTotalSteps(mode, teamConfig.memberBotIds.size, teamConfig.maxRounds, teamConfig.maxHopsPerTurn)
+    val finalMessages = messages.filter { it.messageKind == "FINAL" }
+    val visibleMessages = if (!deliberation && finalMessages.isNotEmpty()) finalMessages else messages.filter { !it.isInternalDeliberation || deliberation }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -114,7 +117,7 @@ fun AgentTeamRoomScreen(
                     if (actions.canRetry) TextButton(onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة", maxLines = 1, softWrap = false) }
                 }
                 Text(
-                    "الجولة ${session?.currentRound ?: 0}/${teamConfig.maxRounds} · الخطوة ${session?.currentHop ?: 0}/${teamConfig.maxHopsPerTurn}",
+                    "الجولة ${session?.currentRound ?: 0}/${teamConfig.maxRounds} · الخطوة ${(session?.currentHop ?: 0).coerceAtMost(totalSteps)}/$totalSteps",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(teamTokenSummary(session?.totalInputTokens, session?.totalOutputTokens, teamConfig.maxTokensPerRun), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -123,7 +126,7 @@ fun AgentTeamRoomScreen(
                     Text(if (deliberation) "إخفاء المداولة" else "عرض المداولة (${traces.size})")
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(messages.filter { !it.isInternalDeliberation || deliberation }, key = { it.id }) { message ->
+                    items(visibleMessages, key = { it.id }) { message ->
                         TeamMessageCard(message, botNames, modelLabels)
                     }
                     if (deliberation && canShowDeliberation) {

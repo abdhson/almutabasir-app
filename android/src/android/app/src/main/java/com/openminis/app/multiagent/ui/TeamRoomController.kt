@@ -21,6 +21,7 @@ import com.openminis.app.multiagent.orchestration.PendingToolAction
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.LlmAgentInvoker
 import com.openminis.app.multiagent.orchestration.TeamToolAllowList
+import com.openminis.app.multiagent.orchestration.TeamAgentIdentity
 import com.openminis.app.provider.ProviderFactory
 import com.openminis.app.multiagent.service.AgentTeamForegroundService
 import kotlinx.coroutines.CoroutineScope
@@ -79,12 +80,13 @@ class TeamRoomController(
         subTasks: List<TeamSubTaskSpec> = emptyList(),
         fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
+        identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
     ) {
         synchronized(runLock) {
         if (closed.get()) return
         if (!runActive.compareAndSet(false, true)) return
         _isRunning.value = true
-        val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot)
+        val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot, identitiesByBot)
         lastRun = request
         val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
@@ -100,6 +102,7 @@ class TeamRoomController(
                     subTasks = subTasks,
                     fallbackModelId = fallbackModelId,
                     modelIdsByBot = modelIdsByBot,
+                    identitiesByBot = identitiesByBot,
                 ).collect { refreshPending() }
                 when (dao.getSession(sessionId)?.status) {
                     TeamSessionStatus.COMPLETED.name -> startForeground("اكتمل تشغيل ${config.name}")
@@ -134,7 +137,7 @@ class TeamRoomController(
 
     fun retryLastRun() {
         if (closed.get() || runActive.get()) return
-        lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot) }
+        lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot, it.identitiesByBot) }
     }
 
     /** Builds the same provider path used by the app without copying credentials into team data. */
@@ -163,6 +166,9 @@ class TeamRoomController(
             }.toMap()
             val modelIds = bots.associate { it.id to it.modelEntryId }
             val prompts = bots.associate { it.id to it.systemPrompt }
+            val identities = bots.associate { bot ->
+                bot.id to TeamAgentIdentity(bot.name, bot.name.removePrefix("@").trim(), bot.description.ifBlank { "عضو الفريق" }, bots.filter { it.id != bot.id }.map { "${it.name} — ${it.description.ifBlank { "عضو الفريق" }}" })
+            }
             val allowed = bots.associate { bot ->
                 bot.id to runCatching {
                     val array = JSONArray(bot.mcpIdsJson)
@@ -181,7 +187,7 @@ class TeamRoomController(
                     orchestrator.recordStreamingUsage(sessionId, botId, chunk.usage.inputTokens, chunk.usage.outputTokens)
                 }
             })
-            start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds)
+            start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities)
         }
     }
     fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") } }
@@ -264,6 +270,7 @@ class TeamRoomController(
         val subTasks: List<TeamSubTaskSpec>,
         val fallbackModelId: String?,
         val modelIdsByBot: Map<String, String>,
+        val identitiesByBot: Map<String, TeamAgentIdentity>,
     )
 
     companion object {
