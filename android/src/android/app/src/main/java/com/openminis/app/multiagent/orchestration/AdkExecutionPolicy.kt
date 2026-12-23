@@ -35,7 +35,7 @@ internal suspend fun <T> runAdkNode(
     var attempt = 0
     while (true) {
         try {
-            return kotlinx.coroutines.withTimeout(config.timeoutMs, block)
+            return kotlinx.coroutines.withTimeout(config.timeoutMs) { block() }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Throwable) {

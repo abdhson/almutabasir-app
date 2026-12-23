@@ -5980,7 +5980,7 @@ class ChatViewModel(
     }
 
     /** Adds a transient message produced by the unified team bridge to this chat surface. */
-    fun appendUnifiedTeamMessage(message: UnifiedTeamChatMessage) {
+    internal fun appendUnifiedTeamMessage(message: UnifiedTeamChatMessage) {
         val chatMessage = ChatMessage(
             id = message.id,
             role = message.role,
