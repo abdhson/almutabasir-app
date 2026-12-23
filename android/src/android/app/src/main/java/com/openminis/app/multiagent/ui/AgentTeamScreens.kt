@@ -151,7 +151,8 @@ fun AgentTeamListScreen(
             selectedId = providerRepository.lastUsedEntryId,
             onSelect = { selectedId ->
                 presetPickerOpen = false
-                createPresetFor(selectedId)
+                selectedId?.let(::createPresetFor)
+                    ?: run { notice = "اختر نموذجاً صالحاً لإنشاء الفريق" }
             },
             onDismiss = { presetPickerOpen = false },
         )
