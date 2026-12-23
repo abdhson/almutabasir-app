@@ -118,10 +118,15 @@ jobs:
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/pre-maestro-screen.png"
+            adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
+            adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
             maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
             status=$?
             adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt"
             adb shell screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/final-screen.png"
+            adb shell uiautomator dump /sdcard/window-after.xml >/dev/null 2>&1
+            adb pull /sdcard/window-after.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-after.xml" >/dev/null 2>&1
             exit "$status"
 
       - name: Upload E2E evidence
