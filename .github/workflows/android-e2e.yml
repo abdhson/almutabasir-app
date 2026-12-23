@@ -120,8 +120,6 @@ jobs:
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
             adb logcat -c
-            adb shell cmd locale set ar-SA > "$GITHUB_WORKSPACE/e2e-artifacts/locale.log" 2>&1 || adb shell settings put system system_locales ar-SA >> "$GITHUB_WORKSPACE/e2e-artifacts/locale.log" 2>&1
-            sleep 2
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
             adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/am-start.log" 2>&1
             sleep 5
@@ -130,13 +128,40 @@ jobs:
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/pre-maestro-screen.png"
             adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
             adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
-            maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
-            status=$?
+            maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" -e TEST_EMAIL="$TEST_EMAIL" -e TEST_PASSWORD="$TEST_PASSWORD" -e TEST_API_KEY="$TEST_API_KEY" -e TEST_API_BASE_URL="$TEST_API_BASE_URL" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml" --test-output-dir "$GITHUB_WORKSPACE/e2e-artifacts/screenshots" --debug-output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-debug"; printf '%s\n' "$?" > "$GITHUB_WORKSPACE/e2e-artifacts/maestro-exit-code.txt"
             adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt"
             adb shell screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/final-screen.png"
             adb shell uiautomator dump /sdcard/window-after.xml >/dev/null 2>&1
             adb pull /sdcard/window-after.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-after.xml" >/dev/null 2>&1
-            exit "$status"
+            exit "$(cat "$GITHUB_WORKSPACE/e2e-artifacts/maestro-exit-code.txt")"
+
+      - name: Redact secrets from E2E evidence
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import html, json, os
+          from pathlib import Path
+          root = Path('e2e-artifacts')
+          secrets = [os.environ.get(name, '') for name in ('TEST_EMAIL', 'TEST_PASSWORD', 'TEST_API_KEY', 'TEST_API_BASE_URL')]
+          for path in root.rglob('*'):
+              if path.is_file() and path.suffix in ('.xml', '.json', '.txt', '.log', '.html', '.yaml', '.yml'):
+                  text = path.read_text(errors='replace')
+                  for value in secrets:
+                      if value:
+                          for encoded in (value, html.escape(value), json.dumps(value)[1:-1]):
+                              text = text.replace(encoded, '[REDACTED]')
+                  path.write_text(text)
+          # Failure screenshots during credential entry can contain an address
+          # or endpoint. Keep only known credential-free checkpoints until chat.
+          if not any(root.rglob('03-chat-ready.png')):
+              allowed = {'pre-maestro-screen.png', '01-launch.png', '02-authenticated.png'}
+              for path in root.rglob('*.png'):
+                  if path.name not in allowed:
+                      path.unlink()
+              (root / 'screenshot-privacy.txt').write_text('Credential-entry failure screenshots omitted to protect repository secrets.\n')
+          print('E2E evidence redacted; no secret values printed.')
+          PY
 
       - name: Upload E2E evidence
         if: always()
