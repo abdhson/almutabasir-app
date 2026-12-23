@@ -163,7 +163,7 @@ fun AgentTeamRoomScreen(
                     if (deliberation && canShowDeliberation) {
                         items(traces.takeLast(20), key = { "trace-${it.id}" }) { trace ->
                             Text(
-                                "${teamStageLabel(trace.event)}${trace.error?.let { " · $it" }.orEmpty()} · ${teamBotDisplayName(trace.actorBotId, botNames, "منسق الفريق")} · ${trace.durationMs} مللي ثانية",
+                                "${teamStageLabel(trace.event)}${trace.error?.let { " · $it" }.orEmpty()} · ${teamBotDisplayName(trace.actorBotId, botNames, "منسق الفريق")}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

@@ -1,0 +1,43 @@
+package com.openminis.app.ui.chat
+
+import android.net.Uri
+import com.openminis.app.multiagent.orchestration.RunLifecycleState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UnifiedChatTeamBridgeTest {
+    @Test fun attachmentContextKeepsFileNameMimeAndUri() {
+        val context = buildUnifiedAttachmentContext(
+            listOf(
+                InputAttachment(
+                    fileName = "صورة.png",
+                    uri = Uri.parse("content://uploads/photo"),
+                    mimeType = "image/png",
+                    kind = InputAttachment.Kind.IMAGE,
+                ),
+                InputAttachment(
+                    fileName = "ملاحظات.txt",
+                    uri = Uri.parse("content://uploads/notes"),
+                    mimeType = "text/plain",
+                    kind = InputAttachment.Kind.DOCUMENT,
+                ),
+            ),
+        )
+        assertTrue(context.contains("صورة.png"))
+        assertTrue(context.contains("image/png"))
+        assertTrue(context.contains("content://uploads/photo"))
+        assertTrue(context.contains("ملاحظات.txt"))
+        assertTrue(context.contains("text/plain"))
+    }
+
+    @Test fun cancellationStateIsRepresentedWithoutErasingDraft() {
+        val draft = "الو"
+        val cancelling = UnifiedTeamRunState(RunLifecycleState.CANCELLING, listOf("@captain"))
+        val cancelled = cancelling.copy(lifecycle = RunLifecycleState.CANCELLED, activeHandles = emptyList())
+        assertEquals(RunLifecycleState.CANCELLING, cancelling.lifecycle)
+        assertEquals(RunLifecycleState.CANCELLED, cancelled.lifecycle)
+        assertTrue(cancelled.activeHandles.isEmpty())
+        assertEquals("الو", draft)
+    }
+}

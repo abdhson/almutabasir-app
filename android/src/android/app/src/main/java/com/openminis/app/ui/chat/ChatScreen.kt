@@ -532,6 +532,9 @@ fun ChatScreen(
      *  management screen — wired to the "Edit" button on the model picker's
      *  Model Groups section header. */
     onModelGroupsClick: () -> Unit = {},
+    /** Opens bot/team management without leaving the unified chat experience. */
+    onOpenBotManager: () -> Unit = {},
+    onOpenTeamManager: () -> Unit = {},
     // nanoMuse: non-null when this chat is a tab of the home shell — hamburger
     // instead of back, round kebab, big-face header on the main chat.
     nmHome: io.github.nanomuse.ui.chat.NmHomeChrome? = null,
@@ -544,6 +547,26 @@ fun ChatScreen(
     // nanoMuse: every entry route authenticates before reading conversation content.
     if (!io.github.nanomuse.ui.guard.SessionAccessGate(sessionId, nmConversationVisible)) return
     val context = LocalContext.current
+    val botRepository = remember {
+        com.openminis.app.data.repository.BotRepository(
+            com.openminis.app.data.db.AppDatabase.getInstance(context),
+        )
+    }
+    val agentTeamRepository = remember {
+        com.openminis.app.multiagent.repository.AgentTeamRepository(
+            com.openminis.app.data.db.AppDatabase.getInstance(context),
+        )
+    }
+    val availableAgentTeams by agentTeamRepository.observeTeams().collectAsState(initial = emptyList())
+    val unifiedTeamBridge = remember(sessionId) {
+        UnifiedChatTeamBridge(
+            context = context.applicationContext,
+            database = com.openminis.app.data.db.AppDatabase.getInstance(context),
+            chatSessionId = sessionId,
+        )
+    }
+    val unifiedTeamState by unifiedTeamBridge.state.collectAsState()
+    DisposableEffect(unifiedTeamBridge) { onDispose { unifiedTeamBridge.close() } }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     // Scoped to a process-level per-session ViewModelStore (ChatViewModelStore)
@@ -562,9 +585,7 @@ fun ChatScreen(
             memoryRepository = memoryRepository,
             skillRepository = skillRepository,
             mcpRepository = mcpRepository,
-            botRepository = com.openminis.app.data.repository.BotRepository(
-                com.openminis.app.data.db.AppDatabase.getInstance(context),
-            ),
+            botRepository = botRepository,
         ),
     )
     // nanoMuse: one lifecycle-aware presence hook for Muse and classic, including draft promotion.
@@ -1049,6 +1070,8 @@ fun ChatScreen(
     var showThinkingLevelSheet by remember { mutableStateOf(false) }
     var showAttachMenu by remember { mutableStateOf(false) }
     var showChatMenu by remember { mutableStateOf(false) }
+    var showUnifiedChatModeSheet by remember { mutableStateOf(false) }
+    var unifiedChatTarget by remember { mutableStateOf<String?>(null) }
     var showSkillsSheet by remember { mutableStateOf(false) }
     // [T-mcp-integration-android] MCPs-in-Session sheet visibility.
     var showMcpsSheet by remember { mutableStateOf(false) }
@@ -1834,6 +1857,24 @@ fun ChatScreen(
 
     val performSendOrEnqueue: (String) -> Unit = handler@{ rawText ->
         if (!viewModel.nmSessionReady) return@handler // nanoMuse: keep the draft while its history loads.
+        val selectedUnifiedTarget = unifiedChatTarget
+        if (selectedUnifiedTarget != null && rawText.isNotBlank()) {
+            val pendingAttachments = viewModel.attachments.value
+            viewModel.endSlashSessionForSend()
+            viewModel.setInputText("")
+            viewModel.clearAttachments()
+            unifiedTeamBridge.start(
+                target = selectedUnifiedTarget,
+                prompt = rawText,
+                attachments = pendingAttachments,
+                teams = availableAgentTeams,
+                botRepository = botRepository,
+                providerRepository = providerRepository,
+            )
+            unifiedChatTarget = null
+            releaseComposerAfterSend()
+            return@handler
+        }
         if (viewModel.tryExecuteInputAsSlashCommand(rawText)) {
             viewModel.setInputText("")
             releaseComposerAfterSend()
@@ -3011,6 +3052,16 @@ fun ChatScreen(
                                 },
                                 leadingIcon = {
                                     Icon(Icons.Outlined.Forum, contentDescription = null)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("البوتات والفرق داخل الدردشة") },
+                                onClick = {
+                                    showChatMenu = false
+                                    showUnifiedChatModeSheet = true
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.AccountTree, contentDescription = null)
                                 },
                             )
                             // nanoMuse: the top-bar pill now carries the agent's
@@ -7066,7 +7117,26 @@ fun ChatScreen(
                         // to send/stop whenever hidden or when there is something to send.
                         val nmVoiceToggleAllowed = io.github.nanomuse.speech.NanoMuseSpeechPrefs
                             .shouldShowComposerMic(nmShowVoiceInput, com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive)
-                        val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || !nmVoiceToggleAllowed)
+                        val unifiedRunning = unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.RUNNING ||
+                            unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.CANCELLING
+                        val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || unifiedRunning || !nmVoiceToggleAllowed)
+                        if (unifiedRunning) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    if (unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.CANCELLING) "جارٍ إلغاء التشغيل" else "قيد التشغيل",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                unifiedTeamState.activeHandles.forEach { handle ->
+                                    LtrHandleText(handle, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+                                }
+                                unifiedTeamState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, maxLines = 1) }
+                            }
+                        }
                         if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed && !nmPillBusy) {
                             MicButton(
                                 isRecording = !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
@@ -7098,7 +7168,7 @@ fun ChatScreen(
                         // image-only "look at this" send is impossible.
                         val hasText = inputText.isNotBlank()
                         val hasContent = hasText || attachments.isNotEmpty()
-                        val showStop = isStreaming && !hasContent
+                        val showStop = unifiedRunning || (isStreaming && !hasContent)
                         if (showStop) {
                             // nanoMuse: match the monochrome send button (black disc with
                             // white square in light theme, inverted in dark, matching iOS).
@@ -7107,7 +7177,7 @@ fun ChatScreen(
                                     .size(38.dp)
                                     .background(ChatColors.sendButton, CircleShape)
                                     .clip(CircleShape)
-                                    .clickable { viewModel.cancelStream() },
+                                    .clickable { if (unifiedRunning) unifiedTeamBridge.cancel() else viewModel.cancelStream() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -7120,7 +7190,7 @@ fun ChatScreen(
                         } else {
                             // Streaming with content → Send-into-queue; Idle with content → Send.
                             // Idle without text or attachments → disabled.
-                            val canActivate = hasContent
+                            val canActivate = hasContent && !unifiedRunning
                             // nanoMuse: monochrome send. The palette's sendButton is
                             // white in the dark theme and black in the light one, the
                             // arrow takes the canvas colour; no blue accent.
@@ -7638,6 +7708,27 @@ fun ChatScreen(
             onDismiss = { webAppSheetTarget = null },
         )
     }
+        if (showUnifiedChatModeSheet) {
+            UnifiedChatModeSheet(
+                botRepository = botRepository,
+                teams = availableAgentTeams,
+                onDismiss = { showUnifiedChatModeSheet = false },
+                onSelectTarget = { target ->
+                    unifiedChatTarget = target.trim()
+                    val separator = if (inputText.isBlank() || inputText.endsWith(" ")) "" else "\n"
+                    viewModel.setInputText(inputText + separator + target)
+                    showUnifiedChatModeSheet = false
+                },
+                onManageBots = {
+                    showUnifiedChatModeSheet = false
+                    onOpenBotManager()
+                },
+                onManageTeams = {
+                    showUnifiedChatModeSheet = false
+                    onOpenTeamManager()
+                },
+            )
+        }
     } // CompositionLocalProvider
 }
 

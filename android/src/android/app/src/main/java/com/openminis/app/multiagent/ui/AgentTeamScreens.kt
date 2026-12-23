@@ -133,7 +133,7 @@ fun AgentTeamListScreen(
             if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
                 items(teams, key = { it.id }) { team ->
-                    TeamCard(team, repository, teamBotDisplayName(team.captainBotId, botNames), onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
+                    TeamCard(team, repository, teamBotDisplayName(team.captainBotId, botNames), onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
                 }
             }
         }
@@ -177,7 +177,7 @@ fun AgentTeamListScreen(
 }
 
 @Composable
-private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(isolateTeamHandles(team.name), color = MaterialTheme.colorScheme.onSurface)
@@ -188,7 +188,6 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, cap
             }
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onRun) { Text("تشغيل") }
                 TextButton(onClick = onEdit) { Text("تعديل") }
                 TextButton(onClick = onDelete) { Text("حذف") }
             }
