@@ -11,6 +11,8 @@ import com.openminis.app.multiagent.model.AgentInvocationResult
 import com.openminis.app.multiagent.model.ToolCallRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
 /** Production adapter; tool definitions are filtered before every provider call. */
@@ -20,6 +22,8 @@ class LlmAgentInvoker(
     private val toolsById: Map<String, AgentToolDefinition> = AgentTools.makeAgentTools().associateBy { it.name },
     private val maxAttempts: Int = 3,
     private val onChunk: suspend (String, LLMStreamChunk) -> Unit = { _, _ -> },
+    private val onEvent: suspend (String, RunEvent) -> Unit = { _, _ -> },
+    private val runPolicy: RunPolicy = RunPolicy(maxAttempts = maxAttempts),
 ) : AgentInvoker {
     override suspend fun invoke(request: AgentInvocation): AgentInvocationResult {
         val primaryId = request.modelId ?: defaultModelId
@@ -27,12 +31,24 @@ class LlmAgentInvoker(
         var lastError: Throwable? = null
         var selectedId = primaryId
         var attempt = 0
-        while (attempt < maxAttempts) {
+        while (attempt < runPolicy.maxAttempts) {
+            val currentAttempt = attempt + 1
+            onEvent(request.botId, RunEvent.Started(request.botId, currentAttempt))
             try {
-                return invokeOnce(request, selectedId)
+                val result = withTimeout(request.timeoutMs.coerceAtMost(runPolicy.timeoutMs)) {
+                    invokeOnce(request, selectedId)
+                }
+                onEvent(request.botId, RunEvent.Completed(request.botId, result.latencyMs))
+                return result
+            } catch (error: TimeoutCancellationException) {
+                lastError = error
+                onEvent(request.botId, RunEvent.Failed(request.botId, "انتهت مهلة المحاولة", timedOut = true))
+                if (++attempt >= runPolicy.maxAttempts) break
+                delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 lastError = error
+                onEvent(request.botId, RunEvent.Failed(request.botId, error.message ?: "فشل الاستدعاء"))
                 val llmError = error as? LLMError
                 val fallbackAllowed = llmError?.isFallbackable == true && fallbackId != null && selectedId != fallbackId
                 if (fallbackAllowed) {
@@ -42,7 +58,7 @@ class LlmAgentInvoker(
                     attempt = 0
                     continue
                 }
-                if (llmError?.isRetryable != true || ++attempt >= maxAttempts) break
+                if (llmError?.isRetryable != true || ++attempt >= runPolicy.maxAttempts) break
                 delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
             }
         }
@@ -68,7 +84,10 @@ class LlmAgentInvoker(
         provider.streamMessage(messages, request.systemPrompt, request.maxTokens, tools = tools).collect { chunk ->
             onChunk(request.botId, chunk)
             when (chunk) {
-                is LLMStreamChunk.Text -> text.append(chunk.text)
+                is LLMStreamChunk.Text -> {
+                    text.append(chunk.text)
+                    onEvent(request.botId, RunEvent.Delta(request.botId, chunk.text))
+                }
                 is LLMStreamChunk.Usage -> { inputTokens = chunk.usage.inputTokens; outputTokens = chunk.usage.outputTokens }
                 is LLMStreamChunk.ToolCallComplete -> calls += ToolCallRequest(chunk.id, chunk.name, chunk.args.toString())
                 else -> Unit

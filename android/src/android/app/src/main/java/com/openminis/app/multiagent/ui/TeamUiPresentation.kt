@@ -24,6 +24,7 @@ internal data class TeamRoomActions(
 internal fun teamRoomActions(status: String?): TeamRoomActions = when (status) {
     "IDLE", "COMPLETED" -> TeamRoomActions(canSend = true, canClear = true)
     "RUNNING" -> TeamRoomActions(canPause = true, canCancel = true)
+    "CANCELLING" -> TeamRoomActions(canCancel = true)
     "PAUSED" -> TeamRoomActions(canResume = true, canCancel = true)
     "AWAITING_APPROVAL" -> TeamRoomActions(canCancel = true, canApprove = true)
     "FAILED", "CANCELLED" -> TeamRoomActions(canSend = true, canRetry = true, canClear = true)
@@ -41,6 +42,7 @@ internal fun teamModeLabel(mode: String): String = when (mode) {
 internal fun teamSessionStatusLabel(status: String?): String = when (status) {
     "IDLE" -> "جاهز"
     "RUNNING" -> "قيد التشغيل"
+    "CANCELLING" -> "جارٍ إيقاف التشغيل"
     "AWAITING_APPROVAL" -> "بانتظار موافقتك"
     "PAUSED" -> "متوقف مؤقتاً"
     "COMPLETED" -> "مكتمل"
@@ -95,6 +97,8 @@ internal fun teamStageLabel(stage: String): String = when (stage.lowercase()) {
     "awaiting_approval" -> "بانتظار الموافقة"
     "failed", "error", "run_error" -> "تعذر التشغيل"
     "cancelled", "run_cancelled" -> "إلغاء التشغيل"
+    "cancelling" -> "جارٍ إيقاف التشغيل"
+    "run_error" -> "خطأ في التشغيل"
     "tool_request" -> "طلب أداة"
     "tool_result" -> "نتيجة أداة"
     else -> "تحديث التشغيل"

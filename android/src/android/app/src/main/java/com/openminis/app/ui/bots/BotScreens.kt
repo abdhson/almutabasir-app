@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -57,6 +58,8 @@ import com.openminis.app.multiagent.repository.AgentTeamRepository
 import com.openminis.app.multiagent.ui.isolateTeamHandles
 import com.openminis.app.multiagent.ui.LtrHandleText
 import com.openminis.app.multiagent.ui.teamRoleDescriptionForDisplay
+import com.openminis.app.multiagent.orchestration.RunEvent
+import com.openminis.app.multiagent.orchestration.RunPolicy
 import com.openminis.app.data.repository.MCPRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.chat.ChatViewModel
@@ -68,6 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 
 private val LabGold = Color(0xFFD4AF37)
@@ -306,9 +310,24 @@ fun BotLabScreen(
     val isStreaming by streamingFlow.collectAsState(initial = false)
     val sessionReady by readyFlow.collectAsState(initial = false)
     val error by errorFlow.collectAsState(initial = null)
+    val labPolicy = remember { RunPolicy(timeoutMs = 90_000L, maxAttempts = 1) }
+    var labEvent by remember { mutableStateOf<RunEvent?>(null) }
+    var labError by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, isStreaming) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(0)
+    }
+    LaunchedEffect(isStreaming) {
+        if (isStreaming) {
+            delay(labPolicy.timeoutMs)
+            if (isStreaming) {
+                vm?.cancelStream()
+                labEvent = RunEvent.Failed(draft.name, "انتهت مهلة مختبر البوت", timedOut = true)
+                labError = "انتهت مهلة الانتظار؛ أوقفنا الطلب ويمكنك تعديل المسودة ثم إعادة الإرسال."
+            }
+        } else if (labEvent is RunEvent.Started) {
+            labEvent = RunEvent.Completed(draft.name, 0L)
+        }
     }
     var input by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().background(ChatColors.background).statusBarsPadding().imePadding().navigationBarsPadding().padding(16.dp)) {
@@ -317,14 +336,30 @@ fun BotLabScreen(
             Text("مختبر ${draft.name}", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Button(onClick = { onSave(draft) }, enabled = sessionId != null) { Text("حفظ البوت") }
         }
-        if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
+        if (isStreaming) {
+            Text("البوت يعمل…", color = LabGold)
+            OutlinedButton(onClick = {
+                labEvent = RunEvent.Failed(draft.name, "أوقفه المستخدم")
+                vm?.cancelStream()
+            }) { Text("إيقاف البوت", maxLines = 1, softWrap = false) }
+        }
+        labEvent?.let { event ->
+            val label = when (event) {
+                is RunEvent.Started -> "بدأ التشغيل (محاولة ${event.attempt})"
+                is RunEvent.Delta -> "استلام التقدم…"
+                is RunEvent.Failed -> event.error
+                is RunEvent.Completed -> "اكتمل التشغيل"
+            }
+            Text(label, color = if (event is RunEvent.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (vm != null && !sessionReady) Text("جارٍ تجهيز جلسة المختبر…", color = MaterialTheme.colorScheme.onSurfaceVariant)
         setupError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)) }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)) }
+        labError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true, contentPadding = PaddingValues(0.dp)) {
             items(messages.reversed(), key = { it.id }) { message ->
-                Text(message.content, color = if (message.role == "user") LabGold else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
+                Text(message.content, color = if (message.role == "user") LabGold else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,8 +368,9 @@ fun BotLabScreen(
             IconButton(onClick = {
                 if (sessionReady && !isStreaming && input.isNotBlank()) {
                     val text = input
+                    labEvent = RunEvent.Started(draft.name, 1)
+                    labError = null
                     vm?.sendMessage(text)
-                    input = ""
                 }
             }, enabled = vm != null && sessionReady && !isStreaming && input.isNotBlank()) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = "إرسال", tint = LabGold)

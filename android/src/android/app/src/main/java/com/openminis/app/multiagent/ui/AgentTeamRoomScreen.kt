@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -53,6 +54,7 @@ import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.multiagent.db.TeamMessageEntity
 import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.orchestration.TeamOutputParser
+import com.openminis.app.multiagent.orchestration.RunLifecycleState
 
 @Composable
 fun AgentTeamRoomScreen(
@@ -73,8 +75,14 @@ fun AgentTeamRoomScreen(
     val traces by controller.traces.collectAsState()
     val runError by controller.runError.collectAsState()
     val activeHandles by controller.activeHandles.collectAsState()
+    val lifecycle by controller.lifecycle.collectAsState()
     val modelLabels = teamModelLabels(providerRepository)
-    val actions = teamRoomActions(session?.status)
+    val lifecycleStatus = when (lifecycle) {
+        RunLifecycleState.CANCELLING -> "CANCELLING"
+        RunLifecycleState.CANCELLED -> "CANCELLED"
+        else -> session?.status
+    }
+    val actions = teamRoomActions(lifecycleStatus)
     var input by remember(controller) { mutableStateOf("") }
     var deliberation by remember(controller) { mutableStateOf(false) }
     val notes = remember(controller) { mutableStateMapOf<String, String>() }
@@ -108,7 +116,7 @@ fun AgentTeamRoomScreen(
                     TextButton(onClick = onBack) { Text("رجوع", maxLines = 1, softWrap = false) }
                     Column(Modifier.weight(1f)) {
                         Text(isolateTeamHandles(session?.title ?: teamName), color = MaterialTheme.colorScheme.onBackground)
-                        Text("${teamModeLabel(mode)} · ${teamSessionStatusLabel(session?.status)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${teamModeLabel(mode)} · ${teamSessionStatusLabel(lifecycleStatus)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { menuOpen = true }) { Text("⋮") }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -141,12 +149,13 @@ fun AgentTeamRoomScreen(
                 }
                 runError?.let { ApiErrorText(TeamOutputParser.displayMessage(it)) }
                 if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) {
-                    Text(if (deliberation) "إخفاء المداولة" else "عرض المداولة (${traces.size})")
+                    Text(if (deliberation) "إخفاء سجل التنفيذ" else "عرض سجل التنفيذ (${traces.size})")
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     items(visibleMessages, key = { it.id }) { message ->
                         TeamMessageCard(message, botNames, modelLabels)
@@ -154,7 +163,7 @@ fun AgentTeamRoomScreen(
                     if (deliberation && canShowDeliberation) {
                         items(traces.takeLast(20), key = { "trace-${it.id}" }) { trace ->
                             Text(
-                                "${teamStageLabel(trace.event)} · ${teamBotDisplayName(trace.actorBotId, botNames, "منسق الفريق")} · ${trace.durationMs} مللي ثانية",
+                                "${teamStageLabel(trace.event)}${trace.error?.let { " · $it" }.orEmpty()} · ${teamBotDisplayName(trace.actorBotId, botNames, "منسق الفريق")} · ${trace.durationMs} مللي ثانية",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -204,7 +213,7 @@ fun AgentTeamRoomScreen(
                         enabled = actions.canSend && input.isNotBlank() && botRepository != null && providerRepository != null,
                         onClick = {
                             if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
-                            input = ""
+                            // Preserve the draft: cancellation must not erase user text.
                         },
                         modifier = Modifier.widthIn(min = 52.dp).heightIn(min = 48.dp),
                     ) { Text("إرسال", maxLines = 1, softWrap = false) }

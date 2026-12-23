@@ -22,6 +22,7 @@ import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.LlmAgentInvoker
 import com.openminis.app.multiagent.orchestration.TeamToolAllowList
 import com.openminis.app.multiagent.orchestration.TeamAgentIdentity
+import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import com.openminis.app.provider.ProviderFactory
 import com.openminis.app.multiagent.service.AgentTeamForegroundService
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +61,8 @@ class TeamRoomController(
     private val closed = AtomicBoolean(false)
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+    private val _lifecycle = MutableStateFlow(RunLifecycleState.IDLE)
+    val lifecycle: StateFlow<RunLifecycleState> = _lifecycle.asStateFlow()
     val activeHandles: StateFlow<List<String>> = orchestrator.activeHandles(sessionId).asStateFlow()
 
     val session: StateFlow<TeamSessionEntity?> = dao.observeSession(sessionId)
@@ -93,6 +96,7 @@ class TeamRoomController(
         if (closed.get()) return
         if (!runActive.compareAndSet(false, true)) return
         _isRunning.value = true
+        _lifecycle.value = RunLifecycleState.RUNNING
         val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot, identitiesByBot)
         lastRun = request
         val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
@@ -112,10 +116,11 @@ class TeamRoomController(
                     identitiesByBot = identitiesByBot,
                 ).collect { refreshPending() }
                 when (dao.getSession(sessionId)?.status) {
-                    TeamSessionStatus.COMPLETED.name -> startForeground("اكتمل تشغيل ${config.name}")
+                    TeamSessionStatus.COMPLETED.name -> { _lifecycle.value = RunLifecycleState.COMPLETED; startForeground("اكتمل تشغيل ${config.name}") }
                     TeamSessionStatus.AWAITING_APPROVAL.name -> startForeground("بانتظار الموافقة")
-                    TeamSessionStatus.CANCELLED.name -> startForeground("تم إلغاء الفريق")
+                    TeamSessionStatus.CANCELLED.name -> { _lifecycle.value = RunLifecycleState.CANCELLED; startForeground("تم إلغاء الفريق") }
                     else -> {
+                        _lifecycle.value = RunLifecycleState.FAILED
                         _runError.value = "لم يكتمل تشغيل الفريق"
                         startForeground("تعذر تشغيل الفريق")
                     }
@@ -123,6 +128,7 @@ class TeamRoomController(
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 _runError.value = t.message ?: "فشل تشغيل الفريق"
+                _lifecycle.value = RunLifecycleState.FAILED
                 startForeground("تعذر تشغيل الفريق")
             } finally {
                 refreshPending()
@@ -201,16 +207,24 @@ class TeamRoomController(
     fun resume() { if (!closed.get() && runActive.get()) { orchestrator.resume(sessionId); startForeground("استئناف الفريق") } }
     fun cancel() {
         if (closed.get()) return
-        orchestrator.cancel(sessionId)
-        // Open the UI gate immediately; the old Job is cancelled and its completion
-        // callback is identity-checked, so a new send cannot remain blocked by it.
         synchronized(runLock) {
-            runActive.set(false)
-            _isRunning.value = false
-            runJob?.cancel()
-            runJob = null
+            if (!runActive.get()) return
+            _lifecycle.value = RunLifecycleState.CANCELLING
         }
-        startForeground("تم إلغاء الفريق")
+        scope.launch {
+            val job = synchronized(runLock) { runJob }
+            orchestrator.cancel(sessionId)
+            // Cancellation is not complete until the actor tree has unwound and its
+            // finally block has persisted the terminal state.
+            job?.join()
+            synchronized(runLock) {
+                runActive.set(false)
+                _isRunning.value = false
+                runJob = null
+                _lifecycle.value = RunLifecycleState.CANCELLED
+            }
+            startForeground("تم إلغاء الفريق")
+        }
     }
     fun interruptWithUserMessage(message: String) { if (!closed.get() && message.isNotBlank()) orchestrator.interruptWithUserMessage(sessionId, message) }
 

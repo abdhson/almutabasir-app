@@ -248,6 +248,9 @@ class TeamOrchestrator internal constructor(
                         safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation)
                     state.usage.withLock { state.usageByBot[botId] = 0 to 0 }
                     val result = try {
+                        val startedTrace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "agent_started", started, 0)
+                        persistTrace(startedTrace)
+                        send(startedTrace)
                         invokeWithRetry(invoker, request)
                     } catch (error: CancellationException) {
                         state.releaseTokens(reservation)
@@ -272,11 +275,11 @@ class TeamOrchestrator internal constructor(
                     if (simpleRoster && envelope.kind != MessageKind.ERROR) {
                         val rosterLines = safeConfig.memberBotIds.mapIndexed { index, id ->
                             val identity = identitiesByBot[id]
-                            "${index + 1}. ${identity?.handle ?: id} (${identity?.role ?: "عضو الفريق"})"
+                            "${index + 1}. @${(identity?.handle ?: id).removePrefix("@")} (${identity?.role ?: "عضو الفريق"})"
                         }
                         val roster = rosterLines.toMutableList().also { lines ->
                             safeConfig.memberBotIds.forEachIndexed { index, id ->
-                                val requiredHandle = identitiesByBot[id]?.handle ?: id
+                                val requiredHandle = "@${(identitiesByBot[id]?.handle ?: id).removePrefix("@")}"
                                 if (lines.none { it.contains(requiredHandle, ignoreCase = true) }) {
                                     lines += "${index + 1}. $requiredHandle (عضو الفريق)"
                                 }
@@ -368,6 +371,9 @@ class TeamOrchestrator internal constructor(
         } catch (error: Throwable) {
             state.terminalStatus = if (error is CancellationException && state.controlFailure == null) TeamSessionStatus.CANCELLED else TeamSessionStatus.FAILED
             withContext(NonCancellable) {
+                val event = if (state.terminalStatus == TeamSessionStatus.CANCELLED) "run_cancelled" else "run_error"
+                val trace = AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), event, System.currentTimeMillis(), 0, error = error.message ?: event)
+                runCatching { persistTrace(trace); send(trace) }
                 try { updateStatus(sessionId, state) }
                 catch (persistenceError: Exception) { error.addSuppressed(persistenceError) }
             }
