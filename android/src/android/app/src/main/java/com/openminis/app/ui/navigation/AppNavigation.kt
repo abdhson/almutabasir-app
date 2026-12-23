@@ -845,7 +845,12 @@ fun AppNavigation(
                 providerRepository = providerRepository,
                 mcpRepository = mcpRepository,
                 onBack = { navController.safePopBackStack() },
-                onEdit = { id -> navController.safeNavigate(Routes.botEditor(id)) },
+                onEdit = { id ->
+                    // A fresh editor must not inherit a prior lab draft; the draft
+                    // is intentionally retained only while returning from BOT_LAB.
+                    BotLabDraftHolder.draft = null
+                    navController.safeNavigate(Routes.botEditor(id))
+                },
                 onOpenChat = { id -> navController.safeNavigate(Routes.chat(id)) },
                 onOpenTeams = { navController.safeNavigate(Routes.AGENT_TEAMS) },
             )
@@ -878,6 +883,7 @@ fun AppNavigation(
                 botRepository = botRepository,
                 providerRepository = providerRepository,
                 mcpRepository = mcpRepository,
+                initialDraft = BotLabDraftHolder.draft,
                 onBack = { navController.safePopBackStack() },
                 onSaved = { navController.safePopBackStack() },
                 onLab = { draft ->
@@ -901,7 +907,7 @@ fun AppNavigation(
                     memoryRepository = memoryRepository,
                     skillRepository = skillRepository,
                     mcpRepository = mcpRepository,
-                    onBack = { BotLabDraftHolder.draft = null; navController.safePopBackStack() },
+                    onBack = { navController.safePopBackStack() },
                     onSave = { savedDraft ->
                         scope.launch {
                             val modelEntryId = savedDraft.modelEntryId

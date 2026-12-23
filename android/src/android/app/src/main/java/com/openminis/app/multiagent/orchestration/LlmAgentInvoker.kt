@@ -95,4 +95,15 @@ class TeamToolPolicy(
     fun allows(toolId: String, allowedToolIds: Set<String>): Boolean = toolId in allowedToolIds
     fun requiresApproval(toolId: String): Boolean = approvalRequired && toolId in destructiveToolIds
     fun isDestructive(toolId: String): Boolean = toolId in destructiveToolIds
+
+    companion object {
+        /** أدوات محلية قد تغيّر البيانات أو تنفّذ أثراً خارجياً. */
+        val DEFAULT_DESTRUCTIVE_TOOL_IDS: Set<String> = setOf(
+            "shell_execute",
+            "file_write",
+            "file_edit",
+            "browser_use",
+            "memory_write",
+        )
+    }
 }

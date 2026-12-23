@@ -3794,7 +3794,13 @@ class ChatViewModel(
      *  drafts that haven't been persisted yet. */
     suspend fun loadSessionEntity(): com.openminis.app.data.db.ChatSessionEntity? {
         val sid = realSessionId.ifEmpty { return null }
-        return runCatching { chatRepository.getSession(sid) }.getOrNull()
+        return try {
+            chatRepository.getSession(sid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** T-chat-title-pill-edit: update title + category from the in-chat
@@ -4594,7 +4600,14 @@ class ChatViewModel(
     private fun restoreFromBinding(bindingJson: String?): Boolean {
         bindingJson ?: return false
         return try {
-            val obj = org.json.JSONObject(bindingJson)
+            val normalized = bindingJson.trim().let { raw ->
+                if (raw.startsWith("{")) raw
+                else providerRepository.config.value.modelEntries
+                    .firstOrNull { it.id == raw }
+                    ?.let { "{\"type\":\"entry\",\"entryId\":${org.json.JSONObject.quote(it.id)}}" }
+                    ?: return false
+            }
+            val obj = org.json.JSONObject(normalized)
             when (obj.optString("type")) {
                 "group" -> {
                     val groupId = obj.optString("groupId").takeIf { it.isNotEmpty() } ?: return false
@@ -6714,7 +6727,13 @@ class ChatViewModel(
 
     private suspend fun nmSeedFirstConversation() {
         val fc = nmFirstConversation
-        val hasSessions = runCatching { chatRepository.observeSessions().first().isNotEmpty() }.getOrDefault(true)
+        val hasSessions = try {
+            chatRepository.observeSessions().first().isNotEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            true
+        }
         if (!fc.shouldShowIntro(sessionId, hasOtherSessions = hasSessions)) return
         fc.start(sessionId)
         val intro = fc.intro().mapIndexed { i, text ->
@@ -7155,7 +7174,7 @@ class ChatViewModel(
                 // nanoMuse: a missing chat or a failed draft write must not escape the UI coroutine.
                 AppLogger.error(TAG_STREAM, "send setup failed: ${e.javaClass.simpleName}")
                 restoreUnsentDraft()
-                _error.value = context.getString(R.string.nm_chat_setup_failed)
+                _error.value = context.getString(R.string.nm_chat_setup_failed) + "\n" + safeSetupError(e)
             } finally {
                 if (!streamLaunched) {
                     headless?.fail() // nanoMuse: setup ended without an executable turn.
@@ -7168,6 +7187,14 @@ class ChatViewModel(
         headless?.let { receipt ->
             headlessJob.invokeOnCompletion { cause -> receipt.jobEnded(cause is CancellationException) }
         }
+    }
+
+    private fun safeSetupError(error: Throwable): String {
+        val detail = error.message.orEmpty()
+            .replace(Regex("(?i)(api[-_ ]?key|authorization|bearer)\\s*[:=]\\s*[^,;\\s]+"), "$1=[محجوب]")
+            .take(240)
+            .trim()
+        return if (detail.isBlank()) error.javaClass.simpleName else detail
     }
 
     /** Set error inline on the last assistant message (iOS: message.error).
@@ -12850,9 +12877,11 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
-            textContent = partsJson
-            contentParts.add(AgentContentPart.Text(partsJson))
+            textContent = "تعذر استعادة محتوى هذه الرسالة"
+            contentParts.add(AgentContentPart.Text(textContent))
         }
 
         return LLMMessage(

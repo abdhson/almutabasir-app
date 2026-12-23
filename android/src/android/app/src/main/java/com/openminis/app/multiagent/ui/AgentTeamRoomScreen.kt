@@ -55,6 +55,7 @@ fun AgentTeamRoomScreen(
     val messages by controller.messages.collectAsState()
     val pending by controller.pendingActions.collectAsState()
     val traces by controller.traces.collectAsState()
+    val isRunning by controller.isRunning.collectAsState()
     var input by remember { mutableStateOf("") }
     var deliberation by remember { mutableStateOf(false) }
     val notes = remember { mutableStateMapOf<String, String>() }
@@ -89,10 +90,10 @@ fun AgentTeamRoomScreen(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = { controller.resume() }) { Text("استئناف") }
-            OutlinedButton(onClick = { controller.pause() }) { Text("إيقاف مؤقت") }
-            OutlinedButton(onClick = { controller.cancel() }) { Text("إلغاء") }
-            TextButton(onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة") }
+            Button(enabled = isRunning && session?.status == TeamSessionStatus.PAUSED.name, onClick = { controller.resume() }) { Text("استئناف") }
+            OutlinedButton(enabled = isRunning && session?.status == TeamSessionStatus.RUNNING.name, onClick = { controller.pause() }) { Text("إيقاف مؤقت") }
+            OutlinedButton(enabled = isRunning, onClick = { controller.cancel() }) { Text("إلغاء") }
+            TextButton(enabled = !isRunning, onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة") }
         }
         val activeBot = messages.lastOrNull { it.senderBotId != null && it.messageKind != "ERROR" }?.senderBotId
         Text("الوكلاء: ${if (session?.status == TeamSessionStatus.RUNNING.name) "● يعملون" else "○ ينتظرون"} · التوكنات ${session?.totalInputTokens ?: 0}/${session?.totalOutputTokens ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -130,12 +131,11 @@ fun AgentTeamRoomScreen(
         if (mode == "GROUP_CHAT_MENTION" && messages.any { it.targetBotIdsJson != "[]" }) Text("@mention handoff ظاهر في المحادثة", color = MaterialTheme.colorScheme.primary)
         if (suggestions.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                suggestions.forEach { suggestion -> TextButton(onClick = { input = input.substringBeforeLast("@") + suggestion + " " }) { Text(suggestion) } }
+                suggestions.forEach { suggestion -> TextButton(onClick = { input = input.substringBeforeLast("@") + suggestion + " " }) { Text("\u2066$suggestion\u2069") } }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(input, { input = it }, label = { Text("رسالة إلى الفريق — @all أو @handle") }, modifier = Modifier.weight(1f))
-            val isRunning by controller.isRunning.collectAsState()
             Button(enabled = !isRunning && input.isNotBlank() && botRepository != null && providerRepository != null, onClick = {
                 if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
                 input = ""

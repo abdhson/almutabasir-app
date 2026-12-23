@@ -49,7 +49,10 @@ import com.openminis.app.multiagent.orchestration.TeamPreset
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.multiagent.repository.AgentTeamRepository
+import com.openminis.app.ui.components.PickerModalityFilter
+import com.openminis.app.ui.components.UnifiedModelPickerSheet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOf
 import org.json.JSONArray
 
 @Composable
@@ -68,12 +71,34 @@ fun AgentTeamListScreen(
     var roomTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var creatingPreset by remember { mutableStateOf(false) }
-    val bots by if (botRepository != null) {
-        botRepository.observeBots().collectAsState(initial = emptyList())
-    } else {
-        remember { mutableStateOf(emptyList()) }
-    }
+    var presetPickerOpen by remember { mutableStateOf(false) }
+    val botsFlow = botRepository?.observeBots() ?: flowOf(emptyList())
+    val bots by botsFlow.collectAsState(initial = emptyList())
     val botNames = bots.associate { it.id to it.name }
+
+    fun createPresetFor(entryId: String) {
+        val botRepo = botRepository ?: return
+        val providerRepo = providerRepository ?: return
+        val entry = providerRepo.allVisibleEntries().firstOrNull { it.id == entryId }
+        if (entry == null) {
+            notice = "النموذج المحدد غير متاح حالياً"
+            return
+        }
+        creatingPreset = true
+        scope.launch {
+            try {
+                val preset = TeamPreset.createGrokTeam(botRepo, entry.id, entry.providerInstanceId)
+                if (preset == null) {
+                    notice = "تعذر إنشاء الفريق: تحقق من النموذج والموصل"
+                } else {
+                    repository.save(preset.config)
+                    notice = "تم إنشاء فريق Grok باستخدام ${entry.model.displayName}"
+                }
+            } finally {
+                creatingPreset = false
+            }
+        }
+    }
 
     roomTarget?.let { team ->
         TeamRoom(repository, team, botRepository, providerRepository, botNames, onClose = { roomTarget = null }, onOpenSession = onOpenSession)
@@ -92,38 +117,20 @@ fun AgentTeamListScreen(
                 OutlinedButton(
                     enabled = botRepository != null && providerRepository != null && !creatingPreset,
                     onClick = {
-                        creatingPreset = true
                         val activeId = providerRepository?.let { repo ->
                             TeamPreset.chooseActiveModelEntryId(
                                 repo.lastUsedEntryId,
                                 repo.allVisibleEntries().map { it.id },
                             )
                         }
-                        val entry = providerRepository?.allVisibleEntries()?.firstOrNull { it.id == activeId }
-                        if (botRepository != null && entry != null) scope.launch {
-                            try {
-                                val preset = TeamPreset.createGrokTeam(botRepository, entry.id, entry.providerInstanceId)
-                                if (preset == null) {
-                                    notice = "اختر نموذجاً وموصلاً صالحين أولاً"
-                                } else {
-                                    repository.save(preset.config)
-                                    notice = "تم إنشاء فريق Grok من أربعة بوتات باستخدام ${entry.model.displayName}"
-                                }
-                            } finally {
-                                creatingPreset = false
-                            }
-                        }
-                        else {
-                            notice = "اختر النموذج النشط في المحادثة أولاً"
-                            creatingPreset = false
-                        }
+                        if (activeId != null) createPresetFor(activeId) else presetPickerOpen = true
                     },
                 ) { Text("إنشاء فريق Grok الجاهز") }
                 Text("${teams.size} فريق", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
             }
             notice?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
             if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
                 items(teams, key = { it.id }) { team ->
                     TeamCard(team, repository, botNames[team.captainBotId] ?: team.captainBotId, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
                 }
@@ -133,6 +140,21 @@ fun AgentTeamListScreen(
 
     if (creating || editorTarget != null) {
         AgentTeamEditorSheet(repository, editorTarget, botRepository, onDismiss = { creating = false; editorTarget = null })
+    }
+    if (presetPickerOpen && providerRepository != null) {
+        UnifiedModelPickerSheet(
+            providerRepository = providerRepository,
+            title = "اختيار نموذج فريق Grok",
+            modalityFilter = PickerModalityFilter.ALL,
+            boundGroup = null,
+            boundGroupName = null,
+            selectedId = providerRepository.lastUsedEntryId,
+            onSelect = { selectedId ->
+                presetPickerOpen = false
+                createPresetFor(selectedId)
+            },
+            onDismiss = { presetPickerOpen = false },
+        )
     }
     deleteTarget?.let { team ->
         AlertDialog(
@@ -150,7 +172,7 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, cap
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(team.name, color = MaterialTheme.colorScheme.onSurface)
-            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${orchestrationModeLabel(team.orchestrationMode)} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRun) { Text("تشغيل") }
@@ -198,3 +220,11 @@ private fun parseIds(json: String): List<String> = runCatching {
     val array = JSONArray(json)
     List(array.length()) { array.getString(it) }
 }.getOrDefault(emptyList())
+
+private fun orchestrationModeLabel(mode: String): String = when (mode) {
+    "DEBATE_4PHASE" -> "نقاش 4 مراحل"
+    "GROUP_CHAT_MENTION" -> "محادثة جماعية (@)"
+    "ORCHESTRATOR_WORKER" -> "قائد ومهام"
+    "PIPELINE_SEQUENTIAL" -> "تسلسل خطوات"
+    else -> "وضع الفريق"
+}

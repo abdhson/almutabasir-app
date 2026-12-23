@@ -46,7 +46,7 @@ data class ToolApproval(val approved: Boolean, val result: String? = null, val n
 
 class TeamOrchestrator(
     private val database: AppDatabase,
-    private val toolPolicy: TeamToolPolicy = TeamToolPolicy(emptySet(), true),
+    private val toolPolicy: TeamToolPolicy = TeamToolPolicy(TeamToolPolicy.DEFAULT_DESTRUCTIVE_TOOL_IDS, true),
     private val executeApprovedTool: suspend (ToolCallRequest) -> String = { "Tool execution is not configured" },
 ) {
     private val dao = database.agentTeamDao()
@@ -70,7 +70,7 @@ class TeamOrchestrator(
     }
 
     suspend fun approvePendingAction(actionId: String, note: String? = null): String? {
-        val action = pending[actionId] ?: return null
+        val action = pending.remove(actionId) ?: return null
         return try {
             val result = executeApprovedTool(action.call)
             dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_approved", System.currentTimeMillis(), 0, 0, 0, null, JSONObject().put("tool", action.call.toolId).put("note", note).toString()))
@@ -85,7 +85,7 @@ class TeamOrchestrator(
         }
     }
     suspend fun rejectPendingAction(actionId: String, note: String? = null) {
-        val action = pending[actionId] ?: return
+        val action = pending.remove(actionId) ?: return
         dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_rejected", System.currentTimeMillis(), 0, 0, 0, note, JSONObject().put("tool", action.call.toolId).toString()))
         action.completion.complete(ToolApproval(false, note = note))
     }
@@ -108,23 +108,39 @@ class TeamOrchestrator(
                 try {
                     val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), OUTPUT_CONTRACT, dao.blackboard(sessionId), dao.messages(sessionId), allowedToolsByBot[botId].orEmpty())
                     val effectivePrompt = state.interruption?.also { state.interruption = null } ?: message.prompt
-                    val request = AgentInvocation(botId, prompt, effectivePrompt, allowedToolsByBot[botId].orEmpty(), safeConfig.perAgentTimeoutSec * 1_000L, modelId = modelIdsByBot[botId], fallbackModelId = fallbackModelId, maxTokens = 1_536)
+                    val request = AgentInvocation(
+                        botId = botId,
+                        systemPrompt = prompt,
+                        userPrompt = effectivePrompt,
+                        allowedToolIds = allowedToolsByBot[botId].orEmpty(),
+                        timeoutMs = safeConfig.perAgentTimeoutSec * 1_000L,
+                        modelId = modelIdsByBot[botId],
+                        fallbackModelId = fallbackModelId,
+                        maxTokens = 1_536.coerceAtMost(safeConfig.maxTokensPerRun),
+                    )
                     val result = invokeWithRetry(invoker, request)
                     var envelope = TeamOutputParser.parse(result.rawText)
                     val tokenDecision = safety.recordTokens(result.inputTokens, result.outputTokens)
                     val loopDecision = safety.recordEnvelope(botId, envelope)
                     val unauthorized = result.toolCalls.firstOrNull { !toolPolicy.allows(it.toolId, request.allowedToolIds) }
-                    val destructive = result.toolCalls.firstOrNull { toolPolicy.allows(it.toolId, request.allowedToolIds) && toolPolicy.requiresApproval(it.toolId) }
+                    val destructive = result.toolCalls.firstOrNull { toolPolicy.allows(it.toolId, request.allowedToolIds) && toolPolicy.isDestructive(it.toolId) }
+                    val toolApproval = destructive?.let { safety.beforeTool(it.toolId, toolPolicy.isDestructive(it.toolId)) }
                     val decision = when {
                         unauthorized != null -> TeamSafety.Decision(false, reason = "Tool ${unauthorized.toolId} is not allowed for this bot")
                         !tokenDecision.allowed -> tokenDecision
                         !loopDecision.allowed -> loopDecision
-                        destructive != null -> {
+                        destructive != null && toolApproval?.awaitingApproval == true -> {
                             val action = PendingToolAction(UUID.randomUUID().toString(), sessionId, turnId, botId, destructive)
                             pending[action.id] = action
                             updateStatus(sessionId, TeamSessionStatus.AWAITING_APPROVAL, 0, 0)
-                            val approval = withTimeout(10 * 60 * 1_000L) { action.completion.await() }
-                            pending.remove(action.id)
+                            val approval = try {
+                                withTimeout(10 * 60 * 1_000L) { action.completion.await() }
+                            } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+                                action.completion.complete(ToolApproval(false, note = "انتهت مهلة الموافقة"))
+                                throw timeout
+                            } finally {
+                                pending.remove(action.id, action)
+                            }
                             envelope = envelope.copy(
                                 kind = MessageKind.TOOL_RESULT,
                                 message = if (approval.approved) approval.result.orEmpty() else "تم رفض تنفيذ الأداة: ${approval.note.orEmpty()}",
@@ -153,7 +169,7 @@ class TeamOrchestrator(
             val results = when (safeConfig.orchestrationMode) {
                 OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, safety, sessionId, state)
                 OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state)
-                OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, safety, sessionId, state, subTasks)
+                OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, safety, sessionId, state, subTasks, turnId)
                 OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
             }
             results.forEach { emit(it.trace) }
@@ -274,12 +290,32 @@ class TeamOrchestrator(
         return output
     }
 
-    private suspend fun runWorkers(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, p: String, s: TeamSafety, sid: String, st: ControlState, supplied: List<TeamSubTaskSpec>): List<ActorResult> {
+    private suspend fun runWorkers(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, p: String, s: TeamSafety, sid: String, st: ControlState, supplied: List<TeamSubTaskSpec>, turnId: String): List<ActorResult> {
         val tasks = if (supplied.isNotEmpty()) supplied else c.memberBotIds.filter { it != c.captainBotId }.map { TeamSubTaskSpec(assignedBotId = it, title = "Worker $it", instructions = p) }
         require(tasks.map { it.id }.distinct().size == tasks.size) { "DAG contains duplicate task ids" }
         val taskIds = tasks.map { it.id }.toSet()
         require(tasks.all { task -> task.dependsOnTaskIds.all { it in taskIds && it != task.id } }) {
             "DAG contains a missing or self dependency"
+        }
+        tasks.forEach { task ->
+            dao.upsertSubtask(
+                TeamSubTaskEntity(
+                    id = task.id,
+                    sessionId = sid,
+                    turnId = turnId,
+                    parentTaskId = null,
+                    assignedBotId = task.assignedBotId,
+                    title = task.title,
+                    instructions = task.instructions,
+                    expectedOutputFormat = "text",
+                    dependsOnTaskIdsJson = JSONArray(task.dependsOnTaskIds).toString(),
+                    status = SubTaskStatus.PENDING.name,
+                    resultArtifactKey = null,
+                    retryCount = 0,
+                    maxRetries = task.maxRetries,
+                    errorMessage = null,
+                ),
+            )
         }
         val done = mutableSetOf<String>(); val output = mutableListOf<ActorResult>(); val remaining = tasks.toMutableList()
         while (remaining.isNotEmpty()) { checkpoint(sid, st); val ready = remaining.filter { it.dependsOnTaskIds.all(done::contains) }; if (ready.isEmpty()) error("DAG has a cycle or missing dependency")

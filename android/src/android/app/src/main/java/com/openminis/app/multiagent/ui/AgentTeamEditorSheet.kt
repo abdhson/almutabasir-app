@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
@@ -56,8 +59,14 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
         onDismissRequest = onDismiss,
         title = { Text(if (target == null) "إنشاء فريق" else "محرر الفريق") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("اسم الفريق") }, singleLine = true)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                OutlinedTextField(name, { name = it }, label = { Text("اسم الفريق") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("اختر 2 إلى 6 بوتات، ثم عيّن القائد", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 bots.forEach { bot ->
                     Row(Modifier.fillMaxWidth()) {
@@ -69,9 +78,13 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
                         TextButton(onClick = { if (bot.id in selected) captain = bot.id }) { Text("اجعل قائداً") }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { OrchestrationMode.values().forEach { value -> TextButton(onClick = { mode = value.name }) { Text(value.name.take(9)) } } }
-                Row { Checkbox(autoSend, { autoSend = it }); Text("autoSendEnabled", color = MaterialTheme.colorScheme.onSurface) }
-                Row { Checkbox(approval, { approval = it }); Text("requireApprovalForDestructiveTools", color = MaterialTheme.colorScheme.onSurface) }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    OrchestrationMode.values().forEach { value ->
+                        TextButton(onClick = { mode = value.name }, modifier = Modifier.fillMaxWidth()) { Text(orchestrationModeLabel(value)) }
+                    }
+                }
+                Row { Checkbox(autoSend, { autoSend = it }); Text("إرسال تلقائي لرسائل الفريق", color = MaterialTheme.colorScheme.onSurface) }
+                Row { Checkbox(approval, { approval = it }); Text("طلب موافقة للأدوات الخطرة", color = MaterialTheme.colorScheme.onSurface) }
                 TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "إخفاء الإعدادات المتقدمة" else "الإعدادات المتقدمة") }
                 if (advanced) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -104,6 +117,13 @@ fun AgentTeamEditorSheet(repository: AgentTeamRepository, target: AgentTeamEntit
         }) { Text("حفظ") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
     )
+}
+
+private fun orchestrationModeLabel(mode: OrchestrationMode): String = when (mode) {
+    OrchestrationMode.DEBATE_4PHASE -> "نقاش 4 مراحل"
+    OrchestrationMode.GROUP_CHAT_MENTION -> "محادثة جماعية (@)"
+    OrchestrationMode.ORCHESTRATOR_WORKER -> "قائد ومهام"
+    OrchestrationMode.PIPELINE_SEQUENTIAL -> "تسلسل خطوات"
 }
 
 private fun parseEditorIds(json: String): List<String> = runCatching {

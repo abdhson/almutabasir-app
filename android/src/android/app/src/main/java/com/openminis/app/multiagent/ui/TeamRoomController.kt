@@ -115,7 +115,10 @@ class TeamRoomController(
         }
     }
 
-    fun retryLastRun() { lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot) } }
+    fun retryLastRun() {
+        if (closed.get() || runActive.get()) return
+        lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot) }
+    }
 
     /** Builds the same provider path used by the app without copying credentials into team data. */
     fun startUsingRepositories(
@@ -159,13 +162,20 @@ class TeamRoomController(
             start(config, prompt, prompts, LlmAgentInvoker(providers, defaultModel), allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds)
         }
     }
-    fun pause() { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") }
-    fun resume() { orchestrator.resume(sessionId); startForeground("استئناف الفريق") }
-    fun cancel() { orchestrator.cancel(sessionId); runJob?.cancel(); startForeground("تم إلغاء الفريق") }
-    fun interruptWithUserMessage(message: String) { orchestrator.interruptWithUserMessage(sessionId, message) }
+    fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") } }
+    fun resume() { if (!closed.get() && runActive.get()) { orchestrator.resume(sessionId); startForeground("استئناف الفريق") } }
+    fun cancel() {
+        if (closed.get()) return
+        orchestrator.cancel(sessionId)
+        runActive.set(false)
+        _isRunning.value = false
+        runJob?.cancel()
+        startForeground("تم إلغاء الفريق")
+    }
+    fun interruptWithUserMessage(message: String) { if (!closed.get() && message.isNotBlank()) orchestrator.interruptWithUserMessage(sessionId, message) }
 
-    fun approvePendingAction(actionId: String, note: String? = null) { scope.launch { orchestrator.approvePendingAction(actionId, note); refreshPending() } }
-    fun rejectPendingAction(actionId: String, note: String? = null) { scope.launch { orchestrator.rejectPendingAction(actionId, note); refreshPending() } }
+    fun approvePendingAction(actionId: String, note: String? = null) { if (!closed.get()) scope.launch { orchestrator.approvePendingAction(actionId, note); refreshPending() } }
+    fun rejectPendingAction(actionId: String, note: String? = null) { if (!closed.get()) scope.launch { orchestrator.rejectPendingAction(actionId, note); refreshPending() } }
     fun refreshPending() { _pendingActions.value = orchestrator.pendingActions(sessionId) }
     fun renameSession(title: String) { scope.launch { dao.renameSession(sessionId, title.trim().ifBlank { "جلسة فريق" }) } }
     fun clearMessages() { scope.launch { dao.deleteMessagesForSession(sessionId) } }

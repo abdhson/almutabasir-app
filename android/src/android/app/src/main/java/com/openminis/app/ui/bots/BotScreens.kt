@@ -163,6 +163,7 @@ fun BotEditorScreen(
     botRepository: BotRepository,
     providerRepository: ProviderRepository,
     mcpRepository: MCPRepository?,
+    initialDraft: BotDraft? = null,
     onBack: () -> Unit,
     onSaved: (BotEntity) -> Unit,
     onLab: (BotDraft) -> Unit,
@@ -172,12 +173,12 @@ fun BotEditorScreen(
         ?: remember { flowOf(emptyList<com.openminis.app.data.repository.MCPRepository.MCPServerConfig>()) }
     val servers by serversFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    var name by remember(bot?.id) { mutableStateOf(bot?.name ?: "") }
-    var icon by remember(bot?.id) { mutableStateOf(bot?.iconKey ?: "smart_toy") }
-    var description by remember(bot?.id) { mutableStateOf(bot?.description ?: "") }
-    var prompt by remember(bot?.id) { mutableStateOf(bot?.systemPrompt ?: "") }
-    var selectedId by remember(bot?.id) { mutableStateOf(bot?.modelEntryId) }
-    var selectedMcps by remember(bot?.id) { mutableStateOf(mcpIds(bot).toSet()) }
+    var name by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.name ?: bot?.name ?: "") }
+    var icon by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.iconKey ?: bot?.iconKey ?: "smart_toy") }
+    var description by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.description ?: bot?.description ?: "") }
+    var prompt by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.systemPrompt ?: bot?.systemPrompt ?: "") }
+    var selectedId by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.modelEntryId ?: bot?.modelEntryId) }
+    var selectedMcps by remember(bot?.id, initialDraft) { mutableStateOf(initialDraft?.mcpIds ?: mcpIds(bot).toSet()) }
     var pickerOpen by remember { mutableStateOf(false) }
     val selectedEntry = config.modelEntries.firstOrNull { it.id == selectedId }
     val canTest = BotDraft(name, icon, description, prompt, selectedEntry?.id, selectedEntry?.providerInstanceId, selectedMcps).canStartLab()
@@ -273,12 +274,14 @@ fun BotLabScreen(
 ) {
     val context = LocalContext.current
     var sessionId by remember { mutableStateOf<String?>(null) }
+    var createdSessionId by remember { mutableStateOf<String?>(null) }
     var setupError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
         try {
             val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
+            createdSessionId = session.id
             val enabledMcpIds = draft.mcpIds
             withContext(Dispatchers.IO) {
                 mcpRepository?.servers?.value?.forEach { server ->
@@ -290,6 +293,8 @@ fun BotLabScreen(
             throw error
         } catch (error: Exception) {
             setupError = error.message?.takeIf { it.isNotBlank() } ?: "تعذر تجهيز جلسة المختبر"
+            createdSessionId?.let { botRepository.discardLabSession(it) }
+            createdSessionId = null
         }
     }
     val vm = sessionId?.let { id ->

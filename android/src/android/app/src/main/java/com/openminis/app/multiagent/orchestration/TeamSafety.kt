@@ -53,5 +53,9 @@ class TeamSafety(private val config: AgentTeamConfig) {
     }
 
     @Synchronized
-    fun resetTurn() { hops = 0 }
+    fun resetTurn() {
+        hops = 0
+        usedTokens = 0
+        recent.clear()
+    }
 }
