@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      PACKAGE_NAME: io.github.almutabasir.app
+      MAIN_ACTIVITY: com.openminis.app.MainActivity
       TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
@@ -117,7 +119,12 @@ jobs:
           script: |
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
+            adb logcat -c
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
+            adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/am-start.log" 2>&1
+            sleep 5
+            adb logcat -d -b crash > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash-buffer.log"
+            adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|${PACKAGE_NAME}" > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash.log" || true
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/pre-maestro-screen.png"
             adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
             adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
