@@ -268,7 +268,7 @@ fun BotLabScreen(
         if (!draft.canStartLab()) return@LaunchedEffect
         val entryId = draft.modelEntryId ?: return@LaunchedEffect
         try {
-            val session = botRepository.createLabSession(draft.name, entryId, draft.systemPrompt, 1)
+            val session = botRepository.createLabSession(draft.name, entryId, labIdentityPrompt(draft.name, draft.systemPrompt), 1)
             createdSessionId = session.id
             val enabledMcpIds = draft.mcpIds
             withContext(Dispatchers.IO) {
@@ -351,6 +351,9 @@ fun BotLabScreen(
         onDispose { cleanup.dispose() }
     }
 }
+
+internal fun labIdentityPrompt(name: String, prompt: String): String =
+    "أنت البوت المسمى $name. عرّف نفسك بهذا الاسم عند الحاجة.\n\n$prompt"
 
 private fun mcpIds(bot: BotEntity?): List<String> = runCatching {
     val array = JSONArray(bot?.mcpIdsJson ?: "[]")

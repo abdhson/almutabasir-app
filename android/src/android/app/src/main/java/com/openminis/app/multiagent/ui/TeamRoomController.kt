@@ -195,8 +195,14 @@ class TeamRoomController(
     fun cancel() {
         if (closed.get()) return
         orchestrator.cancel(sessionId)
-        // Keep the start gate closed until cancellation and its persisted terminal state finish.
-        runJob?.cancel()
+        // Open the UI gate immediately; the old Job is cancelled and its completion
+        // callback is identity-checked, so a new send cannot remain blocked by it.
+        synchronized(runLock) {
+            runActive.set(false)
+            _isRunning.value = false
+            runJob?.cancel()
+            runJob = null
+        }
         startForeground("تم إلغاء الفريق")
     }
     fun interruptWithUserMessage(message: String) { if (!closed.get() && message.isNotBlank()) orchestrator.interruptWithUserMessage(sessionId, message) }

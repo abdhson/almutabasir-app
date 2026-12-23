@@ -140,7 +140,7 @@ fun AgentTeamListScreen(
     }
 
     if (creating || editorTarget != null) {
-        AgentTeamEditorSheet(repository, editorTarget, botRepository, providerRepository, onDismiss = { creating = false; editorTarget = null })
+        AgentTeamEditorSheet(repository, editorTarget, botRepository, providerRepository, onDismiss = { creating = false; editorTarget = null; notice = null })
     }
     if (presetPickerOpen && providerRepository != null) {
         UnifiedModelPickerSheet(

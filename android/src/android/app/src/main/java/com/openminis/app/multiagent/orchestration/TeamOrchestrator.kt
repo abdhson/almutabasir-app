@@ -46,7 +46,7 @@ internal fun isSimpleTeamGreeting(prompt: String): Boolean {
         .replace(Regex("[\\p{M}ـ]"), "")
         .replace(Regex("[\\p{P}\\p{S}]"), " ")
         .trim().replace(Regex("\\s+"), " ")
-    return normalized in setOf("مرحبا", "مرحباً", "هلا", "سلام", "شكرا", "شكرًا", "شكراً", "شكراً لك", "شكرا لك")
+    return normalized in setOf("مرحبا", "مرحباً", "هلا", "سلام", "شكرا", "شكرًا", "شكراً", "شكراً لك", "شكرا لك", "كيفكن", "كيفكم", "كيفك", "شلونكم", "شلونك", "اخباركم", "أخباركم", "مساء الخير", "صباح الخير")
 }
 
 internal fun isSimpleTeamRosterQuestion(prompt: String): Boolean {
@@ -443,7 +443,7 @@ class TeamOrchestrator internal constructor(
             writeStatus(sessionId, state)
             state.round to state.hop
         }
-        state.currentActor = channel.toString()
+        state.currentActor = "@" + (channel.toString().substringAfter("@", "").substringBefore("}"))
         val reply = CompletableDeferred<ActorResult>()
         channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
         return withTimeout(state.stepTimeoutMs) { reply.await() }

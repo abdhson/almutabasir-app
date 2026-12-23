@@ -72,7 +72,7 @@ fun AgentTeamRoomScreen(
     val modelLabels = teamModelLabels(providerRepository)
     val actions = teamRoomActions(session?.status)
     var input by remember(controller) { mutableStateOf("") }
-    var deliberation by remember(controller) { mutableStateOf(teamConfig.showInternalDeliberationByDefault) }
+    var deliberation by remember(controller) { mutableStateOf(false) }
     val notes = remember(controller) { mutableStateMapOf<String, String>() }
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
@@ -121,6 +121,11 @@ fun AgentTeamRoomScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(teamTokenSummary(session?.totalInputTokens, session?.totalOutputTokens, teamConfig.maxTokensPerRun), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (actions.canCancel) Text(
+                    "الآن يكتب: @captain · مهلة ${teamConfig.perAgentTimeoutSec}ث",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                )
                 runError?.let { ApiErrorText(TeamOutputParser.displayMessage(it)) }
                 if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) {
                     Text(if (deliberation) "إخفاء المداولة" else "عرض المداولة (${traces.size})")
@@ -192,10 +197,19 @@ fun AgentTeamRoomScreen(
     }
 }
 
+internal fun sharePayload(text: String, maxBytes: Int = MAX_SHARE_BYTES): String {
+    if (text.isBlank()) return ""
+    val marker = "\n\n[تم اختصار السجل لتفادي تجاوز حد المشاركة]"
+    if (text.toByteArray(Charsets.UTF_8).size <= maxBytes) return text
+    val budget = (maxBytes - marker.toByteArray(Charsets.UTF_8).size).coerceAtLeast(0)
+    var end = text.length
+    while (end > 0 && text.substring(0, end).toByteArray(Charsets.UTF_8).size > budget) end--
+    return text.substring(0, end) + marker
+}
+
 private fun share(context: android.content.Context, text: String, filename: String) {
-    val safeText = if (text.length > MAX_SHARE_CHARS) {
-        text.take(MAX_SHARE_CHARS) + "\n\n[تم اختصار السجل لتفادي تجاوز حد المشاركة]"
-    } else text
+    val safeText = sharePayload(text)
+    if (safeText.isBlank()) return
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, filename)
@@ -206,7 +220,7 @@ private fun share(context: android.content.Context, text: String, filename: Stri
     }
 }
 
-private const val MAX_SHARE_CHARS = 200_000
+internal const val MAX_SHARE_BYTES = 100_000
 
 @Composable
 private fun TeamMessageCard(message: TeamMessageEntity, botNames: Map<String, String>, modelLabels: Map<String, String>) {
