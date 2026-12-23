@@ -5979,6 +5979,22 @@ class ChatViewModel(
         Log.i(TAG, "Withdrew queued message, queue=${_promptQueue.value.size}")
     }
 
+    /** Adds a transient message produced by the unified team bridge to this chat surface. */
+    fun appendUnifiedTeamMessage(message: UnifiedTeamChatMessage) {
+        val chatMessage = ChatMessage(
+            id = message.id,
+            role = message.role,
+            content = message.content,
+            isStreaming = message.isStreaming,
+            error = message.error,
+        )
+        _messages.value = if (_messages.value.any { it.id == chatMessage.id }) {
+            _messages.value.map { if (it.id == chatMessage.id) chatMessage else it }
+        } else {
+            _messages.value + chatMessage
+        }
+    }
+
     /**
      * [T-android-queued-message-interrupt-on-toolclose] Mid-tool-loop
      * interrupt: take everything in [_promptQueue] right now, finalize the

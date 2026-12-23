@@ -5,6 +5,9 @@ import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.multiagent.db.AgentTeamEntity
+import com.openminis.app.multiagent.db.TeamMessageEntity
+import com.openminis.app.multiagent.model.MessageKind
+import com.openminis.app.multiagent.model.SenderType
 import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import com.openminis.app.multiagent.repository.AgentTeamRepository
 import com.openminis.app.multiagent.ui.TeamRoomController
@@ -23,6 +26,14 @@ import org.json.JSONArray
 internal data class UnifiedTeamRunState(
     val lifecycle: RunLifecycleState = RunLifecycleState.IDLE,
     val activeHandles: List<String> = emptyList(),
+    val error: String? = null,
+)
+
+internal data class UnifiedTeamChatMessage(
+    val id: String,
+    val role: String,
+    val content: String,
+    val isStreaming: Boolean,
     val error: String? = null,
 )
 
@@ -45,6 +56,8 @@ internal class UnifiedChatTeamBridge(
     private val teamRepository = AgentTeamRepository(database)
     private val _state = MutableStateFlow(UnifiedTeamRunState())
     val state: StateFlow<UnifiedTeamRunState> = _state.asStateFlow()
+    private val _messages = MutableStateFlow<List<UnifiedTeamChatMessage>>(emptyList())
+    val messages: StateFlow<List<UnifiedTeamChatMessage>> = _messages.asStateFlow()
     private var controller: TeamRoomController? = null
     private var monitor: Job? = null
     private var runJob: Job? = null
@@ -72,6 +85,15 @@ internal class UnifiedChatTeamBridge(
             monitor = launch {
                 launch { teamController.lifecycle.collect { lifecycle -> _state.value = _state.value.copy(lifecycle = lifecycle) } }
                 launch { teamController.activeHandles.collect { handles -> _state.value = _state.value.copy(activeHandles = handles) } }
+                launch { teamController.runError.collect { error -> _state.value = _state.value.copy(error = error) } }
+                launch {
+                    teamController.messages.collect { entities ->
+                        _messages.value = entities.asSequence()
+                            .filterNot { it.isInternalDeliberation }
+                            .map(::toChatMessage)
+                            .toList()
+                    }
+                }
             }
             val attachmentContext = buildUnifiedAttachmentContext(attachments)
             val enrichedPrompt = buildString {
@@ -88,10 +110,17 @@ internal class UnifiedChatTeamBridge(
 
     fun cancel() {
         controller?.cancel()
-        monitor?.cancel()
-        runJob?.cancel()
-        monitor = null
-        runJob = null
+        scope.launch {
+            runJob?.join()
+            controller?.lifecycle?.first {
+                it == RunLifecycleState.CANCELLED ||
+                    it == RunLifecycleState.FAILED ||
+                    it == RunLifecycleState.COMPLETED
+            }
+            monitor?.cancel()
+            monitor = null
+            runJob = null
+        }
     }
 
     fun close() {
@@ -114,5 +143,16 @@ internal class UnifiedChatTeamBridge(
                     }
                 }
             }.getOrNull()
+    }
+
+    private fun toChatMessage(message: TeamMessageEntity): UnifiedTeamChatMessage {
+        val isError = message.messageKind == MessageKind.ERROR.name || message.status == "FAILED"
+        return UnifiedTeamChatMessage(
+            id = "unified-team-${message.id}",
+            role = if (message.senderType == SenderType.USER.name) "user" else "assistant",
+            content = message.content,
+            isStreaming = message.status == "STREAMING" && !isError,
+            error = if (isError) message.content else null,
+        )
     }
 }

@@ -445,3 +445,14 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+Adapted files in this project: `multiagent/orchestration/AdkExecutionPolicy.kt`,
+`multiagent/orchestration/KoogStreamingEvents.kt`, and
+`multiagent/orchestration/KoogRunCheckpoint.kt`. Adaptation is limited to small
+standalone Kotlin policy/event/checkpoint helpers; no source dependency or Gradle
+dependency is added. Source repositories and license texts:
+
+- Google ADK Kotlin: https://github.com/google/adk-kotlin and
+  https://raw.githubusercontent.com/google/adk-kotlin/main/LICENSE
+- JetBrains Koog: https://github.com/JetBrains/koog and
+  https://github.com/JetBrains/koog/blob/develop/LICENSE.txt

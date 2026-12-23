@@ -605,8 +605,12 @@ fun ChatScreen(
     // Callers needing the full history (compact / fork / regenerate / send)
     // continue to read viewModel.messages directly inside the VM.
     val messages by viewModel.uiMessages.collectAsState()
+    val unifiedTeamMessages by unifiedTeamBridge.messages.collectAsState()
     val hasOlderMessages by viewModel.hasOlderMessages.collectAsState()
     val isStreaming by viewModel.isStreaming.collectAsState()
+    LaunchedEffect(unifiedTeamMessages) {
+        unifiedTeamMessages.forEach(viewModel::appendUnifiedTeamMessage)
+    }
     val autoRetryAttempt by viewModel.autoRetryAttempt.collectAsState()
     val autoRetryCountdown by viewModel.autoRetryCountdown.collectAsState()
     // nanoMuse: the screen stays on while the agent drives the browser or another app's screen.
