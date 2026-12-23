@@ -8,20 +8,29 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -30,6 +39,18 @@ typealias AgentInvocationResult = com.openminis.app.multiagent.model.AgentInvoca
 
 internal fun hasSuccessfulTeamResponse(envelopes: List<TeamEnvelope>): Boolean =
     envelopes.any { it.kind != MessageKind.ERROR && it.message.isNotBlank() }
+
+/** Match the whole utterance, never a greeting prefix on a substantive request. */
+internal fun isSimpleTeamGreeting(prompt: String): Boolean {
+    val normalized = Normalizer.normalize(prompt, Normalizer.Form.NFKC)
+        .replace(Regex("[\\p{M}ـ]"), "")
+        .replace(Regex("[\\p{P}\\p{S}]"), " ")
+        .trim().replace(Regex("\\s+"), " ")
+    return normalized in setOf("مرحبا", "مرحباً", "هلا", "سلام", "شكرا", "شكرًا", "شكراً", "شكراً لك", "شكرا لك")
+}
+
+private fun isSimpleTeamThanks(prompt: String): Boolean =
+    Normalizer.normalize(prompt, Normalizer.Form.NFKC).replace(Regex("[\\p{M}ـ]"), "").contains("شكر")
 
 data class TeamRunResult(val sessionId: String, val finalEnvelope: TeamEnvelope?, val traces: List<AgentRunTrace>)
 data class PendingToolAction(
@@ -44,162 +65,257 @@ data class PendingToolAction(
 
 data class ToolApproval(val approved: Boolean, val result: String? = null, val note: String? = null)
 
-class TeamOrchestrator(
-    private val database: AppDatabase,
+class TeamOrchestrator internal constructor(
+    private val dao: AgentTeamDao,
     private val toolPolicy: TeamToolPolicy = TeamToolPolicy(TeamToolPolicy.DEFAULT_DESTRUCTIVE_TOOL_IDS, true),
     private val executeApprovedTool: suspend (ToolCallRequest) -> String = { "Tool execution is not configured" },
 ) {
-    private val dao = database.agentTeamDao()
+    constructor(
+        database: AppDatabase,
+        toolPolicy: TeamToolPolicy = TeamToolPolicy(TeamToolPolicy.DEFAULT_DESTRUCTIVE_TOOL_IDS, true),
+        executeApprovedTool: suspend (ToolCallRequest) -> String = { "Tool execution is not configured" },
+    ) : this(database.agentTeamDao(), toolPolicy, executeApprovedTool)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val controls = ConcurrentHashMap<String, ControlState>()
     private val pending = ConcurrentHashMap<String, PendingToolAction>()
     private val activeRuns = ConcurrentHashMap<String, Job>()
+    private val runLocks = ConcurrentHashMap<String, Mutex>()
 
-    fun pause(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.paused = true; scope.launch { dao.updateSessionState(sessionId, TeamSessionStatus.PAUSED.name, 0, 0, System.currentTimeMillis()) } }
-    fun resume(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.signal(); controls[sessionId]?.paused = false }
-    fun cancel(sessionId: String) { controls.getOrPut(sessionId) { ControlState() }.cancelled = true; controls[sessionId]?.signal() }
-    fun interruptWithUserMessage(sessionId: String, message: String) { controls.getOrPut(sessionId) { ControlState() }.interruption = message; controls[sessionId]?.paused = false; controls[sessionId]?.signal() }
+    fun pause(sessionId: String) = changeControl(sessionId) { it.paused.value = true }
+    fun resume(sessionId: String) = changeControl(sessionId) { it.paused.value = false }
+    fun cancel(sessionId: String) {
+        changeControl(sessionId) { it.cancelled = true; it.paused.value = false }
+        activeRuns[sessionId]?.cancel(CancellationException("team cancelled"))
+    }
+    fun interruptWithUserMessage(sessionId: String, message: String) = changeControl(sessionId) {
+        it.interruption = message
+        it.paused.value = false
+    }
     fun pendingActions(sessionId: String): List<PendingToolAction> = pending.values.filter { it.sessionId == sessionId }
+
+    /** Provider usage snapshots are cumulative within one invocation, not per-chunk deltas. */
+    suspend fun recordStreamingUsage(sessionId: String, botId: String, inputTokens: Int, outputTokens: Int) {
+        val state = controls[sessionId] ?: return
+        accountUsage(sessionId, state, botId, inputTokens, outputTokens)
+    }
+
+    private suspend fun accountUsage(sessionId: String, state: ControlState, botId: String, input: Int, output: Int) {
+        state.usage.withLock {
+            val previous = state.usageByBot[botId] ?: return
+            val next = input.coerceAtLeast(previous.first) to output.coerceAtLeast(previous.second)
+            val inputDelta = next.first - previous.first
+            val outputDelta = next.second - previous.second
+            if (inputDelta != 0 || outputDelta != 0) {
+                dao.incrementTokenTotals(sessionId, inputDelta, outputDelta)
+                state.addTokens(inputDelta, outputDelta)
+                state.usageByBot[botId] = next
+            }
+        }
+    }
+
+    private fun changeControl(sessionId: String, change: (ControlState) -> Unit) {
+        val state = controls[sessionId] ?: return
+        synchronized(state) {
+            if (state.terminalStatus != null) return
+            change(state)
+        }
+        scope.launch {
+            try { updateStatus(sessionId, state) }
+            catch (error: CancellationException) { throw error }
+            catch (error: Exception) {
+                // A failed state write must fail the run, not leave the UI claiming success.
+                state.controlFailure = error
+                activeRuns[sessionId]?.cancel(CancellationException("Session state persistence failed", error))
+            }
+        }
+    }
 
     fun close() {
         activeRuns.values.forEach { it.cancel() }
-        activeRuns.clear()
-        pending.clear()
-        controls.clear()
         scope.cancel()
     }
 
     suspend fun approvePendingAction(actionId: String, note: String? = null): String? {
         val action = pending.remove(actionId) ?: return null
-        return try {
-            val result = executeApprovedTool(action.call)
-            dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_approved", System.currentTimeMillis(), 0, 0, 0, null, JSONObject().put("tool", action.call.toolId).put("note", note).toString()))
-            action.completion.complete(ToolApproval(true, result, note))
-            result
+        val result = try {
+            executeApprovedTool(action.call)
         } catch (error: CancellationException) {
-            action.completion.complete(ToolApproval(false, note = "تم إلغاء تنفيذ الأداة"))
+            action.completion.cancel(error)
             throw error
         } catch (error: Exception) {
             action.completion.complete(ToolApproval(false, note = "فشل تنفيذ الأداة: ${error.message.orEmpty()}"))
-            null
+            return null
         }
+        try {
+            dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_approved", System.currentTimeMillis(), 0, 0, 0, null, JSONObject().put("tool", action.call.toolId).put("note", note).toString()))
+        } catch (error: Exception) {
+            action.completion.completeExceptionally(error)
+            throw error
+        }
+        action.completion.complete(ToolApproval(true, result, note))
+        return result
     }
+
     suspend fun rejectPendingAction(actionId: String, note: String? = null) {
         val action = pending.remove(actionId) ?: return
-        dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_rejected", System.currentTimeMillis(), 0, 0, 0, note, JSONObject().put("tool", action.call.toolId).toString()))
-        action.completion.complete(ToolApproval(false, note = note))
+        try {
+            dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), action.sessionId, action.turnId, action.botId, "[]", "tool_rejected", System.currentTimeMillis(), 0, 0, 0, note, JSONObject().put("tool", action.call.toolId).toString()))
+            action.completion.complete(ToolApproval(false, note = note))
+        } catch (error: Exception) {
+            action.completion.completeExceptionally(error)
+            throw error
+        }
     }
 
     fun runTurn(
         config: AgentTeamConfig, sessionId: String, userPrompt: String, botPrompts: Map<String, String>, invoker: AgentInvoker,
         allowedToolsByBot: Map<String, Set<String>> = emptyMap(), subTasks: List<TeamSubTaskSpec> = emptyList(), fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
-    ): Flow<AgentRunTrace> = flow {
-        activeRuns[sessionId]?.cancel()
-        val currentRun = currentCoroutineContext()[Job]
-        if (currentRun != null) activeRuns[sessionId] = currentRun
-        val safeConfig = config.clamped(); val safety = TeamSafety(safeConfig); val contextBuilder = TeamContextBuilder(); val turnId = UUID.randomUUID().toString()
-        val state = controls.getOrPut(sessionId) { ControlState() }; state.cancelled = false; state.interruption = null; safety.resetTurn()
+    ): Flow<AgentRunTrace> = channelFlow {
+        val currentRun = currentCoroutineContext()[Job]!!
+        runLocks.getOrPut(sessionId) { Mutex() }.withLock {
+            activeRuns[sessionId]?.cancelAndJoin()
+            currentCoroutineContext().ensureActive()
+            activeRuns[sessionId] = currentRun
+        }
+        val safeConfig = config.clamped()
+        val safety = TeamSafety(safeConfig)
+        val contextBuilder = TeamContextBuilder()
+        val turnId = UUID.randomUUID().toString()
+        val simpleGreeting = isSimpleTeamGreeting(userPrompt)
+        val state = ControlState(safeConfig.maxTokensPerRun)
+        controls[sessionId] = state
         val mailbox = safeConfig.memberBotIds.associateWith { Channel<ActorMessage>(Channel.BUFFERED) }
-        val actors = mailbox.mapValues { (botId, channel) -> scope.launch {
+        val actors = mailbox.mapValues { (botId, channel) -> launch {
             for (message in channel) {
-                checkpoint(sessionId, state)
-                val started = System.currentTimeMillis()
                 try {
-                    val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), OUTPUT_CONTRACT, dao.blackboard(sessionId), dao.messages(sessionId), allowedToolsByBot[botId].orEmpty())
-                    val effectivePrompt = state.interruption?.also { state.interruption = null } ?: message.prompt
-                    val request = AgentInvocation(
-                        botId = botId,
-                        systemPrompt = prompt,
-                        userPrompt = effectivePrompt,
-                        allowedToolIds = allowedToolsByBot[botId].orEmpty(),
-                        timeoutMs = safeConfig.perAgentTimeoutSec * 1_000L,
-                        modelId = modelIdsByBot[botId],
-                        fallbackModelId = fallbackModelId,
-                        maxTokens = 1_536.coerceAtMost(safeConfig.maxTokensPerRun),
-                    )
-                    val result = invokeWithRetry(invoker, request)
+                    checkpoint(state)
+                    val started = System.currentTimeMillis()
+                    val contract = OUTPUT_CONTRACT + if (simpleGreeting) SIMPLE_GREETING_CONTRACT else ""
+                    val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), contract, dao.blackboard(sessionId), dao.messages(sessionId), if (simpleGreeting) emptySet() else allowedToolsByBot[botId].orEmpty())
+                    val effectivePrompt = synchronized(state) { state.interruption?.also { state.interruption = null } } ?: message.prompt
+                    val reservation = state.reserveTokens(if (simpleGreeting) 128 else 1_536)
+                    if (reservation == 0) {
+                        val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "budget_exhausted", started, 0, error = "maxTokensPerRun exhausted")
+                        persistTrace(trace)
+                        send(trace)
+                        message.reply.complete(ActorResult(TeamEnvelope(MessageKind.ERROR, "token budget", "تم بلوغ حد رموز التشغيل"), TeamSafety.Decision(false, reason = trace.error), trace))
+                        continue
+                    }
+                    val request = AgentInvocation(botId, prompt, effectivePrompt,
+                        if (simpleGreeting) emptySet() else allowedToolsByBot[botId].orEmpty(),
+                        safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation)
+                    state.usage.withLock { state.usageByBot[botId] = 0 to 0 }
+                    val result = try {
+                        invokeWithRetry(invoker, request)
+                    } catch (error: CancellationException) {
+                        state.releaseTokens(reservation)
+                        throw error
+                    } catch (error: Exception) {
+                        state.releaseTokens(reservation)
+                        val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "agent_error", started, System.currentTimeMillis() - started, error = error.message ?: "فشل الوكيل")
+                        persistTrace(trace)
+                        send(trace)
+                        message.reply.complete(ActorResult(TeamEnvelope(MessageKind.ERROR, "agent failure", trace.error.orEmpty()), TeamSafety.Decision(false, reason = trace.error), trace))
+                        continue
+                    }
+                    // Count every provider response immediately, including prior rounds and failed envelopes.
+                    state.releaseTokens(reservation)
+                    accountUsage(sessionId, state, botId, result.inputTokens, result.outputTokens)
                     var envelope = TeamOutputParser.parse(result.rawText)
-                    val tokenDecision = safety.recordTokens(result.inputTokens, result.outputTokens)
+                    if (simpleGreeting && envelope.kind != MessageKind.ERROR) {
+                        envelope = envelope.copy(kind = MessageKind.FINAL,
+                            message = if (isSimpleTeamThanks(userPrompt)) "على الرحب والسعة." else "مرحباً! كيف أساعدك؟",
+                            mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
+                    }
+                    val tokenDecision = if (state.isOverBudget()) TeamSafety.Decision(false, reason = "maxTokensPerRun exceeded") else TeamSafety.Decision(true)
                     val loopDecision = safety.recordEnvelope(botId, envelope)
                     val unauthorized = result.toolCalls.firstOrNull { !toolPolicy.allows(it.toolId, request.allowedToolIds) }
                     val destructive = result.toolCalls.firstOrNull { toolPolicy.allows(it.toolId, request.allowedToolIds) && toolPolicy.isDestructive(it.toolId) }
-                    val toolApproval = destructive?.let { safety.beforeTool(it.toolId, toolPolicy.isDestructive(it.toolId)) }
                     val decision = when {
                         unauthorized != null -> TeamSafety.Decision(false, reason = "Tool ${unauthorized.toolId} is not allowed for this bot")
                         !tokenDecision.allowed -> tokenDecision
                         !loopDecision.allowed -> loopDecision
-                        destructive != null && toolApproval?.awaitingApproval == true -> {
+                        envelope.kind == MessageKind.ERROR -> TeamSafety.Decision(false, reason = envelope.summary)
+                        destructive != null && safety.beforeTool(destructive.toolId, true).awaitingApproval -> {
                             val action = PendingToolAction(UUID.randomUUID().toString(), sessionId, turnId, botId, destructive)
                             pending[action.id] = action
-                            updateStatus(sessionId, TeamSessionStatus.AWAITING_APPROVAL, 0, 0)
+                            state.awaitingApproval = true
+                            updateStatus(sessionId, state)
+                            // Publish while waiting, not after the run, so approval controls can refresh.
+                            send(AgentRunTrace(sessionId, turnId, botId, emptyList(), "awaiting_approval", started, 0))
                             val approval = try {
                                 withTimeout(10 * 60 * 1_000L) { action.completion.await() }
-                            } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                                action.completion.complete(ToolApproval(false, note = "انتهت مهلة الموافقة"))
-                                throw timeout
                             } finally {
                                 pending.remove(action.id, action)
+                                state.awaitingApproval = pending.values.any { it.sessionId == sessionId }
+                                updateStatus(sessionId, state)
                             }
-                            envelope = envelope.copy(
-                                kind = MessageKind.TOOL_RESULT,
-                                message = if (approval.approved) approval.result.orEmpty() else "تم رفض تنفيذ الأداة: ${approval.note.orEmpty()}",
-                                done = !approval.approved,
-                            )
+                            envelope = envelope.copy(kind = MessageKind.TOOL_RESULT,
+                                message = if (approval.approved) approval.result.orEmpty() else "تم رفض تنفيذ الأداة: ${approval.note.orEmpty()}", done = !approval.approved)
                             TeamSafety.Decision(approval.approved, reason = if (approval.approved) null else "Human approval rejected")
                         }
                         envelope.needsHumanApproval -> TeamSafety.Decision(false, awaitingApproval = true, reason = "Agent requested human approval")
                         else -> TeamSafety.Decision(true)
                     }
                     val trace = AgentRunTrace(sessionId, turnId, botId, envelope.mentions, "agent_response", started, result.latencyMs, result.inputTokens, result.outputTokens, decision.reason, JSONObject().put("model", result.modelUsed).toString())
-                    val actorResult = ActorResult(envelope, decision, trace)
-                    runCatching { persistTrace(trace) }
-                    runCatching { persistResponse(sessionId, turnId, botId, message, envelope, result) }
-                    message.reply.complete(actorResult)
-                } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
-                    val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "agent_error", started, System.currentTimeMillis() - started, error = error.message)
-                    val actorResult = ActorResult(TeamEnvelope(MessageKind.ERROR, "agent failure", error.message ?: "فشل الوكيل"), TeamSafety.Decision(false, reason = error.message), trace)
-                    runCatching { persistTrace(trace) }
-                    message.reply.complete(actorResult)
+                    // Persistence is part of success. Never acknowledge an unpersisted response.
+                    persistTrace(trace)
+                    persistResponse(sessionId, turnId, botId, message, envelope, result)
+                    send(trace)
+                    message.reply.complete(ActorResult(envelope, decision, trace))
+                } catch (error: Throwable) {
+                    if (error !is CancellationException) state.controlFailure = error
+                    message.reply.completeExceptionally(error)
+                    throw error
                 }
             }
-        }}
+        } }
         try {
+            updateStatus(sessionId, state)
             persistUserPrompt(sessionId, turnId, userPrompt)
-            val results = when (safeConfig.orchestrationMode) {
-                OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, safety, sessionId, state)
+            val results = if (simpleGreeting) {
+                listOf(dispatch(mailbox.getValue(safeConfig.captainBotId), userPrompt, sessionId, state))
+            } else when (safeConfig.orchestrationMode) {
+                OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
                 OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state)
-                OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, safety, sessionId, state, subTasks, turnId)
+                OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, sessionId, state, subTasks, turnId, safety)
                 OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
             }
-            results.forEach { emit(it.trace) }
-            val inputTokens = results.sumOf { it.trace.inputTokens }
-            val outputTokens = results.sumOf { it.trace.outputTokens }
-            dao.updateTokenTotals(sessionId, inputTokens, outputTokens)
-            val successfulResponses = results.filter { it.decision.allowed && hasSuccessfulTeamResponse(listOf(it.envelope)) }
-            if (successfulResponses.isEmpty()) {
-                val reason = results.firstNotNullOfOrNull { it.trace.error }
-                    ?: "لم يرد أي بوت على الطلب"
-                val errorText = "فشل تشغيل الفريق: $reason"
-                dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.SYSTEM.name, null, "[]", MessageKind.ERROR.name, errorText, null, false, 0, 0, null, inputTokens, outputTokens, null, null, TeamMessageStatus.FAILED.name, System.currentTimeMillis()))
-                updateStatus(sessionId, TeamSessionStatus.FAILED, safeConfig.maxRounds, results.size)
-                return@flow
+            checkpoint(state)
+            val successful = results.any { it.decision.allowed && hasSuccessfulTeamResponse(listOf(it.envelope)) }
+            val status = when {
+                results.any { it.decision.awaitingApproval } -> TeamSessionStatus.AWAITING_APPROVAL
+                !successful || results.any { !it.decision.allowed } -> TeamSessionStatus.FAILED
+                else -> TeamSessionStatus.COMPLETED
             }
-            val status = when { state.cancelled -> TeamSessionStatus.CANCELLED; results.any { it.decision.awaitingApproval } -> TeamSessionStatus.AWAITING_APPROVAL; else -> TeamSessionStatus.COMPLETED }
-            updateStatus(sessionId, status, safeConfig.maxRounds, results.size)
-            val complete = AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), "run_complete", System.currentTimeMillis(), 0)
-            persistTrace(complete); emit(complete)
-        } catch (cancelled: CancellationException) { updateStatus(sessionId, TeamSessionStatus.CANCELLED, 0, 0); throw cancelled
-        } catch (error: Exception) { updateStatus(sessionId, TeamSessionStatus.FAILED, 0, 0); throw error
+            if (status == TeamSessionStatus.FAILED) {
+                val reason = results.firstNotNullOfOrNull { it.trace.error } ?: "لم يرد أي بوت على الطلب"
+                dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.SYSTEM.name, null, "[]", MessageKind.ERROR.name, "فشل تشغيل الفريق: $reason", null, false, state.round, state.hop, null, 0, 0, null, null, TeamMessageStatus.FAILED.name, System.currentTimeMillis()))
+            }
+            state.terminalStatus = status
+            updateStatus(sessionId, state)
+            val complete = AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), if (status == TeamSessionStatus.COMPLETED) "run_complete" else "run_stopped", System.currentTimeMillis(), 0)
+            persistTrace(complete)
+            send(complete)
+        } catch (error: Throwable) {
+            state.terminalStatus = if (error is CancellationException && state.controlFailure == null) TeamSessionStatus.CANCELLED else TeamSessionStatus.FAILED
+            withContext(NonCancellable) {
+                try { updateStatus(sessionId, state) }
+                catch (persistenceError: Exception) { error.addSuppressed(persistenceError) }
+            }
+            throw state.controlFailure ?: error
         } finally {
             mailbox.values.forEach { it.close() }
             actors.values.forEach { it.cancel() }
+            withContext(NonCancellable) { actors.values.forEach { it.join() } }
             pending.values.filter { it.sessionId == sessionId }.forEach { action ->
                 action.completion.complete(ToolApproval(false, note = "انتهت الجولة"))
                 pending.remove(action.id, action)
             }
-            controls.remove(sessionId)
-            if (currentRun != null) activeRuns.remove(sessionId, currentRun)
+            controls.remove(sessionId, state)
+            activeRuns.remove(sessionId, currentRun)
         }
     }
 
@@ -214,49 +330,27 @@ class TeamOrchestrator(
         }
     }
 
-    private suspend fun runDebate(
-        c: AgentTeamConfig,
-        mailboxes: Map<String, Channel<ActorMessage>>,
-        prompt: String,
-        safety: TeamSafety,
-        sessionId: String,
-        state: ControlState,
-    ): List<ActorResult> {
+    private suspend fun runDebate(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState): List<ActorResult> {
         val output = mutableListOf<ActorResult>()
         val workers = c.memberBotIds.filter { it != c.captainBotId }
         for (round in 1..c.maxRounds) {
-            checkpoint(sessionId, state)
-            if (!safety.beforeRound(round).allowed) break
-            val responses = coroutineScope {
-                workers.map { botId ->
-                    async { dispatch(mailboxes.getValue(botId), prompt, safety, sessionId, state) }
-                }.awaitAll()
-            }
+            checkpoint(state)
+            if (!safety.beforeRound(round).allowed || !state.hasBudget()) break
+            state.round = round
+            val responses = coroutineScope { workers.map { botId -> async { dispatch(m.getValue(botId), prompt, sid, state) } }.awaitAll() }
             output += responses
-            if (responses.any { !it.decision.allowed }) break
+            if (responses.any { !it.decision.allowed }) return output
         }
-        output += dispatch(
-            mailboxes.getValue(c.captainBotId),
-            "Synthesize the team findings for: $prompt",
-            safety,
-            sessionId,
-            state,
-        )
+        if (state.hasBudget()) output += dispatch(m.getValue(c.captainBotId), "Synthesize the team findings for: $prompt", sid, state)
         return output
     }
 
-    private suspend fun runPipeline(
-        c: AgentTeamConfig,
-        mailboxes: Map<String, Channel<ActorMessage>>,
-        prompt: String,
-        safety: TeamSafety,
-        sessionId: String,
-        state: ControlState,
-    ): List<ActorResult> {
+    private suspend fun runPipeline(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, sid: String, state: ControlState): List<ActorResult> {
         val output = mutableListOf<ActorResult>()
         var carry = prompt
         for (botId in c.memberBotIds) {
-            val response = dispatch(mailboxes.getValue(botId), carry, safety, sessionId, state)
+            if (!state.hasBudget()) break
+            val response = dispatch(m.getValue(botId), carry, sid, state)
             output += response
             carry = response.envelope.message
             if (!response.decision.allowed) break
@@ -264,136 +358,129 @@ class TeamOrchestrator(
         return output
     }
 
-    private suspend fun runMentionChat(
-        c: AgentTeamConfig,
-        mailboxes: Map<String, Channel<ActorMessage>>,
-        prompt: String,
-        safety: TeamSafety,
-        sessionId: String,
-        state: ControlState,
-    ): List<ActorResult> {
+    private suspend fun runMentionChat(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState): List<ActorResult> {
         val output = mutableListOf<ActorResult>()
         var nextBotId = c.captainBotId
         var currentPrompt = prompt
-        repeat(c.maxHopsPerTurn) {
-            checkpoint(sessionId, state)
-            if (!safety.beforeHop().allowed) return@repeat
-            val response = dispatch(mailboxes.getValue(nextBotId), currentPrompt, safety, sessionId, state)
+        for (hop in 1..c.maxHopsPerTurn) {
+            checkpoint(state)
+            if (!safety.beforeHop().allowed || !state.hasBudget()) break
+            val response = dispatch(m.getValue(nextBotId), currentPrompt, sid, state)
             output += response
-            if (!response.decision.allowed || response.envelope.done) return output
-            nextBotId = response.envelope.mentions
-                .firstOrNull { it.removePrefix("@") in c.memberBotIds }
-                ?.removePrefix("@")
-                ?: return output
+            if (!response.decision.allowed || response.envelope.done) break
+            nextBotId = response.envelope.mentions.firstOrNull { it.removePrefix("@") in c.memberBotIds }?.removePrefix("@") ?: break
             currentPrompt = response.envelope.message
         }
         return output
     }
 
-    private suspend fun runWorkers(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, p: String, s: TeamSafety, sid: String, st: ControlState, supplied: List<TeamSubTaskSpec>, turnId: String): List<ActorResult> {
-        val tasks = if (supplied.isNotEmpty()) supplied else c.memberBotIds.filter { it != c.captainBotId }.map { TeamSubTaskSpec(assignedBotId = it, title = "Worker $it", instructions = p) }
+    private suspend fun runWorkers(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, sid: String, state: ControlState, supplied: List<TeamSubTaskSpec>, turnId: String, safety: TeamSafety): List<ActorResult> {
+        val tasks = if (supplied.isNotEmpty()) supplied else c.memberBotIds.filter { it != c.captainBotId }.map { TeamSubTaskSpec(assignedBotId = it, title = "Worker", instructions = prompt) }
         require(tasks.map { it.id }.distinct().size == tasks.size) { "DAG contains duplicate task ids" }
         val taskIds = tasks.map { it.id }.toSet()
-        require(tasks.all { task -> task.dependsOnTaskIds.all { it in taskIds && it != task.id } }) {
-            "DAG contains a missing or self dependency"
-        }
-        tasks.forEach { task ->
-            dao.upsertSubtask(
-                TeamSubTaskEntity(
-                    id = task.id,
-                    sessionId = sid,
-                    turnId = turnId,
-                    parentTaskId = null,
-                    assignedBotId = task.assignedBotId,
-                    title = task.title,
-                    instructions = task.instructions,
-                    expectedOutputFormat = "text",
-                    dependsOnTaskIdsJson = JSONArray(task.dependsOnTaskIds).toString(),
-                    status = SubTaskStatus.PENDING.name,
-                    resultArtifactKey = null,
-                    retryCount = 0,
-                    maxRetries = task.maxRetries,
-                    errorMessage = null,
-                ),
-            )
-        }
-        val done = mutableSetOf<String>(); val output = mutableListOf<ActorResult>(); val remaining = tasks.toMutableList()
-        while (remaining.isNotEmpty()) { checkpoint(sid, st); val ready = remaining.filter { it.dependsOnTaskIds.all(done::contains) }; if (ready.isEmpty()) error("DAG has a cycle or missing dependency")
-            val wave: List<ActorResult> = coroutineScope {
-                ready.map { task ->
-                    async { dispatchWorkerWithRetry(task, m, s, sid, st) }
-                }.awaitAll()
-            }
-            output.addAll(wave)
+        require(tasks.all { task -> task.assignedBotId in m && task.dependsOnTaskIds.all { it in taskIds && it != task.id } }) { "DAG contains a missing worker, missing dependency or self dependency" }
+        tasks.forEach { task -> dao.upsertSubtask(TeamSubTaskEntity(task.id, sid, turnId, null, task.assignedBotId, task.title, task.instructions, "text", JSONArray(task.dependsOnTaskIds).toString(), SubTaskStatus.PENDING.name, null, 0, task.maxRetries, null)) }
+        val done = mutableSetOf<String>()
+        val output = mutableListOf<ActorResult>()
+        val remaining = tasks.toMutableList()
+        while (remaining.isNotEmpty() && state.hasBudget()) {
+            checkpoint(state)
+            val ready = remaining.filter { it.dependsOnTaskIds.all(done::contains) }
+            check(ready.isNotEmpty()) { "DAG has a cycle or missing dependency" }
+            val wave = coroutineScope { ready.map { task -> async { dispatchWorkerWithRetry(task, m, sid, state, safety) } }.awaitAll() }
+            output += wave
+            if (wave.any { !it.decision.allowed }) return output
             ready.forEach { done += it.id; remaining.remove(it) }
         }
-        output += dispatch(m.getValue(c.captainBotId), "Review worker outputs and provide the final answer for: $p", s, sid, st)
+        if (state.hasBudget()) output += dispatch(m.getValue(c.captainBotId), "Review worker outputs and provide the final answer for: $prompt", sid, state)
         return output
     }
 
-    private suspend fun dispatchWorkerWithRetry(
-        task: TeamSubTaskSpec,
-        mailboxes: Map<String, Channel<ActorMessage>>,
-        safety: TeamSafety,
-        sessionId: String,
-        state: ControlState,
-    ): ActorResult {
+    private suspend fun dispatchWorkerWithRetry(task: TeamSubTaskSpec, m: Map<String, Channel<ActorMessage>>, sid: String, state: ControlState, safety: TeamSafety): ActorResult {
         var attempt = 0
         while (true) {
-            try {
-                val workerMailbox = mailboxes[task.assignedBotId]
-                    ?: error("No mailbox for worker ${task.assignedBotId}")
-                val result = dispatch(workerMailbox, task.instructions, safety, sessionId, state)
+            dao.updateSubtask(task.id, SubTaskStatus.RUNNING.name, attempt, null, null)
+            val result = dispatch(m.getValue(task.assignedBotId), task.instructions, sid, state)
+            if (result.decision.allowed) {
                 dao.updateSubtask(task.id, SubTaskStatus.DONE.name, attempt, task.id, null)
                 return result
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                if (++attempt > task.maxRetries) {
-                    dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, error.message)
-                    throw error
-                }
-                dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, error.message)
-                delay(safety.retryDelayMs(attempt - 1))
             }
+            if (result.trace.event != "agent_error" || ++attempt > task.maxRetries || !state.hasBudget()) {
+                dao.updateSubtask(task.id, SubTaskStatus.FAILED.name, attempt, null, result.trace.error)
+                return result
+            }
+            dao.updateSubtask(task.id, SubTaskStatus.RETRYING.name, attempt, null, result.trace.error)
+            delay(safety.retryDelayMs(attempt - 1))
         }
-        throw IllegalStateException("Worker retry loop ended unexpectedly")
     }
 
-    private suspend fun dispatch(channel: Channel<ActorMessage>, prompt: String, safety: TeamSafety, sessionId: String, state: ControlState): ActorResult {
-        checkpoint(sessionId, state)
+    private suspend fun dispatch(channel: Channel<ActorMessage>, prompt: String, sessionId: String, state: ControlState): ActorResult {
+        checkpoint(state)
+        val progress = state.persistence.withLock {
+            if (state.round == 0) state.round = 1
+            state.hop += 1
+            writeStatus(sessionId, state)
+            state.round to state.hop
+        }
         val reply = CompletableDeferred<ActorResult>()
-        channel.send(ActorMessage(prompt, reply))
+        channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
         return withTimeout(120_000L) { reply.await() }
     }
-    private suspend fun checkpoint(sessionId: String, state: ControlState) {
+
+    private suspend fun checkpoint(state: ControlState) {
+        currentCoroutineContext().ensureActive()
+        state.controlFailure?.let { throw it }
         if (state.cancelled) throw CancellationException("team cancelled")
-        while (state.paused && !state.cancelled) state.awaitResume()
+        state.paused.first { !it || state.cancelled }
+        currentCoroutineContext().ensureActive()
         if (state.cancelled) throw CancellationException("team cancelled")
     }
+
     private suspend fun persistTrace(trace: AgentRunTrace) { dao.insertRunTrace(RunTraceEntity(UUID.randomUUID().toString(), trace.sessionId, trace.turnId, trace.actorBotId, JSONArray(trace.targetBotIds).toString(), trace.event, trace.startedAt, trace.durationMs, trace.inputTokens, trace.outputTokens, trace.error, trace.metadataJson)) }
     private suspend fun persistUserPrompt(sessionId: String, turnId: String, prompt: String) = dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.USER.name, null, "[]", MessageKind.USER_PROMPT.name, prompt, null, false, 0, 0, null, 0, 0, null, null, TeamMessageStatus.SENT.name, System.currentTimeMillis()))
-    private suspend fun persistResponse(sessionId: String, turnId: String, botId: String, request: ActorMessage, envelope: TeamEnvelope, result: AgentInvocationResult) { envelope.blackboardUpdates.map { BlackboardEntryEntity(UUID.randomUUID().toString(), sessionId, it.key, it.category.name, JSONObject.quote(it.value), botId, 1, System.currentTimeMillis()) }.forEach { dao.upsertBlackboard(it) }; dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.AGENT.name, botId, JSONArray(envelope.mentions).toString(), envelope.kind.name, envelope.message, JSONObject().put("summary", envelope.summary).toString(), !envelope.done, 0, 0, result.modelUsed, result.inputTokens, result.outputTokens, result.latencyMs, null, TeamMessageStatus.SENT.name, System.currentTimeMillis())) }
-    private suspend fun updateStatus(sessionId: String, status: TeamSessionStatus, round: Int, hop: Int) = dao.updateSessionState(sessionId, status.name, round, hop, System.currentTimeMillis())
-    private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>)
+    private suspend fun persistResponse(sessionId: String, turnId: String, botId: String, request: ActorMessage, envelope: TeamEnvelope, result: AgentInvocationResult) {
+        envelope.blackboardUpdates.map { BlackboardEntryEntity(UUID.randomUUID().toString(), sessionId, it.key, it.category.name, JSONObject.quote(it.value), botId, 1, System.currentTimeMillis()) }.forEach { dao.upsertBlackboard(it) }
+        dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.AGENT.name, botId, JSONArray(envelope.mentions).toString(), envelope.kind.name, envelope.message, JSONObject().put("summary", envelope.summary).toString(), !envelope.done, request.round, request.hop, result.modelUsed, result.inputTokens, result.outputTokens, result.latencyMs, null, TeamMessageStatus.SENT.name, System.currentTimeMillis()))
+    }
+    private suspend fun updateStatus(sessionId: String, state: ControlState) = state.persistence.withLock { writeStatus(sessionId, state) }
+    private suspend fun writeStatus(sessionId: String, state: ControlState) {
+        if (controls[sessionId] !== state) return
+        val status = state.terminalStatus ?: when {
+            state.cancelled -> TeamSessionStatus.CANCELLED
+            state.paused.value -> TeamSessionStatus.PAUSED
+            state.awaitingApproval -> TeamSessionStatus.AWAITING_APPROVAL
+            else -> TeamSessionStatus.RUNNING
+        }
+        dao.updateSessionState(sessionId, status.name, state.round, state.hop, System.currentTimeMillis())
+    }
+
+    private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>, val round: Int, val hop: Int)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
-    private class ControlState {
-        @Volatile var paused = false
+    private class ControlState(private val maxTokens: Int) {
+        val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
         @Volatile var interruption: String? = null
-        private val resumeLock = Any()
-        private var resume = CompletableDeferred<Unit>()
-
-        suspend fun awaitResume() {
-            val waiter = synchronized(resumeLock) { resume }
-            waiter.await()
+        @Volatile var round = 0
+        @Volatile var hop = 0
+        @Volatile var awaitingApproval = false
+        @Volatile var terminalStatus: TeamSessionStatus? = null
+        @Volatile var controlFailure: Throwable? = null
+        val persistence = Mutex()
+        val usage = Mutex()
+        val usageByBot = mutableMapOf<String, Pair<Int, Int>>()
+        private var usedTokens = 0L
+        private var reservedTokens = 0L
+        @Synchronized fun reserveTokens(limit: Int): Int = (maxTokens.toLong() - usedTokens - reservedTokens).coerceIn(0, limit.toLong()).toInt().also { reservedTokens += it }
+        @Synchronized fun releaseTokens(reservation: Int) { reservedTokens -= reservation }
+        @Synchronized fun addTokens(input: Int, output: Int) {
+            usedTokens += input.coerceAtLeast(0).toLong() + output.coerceAtLeast(0).toLong()
         }
-
-        fun signal() {
-            synchronized(resumeLock) {
-                if (!resume.isCompleted) resume.complete(Unit)
-                resume = CompletableDeferred()
-            }
-        }
+        @Synchronized fun hasBudget(): Boolean = usedTokens < maxTokens
+        @Synchronized fun isOverBudget(): Boolean = usedTokens > maxTokens
     }
-    companion object { private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done." }
+
+    companion object {
+        private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done. The message field is displayed to the user: it must contain only the natural-language answer, never handoff/routing metadata, mentions arrays, bot IDs, UUIDs, JSON control fields or internal delegation instructions. Put routing only in the structured mentions field."
+        private const val SIMPLE_GREETING_CONTRACT = " This is only a greeting or thanks. Reply once, in one short Arabic sentence as captain; set kind=FINAL, done=true, mentions=[], blackboard_updates=[], needs_human_approval=false. Do not delegate, call tools, debate or repeat the greeting."
+    }
 }

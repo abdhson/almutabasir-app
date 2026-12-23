@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.data.model.ProviderConfig
 import com.openminis.app.multiagent.db.AgentTeamEntity
 import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.model.OrchestrationMode
@@ -132,14 +133,14 @@ fun AgentTeamListScreen(
             if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
                 items(teams, key = { it.id }) { team ->
-                    TeamCard(team, repository, botNames[team.captainBotId] ?: team.captainBotId, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
+                    TeamCard(team, repository, teamBotDisplayName(team.captainBotId, botNames), onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
                 }
             }
         }
     }
 
     if (creating || editorTarget != null) {
-        AgentTeamEditorSheet(repository, editorTarget, botRepository, onDismiss = { creating = false; editorTarget = null })
+        AgentTeamEditorSheet(repository, editorTarget, botRepository, providerRepository, onDismiss = { creating = false; editorTarget = null })
     }
     if (presetPickerOpen && providerRepository != null) {
         UnifiedModelPickerSheet(
@@ -172,8 +173,8 @@ fun AgentTeamListScreen(
 private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(team.name, color = MaterialTheme.colorScheme.onSurface)
-            Text("${orchestrationModeLabel(team.orchestrationMode)} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(isolateTeamHandles(team.name), color = MaterialTheme.colorScheme.onSurface)
+            Text("${teamModeLabel(team.orchestrationMode)} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRun) { Text("تشغيل") }
@@ -208,7 +209,7 @@ private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, bot
             teamConfig = teamConfig,
             botRepository = botRepository,
             providerRepository = providerRepository,
-            handles = parseIds(team.memberBotIdsJson),
+            handles = teamMentionHandles(parseIds(team.memberBotIdsJson), botNames),
             botNames = botNames,
             onBack = onClose,
             onOpenBlackboard = { showBlackboard = true },
@@ -222,10 +223,20 @@ private fun parseIds(json: String): List<String> = runCatching {
     List(array.length()) { array.getString(it) }
 }.getOrDefault(emptyList())
 
-private fun orchestrationModeLabel(mode: String): String = when (mode) {
-    "DEBATE_4PHASE" -> "نقاش 4 مراحل"
-    "GROUP_CHAT_MENTION" -> "محادثة جماعية (@)"
-    "ORCHESTRATOR_WORKER" -> "قائد ومهام"
-    "PIPELINE_SEQUENTIAL" -> "تسلسل خطوات"
-    else -> "وضع الفريق"
+/** Resolve model-entry UUIDs locally without exposing any provider or entry ids. */
+@Composable
+internal fun teamModelLabels(providerRepository: ProviderRepository?): Map<String, String> {
+    val configFlow = providerRepository?.config ?: remember { flowOf(ProviderConfig()) }
+    val config by configFlow.collectAsState(initial = ProviderConfig())
+    return remember(config) {
+        buildMap {
+            config.modelEntries.forEach { entry ->
+                val instance = config.instances.firstOrNull { it.id == entry.providerInstanceId }
+                val providerName = instance?.label?.takeIf { it.isNotBlank() } ?: instance?.providerType?.displayName
+                val label = listOfNotNull(providerName, entry.model.displayName.takeIf { it.isNotBlank() } ?: entry.model.id).joinToString(" · ")
+                put(entry.model.id, label)
+                put(entry.id, label)
+            }
+        }
+    }
 }

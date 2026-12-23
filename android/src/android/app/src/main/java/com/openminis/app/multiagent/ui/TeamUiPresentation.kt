@@ -1,0 +1,156 @@
+package com.openminis.app.multiagent.ui
+
+/** Pure presentation rules: persisted session status, not job lifetime, controls the room. */
+internal data class TeamRoomActions(
+    val canSend: Boolean = false,
+    val canPause: Boolean = false,
+    val canResume: Boolean = false,
+    val canCancel: Boolean = false,
+    val canRetry: Boolean = false,
+    val canClear: Boolean = false,
+    val canApprove: Boolean = false,
+)
+
+internal fun teamRoomActions(status: String?): TeamRoomActions = when (status) {
+    "IDLE", "COMPLETED" -> TeamRoomActions(canSend = true, canClear = true)
+    "RUNNING" -> TeamRoomActions(canPause = true, canCancel = true)
+    "PAUSED" -> TeamRoomActions(canResume = true, canCancel = true)
+    "AWAITING_APPROVAL" -> TeamRoomActions(canCancel = true, canApprove = true)
+    "FAILED", "CANCELLED" -> TeamRoomActions(canSend = true, canRetry = true, canClear = true)
+    else -> TeamRoomActions()
+}
+
+internal fun teamModeLabel(mode: String): String = when (mode) {
+    "DEBATE_4PHASE" -> "نقاش 4 مراحل"
+    "GROUP_CHAT_MENTION" -> "محادثة جماعية بالإشارات"
+    "ORCHESTRATOR_WORKER" -> "قائد ومهام"
+    "PIPELINE_SEQUENTIAL" -> "تسلسل خطوات"
+    else -> "وضع الفريق"
+}
+
+internal fun teamSessionStatusLabel(status: String?): String = when (status) {
+    "IDLE" -> "جاهز"
+    "RUNNING" -> "قيد التشغيل"
+    "AWAITING_APPROVAL" -> "بانتظار موافقتك"
+    "PAUSED" -> "متوقف مؤقتاً"
+    "COMPLETED" -> "مكتمل"
+    "FAILED" -> "تعذر التشغيل"
+    "CANCELLED" -> "ملغى"
+    null -> "جارٍ تحميل الجلسة"
+    else -> "حالة غير معروفة"
+}
+
+internal fun teamMessageKindLabel(kind: String): String = when (kind) {
+    "USER_PROMPT" -> "رسالتك"
+    "PLAN" -> "خطة"
+    "DRAFT" -> "مسودة"
+    "RESEARCH" -> "بحث"
+    "CLAIM" -> "طرح"
+    "CRITIQUE" -> "مراجعة نقدية"
+    "HANDOFF" -> "رسالة وكيل"
+    "TOOL_REQUEST" -> "طلب أداة"
+    "TOOL_RESULT" -> "نتيجة أداة"
+    "SYNTHESIS" -> "خلاصة"
+    "FINAL" -> "النتيجة النهائية"
+    "ERROR" -> "خطأ"
+    "STATUS" -> "تحديث الحالة"
+    "DONE" -> "اكتمل"
+    else -> "رسالة"
+}
+
+internal fun teamMessageStatusLabel(status: String): String = when (status) {
+    "PENDING" -> "قيد الانتظار"
+    "STREAMING" -> "جارٍ الكتابة"
+    "SENT" -> "مرسلة"
+    "APPROVED" -> "تمت الموافقة"
+    "REJECTED" -> "مرفوضة"
+    "FAILED" -> "تعذر الإرسال"
+    else -> "حالة غير معروفة"
+}
+
+/** Translate the old preset description for display without rewriting saved bot definitions. */
+internal fun teamRoleDescriptionForDisplay(description: String): String =
+    if (description == "Grok team role") "دور ضمن فريق Grok" else description
+
+internal fun teamStageLabel(stage: String): String = when (stage.lowercase()) {
+    "agent_response" -> "استجابة الوكيل"
+    "agent_error" -> "خطأ الوكيل"
+    "run_complete", "completed" -> "اكتمل التشغيل"
+    "draft", "proposal", "propose" -> "إعداد المسودة"
+    "critique", "review" -> "المراجعة النقدية"
+    "revision", "revise" -> "تنقيح المسودة"
+    "synthesis", "final" -> "صياغة النتيجة النهائية"
+    "running", "agent_started", "agent_start" -> "الوكيل يعمل"
+    "paused" -> "إيقاف مؤقت"
+    "awaiting_approval" -> "بانتظار الموافقة"
+    "failed", "error", "run_error" -> "تعذر التشغيل"
+    "cancelled", "run_cancelled" -> "إلغاء التشغيل"
+    "tool_request" -> "طلب أداة"
+    "tool_result" -> "نتيجة أداة"
+    else -> "تحديث التشغيل"
+}
+
+private val uuidPattern = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+private val handlePattern = Regex("(?<![\\w@])@[A-Za-z0-9_\\-]{1,40}")
+
+/** Isolate complete handles in Arabic paragraphs so @critic never renders as critic@. */
+internal fun isolateTeamHandles(text: String): String = handlePattern.replace(
+    text.replace("\u2066", "").replace("\u2067", "").replace("\u2068", "").replace("\u2069", ""),
+) { "\u2066${it.value}\u2069" }
+
+internal data class TeamHandleInputDisplay(
+    val text: String,
+    val originalOffsets: List<Int>,
+    val transformedOffsets: List<Int>,
+)
+
+/** Visual-only isolation; cursor offsets stay valid and the controller receives the raw input. */
+internal fun teamHandleInputDisplay(raw: String): TeamHandleInputDisplay {
+    val handles = handlePattern.findAll(raw).toList()
+    val starts = handles.map { it.range.first }.toSet()
+    val ends = handles.map { it.range.last + 1 }.toSet()
+    val originalOffsets = MutableList(raw.length + 1) { 0 }
+    val transformedOffsets = mutableListOf(0)
+    val display = buildString {
+        raw.forEachIndexed { index, char ->
+            if (index in starts) { append('\u2066'); transformedOffsets += index }
+            originalOffsets[index] = length
+            append(char)
+            transformedOffsets += index + 1
+            if (index + 1 in ends) { append('\u2069'); transformedOffsets += index + 1 }
+        }
+        originalOffsets[raw.length] = length
+    }
+    return TeamHandleInputDisplay(display, originalOffsets, transformedOffsets)
+}
+
+internal fun teamBotDisplayName(botId: String?, names: Map<String, String>, fallback: String = "وكيل الفريق"): String =
+    botId?.let(names::get)?.trim()?.takeIf { it.isNotEmpty() && !uuidPattern.containsMatchIn(it) }
+        ?.let(::isolateTeamHandles) ?: fallback
+
+/** Keys may be model-entry UUIDs or API model ids; values are user-facing provider/model labels. */
+internal fun teamModelDisplayName(modelUsed: String?, labels: Map<String, String>): String {
+    val raw = modelUsed?.trim().orEmpty()
+    labels[raw]?.takeIf { it.isNotBlank() && !uuidPattern.containsMatchIn(it) }?.let { return it }
+    if (raw.isBlank()) return "نموذج غير محدد"
+    // Historical metadata must never leak provider/entry UUIDs or raw JSON into a header.
+    if (raw.startsWith("{") || raw.startsWith("[")) return "نموذج غير معروف"
+    return raw.replace(uuidPattern, "").trim(' ', '·', '|', ':', '/', '-', ';')
+        .takeIf { it.isNotBlank() } ?: "نموذج غير معروف"
+}
+
+internal fun teamTokenSummary(inputTokens: Int?, outputTokens: Int?, maxTokens: Int): String {
+    val input = (inputTokens ?: 0).coerceAtLeast(0).toLong()
+    val output = (outputTokens ?: 0).coerceAtLeast(0).toLong()
+    return "التوكنات: إدخال $input · إخراج $output · الإجمالي ${input + output} · الحد الأقصى ${maxTokens.coerceAtLeast(0)}"
+}
+
+/** Bulk selection is explicit; later per-member choices remain independent. */
+internal fun applyTeamModelChoice(memberIds: List<String>, choices: Map<String, String>, entryId: String): Map<String, String> =
+    if (entryId.isBlank()) choices else choices + memberIds.distinct().associateWith { entryId }
+
+/** Suggestions are real handles from bot names, never internal member UUIDs. */
+internal fun teamMentionHandles(memberIds: List<String>, names: Map<String, String>): List<String> =
+    memberIds.mapNotNull { names[it]?.trim()?.removePrefix("@") }
+        .filter { it.matches(Regex("[A-Za-z0-9_\\-]{1,40}")) && !uuidPattern.containsMatchIn(it) }
+        .distinct()

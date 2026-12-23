@@ -47,6 +47,7 @@ class TeamRoomController(
     private val dao = database.agentTeamDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runJob: Job? = null
+    private val runLock = Any()
     private var lastRun: RunRequest? = null
     private val runActive = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
@@ -54,7 +55,7 @@ class TeamRoomController(
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
     val session: StateFlow<TeamSessionEntity?> = dao.observeSession(sessionId)
-        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
     val messages: StateFlow<List<TeamMessageEntity>> = dao.observeMessages(sessionId)
         .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
     val blackboard: StateFlow<List<BlackboardEntryEntity>> = dao.observeBlackboard(sessionId)
@@ -79,17 +80,16 @@ class TeamRoomController(
         fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
     ) {
+        synchronized(runLock) {
         if (closed.get()) return
         if (!runActive.compareAndSet(false, true)) return
         _isRunning.value = true
         val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot)
         lastRun = request
-        runJob?.cancel()
-        runJob = scope.launch {
-            _runError.value = null
-            dao.updateSessionState(sessionId, TeamSessionStatus.RUNNING.name, 0, 0, System.currentTimeMillis())
-            startForeground("تشغيل ${config.name}")
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
+                _runError.value = null
+                startForeground("تشغيل ${config.name}")
                 orchestrator.runTurn(
                     config = config,
                     sessionId = sessionId,
@@ -101,17 +101,34 @@ class TeamRoomController(
                     fallbackModelId = fallbackModelId,
                     modelIdsByBot = modelIdsByBot,
                 ).collect { refreshPending() }
-                startForeground("اكتمل تشغيل ${config.name}")
-            } catch (t: Throwable) {
-                if (t !is kotlinx.coroutines.CancellationException) {
-                    _runError.value = t.message ?: "فشل تشغيل الفريق"
-                    startForeground("تعذر تشغيل الفريق")
+                when (dao.getSession(sessionId)?.status) {
+                    TeamSessionStatus.COMPLETED.name -> startForeground("اكتمل تشغيل ${config.name}")
+                    TeamSessionStatus.AWAITING_APPROVAL.name -> startForeground("بانتظار الموافقة")
+                    TeamSessionStatus.CANCELLED.name -> startForeground("تم إلغاء الفريق")
+                    else -> {
+                        _runError.value = "لم يكتمل تشغيل الفريق"
+                        startForeground("تعذر تشغيل الفريق")
+                    }
                 }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                _runError.value = t.message ?: "فشل تشغيل الفريق"
+                startForeground("تعذر تشغيل الفريق")
             } finally {
                 refreshPending()
-                runActive.set(false)
-                _isRunning.value = false
             }
+        }
+        runJob = job
+        job.invokeOnCompletion {
+            synchronized(runLock) {
+                if (runJob === job) {
+                    runJob = null
+                    runActive.set(false)
+                    _isRunning.value = false
+                }
+            }
+        }
+        job.start()
         }
     }
 
@@ -159,7 +176,12 @@ class TeamRoomController(
                 _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
                 return@launch
             }
-            start(config, prompt, prompts, LlmAgentInvoker(providers, defaultModel), allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds)
+            val invoker = LlmAgentInvoker(providers, defaultModel, onChunk = { botId, chunk ->
+                if (chunk is com.openminis.app.data.model.LLMStreamChunk.Usage) {
+                    orchestrator.recordStreamingUsage(sessionId, botId, chunk.usage.inputTokens, chunk.usage.outputTokens)
+                }
+            })
+            start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds)
         }
     }
     fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") } }
@@ -167,15 +189,23 @@ class TeamRoomController(
     fun cancel() {
         if (closed.get()) return
         orchestrator.cancel(sessionId)
-        runActive.set(false)
-        _isRunning.value = false
+        // Keep the start gate closed until cancellation and its persisted terminal state finish.
         runJob?.cancel()
         startForeground("تم إلغاء الفريق")
     }
     fun interruptWithUserMessage(message: String) { if (!closed.get() && message.isNotBlank()) orchestrator.interruptWithUserMessage(sessionId, message) }
 
-    fun approvePendingAction(actionId: String, note: String? = null) { if (!closed.get()) scope.launch { orchestrator.approvePendingAction(actionId, note); refreshPending() } }
-    fun rejectPendingAction(actionId: String, note: String? = null) { if (!closed.get()) scope.launch { orchestrator.rejectPendingAction(actionId, note); refreshPending() } }
+    fun approvePendingAction(actionId: String, note: String? = null) = resolvePending { orchestrator.approvePendingAction(actionId, note) }
+    fun rejectPendingAction(actionId: String, note: String? = null) = resolvePending { orchestrator.rejectPendingAction(actionId, note) }
+    private fun resolvePending(action: suspend () -> Unit) {
+        if (closed.get()) return
+        scope.launch {
+            try { action() }
+            catch (error: kotlinx.coroutines.CancellationException) { throw error }
+            catch (error: Exception) { _runError.value = error.message ?: "تعذر حفظ قرار الموافقة" }
+            finally { refreshPending() }
+        }
+    }
     fun refreshPending() { _pendingActions.value = orchestrator.pendingActions(sessionId) }
     fun renameSession(title: String) { scope.launch { dao.renameSession(sessionId, title.trim().ifBlank { "جلسة فريق" }) } }
     fun clearMessages() { scope.launch { dao.deleteMessagesForSession(sessionId) } }
@@ -214,11 +244,13 @@ class TeamRoomController(
     }
 
     fun close() {
+        synchronized(runLock) {
         if (!closed.compareAndSet(false, true)) return
         orchestrator.cancel(sessionId)
         runJob?.cancel()
         orchestrator.close()
         scope.cancel()
+        }
     }
 
     override fun onCleared() { close(); super.onCleared() }

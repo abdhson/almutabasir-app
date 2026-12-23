@@ -27,11 +27,11 @@ object TeamPreset {
         val ids = mutableListOf<String>()
         val created = mutableListOf<String>()
         for ((handle, prompt) in roles) {
-            val bot = byHandle[handle] ?: botRepository.save(null, "@$handle", "smart_toy", "Grok team role", prompt, modelEntryId, providerInstanceId)
+            val bot = byHandle[handle] ?: botRepository.save(null, "@$handle", "smart_toy", "دور ضمن فريق Grok", prompt, modelEntryId, providerInstanceId)
             ids += bot.id
             if (bot !in current) created += bot.id
         }
         if (ids.size < 2) return null
-        return PresetResult(AgentTeamConfig(name = "Grok 4-Bot Team", description = "فريق متعدد الوكلاء جاهز", orchestrationMode = OrchestrationMode.DEBATE_4PHASE, captainBotId = ids.first(), memberBotIds = ids), created)
+        return PresetResult(AgentTeamConfig(name = "فريق Grok الرباعي", description = "فريق متعدد الوكلاء جاهز", orchestrationMode = OrchestrationMode.DEBATE_4PHASE, captainBotId = ids.first(), memberBotIds = ids), created)
     }
 }

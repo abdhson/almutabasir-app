@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -47,11 +48,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openminis.app.data.db.BotEntity
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.multiagent.repository.AgentTeamRepository
+import com.openminis.app.multiagent.ui.isolateTeamHandles
+import com.openminis.app.multiagent.ui.teamRoleDescriptionForDisplay
 import com.openminis.app.data.repository.MCPRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.chat.ChatViewModel
@@ -105,8 +109,8 @@ fun BotListScreen(
                         Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = LabGold, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(bot.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            if (bot.description.isNotBlank()) Text(bot.description, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            Text(isolateTeamHandles(bot.name), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            if (bot.description.isNotBlank()) Text(teamRoleDescriptionForDisplay(bot.description), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             Text("إصدار التعليمات ${bot.configVersion}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = {
@@ -244,22 +248,6 @@ fun BotEditorScreen(
     }
 }
 
-data class BotDraft(
-    val name: String,
-    val iconKey: String,
-    val description: String,
-    val systemPrompt: String,
-    val modelEntryId: String?,
-    val providerInstanceId: String?,
-    val mcpIds: Set<String>,
-)
-
-fun BotDraft.canStartLab(): Boolean =
-    name.isNotBlank() &&
-        systemPrompt.isNotBlank() &&
-        !modelEntryId.isNullOrBlank() &&
-        !providerInstanceId.isNullOrBlank()
-
 @Composable
 fun BotLabScreen(
     draft: BotDraft,
@@ -329,8 +317,8 @@ fun BotLabScreen(
         }
         if (isStreaming) Text("البوت يفكر ويُرسل الرد…", color = LabGold)
         if (vm != null && !sessionReady) Text("جارٍ تجهيز جلسة المختبر…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        setupError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        setupError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)) }
         Text("هذه جلسة اختبار مؤقتة؛ لن تُحفظ كمحادثة دائمة عند الإلغاء.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
             items(messages.reversed(), key = { it.id }) { message ->
@@ -339,23 +327,28 @@ fun BotLabScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             // [MULTI-AGENT HOOK] Keep the temporary lab composer identity-specific.
-            OutlinedTextField(input, { input = it }, label = { Text("رسالة إلى ${draft.name}") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(input, { input = it }, label = { Text("رسالة") }, placeholder = { Text("اكتب إلى ${draft.name}") }, minLines = 2, modifier = Modifier.weight(1f).heightIn(min = 80.dp))
             IconButton(onClick = {
-                if (sessionReady && input.isNotBlank()) {
+                if (sessionReady && !isStreaming && input.isNotBlank()) {
                     val text = input
                     vm?.sendMessage(text)
                     input = ""
                 }
-            }, enabled = vm != null && sessionReady) {
+            }, enabled = vm != null && sessionReady && !isStreaming && input.isNotBlank()) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = "إرسال", tint = LabGold)
             }
         }
     }
     androidx.compose.runtime.DisposableEffect(sessionId) {
-        onDispose {
-            vm?.cancelStream()
-            sessionId?.let(botRepository::discardLabSessionEventually)
-        }
+        // Capture the value now. Reading the delegated sessionId inside onDispose
+        // deletes the NEW row when this effect changes from null to the lab ID,
+        // leaving messages.session_id without its parent (SQLite error 787).
+        val cleanup = BotLabSessionCleanup(
+            sessionId = sessionId,
+            cancelStream = { vm?.cancelStream() },
+            discardSession = botRepository::discardLabSessionEventually,
+        )
+        onDispose { cleanup.dispose() }
     }
 }
 

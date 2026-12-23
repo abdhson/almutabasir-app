@@ -24,6 +24,7 @@ interface AgentTeamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSession(session: TeamSessionEntity)
     @Query("UPDATE team_sessions SET status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateSessionState(sessionId: String, status: String, round: Int, hop: Int, updatedAt: Long)
     @Query("UPDATE team_sessions SET total_input_tokens = :inputTokens, total_output_tokens = :outputTokens, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateTokenTotals(sessionId: String, inputTokens: Int, outputTokens: Int, updatedAt: Long = System.currentTimeMillis())
+    @Query("UPDATE team_sessions SET total_input_tokens = total_input_tokens + :inputTokens, total_output_tokens = total_output_tokens + :outputTokens, updated_at = :updatedAt WHERE id = :sessionId") suspend fun incrementTokenTotals(sessionId: String, inputTokens: Int, outputTokens: Int, updatedAt: Long = System.currentTimeMillis())
     @Query("UPDATE team_sessions SET title = :title, updated_at = :updatedAt WHERE id = :sessionId") suspend fun renameSession(sessionId: String, title: String, updatedAt: Long = System.currentTimeMillis())
     @Query("DELETE FROM team_messages WHERE session_id = :sessionId") suspend fun deleteMessagesForSession(sessionId: String)
     @Query("SELECT * FROM team_messages WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun messages(sessionId: String): List<TeamMessageEntity>
