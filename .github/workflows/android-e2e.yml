@@ -12,7 +12,7 @@ env:
 jobs:
   e2e:
     name: emulator · Maestro unified chat
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
@@ -77,6 +77,19 @@ jobs:
         run: |
           mkdir -p e2e-artifacts
           printf '%s\n' "Evidence directory initialized before emulator startup." > e2e-artifacts/run-status.txt
+
+      - name: Enable KVM group perms
+        if: always()
+        run: |
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            sudo chmod 666 /dev/kvm
+            echo "KVM enabled."
+          else
+            echo "KVM is not available on this runner; continuing with software acceleration."
+          fi
 
       - name: Run emulator and Maestro flow
         uses: reactivecircus/android-emulator-runner@v2
