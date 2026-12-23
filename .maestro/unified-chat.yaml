@@ -231,6 +231,11 @@ appId: io.github.almutabasir.app
     text: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
     below:
       text: "Google Gemini"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '(?s).*Google Gemini · (Gemini 3[.]1 Flash[- ]Lite|gemini-3[.]1-flash-lite).*'
+    direction: DOWN
 - extendedWaitUntil:
     visible: '(?s).*Google Gemini · (Gemini 3[.]1 Flash[- ]Lite|gemini-3[.]1-flash-lite).*'
     timeout: 20000
