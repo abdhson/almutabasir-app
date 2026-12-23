@@ -88,7 +88,9 @@ appId: io.github.almutabasir.app
 # The endpoint's saved catalogue contains only five older Gemini models.
 # Add the exact allowed ID to the own provider instead of depending on listing.
 - tapOn: "الموفّرون"
-- tapOn: "Google Gemini"
+- tapOn:
+    text: "Google Gemini"
+    index: 1
 - scrollUntilVisible:
     element:
       text: "Add Custom Model|إضافة نموذج مخصّص"
