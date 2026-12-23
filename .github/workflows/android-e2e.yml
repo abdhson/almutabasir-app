@@ -22,6 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Overlay multi-agent application source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin feature/multi-agent --depth=1
+          git archive origin/feature/multi-agent | tar -x
+
       - name: Validate test secret presence without printing values
         shell: bash
         run: |
