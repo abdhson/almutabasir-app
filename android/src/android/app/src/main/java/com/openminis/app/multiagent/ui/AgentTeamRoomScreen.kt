@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ fun AgentTeamRoomScreen(
     botRepository: BotRepository?,
     providerRepository: ProviderRepository?,
     handles: List<String> = emptyList(),
+    botNames: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
     onOpenBlackboard: () -> Unit = {},
 ) {
@@ -67,12 +69,13 @@ fun AgentTeamRoomScreen(
         (listOf("@all") + handles.filter { it.startsWith(mentionQuery, ignoreCase = true) }.map { "@$it" }).distinct()
     } else emptyList()
 
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().navigationBarsPadding().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onBack) { Text("رجوع") }
             Column(Modifier.weight(1f)) {
                 Text(teamName, color = MaterialTheme.colorScheme.onBackground)
-                Text("$mode · ${session?.status ?: TeamSessionStatus.IDLE.name} · الجولة ${session?.currentRound ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${modeLabel(mode)} · ${statusLabel(session?.status)} · الجولة ${session?.currentRound ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = onOpenBlackboard) { Text("Blackboard") }
             TextButton(onClick = { menuOpen = true }) { Text("⋮") }
@@ -91,7 +94,10 @@ fun AgentTeamRoomScreen(
             OutlinedButton(onClick = { controller.cancel() }) { Text("إلغاء") }
             TextButton(onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة") }
         }
+        val activeBot = messages.lastOrNull { it.senderBotId != null && it.messageKind != "ERROR" }?.senderBotId
         Text("الوكلاء: ${if (session?.status == TeamSessionStatus.RUNNING.name) "● يعملون" else "○ ينتظرون"} · التوكنات ${session?.totalInputTokens ?: 0}/${session?.totalOutputTokens ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (session?.status == TeamSessionStatus.RUNNING.name) Text("يكتب الآن: ${activeBot?.let { botNames[it] ?: it } ?: "…"}", color = MaterialTheme.colorScheme.primary)
+        controller.runError.collectAsState().value?.let { error -> Text(error, color = MaterialTheme.colorScheme.error) }
         val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
         if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) { Text(if (deliberation) "إخفاء مسار المداولة والنقاش الداخلي" else "عرض مسار المداولة (${traces.size})") }
         if (deliberation && canShowDeliberation) {
@@ -102,7 +108,7 @@ fun AgentTeamRoomScreen(
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(messages, key = { it.id }) { message -> TeamMessageCard(message) }
+            items(messages, key = { it.id }) { message -> TeamMessageCard(message, botNames) }
             if (pending.isNotEmpty()) item(key = "approval-header") { Text("بانتظار موافقتك", color = MaterialTheme.colorScheme.tertiary) }
             pending.forEach { action ->
                 item(key = "approval-${action.id}") {
@@ -136,6 +142,7 @@ fun AgentTeamRoomScreen(
             }) { Text("إرسال") }
         }
     }
+    }
     if (renameOpen) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { renameOpen = false },
@@ -168,12 +175,39 @@ private fun share(context: android.content.Context, text: String, filename: Stri
 private const val MAX_SHARE_CHARS = 200_000
 
 @Composable
-private fun TeamMessageCard(message: TeamMessageEntity) {
+private fun TeamMessageCard(message: TeamMessageEntity, botNames: Map<String, String> = emptyMap()) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
-            Text("${message.senderBotId ?: "المستخدم"} · ${message.messageKind} · ${message.modelUsed ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val sender = message.senderBotId?.let { botNames[it] ?: it } ?: "المستخدم"
+            Text("$sender · ${messageKindLabel(message.messageKind)} · ${message.modelUsed ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(message.content, color = MaterialTheme.colorScheme.onSurface)
             if (message.targetBotIdsJson != "[]") Text("handoff: ${message.targetBotIdsJson}", color = MaterialTheme.colorScheme.primary)
         }
     }
+}
+
+private fun statusLabel(status: String?): String = when (status) {
+    TeamSessionStatus.RUNNING.name -> "يعمل"
+    TeamSessionStatus.AWAITING_APPROVAL.name -> "بانتظار الموافقة"
+    TeamSessionStatus.PAUSED.name -> "متوقف مؤقتاً"
+    TeamSessionStatus.COMPLETED.name -> "مكتمل"
+    TeamSessionStatus.FAILED.name -> "فشل"
+    TeamSessionStatus.CANCELLED.name -> "أُلغي"
+    else -> "ينتظر"
+}
+
+private fun modeLabel(mode: String): String = when (mode) {
+    "DEBATE_4PHASE" -> "مناظرة من أربع مراحل"
+    "GROUP_CHAT_MENTION" -> "محادثة بالإشارات"
+    "ORCHESTRATOR_WORKER" -> "منسق وعمال"
+    "PIPELINE_SEQUENTIAL" -> "خط أنابيب متسلسل"
+    else -> mode
+}
+
+private fun messageKindLabel(kind: String): String = when (kind) {
+    "USER_PROMPT" -> "رسالة المستخدم"
+    "FINAL" -> "النتيجة النهائية"
+    "ERROR" -> "خطأ"
+    "TOOL_RESULT" -> "نتيجة أداة"
+    else -> kind
 }

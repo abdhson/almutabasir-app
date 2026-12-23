@@ -86,6 +86,7 @@ class TeamRoomController(
         runJob?.cancel()
         runJob = scope.launch {
             _runError.value = null
+            dao.updateSessionState(sessionId, TeamSessionStatus.RUNNING.name, 0, 0, System.currentTimeMillis())
             startForeground("تشغيل ${config.name}")
             try {
                 orchestrator.runTurn(

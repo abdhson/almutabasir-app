@@ -28,6 +28,9 @@ import java.util.concurrent.ConcurrentHashMap
 fun interface AgentInvoker { suspend fun invoke(request: AgentInvocation): AgentInvocationResult }
 typealias AgentInvocationResult = com.openminis.app.multiagent.model.AgentInvocationResult
 
+internal fun hasSuccessfulTeamResponse(envelopes: List<TeamEnvelope>): Boolean =
+    envelopes.any { it.kind != MessageKind.ERROR && it.message.isNotBlank() }
+
 data class TeamRunResult(val sessionId: String, val finalEnvelope: TeamEnvelope?, val traces: List<AgentRunTrace>)
 data class PendingToolAction(
     val id: String,
@@ -154,6 +157,18 @@ class TeamOrchestrator(
                 OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
             }
             results.forEach { emit(it.trace) }
+            val inputTokens = results.sumOf { it.trace.inputTokens }
+            val outputTokens = results.sumOf { it.trace.outputTokens }
+            dao.updateTokenTotals(sessionId, inputTokens, outputTokens)
+            val successfulResponses = results.filter { it.decision.allowed && hasSuccessfulTeamResponse(listOf(it.envelope)) }
+            if (successfulResponses.isEmpty()) {
+                val reason = results.firstNotNullOfOrNull { it.trace.error }
+                    ?: "لم يرد أي بوت على الطلب"
+                val errorText = "فشل تشغيل الفريق: $reason"
+                dao.insertMessage(TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.SYSTEM.name, null, "[]", MessageKind.ERROR.name, errorText, null, false, 0, 0, null, inputTokens, outputTokens, null, null, TeamMessageStatus.FAILED.name, System.currentTimeMillis()))
+                updateStatus(sessionId, TeamSessionStatus.FAILED, safeConfig.maxRounds, results.size)
+                return@flow
+            }
             val status = when { state.cancelled -> TeamSessionStatus.CANCELLED; results.any { it.decision.awaitingApproval } -> TeamSessionStatus.AWAITING_APPROVAL; else -> TeamSessionStatus.COMPLETED }
             updateStatus(sessionId, status, safeConfig.maxRounds, results.size)
             val complete = AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), "run_complete", System.currentTimeMillis(), 0)

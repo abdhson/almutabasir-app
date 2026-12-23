@@ -42,7 +42,7 @@ class ChatRepository(internal val dao: ChatDao) {
         return session
     }
 
-    suspend fun getSession(id: String): ChatSessionEntity? = dao.getSession(id)
+    suspend fun getSession(id: String): ChatSessionEntity? = dao.getSessionById(id)
 
     /** All persisted token_usage JSON strings for a session (one per LLM call). */
     suspend fun sessionTokenUsages(sessionId: String): List<String> = dao.tokenUsages(sessionId)

@@ -63,7 +63,13 @@ interface ChatDao {
     @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY updated_at DESC")
     suspend fun listSessions(): List<ChatSessionEntity>
 
-    @Query("SELECT * FROM sessions WHERE id = :id")
+    // Internal ID lookup intentionally does not apply the navigation list filter.
+    // Lab sessions stay hidden from lists but remain readable by ChatViewModel.
+    @Query("SELECT * FROM sessions WHERE id = :id LIMIT 1")
+    suspend fun getSessionById(id: String): ChatSessionEntity?
+
+    /** Legacy DAO callers retain the same unrestricted ID semantics. */
+    @Query("SELECT * FROM sessions WHERE id = :id LIMIT 1")
     suspend fun getSession(id: String): ChatSessionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

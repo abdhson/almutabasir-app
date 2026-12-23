@@ -6325,9 +6325,11 @@ fun ChatScreen(
                                                 else composerPlaceholderText(idx, soulName.name),
                                                 color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                                                fontSize = 16.5.sp * chatInputFontScale,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr),
+                                                fontSize = 16.sp * chatInputFontScale,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
+                                                overflow = TextOverflow.Clip,
                                             )
                                         }
                                     },
@@ -6352,7 +6354,7 @@ fun ChatScreen(
                                     // right than every other composer
                                     // element.
                                     contentPadding = PaddingValues(
-                                        start = 16.dp,
+                                        start = 12.dp,
                                         top = 7.dp,
                                         end = if (nmShowExpandComposer) 30.dp else 12.dp,
                                         bottom = 7.dp,

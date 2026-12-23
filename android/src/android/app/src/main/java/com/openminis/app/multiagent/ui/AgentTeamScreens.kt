@@ -67,6 +67,18 @@ fun AgentTeamListScreen(
     var deleteTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
     var roomTarget by remember { mutableStateOf<AgentTeamEntity?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var creatingPreset by remember { mutableStateOf(false) }
+    val bots by if (botRepository != null) {
+        botRepository.observeBots().collectAsState(initial = emptyList())
+    } else {
+        remember { mutableStateOf(emptyList()) }
+    }
+    val botNames = bots.associate { it.id to it.name }
+
+    roomTarget?.let { team ->
+        TeamRoom(repository, team, botRepository, providerRepository, botNames, onClose = { roomTarget = null }, onOpenSession = onOpenSession)
+        return
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(16.dp).imePadding().navigationBarsPadding()) {
@@ -78,17 +90,32 @@ fun AgentTeamListScreen(
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    enabled = botRepository != null && providerRepository != null,
+                    enabled = botRepository != null && providerRepository != null && !creatingPreset,
                     onClick = {
-                        val entry = providerRepository?.config?.value?.modelEntries?.firstOrNull()
+                        creatingPreset = true
+                        val activeId = providerRepository?.let { repo ->
+                            TeamPreset.chooseActiveModelEntryId(
+                                repo.lastUsedEntryId,
+                                repo.allVisibleEntries().map { it.id },
+                            )
+                        }
+                        val entry = providerRepository?.allVisibleEntries()?.firstOrNull { it.id == activeId }
                         if (botRepository != null && entry != null) scope.launch {
-                            val preset = TeamPreset.createGrokTeam(botRepository, entry.id, entry.providerInstanceId)
-                            if (preset == null) {
-                                notice = "اختر نموذجاً وموصلاً صالحين أولاً"
-                            } else {
-                                repository.save(preset.config)
-                                notice = "تم إنشاء فريق Grok من أربعة بوتات"
+                            try {
+                                val preset = TeamPreset.createGrokTeam(botRepository, entry.id, entry.providerInstanceId)
+                                if (preset == null) {
+                                    notice = "اختر نموذجاً وموصلاً صالحين أولاً"
+                                } else {
+                                    repository.save(preset.config)
+                                    notice = "تم إنشاء فريق Grok من أربعة بوتات باستخدام ${entry.model.displayName}"
+                                }
+                            } finally {
+                                creatingPreset = false
                             }
+                        }
+                        else {
+                            notice = "اختر النموذج النشط في المحادثة أولاً"
+                            creatingPreset = false
                         }
                     },
                 ) { Text("إنشاء فريق Grok الجاهز") }
@@ -98,7 +125,7 @@ fun AgentTeamListScreen(
             if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                 items(teams, key = { it.id }) { team ->
-                    TeamCard(team, repository, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
+                    TeamCard(team, repository, botNames[team.captainBotId] ?: team.captainBotId, onRun = { roomTarget = team }, onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
                 }
             }
         }
@@ -116,15 +143,14 @@ fun AgentTeamListScreen(
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("إلغاء") } },
         )
     }
-    roomTarget?.let { team -> TeamRoom(repository, team, botRepository, providerRepository, onClose = { roomTarget = null }, onOpenSession = onOpenSession) }
 }
 
 @Composable
-private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onRun: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(team.name, color = MaterialTheme.colorScheme.onSurface)
-            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: ${team.captainBotId}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${team.orchestrationMode} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRun) { Text("تشغيل") }
@@ -136,7 +162,7 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, onR
 }
 
 @Composable
-private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, botRepository: BotRepository?, providerRepository: ProviderRepository?, onClose: () -> Unit, onOpenSession: (String) -> Unit) {
+private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, botRepository: BotRepository?, providerRepository: ProviderRepository?, botNames: Map<String, String>, onClose: () -> Unit, onOpenSession: (String) -> Unit) {
     val context = LocalContext.current
     var sessionId by remember(team.id) { mutableStateOf<String?>(null) }
     var showBlackboard by remember { mutableStateOf(false) }
@@ -160,6 +186,7 @@ private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, bot
             botRepository = botRepository,
             providerRepository = providerRepository,
             handles = parseIds(team.memberBotIdsJson),
+            botNames = botNames,
             onBack = onClose,
             onOpenBlackboard = { showBlackboard = true },
         )

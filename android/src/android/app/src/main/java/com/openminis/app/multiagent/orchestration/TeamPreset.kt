@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.first
 object TeamPreset {
     data class PresetResult(val config: AgentTeamConfig, val createdBotIds: List<String>)
 
+    internal fun chooseActiveModelEntryId(lastUsedEntryId: String?, visibleEntryIds: List<String>): String? =
+        lastUsedEntryId?.takeIf { it in visibleEntryIds }
+
     suspend fun createGrokTeam(botRepository: BotRepository, modelEntryId: String, providerInstanceId: String): PresetResult? {
         if (modelEntryId.isBlank() || providerInstanceId.isBlank()) return null
         val existing = botRepository.observeBots()
