@@ -111,9 +111,7 @@ jobs:
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
-            maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" \
-              --format junit \
-              --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
+            maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
             status=$?
             adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt"
             adb shell screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/final-screen.png"
