@@ -1,5 +1,15 @@
 package com.openminis.app.multiagent.ui
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
+
 /** Pure presentation rules: persisted session status, not job lifetime, controls the room. */
 internal data class TeamRoomActions(
     val canSend: Boolean = false,
@@ -98,6 +108,20 @@ internal fun isolateTeamHandles(text: String): String = handlePattern.replace(
     text.replace("\u2066", "").replace("\u2067", "").replace("\u2068", "").replace("\u2069", ""),
 ) { "\u2066${it.value}\u2069" }
 
+@Composable
+internal fun LtrHandleText(
+    handle: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+    maxLines: Int = Int.MAX_VALUE,
+    softWrap: Boolean = true,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Text(handle, modifier = modifier, color = color, style = style, maxLines = maxLines, softWrap = softWrap)
+    }
+}
+
 internal data class TeamHandleInputDisplay(
     val text: String,
     val originalOffsets: List<Int>,
@@ -166,8 +190,26 @@ internal fun teamMentionHandles(memberIds: List<String>, names: Map<String, Stri
 internal fun teamVisibleMessages(messages: List<com.openminis.app.multiagent.db.TeamMessageEntity>, terminal: Boolean): List<com.openminis.app.multiagent.db.TeamMessageEntity> {
     val users = messages.filter { it.senderType == "USER" }
     val finals = messages.filter { it.messageKind == "FINAL" && it.content.isNotBlank() }
-    if (finals.isNotEmpty()) return (users + finals).distinctBy { it.id }.sortedBy { it.createdAt }
-    if (!terminal) return messages.filter { !it.isInternalDeliberation }
+    if (finals.isNotEmpty()) return dedupeVisibleTeamMessages((users + finals).distinctBy { it.id }).sortedBy { it.createdAt }
+    if (!terminal) return dedupeVisibleTeamMessages(messages.filter { !it.isInternalDeliberation })
     val fallback = messages.asReversed().firstOrNull { it.senderType == "AGENT" && it.content.isNotBlank() }
-    return (users + listOfNotNull(fallback)).distinctBy { it.id }.sortedBy { it.createdAt }
+    return dedupeVisibleTeamMessages((users + listOfNotNull(fallback)).distinctBy { it.id }).sortedBy { it.createdAt }
+}
+
+private fun dedupeVisibleTeamMessages(messages: List<com.openminis.app.multiagent.db.TeamMessageEntity>): List<com.openminis.app.multiagent.db.TeamMessageEntity> {
+    val seen = mutableListOf<String>()
+    return messages.filter { message ->
+        if (message.senderType == "USER" || message.content.isBlank()) return@filter true
+        val normalized = com.openminis.app.multiagent.orchestration.normalizeTeamMessage(message.content)
+        val duplicate = seen.any { it == normalized || visibleMessageSimilarity(it, normalized) >= 0.85 }
+        if (!duplicate) seen += normalized
+        !duplicate
+    }
+}
+
+private fun visibleMessageSimilarity(left: String, right: String): Double {
+    if (left.isEmpty() || right.isEmpty()) return 0.0
+    val a = left.windowed(2, 1, partialWindows = true).toSet()
+    val b = right.windowed(2, 1, partialWindows = true).toSet()
+    return if (a.isEmpty() && b.isEmpty()) 1.0 else a.intersect(b).size.toDouble() / a.union(b).size.coerceAtLeast(1)
 }

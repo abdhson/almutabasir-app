@@ -120,7 +120,8 @@ fun AgentTeamEditorSheet(
                                         if (captain !in selected) captain = selected.firstOrNull().orEmpty()
                                     },
                                 )
-                                Text(isolateTeamHandles(bot.name), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                                if (bot.name.trim().startsWith("@")) LtrHandleText(bot.name.trim(), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
+                                else Text(isolateTeamHandles(bot.name), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
                                 TextButton(enabled = !saving && bot.id in selected, onClick = { captain = bot.id }) {
                                     Text(if (captain == bot.id) "القائد" else "اجعل قائداً", maxLines = 1, softWrap = false)
                                 }

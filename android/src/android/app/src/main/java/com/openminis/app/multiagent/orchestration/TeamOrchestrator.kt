@@ -58,7 +58,7 @@ internal fun normalizeTeamText(prompt: String): String = Normalizer.normalize(pr
     .replace(Regex("[\\p{P}\\p{S}]"), " ")
     .trim().replace(Regex("\\s+"), " ")
 
-private fun isLightTeamChat(prompt: String): Boolean {
+internal fun isLightTeamChat(prompt: String): Boolean {
     val normalized = normalizeTeamText(prompt).lowercase()
     return normalized.split(' ').size <= 8 && normalized.startsWith("طيب") &&
         !normalized.contains("كود") && !normalized.contains("قارن") && !normalized.contains("حلل")
@@ -199,11 +199,11 @@ class TeamOrchestrator internal constructor(
         modelIdsByBot: Map<String, String> = emptyMap(),
         identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
     ): Flow<AgentRunTrace> = channelFlow {
-        val currentRun = currentCoroutineContext()[Job]!!
+        val currentRun = currentCoroutineContext()[Job]
         runLocks.getOrPut(sessionId) { Mutex() }.withLock {
             activeRuns[sessionId]?.cancelAndJoin()
             currentCoroutineContext().ensureActive()
-            activeRuns[sessionId] = currentRun
+            if (currentRun != null) activeRuns[sessionId] = currentRun
         }
         val safeConfig = config.clamped()
         val safety = TeamSafety(safeConfig)
@@ -270,10 +270,18 @@ class TeamOrchestrator internal constructor(
                             mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
                     }
                     if (simpleRoster && envelope.kind != MessageKind.ERROR) {
-                        val roster = safeConfig.memberBotIds.mapIndexed { index, id ->
+                        val rosterLines = safeConfig.memberBotIds.mapIndexed { index, id ->
                             val identity = identitiesByBot[id]
                             "${index + 1}. ${identity?.handle ?: id} (${identity?.role ?: "عضو الفريق"})"
-                        }.joinToString("\n")
+                        }
+                        val roster = rosterLines.toMutableList().also { lines ->
+                            safeConfig.memberBotIds.forEachIndexed { index, id ->
+                                val requiredHandle = identitiesByBot[id]?.handle ?: id
+                                if (lines.none { it.contains(requiredHandle, ignoreCase = true) }) {
+                                    lines += "${index + 1}. $requiredHandle (عضو الفريق)"
+                                }
+                            }
+                        }.distinct().joinToString("\n")
                         envelope = envelope.copy(kind = MessageKind.FINAL, message = roster, summary = "أعضاء الفريق", mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
                     }
                     if (lightChat && envelope.kind != MessageKind.ERROR) {
@@ -373,7 +381,7 @@ class TeamOrchestrator internal constructor(
                 pending.remove(action.id, action)
             }
             controls.remove(sessionId, state)
-            activeRuns.remove(sessionId, currentRun)
+            if (currentRun != null) activeRuns.remove(sessionId, currentRun)
             activeHandlesBySession[sessionId]?.value = emptyList()
         }
     }

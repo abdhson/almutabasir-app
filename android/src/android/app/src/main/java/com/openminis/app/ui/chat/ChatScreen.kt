@@ -4548,26 +4548,30 @@ fun ChatScreen(
                             }
                             // nanoMuse: a provider that could not be reached (or refused the
                             // region, or whose sign-in ran out) is a card, not the socket's text
-                            is FlatChatItem.AssistantError -> io.github.nanomuse.ui.chat.NmProviderErrorOrBanner(
-                                error = item.error,
-                                onRetry = {
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
-                                    safeMutate { viewModel.retryLast() }
-                                },
-                                // nanoMuse: one turn on nanoMuse Cloud after a model of the person's own failed; nothing is switched
-                                onRetryOnCloud = if (viewModel.nmOffersCloudRetry()) ({
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
-                                    safeMutate { viewModel.nmRetryLastOnCloud() }
-                                }) else null,
+                            is FlatChatItem.AssistantError -> CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
                             ) {
-                                InlineErrorBanner(
+                                io.github.nanomuse.ui.chat.NmProviderErrorOrBanner(
                                     error = item.error,
                                     onRetry = {
                                         coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
                                         safeMutate { viewModel.retryLast() }
                                     },
-                                    onDismiss = { viewModel.dismissLastInlineError() },
-                                )
+                                    // nanoMuse: one turn on nanoMuse Cloud after a model of the person's own failed; nothing is switched
+                                    onRetryOnCloud = if (viewModel.nmOffersCloudRetry()) ({
+                                        coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                        safeMutate { viewModel.nmRetryLastOnCloud() }
+                                    }) else null,
+                                ) {
+                                    InlineErrorBanner(
+                                        error = item.error,
+                                        onRetry = {
+                                            coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                            safeMutate { viewModel.retryLast() }
+                                        },
+                                        onDismiss = { viewModel.dismissLastInlineError() },
+                                    )
+                                }
                             }
                             is FlatChatItem.AssistantLegacyContent -> BoundsTrackedBlock(
                                 messageId = item.messageId,
@@ -6317,20 +6321,43 @@ fun ChatScreen(
                                             label = "composerPlaceholder",
                                         ) { idx ->
                                             // [MULTI-AGENT HOOK] Prefer the persisted bot identity for bot chats.
-                                            Text(
-                                                if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
-                                                // nanoMuse: Muse's pill says just "Message".
-                                                else if (nmPill) stringResource(R.string.nm_composer_placeholder)
-                                                else if (!botDisplayName.isNullOrBlank()) "رسالة إلى ${botDisplayName}"
-                                                else composerPlaceholderText(idx, soulName.name),
-                                                color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                                                modifier = Modifier.fillMaxWidth(),
-                                                style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr),
-                                                fontSize = 16.sp * chatInputFontScale,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Clip,
-                                            )
+                                            if (!nmChoosingName && !nmPill && !botDisplayName.isNullOrBlank()) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        "رسالة إلى ",
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+                                                        fontSize = 16.sp * chatInputFontScale,
+                                                        maxLines = 1,
+                                                    )
+                                                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                                                        Text(
+                                                            botDisplayName.orEmpty(),
+                                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                            style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
+                                                            fontSize = 16.sp * chatInputFontScale,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                Text(
+                                                    if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
+                                                    else if (nmPill) stringResource(R.string.nm_composer_placeholder)
+                                                    else composerPlaceholderText(idx, soulName.name),
+                                                    color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                                    style = LocalTextStyle.current.copy(textDirection = TextDirection.ContentOrLtr),
+                                                    fontSize = 16.sp * chatInputFontScale,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
                                     },
                                     colors = OutlinedTextFieldDefaults.colors(

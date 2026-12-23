@@ -131,11 +131,14 @@ fun AgentTeamRoomScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(teamTokenSummary(session?.totalInputTokens, session?.totalOutputTokens, teamConfig.maxTokensPerRun), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (actions.canCancel) Text(
-                    "الآن يكتب: ${activeHandles.ifEmpty { listOf("@captain") }.joinToString("، ") { isolateTeamHandles(it) }} · مهلة ${teamConfig.perAgentTimeoutSec}ث",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                if (actions.canCancel) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("الآن يكتب: ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                    activeHandles.ifEmpty { listOf("@captain") }.forEachIndexed { index, handle ->
+                        if (index > 0) Text("، ", color = MaterialTheme.colorScheme.primary)
+                        LtrHandleText(handle, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                    }
+                    Text(" · مهلة ${teamConfig.perAgentTimeoutSec}ث", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                }
                 runError?.let { ApiErrorText(TeamOutputParser.displayMessage(it)) }
                 if (canShowDeliberation) TextButton(onClick = { deliberation = !deliberation }) {
                     Text(if (deliberation) "إخفاء المداولة" else "عرض المداولة (${traces.size})")
@@ -257,7 +260,11 @@ private fun TeamMessageCard(message: TeamMessageEntity, botNames: Map<String, St
                 "ORCHESTRATOR" -> "منسق الفريق"
                 else -> teamBotDisplayName(message.senderBotId, botNames)
             }
-            Text("$sender · ${teamMessageKindLabel(message.messageKind)} · ${teamMessageStatusLabel(message.status)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (sender.startsWith("@")) LtrHandleText(sender, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                else Text(sender, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                Text(" · ${teamMessageKindLabel(message.messageKind)} · ${teamMessageStatusLabel(message.status)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (!isUser && message.modelUsed != null) {
                 Text(teamModelDisplayName(message.modelUsed, modelLabels), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Content))
             }

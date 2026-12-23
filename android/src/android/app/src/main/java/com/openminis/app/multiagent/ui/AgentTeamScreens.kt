@@ -163,7 +163,14 @@ fun AgentTeamListScreen(
             onDismissRequest = { deleteTarget = null },
             title = { Text("حذف الفريق؟") },
             text = { Text("سيُحذف تعريف الفريق وجلساته وسجلّه، ولن تُمسح البوتات المشاركة.") },
-            confirmButton = { TextButton(onClick = { scope.launch { repository.deleteTeam(team.id); deleteTarget = null } }) { Text("حذف") } },
+            confirmButton = { TextButton(onClick = {
+                scope.launch {
+                    TeamRoomController.cancelSessions(repository.sessionIdsForTeam(team.id))
+                    kotlinx.coroutines.delay(100)
+                    repository.deleteTeam(team.id)
+                    deleteTarget = null
+                }
+            }) { Text("حذف") } },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("إلغاء") } },
         )
     }
@@ -174,7 +181,11 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, cap
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(isolateTeamHandles(team.name), color = MaterialTheme.colorScheme.onSurface)
-            Text("${teamModeLabel(team.orchestrationMode)} · ${team.maxRounds} جولات · قائد: $captainName", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("${teamModeLabel(team.orchestrationMode)} · ${team.maxRounds} جولات · قائد: ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (captainName.startsWith("@")) LtrHandleText(captainName, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                else Text(captainName, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+            }
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRun) { Text("تشغيل") }

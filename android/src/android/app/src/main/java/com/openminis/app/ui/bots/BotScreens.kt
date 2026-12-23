@@ -55,6 +55,7 @@ import com.openminis.app.data.db.BotEntity
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.multiagent.repository.AgentTeamRepository
 import com.openminis.app.multiagent.ui.isolateTeamHandles
+import com.openminis.app.multiagent.ui.LtrHandleText
 import com.openminis.app.multiagent.ui.teamRoleDescriptionForDisplay
 import com.openminis.app.data.repository.MCPRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -109,7 +110,8 @@ fun BotListScreen(
                         Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = LabGold, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(isolateTeamHandles(bot.name), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            if (bot.name.trim().startsWith("@")) LtrHandleText(bot.name.trim(), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                            else Text(isolateTeamHandles(bot.name), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                             if (bot.description.isNotBlank()) Text(teamRoleDescriptionForDisplay(bot.description), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             Text("إصدار التعليمات ${bot.configVersion}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

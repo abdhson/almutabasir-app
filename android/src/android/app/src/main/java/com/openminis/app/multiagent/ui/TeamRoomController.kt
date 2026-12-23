@@ -35,8 +35,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ConcurrentHashMap
 import com.openminis.app.tools.AgentTools
 import org.json.JSONArray
+
+internal fun sanitizeTeamExportText(value: String?): String = value.orEmpty()
+    .replace(Regex("(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token)\\s*[:=]\\s*[^,\\s}]+"), "$1=[محذوف]")
+    .replace(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"), "[معرّف محذوف]")
 
 /** State holder for the team room. Room remains the source of truth for persisted data. */
 class TeamRoomController(
@@ -45,6 +50,7 @@ class TeamRoomController(
     private val orchestrator: TeamOrchestrator,
     val sessionId: String,
 ) : ViewModel() {
+    init { activeControllers[sessionId] = this }
     private val dao = database.agentTeamDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runJob: Job? = null
@@ -225,18 +231,18 @@ class TeamRoomController(
 
     fun exportMarkdown(): String = buildString {
         appendLine("# جلسة الفريق")
-        messages.value.forEach { appendLine("- ${it.senderBotId ?: "المستخدم"} (${it.messageKind}): ${it.content}") }
+        messages.value.forEach { appendLine("- ${sanitizeTeamExportText(it.senderBotId ?: "المستخدم")} (${it.messageKind}): ${sanitizeTeamExportText(it.content)}") }
         appendLine("\n## Blackboard")
-        blackboard.value.forEach { appendLine("- ${it.category}: ${it.key} = ${it.valueJson}") }
+        blackboard.value.forEach { appendLine("- ${it.category}: ${sanitizeTeamExportText(it.key)} = ${sanitizeTeamExportText(it.valueJson)}") }
         appendLine("\n## Run Trace")
-        traces.value.forEach { appendLine("- ${it.event} · ${it.actorBotId} · ${it.durationMs}ms") }
+        traces.value.forEach { appendLine("- ${sanitizeTeamExportText(it.event)} · ${sanitizeTeamExportText(it.actorBotId)} · ${it.durationMs}ms") }
     }
 
     fun exportJson(): String = org.json.JSONObject().apply {
-        put("sessionId", sessionId)
-        put("messages", org.json.JSONArray(messages.value.map { org.json.JSONObject().put("sender", it.senderBotId).put("kind", it.messageKind).put("content", it.content).put("model", it.modelUsed) }))
-        put("blackboard", org.json.JSONArray(blackboard.value.map { org.json.JSONObject().put("category", it.category).put("key", it.key).put("value", it.valueJson) }))
-        put("runTrace", org.json.JSONArray(traces.value.map { org.json.JSONObject().put("event", it.event).put("actor", it.actorBotId).put("durationMs", it.durationMs) }))
+        put("session", "team-session")
+        put("messages", org.json.JSONArray(messages.value.map { org.json.JSONObject().put("sender", sanitizeTeamExportText(it.senderBotId)).put("kind", it.messageKind).put("content", sanitizeTeamExportText(it.content)) }))
+        put("blackboard", org.json.JSONArray(blackboard.value.map { org.json.JSONObject().put("category", it.category).put("key", sanitizeTeamExportText(it.key)).put("value", sanitizeTeamExportText(it.valueJson)) }))
+        put("runTrace", org.json.JSONArray(traces.value.map { org.json.JSONObject().put("event", sanitizeTeamExportText(it.event)).put("actor", sanitizeTeamExportText(it.actorBotId)).put("durationMs", it.durationMs) }))
     }.toString(2)
 
     fun upsertBlackboard(category: BlackboardCategory, key: String, value: String) {
@@ -259,6 +265,7 @@ class TeamRoomController(
     fun close() {
         synchronized(runLock) {
         if (!closed.compareAndSet(false, true)) return
+        activeControllers.remove(sessionId, this)
         orchestrator.cancel(sessionId)
         runJob?.cancel()
         orchestrator.close()
@@ -281,6 +288,12 @@ class TeamRoomController(
     )
 
     companion object {
+        private val activeControllers = ConcurrentHashMap<String, TeamRoomController>()
+
+        fun cancelSessions(sessionIds: Collection<String>) {
+            sessionIds.forEach { activeControllers[it]?.cancel() }
+        }
+
         fun factory(context: Context, sessionId: String, orchestrator: TeamOrchestrator): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
