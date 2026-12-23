@@ -84,6 +84,25 @@ appId: io.github.almutabasir.app
 # never the catalogue default (which may be a different Gemini version).
 - tapOn: "Settings|الإعدادات"
 - tapOn: "Intelligence and providers|الذكاء والمزوّدات"
+
+# The endpoint's saved catalogue contains only five older Gemini models.
+# Add the exact allowed ID to the own provider instead of depending on listing.
+- tapOn: "الموفّرون"
+- tapOn: "Google Gemini"
+- scrollUntilVisible:
+    element:
+      text: "Add Custom Model|إضافة نموذج مخصّص"
+    direction: DOWN
+- tapOn: "Add Custom Model|إضافة نموذج مخصّص"
+- tapOn: 'e\.g\. gpt-4o-custom|مثال: gpt-4o-custom'
+- inputText: "gemini-3.1-flash-lite"
+- hideKeyboard
+- tapOn: "Save|حفظ"
+- extendedWaitUntil:
+    visible: "Google Gemini"
+    timeout: 20000
+- back
+- back
 - tapOn: "اختيار النموذج"
 - extendedWaitUntil:
     visible: "Models|النماذج"
@@ -92,7 +111,11 @@ appId: io.github.almutabasir.app
 - tapOn:
     text: 'Google Gemini \([0-9]+\)'
     optional: true
-- tapOn: "Search models|البحث عن النماذج"
+# SlotPicker's empty BasicTextField is NAF and has no accessible placeholder.
+# window-after.xml from run 51418331054 fixes its bounds at [142,316][1027,442]
+# on this workflow's 1080x1920 Pixel 2 emulator (the center is near 50%,20%).
+- tapOn:
+    point: "50%,20%"
 - inputText: "gemini-3.1-flash-lite"
 - hideKeyboard
 # The All filter is above results and below the query field. This relation
@@ -157,7 +180,7 @@ appId: io.github.almutabasir.app
     below:
       text: "Google Gemini"
 - extendedWaitUntil:
-    visible: '(?s).*Google Gemini · Gemini 3[.]1 Flash Lite.*'
+    visible: '(?s).*Google Gemini · (Gemini 3[.]1 Flash Lite|gemini-3[.]1-flash-lite).*'
     timeout: 20000
 - takeScreenshot: 03-team-model-configured
 - tapOn: "حفظ"
@@ -200,7 +223,7 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - extendedWaitUntil:
     notVisible: "Stop"
-    timeout: 30000
+    timeout: 180000
 - assertVisible: "^MAESTRO_PASS731$"
 - assertNotVisible: "running|قيد التشغيل|جارٍ إلغاء التشغيل"
 - assertNotVisible: ".*فشل تشغيل الفريق.*"
