@@ -74,7 +74,7 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 03-chat-ready
 
 # Open the unified bot/team chooser from the chat menu.
-- tapOn: "More"
+- tapOn: "المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
     timeout: 10000
