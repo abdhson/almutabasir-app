@@ -3,20 +3,22 @@ appId: io.github.almutabasir.app
 ---
 - launchApp:
     clearState: true
-- takeScreenshot: 01-launch
 
 # A fresh install must sign in; do not silently skip authentication.
 # English labels are verified against values/{nm_strings,strings}.xml.
 - extendedWaitUntil:
     visible: 'Sign in \(free\)|تسجيل الدخول مجانًا'
     timeout: 20000
+- takeScreenshot: 01-launch
 - tapOn: 'Sign in \(free\)|تسجيل الدخول مجانًا'
 - extendedWaitUntil:
     visible: "With a password|باستخدام كلمة المرور"
     timeout: 20000
 - tapOn: "With a password|باستخدام كلمة المرور"
+- takeScreenshot: 01-password-sign-in
 - tapOn: "Mainland China phone number or e-mail|أدخل بريدك الإلكتروني"
 - inputText: ${TEST_EMAIL}
+- hideKeyboard
 - tapOn: "Password|كلمة المرور"
 - inputText: ${TEST_PASSWORD}
 - hideKeyboard
