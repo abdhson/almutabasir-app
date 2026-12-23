@@ -78,11 +78,95 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Start|بدء"
     timeout: 30000
+
+# The test key supports only this exact model. Select it before starting chat,
+# never the catalogue default (which may be a different Gemini version).
+- tapOn: "Settings|الإعدادات"
+- tapOn: "Intelligence and providers|الذكاء والمزوّدات"
+- tapOn: "اختيار النموذج"
+- extendedWaitUntil:
+    visible: "Models|النماذج"
+    timeout: 20000
+- tapOn: "Chat|المحادثة"
+- tapOn:
+    text: 'Google Gemini \([0-9]+\)'
+    optional: true
+- tapOn: "Search models|البحث عن النماذج"
+- inputText: "gemini-3.1-flash-lite"
+- hideKeyboard
+# The All filter is above results and below the query field. This relation
+# prevents tapping the search query itself and excludes the -preview variant.
+- tapOn:
+    text: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+    below:
+      text: "All|الكل"
+- extendedWaitUntil:
+    visible: '(?s).*Google Gemini · gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+    timeout: 20000
+# Disable Cloud as a model source without signing out of the test account.
+# This keeps the team picker bound to the own-key provider rather than Cloud.
+- tapOn: "Use ALMUTABASIR Cloud models|استخدام نماذج خدمة ALMUTABASIR السحابية"
+- assertVisible: '(?s).*Google Gemini · gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+- back
+- back
+- back
+- extendedWaitUntil:
+    visible: "Start|بدء"
+    timeout: 20000
 - tapOn: "Start|بدء"
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 30000
 - takeScreenshot: 03-chat-ready
+
+# A fresh installation has no saved teams. Create the built-in four-bot
+# fixture only if needed, then explicitly set every member to the test model.
+# CHAT's slot does not override bot.modelEntryId used by unified @all runs.
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إدارة الفرق"
+- runFlow:
+    when:
+      visible: "أنشئ فريقاً من 2 إلى 6 بوتات محفوظة."
+    commands:
+      - tapOn: "إنشاء فريق Grok الجاهز"
+      - runFlow:
+          when:
+            visible: "اختيار نموذج فريق Grok"
+          commands:
+            - tapOn: "Search models|البحث في النماذج"
+            - inputText: "gemini-3.1-flash-lite"
+            - hideKeyboard
+            - tapOn:
+                text: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+                below:
+                  text: "Google Gemini"
+- extendedWaitUntil:
+    visible: "تعديل"
+    timeout: 30000
+- tapOn:
+    text: "تعديل"
+    index: 0
+- tapOn: "اختيار مزوّد ونموذج لكل الأعضاء"
+- tapOn: "Search models|البحث في النماذج"
+- inputText: "gemini-3.1-flash-lite"
+- hideKeyboard
+- tapOn:
+    text: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+    below:
+      text: "Google Gemini"
+- extendedWaitUntil:
+    visible: '(?s).*Google Gemini · Gemini 3[.]1 Flash Lite.*'
+    timeout: 20000
+- takeScreenshot: 03-team-model-configured
+- tapOn: "حفظ"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
 
 # The chooser and run-state strings are hardcoded Arabic even in English UI.
 - tapOn: "Message|رسالة"
