@@ -72,6 +72,12 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      - name: Prepare E2E evidence directory
+        if: always()
+        run: |
+          mkdir -p e2e-artifacts
+          printf '%s\n' "Evidence directory initialized before emulator startup." > e2e-artifacts/run-status.txt
+
       - name: Run emulator and Maestro flow
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -87,7 +93,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           disable-animations: true
           force-avd-creation: true
-          wipe: true
+          emulator-boot-timeout: 1200
           script: |
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
