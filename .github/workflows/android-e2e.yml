@@ -120,6 +120,8 @@ jobs:
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
             adb logcat -c
+            adb shell cmd locale set ar-SA > "$GITHUB_WORKSPACE/e2e-artifacts/locale.log" 2>&1 || adb shell settings put system system_locales ar-SA >> "$GITHUB_WORKSPACE/e2e-artifacts/locale.log" 2>&1
+            sleep 2
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
             adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/am-start.log" 2>&1
             sleep 5
