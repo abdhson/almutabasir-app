@@ -85,24 +85,55 @@ appId: io.github.almutabasir.app
 - tapOn: "Settings|الإعدادات"
 - tapOn: "Intelligence and providers|الذكاء والمزوّدات"
 
-# The endpoint's saved catalogue contains only five older Gemini models.
-# Add the exact allowed ID to the own provider instead of depending on listing.
+# Check the own provider's entire catalogue, not just the visible rows.
+# Add Custom Model follows the last entry and is the end-of-list marker.
 - tapOn: "الموفّرون"
 - tapOn:
     text: "Google Gemini"
     index: 1
 - scrollUntilVisible:
     element:
-      text: "Add Custom Model|إضافة نموذج مخصّص"
+      text: "Refresh model list"
     direction: DOWN
-- tapOn: "Add Custom Model|إضافة نموذج مخصّص"
-- tapOn: 'e\.g\. gpt-4o-custom|مثال: gpt-4o-custom'
-- inputText: "gemini-3.1-flash-lite"
-- hideKeyboard
-- tapOn: "Save|حفظ"
-- extendedWaitUntil:
-    visible: "Google Gemini"
-    timeout: 20000
+- repeat:
+    while:
+      notVisible: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*|Add Custom Model|إضافة نموذج مخصّص'
+    commands:
+      - scroll
+- runFlow:
+    when:
+      notVisible: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+    commands:
+      # ProviderDetailScreen uses this English title even in Arabic UI.
+      # The icon's localized description remains visible while refreshing,
+      # so wait for the idle title, not the icon, before checking the result.
+      - scrollUntilVisible:
+          element:
+            text: "Refresh model list"
+          direction: UP
+      - tapOn: "Refresh model list"
+      - extendedWaitUntil:
+          visible: "Refresh model list"
+          timeout: 60000
+      - assertNotVisible: "Refreshing…"
+      - repeat:
+          while:
+            notVisible: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*|Add Custom Model|إضافة نموذج مخصّص'
+          commands:
+            - scroll
+      # Only add the exact ID if it is still absent at the refreshed list end.
+      - runFlow:
+          when:
+            notVisible: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+          commands:
+            - tapOn: "Add Custom Model|إضافة نموذج مخصّص"
+            - tapOn: 'e\.g\. gpt-4o-custom|مثال: gpt-4o-custom'
+            - inputText: "gemini-3.1-flash-lite"
+            - hideKeyboard
+            - tapOn: "Save|حفظ"
+            - extendedWaitUntil:
+                visible: "Google Gemini"
+                timeout: 20000
 - back
 - back
 - tapOn: "اختيار النموذج"
@@ -129,6 +160,7 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: '(?s).*Google Gemini · gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
     timeout: 20000
+- takeScreenshot: 02-model-selected
 # Disable Cloud as a model source without signing out of the test account.
 # This keeps the team picker bound to the own-key provider rather than Cloud.
 - tapOn: "Use ALMUTABASIR Cloud models|استخدام نماذج خدمة ALMUTABASIR السحابية"
@@ -145,12 +177,30 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - takeScreenshot: 03-chat-ready
 
+# Verify the bot-manager callback without creating or editing a bot.
+# BotListScreen's title and back button are hardcoded Arabic.
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إنشاء أو تعديل بوت"
+- extendedWaitUntil:
+    visible: "المختبر والبوتات"
+    timeout: 20000
+- takeScreenshot: 03-bot-manager
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+
 # A fresh installation has no saved teams. Create the built-in four-bot
 # fixture only if needed, then explicitly set every member to the test model.
 # CHAT's slot does not override bot.modelEntryId used by unified @all runs.
 - tapOn: "More|المزيد"
 - tapOn: "البوتات والفرق داخل الدردشة"
 - tapOn: "إدارة الفرق"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- takeScreenshot: 03-team-manager
 - runFlow:
     when:
       visible: "أنشئ فريقاً من 2 إلى 6 بوتات محفوظة."
@@ -182,7 +232,7 @@ appId: io.github.almutabasir.app
     below:
       text: "Google Gemini"
 - extendedWaitUntil:
-    visible: '(?s).*Google Gemini · (Gemini 3[.]1 Flash Lite|gemini-3[.]1-flash-lite).*'
+    visible: '(?s).*Google Gemini · (Gemini 3[.]1 Flash[- ]Lite|gemini-3[.]1-flash-lite).*'
     timeout: 20000
 - takeScreenshot: 03-team-model-configured
 - tapOn: "حفظ"
