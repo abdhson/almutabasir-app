@@ -264,23 +264,44 @@ appId: io.github.almutabasir.app
 - tapOn: "@all.*"
 - inputText: "Join the words MAESTRO and PASS731 with an underscore. Reply with only the result. Do not use tools or delegate."
 - tapOn: "Send"
+- hideKeyboard
+- takeScreenshot: 04-after-send
 
-# Empty input proves clearing, not a response. The derived token is absent
-# from the sent prompt, so the user-message echo cannot satisfy the assertion.
+# The field is cleared immediately, but its Message hint is not exposed while
+# the unified team is running. Wait for the team's terminal state before using
+# the restored empty-field hint as the clearing check; it is not a reply check.
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    timeout: 180000
 - extendedWaitUntil:
     visible: "Message|رسالة"
-    timeout: 5000
-- takeScreenshot: 04-after-send
+    timeout: 20000
+# The derived token is absent from the sent prompt, so user echo cannot pass.
+- scrollUntilVisible:
+    element:
+      text: "^MAESTRO_PASS731$"
+    direction: UP
+    timeout: 120000
 - extendedWaitUntil:
     visible: "^MAESTRO_PASS731$"
     timeout: 120000
-# Feedback appears only for nonblank, non-error, non-streaming assistant text.
+# Feedback belongs to the last completed assistant row, which can be below
+# earlier team replies. Reveal it instead of requiring it in the same viewport.
+- scrollUntilVisible:
+    element:
+      text: "Good reply|إجابة جيدة"
+    direction: DOWN
+    timeout: 30000
 - extendedWaitUntil:
     visible: "Good reply|إجابة جيدة"
     timeout: 30000
 - extendedWaitUntil:
     notVisible: "Stop"
     timeout: 180000
+- scrollUntilVisible:
+    element:
+      text: "^MAESTRO_PASS731$"
+    direction: UP
 - assertVisible: "^MAESTRO_PASS731$"
 - assertNotVisible: "running|قيد التشغيل|جارٍ إلغاء التشغيل"
 - assertNotVisible: ".*فشل تشغيل الفريق.*"
