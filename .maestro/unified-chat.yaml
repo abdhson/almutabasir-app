@@ -345,6 +345,36 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Good reply|إجابة جيدة"
     timeout: 30000
+
+# Send a second turn to one concrete team member, not only @all.
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- extendedWaitUntil:
+    visible: "@all"
+    timeout: 20000
+- tapOn: "@captain"
+- tapOn: "@captain.*"
+- inputText: "Reply with only MAESTRO_CAPTAIN. Do not use tools or delegate."
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "^MAESTRO_CAPTAIN$"
+    direction: UP
+    timeout: 120000
+- extendedWaitUntil:
+    visible: "^MAESTRO_CAPTAIN$"
+    timeout: 120000
 - extendedWaitUntil:
     notVisible: "Stop"
     timeout: 180000
