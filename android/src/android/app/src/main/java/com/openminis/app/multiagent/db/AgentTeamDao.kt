@@ -21,6 +21,7 @@ interface AgentTeamDao {
     @Query("SELECT * FROM team_sessions WHERE id = :id LIMIT 1") suspend fun getSession(id: String): TeamSessionEntity?
     @Query("SELECT * FROM team_sessions WHERE id = :id LIMIT 1") fun observeSession(id: String): Flow<TeamSessionEntity?>
     @Query("SELECT * FROM team_sessions WHERE team_id = :teamId ORDER BY updated_at DESC") fun observeSessions(teamId: String): Flow<List<TeamSessionEntity>>
+    @Query("SELECT * FROM team_sessions WHERE team_id = :teamId ORDER BY updated_at DESC LIMIT 1") suspend fun latestSession(teamId: String): TeamSessionEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSession(session: TeamSessionEntity)
     @Query("UPDATE team_sessions SET status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateSessionState(sessionId: String, status: String, round: Int, hop: Int, updatedAt: Long)
     @Query("UPDATE team_sessions SET total_input_tokens = :inputTokens, total_output_tokens = :outputTokens, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateTokenTotals(sessionId: String, inputTokens: Int, outputTokens: Int, updatedAt: Long = System.currentTimeMillis())

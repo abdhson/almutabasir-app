@@ -28,6 +28,8 @@ class AgentTeamRepository(private val database: AppDatabase) {
     suspend fun sessionIdsForTeam(teamId: String): List<String> =
         dao.observeSessions(teamId).first().map { it.id }
 
+    suspend fun latestSessionForTeam(teamId: String): TeamSessionEntity? = dao.latestSession(teamId)
+
     suspend fun save(config: AgentTeamConfig): AgentTeamEntity {
         val value = config.clamped()
         val entity = AgentTeamEntity(value.id, value.name.trim(), value.description.trim(), value.orchestrationMode.name, value.captainBotId, JSONArray(value.memberBotIds).toString(), value.autoSendEnabled, value.requireApprovalForDestructiveTools, value.maxRounds, value.maxHopsPerTurn, value.maxTokensPerRun, value.maxCostUsdPerRun, value.perAgentTimeoutSec, value.showInternalDeliberationByDefault, value.createdAt, System.currentTimeMillis())

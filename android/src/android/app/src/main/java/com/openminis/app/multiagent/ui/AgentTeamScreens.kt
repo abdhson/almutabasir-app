@@ -206,7 +206,10 @@ private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, bot
     val context = LocalContext.current
     var sessionId by remember(team.id) { mutableStateOf<String?>(null) }
     var showBlackboard by remember { mutableStateOf(false) }
-    LaunchedEffect(team.id) { sessionId = repository.createSession(team, "جلسة ${team.name}").id }
+    LaunchedEffect(team.id) {
+        sessionId = repository.latestSessionForTeam(team.id)?.id
+            ?: repository.createSession(team, "جلسة ${team.name}").id
+    }
     val controller = sessionId?.let { id -> remember(id) { TeamRoomController(context, AppDatabase.getInstance(context), TeamOrchestrator(AppDatabase.getInstance(context)), id) } }
     controller?.let { activeController ->
         DisposableEffect(activeController) {

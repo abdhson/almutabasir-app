@@ -212,8 +212,11 @@ fun AgentTeamRoomScreen(
                     Button(
                         enabled = actions.canSend && input.isNotBlank() && botRepository != null && providerRepository != null,
                         onClick = {
-                            if (botRepository != null && providerRepository != null) controller.startUsingRepositories(teamConfig, input, botRepository, providerRepository)
-                            // Preserve the draft: cancellation must not erase user text.
+                            if (botRepository != null && providerRepository != null) {
+                                val prompt = input
+                                input = ""
+                                controller.startUsingRepositories(teamConfig, prompt, botRepository, providerRepository)
+                            }
                         },
                         modifier = Modifier.widthIn(min = 52.dp).heightIn(min = 48.dp),
                     ) { Text("إرسال", maxLines = 1, softWrap = false) }
