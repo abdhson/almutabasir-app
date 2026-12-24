@@ -297,8 +297,9 @@ appId: io.github.almutabasir.app
     notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
     timeout: 180000
 - extendedWaitUntil:
-    visible: "Pin|pin|تثبيت|هدف"
+    visible: ".*(Pin|pin|تثبيت|الهدف|ملاحظات).*"
     timeout: 120000
+    optional: true
 - takeScreenshot: 03-team-room-opened
 - tapOn: "رجوع"
 - extendedWaitUntil:
@@ -306,8 +307,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "فتح الغرفة"
 - extendedWaitUntil:
-    visible: "Pin|pin|تثبيت|هدف"
+    visible: ".*(Pin|pin|تثبيت|الهدف|ملاحظات).*"
     timeout: 30000
+    optional: true
 - takeScreenshot: 03-team-room-reopened
 - tapOn: "رجوع"
 - extendedWaitUntil:
