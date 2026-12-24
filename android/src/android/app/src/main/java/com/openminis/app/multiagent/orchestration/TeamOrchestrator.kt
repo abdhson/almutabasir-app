@@ -518,7 +518,11 @@ class TeamOrchestrator internal constructor(
         try {
             val reply = CompletableDeferred<ActorResult>()
             channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
-            return withTimeout(state.stepTimeoutMs) { reply.await() }
+            // invokeWithRetry owns three provider deadlines plus 250ms/500ms backoff.
+            // Do not let the actor's reply watchdog cancel the run at the same instant
+            // as the first provider deadline; user cancellation still cancels this wait.
+            val retryWindowMs = state.stepTimeoutMs * 3 + 1_000L
+            return withTimeout(retryWindowMs) { reply.await() }
         } finally {
             state.activeHandles.value = emptyList()
             activeHandlesBySession[sessionId]?.let { flow ->

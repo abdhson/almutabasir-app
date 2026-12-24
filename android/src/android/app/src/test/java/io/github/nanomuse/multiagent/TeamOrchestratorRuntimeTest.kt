@@ -357,51 +357,141 @@ class TeamOrchestratorRuntimeTest {
             orchestrator.runTurn(team, "session", "@all ابنِ NightCart: أداة طلبات Offline-first ومزامنة وتقرير CSV.", emptyMap(), AgentInvoker { request ->
                 calls += request.botId
                 when (calls.size) {
-                    1 -> answer("خطة NightCart: حفظ محلي أولاً، مزامنة WhatsApp عند عودة الاتصال، وتصدير CSV.", false, "[\"@coder\",\"@critic\",\"@coder\"]")
+                    1 -> answer("قرار captain: أولوية حفظ الطلب محلياً، ثم مزامنته عند الاتصال؛ الخطران هما تكرار الإرسال وتضارب التعديلات.", false, "[\"@coder\"]")
                     2 -> {
-                        assertTrue(request.systemPrompt.contains("خطة NightCart"))
-                        answer("OrderRepository.kt: احفظ الطلب محلياً بحالة PENDING ثم زامن لاحقاً وصدّر الصفوف إلى CSV.", false, "[\"@critic\"]")
+                        assertTrue(request.systemPrompt.contains("قرار captain"))
+                        answer("NightCart OrderRepository.kt: outbox محلي بحالة PENDING؛ مزامنة WhatsApp عند الاتصال؛ CSV. لكن المفتاح غير ثابت وقد يستبدل تحديث قديم نسخة أحدث.", false, "[\"@critic\"]")
                     }
                     3 -> {
                         assertTrue(request.systemPrompt.contains("OrderRepository.kt"))
-                        answer("وجدت ثغرتين: غياب مفتاح idempotency واحتمال استبدال تعديل أحدث أثناء المزامنة.", false, "[\"@writer\"]")
+                        answer("نقد critic: ثغرة ١ غياب idempotency ثابت يكرر الطلب عند retry؛ ثغرة ٢ last-write-wins يمحو تعديل الجهاز الأحدث.", false, "[\"@coder\"]")
                     }
                     4 -> {
-                        assertTrue(request.systemPrompt.contains("NightCart"))
-                        assertTrue(request.systemPrompt.contains("WhatsApp"))
+                        assertTrue(request.systemPrompt.contains("نقد critic"))
+                        answer("التعديل النهائي: unique idempotency key لكل order؛ optimistic version/CAS يرفض stale write؛ outbox يبقي التعديل المحلي.", false, "[\"@writer\"]")
+                    }
+                    5 -> {
+                        assertTrue(request.systemPrompt.contains("قرار captain"))
                         assertTrue(request.systemPrompt.contains("idempotency"))
-                        answer("مرحباً بك في NightCart؛ احفظ طلبك الآن وسنزامنه عبر WhatsApp عند عودة الإنترنت.")
+                        assertTrue(request.systemPrompt.contains("optimistic version"))
+                        answer("ملخص NightCart: احفظ محلياً أولاً، ثم زامن WhatsApp عند الاتصال؛ تمنع مفاتيح idempotency التكرار وتمنع CAS الكتابة فوق نسخة أحدث.")
                     }
                     else -> error("unexpected project invocation ${calls.size}")
                 }
             }).toList()
-            assertEquals(listOf("captain", "coder", "critic", "writer"), calls.toList())
+            assertEquals(listOf("captain", "coder", "critic", "coder", "writer"), calls.toList())
             assertEquals("COMPLETED", store.session.value!!.status)
 
             orchestrator.runTurn(team, "session", "طبّق التصحيح واكتب الخلاصة النهائية.", emptyMap(), AgentInvoker { request ->
                 calls += request.botId
                 when (calls.size) {
-                    5 -> answer("سنصلح الآن ثغرتي المزامنة.", false, "[\"@coder\"]")
-                    6 -> {
+                    6 -> answer("سنصلح الآن ثغرتي المزامنة.", false, "[\"@coder\"]")
+                    7 -> {
                         assertTrue(request.systemPrompt.contains("ثغرتي المزامنة"))
                         answer("تم حفظ مفتاح idempotency ودمج التعديلات الأحدث.", false, "[\"@captain\",\"@captain\"]")
                     }
-                    7 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
+                    8 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
                     else -> error("unexpected correction invocation ${calls.size}")
                 }
             }).toList()
-            assertEquals(listOf("captain", "coder", "critic", "writer", "captain", "coder", "captain"), calls.toList())
+            assertEquals(listOf("captain", "coder", "critic", "coder", "writer", "captain", "coder", "captain"), calls.toList())
             assertEquals("COMPLETED", store.session.value!!.status)
             assertEquals(2, store.messages.count { it.senderType == "USER" })
         } finally { orchestrator.close() }
     }
 
-    @Test fun `fifty mixed prompts including blank long emoji email and code finish without routing leaks`() = runBlocking {
+    @Test fun `debugging chain critic coder captain survives orchestrator recreation with memory intact`() = runBlocking {
+        val store = RuntimeDao()
+        val first = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<String>()
+        val debugTeam = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(
+            captainBotId = "critic", memberBotIds = listOf("critic", "coder", "captain"), maxHopsPerTurn = 4,
+        )
+        first.runTurn(debugTeam, "debug-room", "@critic شخّص race وmemory leak وتكرار الحفظ من السجل.", emptyMap(), AgentInvoker { request ->
+            calls += request.botId
+            when (calls.size) {
+                1 -> answer("تشخيص critic: race عند flush متزامن؛ leak بسبب listener بلا إزالة؛ تكرار بسبب retry قبل commit.", false, "[\"@coder\"]")
+                2 -> {
+                    assertTrue(request.systemPrompt.contains("race عند flush"))
+                    answer("إصلاح coder: Mutex للـflush، إغلاق listener في finally، ومفتاح idempotency داخل transaction.", false, "[\"@captain\"]")
+                }
+                3 -> {
+                    assertTrue(request.systemPrompt.contains("مفتاح idempotency"))
+                    answer("اعتمد captain الإصلاح؛ اختبر التزامن والإلغاء وإعادة المحاولة بعد restart.")
+                }
+                else -> error("unexpected debugging invocation ${calls.size}")
+            }
+        }).toList()
+        first.close()
+
+        val restored = TeamOrchestrator(store.dao)
+        try {
+            restored.runTurn(config(OrchestrationMode.GROUP_CHAT_MENTION), "debug-room", "أعد خطة التحقق من إصلاح السجل السابق.", emptyMap(), AgentInvoker { request ->
+                assertTrue(request.systemPrompt.contains("race عند flush"))
+                assertTrue(request.systemPrompt.contains("listener في finally"))
+                assertTrue(request.systemPrompt.contains("idempotency"))
+                answer("خطة الاختبار المستعادة: race، listener، idempotency بعد restart.")
+            }).toList()
+            assertEquals(listOf("critic", "coder", "captain"), calls.toList())
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally { restored.close() }
+    }
+
+    @Test fun `conflicting replacement cancels old run and persists only the new requirement response`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val firstStarted = CompletableDeferred<Unit>()
+        val oneBot = config().copy(memberBotIds = listOf("captain"))
+        try {
+            val obsolete = launch {
+                orchestrator.runTurn(oneBot, "conflict-room", "مطلب متناقض: لا تحفظ محلياً، لكن اعمل offline.", emptyMap(), AgentInvoker {
+                    firstStarted.complete(Unit)
+                    awaitCancellation()
+                }).toList()
+            }
+            withTimeout(5_000) { firstStarted.await() }
+            orchestrator.runTurn(oneBot, "conflict-room", "المتطلب الجديد فقط: اعتمد local-first مع مزامنة لاحقة.", emptyMap(), AgentInvoker { request ->
+                assertEquals("المتطلب الجديد فقط: اعتمد local-first مع مزامنة لاحقة.", request.userPrompt)
+                answer("اعتمدت المتطلب الجديد local-first فقط.")
+            }).toList()
+            withTimeout(5_000) { obsolete.join() }
+            assertTrue("المهمة الأولى ألغيت عند استبدالها", obsolete.isCancelled)
+            assertEquals(listOf("اعتمدت المتطلب الجديد local-first فقط."), store.messages.filter { it.senderType == "AGENT" }.map { it.content })
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertFalse(store.traces.any { it.event == "run_cancelled" && it.error.orEmpty().contains("local-first") })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `room histories remain isolated while each room retains its own five-turn context`() = runBlocking {
+        val roomA = RuntimeDao()
+        val roomB = RuntimeDao()
+        val orchestratorA = TeamOrchestrator(roomA.dao)
+        val orchestratorB = TeamOrchestrator(roomB.dao)
+        val oneBot = config().copy(memberBotIds = listOf("captain"))
+        try {
+            repeat(5) { index ->
+                orchestratorA.runTurn(oneBot, "room-a", "تفصيل A-$index", emptyMap(), AgentInvoker { answer("MEMORY-ROOM-A-$index") }).toList()
+            }
+            orchestratorB.runTurn(oneBot, "room-b", "ابدأ غرفة B", emptyMap(), AgentInvoker { request ->
+                assertFalse(request.systemPrompt.contains("MEMORY-ROOM-A"))
+                answer("MEMORY-ROOM-B فقط")
+            }).toList()
+            orchestratorA.runTurn(oneBot, "room-a", "استرجع سياق غرفة A", emptyMap(), AgentInvoker { request ->
+                (0..4).forEach { assertTrue(request.systemPrompt.contains("MEMORY-ROOM-A-$it")) }
+                assertFalse(request.systemPrompt.contains("MEMORY-ROOM-B"))
+                answer("تم استرجاع خمسة تفاصيل من غرفة A فقط")
+            }).toList()
+            assertEquals(12, roomA.messages.count { it.senderType == "USER" || it.senderType == "AGENT" })
+            assertEquals(2, roomB.messages.count { it.senderType == "USER" || it.senderType == "AGENT" })
+        } finally { orchestratorA.close(); orchestratorB.close() }
+    }
+
+    @Test fun `sixty mixed prompts including blank long emoji email and code finish without routing leaks`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
         val calls = AtomicInteger()
         val team = config().copy(memberBotIds = listOf("captain"), maxRounds = 1, maxHopsPerTurn = 1)
-        val prompts = List(50) { index -> when (index % 10) {
+        val prompts = List(60) { index -> when (index % 12) {
             0 -> ""
             1 -> " \t\n  "
             2 -> "😀🧪🛰️ رموز: <> {} [] / \\ ~"
@@ -411,7 +501,9 @@ class TeamOrchestratorRuntimeTest {
             6 -> "طلب طويل $index: " + "تفصيل-".repeat(700)
             7 -> "```kotlin\nfun saveOrder(id: String) = queue.add(id)\n```"
             8 -> "مرحبا $index، أريد مراجعة تقرير CSV"
-            else -> "!@#$%^&*()_+-=$index"
+            9 -> "نص يحوي JSON تالفاً: {\"mentions\":[\"@captain\",]}"
+            10 -> "@captain @captain أعد الفحص دون تكرار $index"
+            else -> "@ghost_bot مع علامات RTL ‏العربية‏ !@#$%^&*()_+-=$index"
         } }
         try {
             withTimeout(30_000) {
@@ -422,13 +514,13 @@ class TeamOrchestratorRuntimeTest {
                     }).toList()
                 }
             }
-            assertEquals(50, calls.get())
-            assertEquals(50, store.messages.count { it.senderType == "USER" })
-            assertEquals(50, store.messages.count { it.senderType == "AGENT" })
+            assertEquals("كل مدخل من الستين يمر عبر الوكيل مرة واحدة", 60, calls.get())
+            assertEquals("كل مدخل يحفظ مرة واحدة", 60, store.messages.count { it.senderType == "USER" })
+            assertEquals("كل تشغيل ينتج رداً واحداً", 60, store.messages.count { it.senderType == "AGENT" })
             assertEquals("COMPLETED", store.session.value!!.status)
-            assertTrue(store.messages.any { it.senderType == "USER" && it.content.isBlank() })
-            assertTrue(store.messages.any { it.senderType == "USER" && it.content.contains("user@mail.com") })
-            assertTrue(store.messages.any { it.senderType == "USER" && it.content.length > 4_000 })
+            assertTrue("تُحفظ المدخلات الفارغة/المسافات دون تعليق", store.messages.any { it.senderType == "USER" && it.content.isBlank() })
+            assertTrue("لا تُفسر @ داخل البريد على أنها توجيه", store.messages.any { it.senderType == "USER" && it.content.contains("user@mail.com") })
+            assertTrue("يصل النص الطويل كاملاً إلى التخزين", store.messages.any { it.senderType == "USER" && it.content.length > 4_000 })
         } finally { orchestrator.close() }
     }
 
@@ -474,6 +566,23 @@ class TeamOrchestratorRuntimeTest {
             }).toList()
             assertEquals("FAILED", store.session.value!!.status)
             assertTrue(store.messages.any { it.content.contains("لم يُرجع الوكيل محتوى") })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `draft-only provider result receives a final fallback and terminal state`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        try {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "أعطني النتيجة", emptyMap(), AgentInvoker {
+                AgentInvocationResult("""{"kind":"DRAFT","summary":"موجز داخلي","message":"نتيجة قابلة للعرض","done":false,"mentions":[]}""")
+            }).toList()
+            val drafts = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "DRAFT" }
+            val finals = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }
+            assertEquals(1, drafts.size)
+            assertEquals(1, finals.size)
+            assertEquals("نتيجة قابلة للعرض", finals.single().content)
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertFalse(store.messages.any { it.messageKind == "ERROR" })
         } finally { orchestrator.close() }
     }
 
