@@ -175,7 +175,10 @@ object TeamOutputParser {
 
     private fun sanitizeMessage(message: String): String {
         val withoutArrays = removeMetadata(message, routingArrayRegex) { isRoutingArray(it.value) }
-        return removeMetadata(withoutArrays, agentRegex) { true }.trim()
+        val outsideCode = maskCodeSpans(withoutArrays)
+        return removeMetadata(withoutArrays, agentRegex) { match ->
+            outsideCode.substring(match.range).isNotBlank()
+        }.trim()
     }
 
     /** Join only the removal boundary; do not reformat unrelated prose or code indentation. */
