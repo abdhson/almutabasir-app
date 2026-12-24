@@ -78,7 +78,7 @@ class TeamContextBuilderBudgetTest {
             expectedOutputTokens = 100, budgetTokens = 900,
         )
         assertTrue(estimateTeamTokens(prompt) + estimateTeamTokens("review payload") + 100 <= 900)
-        assertTrue(prompt.contains("BLACKBOARD ARTIFACT/key-1"))
+        assertTrue(prompt.contains("BLACKBOARD ARTIFACT/entry-1"))
         assertFalse(prompt.contains("payload-80"))
     }
 
