@@ -295,7 +295,7 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - takeScreenshot: 04-coffee-all-after-send
 - extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل).*"
     timeout: 180000
 - extendedWaitUntil:
     visible: "رسالتك"
@@ -335,7 +335,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
-- inputText: "@captain أجب أنت وحدك بجملة واحدة: ما أفضل وقت لفتح عربة القهوة الليلية؟"
+- inputText: "أجب أنت وحدك بجملة واحدة: ما أفضل وقت لفتح عربة القهوة الليلية؟"
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 06-captain-isolated-after-send
@@ -361,7 +361,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
-- inputText: "@coder بجملة واحدة: كيف نحفظ طلبات الزبائن بدون إنترنت قوي؟"
+- inputText: "بجملة واحدة: كيف نحفظ طلبات الزبائن بدون إنترنت قوي؟"
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 07-coder-after-send
@@ -387,7 +387,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@critic"
 - tapOn: "@critic.*"
-- inputText: "@critic بجملة واحدة: اذكر نقطة ضعف واحدة في فكرة حفظ الطلبات بدون إنترنت."
+- inputText: "بجملة واحدة: اذكر نقطة ضعف واحدة في فكرة حفظ الطلبات بدون إنترنت."
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 08-critic-after-send
@@ -415,7 +415,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@writer"
 - tapOn: "@writer.*"
-- inputText: "@writer اعتماداً على اسم المشروع أو الميزة التقنية التي ذكرها زميلك قبل قليل، اكتب رسالة ترحيب من جملة واحدة لزبوننا الأول، واذكر تفصيلاً محدداً مما ذكره."
+- inputText: "اعتماداً على اسم المشروع أو الميزة التقنية التي ذكرها زميلك قبل قليل، اكتب رسالة ترحيب من جملة واحدة لزبوننا الأول، واذكر تفصيلاً محدداً مما ذكره."
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 09-context-after-send
@@ -441,7 +441,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
-- inputText: "@coder بجملة واحدة: اقترح طريقة بسيطة لتسجيل طلب جديد."
+- inputText: "بجملة واحدة: اقترح طريقة بسيطة لتسجيل طلب جديد."
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - tapOn: "Message|رسالة"
