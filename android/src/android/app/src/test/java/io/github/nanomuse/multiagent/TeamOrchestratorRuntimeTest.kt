@@ -309,7 +309,7 @@ class TeamOrchestratorRuntimeTest {
         val calls = CopyOnWriteArrayList<AgentInvocation>()
         try {
             val team = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(memberBotIds = listOf("captain", "coder", "critic"))
-            orchestrator.runTurn(team, "session", "@coder ثم @critic", emptyMap(), AgentInvoker {
+            orchestrator.runTurn(team, "session", "راجع الحل عبر الأدوار", emptyMap(), AgentInvoker {
                 calls += it
                 when (it.botId) {
                     "captain" -> answer("FACT-CHANNEL-WhatsApp", done = false, mentions = "[\"@coder\"]")
@@ -327,6 +327,32 @@ class TeamOrchestratorRuntimeTest {
 
             assertEquals(listOf("captain", "coder", "critic"), calls.map { it.botId })
             assertEquals(3, store.messages.count { it.senderType == "AGENT" })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `explicit user mentions route only named bots and all broadcasts once`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val roles = listOf("captain", "coder", "critic", "writer")
+        val team = config(OrchestrationMode.DEBATE_4PHASE).copy(memberBotIds = roles, maxRounds = 3)
+        val identities = roles.associateWith { botId -> TeamAgentIdentity(botId, "@$botId", "عضو") }
+        val calls = CopyOnWriteArrayList<String>()
+        try {
+            val directPrompt = "راجعوا الخطة @captain و@critic؛ بريد user@mail.com. مثال:\n```kotlin\nval target = \"@coder\"\n```\n😀"
+            orchestrator.runTurn(team, "session", directPrompt, emptyMap(), AgentInvoker {
+                calls += it.botId
+                answer("رد ${it.botId}")
+            }, identitiesByBot = identities).toList()
+            assertEquals(listOf("captain", "critic"), calls.toList())
+
+            calls.clear()
+            orchestrator.runTurn(team.copy(orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION), "session", "@all اقترح فكرة تطبيق يومية", emptyMap(), AgentInvoker {
+                calls += it.botId
+                answer("رد ${it.botId}")
+            }, identitiesByBot = identities).toList()
+            assertEquals(roles, calls.toList())
+            assertEquals(6, store.messages.count { it.senderType == "AGENT" })
+            assertEquals("COMPLETED", store.session.value!!.status)
         } finally { orchestrator.close() }
     }
 
@@ -354,7 +380,7 @@ class TeamOrchestratorRuntimeTest {
             memberBotIds = listOf("captain", "coder", "critic", "writer"), maxHopsPerTurn = 6,
         )
         try {
-            orchestrator.runTurn(team, "session", "@all ابنِ NightCart: أداة طلبات Offline-first ومزامنة وتقرير CSV.", emptyMap(), AgentInvoker { request ->
+            orchestrator.runTurn(team, "session", "ابنِ NightCart: أداة طلبات Offline-first ومزامنة وتقرير CSV.", emptyMap(), AgentInvoker { request ->
                 calls += request.botId
                 when (calls.size) {
                     1 -> answer("قرار captain: أولوية حفظ الطلب محلياً، ثم مزامنته عند الاتصال؛ الخطران هما تكرار الإرسال وتضارب التعديلات.", false, "[\"@coder\"]")

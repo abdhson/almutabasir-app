@@ -347,11 +347,18 @@ class TeamOrchestrator internal constructor(
             persistUserPrompt(sessionId, turnId, userPrompt)
             val results = if (simpleRequest) {
                 listOf(dispatch(mailbox.getValue(safeConfig.captainBotId), safeConfig.captainBotId, userPrompt, sessionId, state))
-            } else when (safeConfig.orchestrationMode) {
-                OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
-                OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state)
-                OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, sessionId, state, subTasks, turnId, safety)
-                OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
+            } else {
+                val explicitTargets = explicitUserMentionTargets(userPrompt, safeConfig, identitiesByBot)
+                if (explicitTargets != null) {
+                    explicitTargets.map { botId ->
+                        dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
+                    }
+                } else when (safeConfig.orchestrationMode) {
+                    OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
+                    OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state)
+                    OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, sessionId, state, subTasks, turnId, safety)
+                    OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
+                }
             }
             checkpoint(state)
             val successful = results.any { it.decision.allowed && hasSuccessfulTeamResponse(listOf(it.envelope)) }
@@ -396,6 +403,28 @@ class TeamOrchestrator internal constructor(
             if (currentRun != null) activeRuns.remove(sessionId, currentRun)
             activeHandlesBySession[sessionId]?.value = emptyList()
         }
+    }
+
+    /** Explicit user mentions take precedence over the team's automatic orchestration mode. */
+    private fun explicitUserMentionTargets(
+        prompt: String,
+        config: AgentTeamConfig,
+        identitiesByBot: Map<String, TeamAgentIdentity>,
+    ): List<String>? {
+        val prose = prompt
+            .replace(Regex("(?s)```.*?(?:```|$)"), " ")
+            .replace(Regex("`[^`\\n]*`"), " ")
+        val handles = TeamOutputParser.parse(prose).mentions.map { it.removePrefix("@") }
+        if (handles.isEmpty()) return null
+        if (handles.any { it.equals("all", ignoreCase = true) }) return config.memberBotIds.distinct()
+
+        val targets = handles.mapNotNull { handle ->
+            config.memberBotIds.firstOrNull { it.equals(handle, ignoreCase = true) }
+                ?: config.memberBotIds.firstOrNull { botId ->
+                    identitiesByBot[botId]?.handle?.removePrefix("@")?.equals(handle, ignoreCase = true) == true
+                }
+        }.distinct()
+        return targets.ifEmpty { listOf(config.captainBotId) }
     }
 
     private suspend fun invokeWithRetry(invoker: AgentInvoker, request: AgentInvocation): AgentInvocationResult {
