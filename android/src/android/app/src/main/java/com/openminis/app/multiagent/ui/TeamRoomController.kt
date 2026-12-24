@@ -183,7 +183,7 @@ class TeamRoomController(
         val oldTurn = current.activeTurnId ?: return
         val now = System.currentTimeMillis()
         val staleBefore = now - STALE_TURN_MS
-        if (current.status != TeamSessionStatus.RUNNING.name || current.updatedAt > staleBefore) return
+        if (current.status !in setOf(TeamSessionStatus.RUNNING.name, TeamSessionStatus.PAUSED.name, TeamSessionStatus.AWAITING_APPROVAL.name) || current.updatedAt > staleBefore) return
         if (dao.markSessionInterrupted(sessionId, oldTurn, staleBefore, now) != 1) return
         val startedAt = dao.runTraces(sessionId).firstOrNull { it.turnId == oldTurn && it.event == "run_started" }?.startedAt ?: current.updatedAt
         dao.insertRunTrace(RunTraceEntity(
@@ -209,17 +209,30 @@ class TeamRoomController(
                 _runError.value = "أحد بوتات الفريق غير موجود"
                 return@launch
             }
-            val entries = providerRepository.config.value.modelEntries
-            val providers = entries.mapNotNull { entry ->
-                val instance = providerRepository.instance(entry.providerInstanceId) ?: return@mapNotNull null
-                val apiKey = providerRepository.usableApiKey(instance) ?: return@mapNotNull null
-                entry.id to ProviderFactory.create(
-                    instance = instance,
+            // Read exactly one config snapshot; validate and construct providers from these same objects.
+            val providerConfig = providerRepository.config.value
+            val bindings = linkedMapOf<String, ValidTeamProviderBinding>()
+            for (bot in bots) {
+                val binding = resolveTeamProviderBinding(bot, providerConfig).getOrElse { error ->
+                    _runError.value = error.message ?: "إعداد النموذج أو المزوّد غير صالح"
+                    return@launch
+                }
+                bindings[bot.id] = binding
+            }
+            val providers = linkedMapOf<String, com.openminis.app.provider.LLMProvider>()
+            for (binding in bindings.values.distinctBy { it.modelEntry.id }) {
+                val apiKey = providerRepository.usableApiKey(binding.providerInstance)
+                if (apiKey == null) {
+                    _runError.value = "تعذر العثور على بيانات اعتماد صالحة للمزوّد ${binding.providerInstance.label}"
+                    return@launch
+                }
+                providers[binding.modelEntry.id] = ProviderFactory.create(
+                    instance = binding.providerInstance,
                     apiKey = apiKey,
-                    model = entry.model,
+                    model = binding.modelEntry.model,
                     context = appContext,
                 )
-            }.toMap()
+            }
             val modelIds = bots.associate { it.id to it.modelEntryId }
             val prompts = bots.associate { it.id to it.systemPrompt }
             val identities = bots.associate { bot ->
@@ -232,9 +245,8 @@ class TeamRoomController(
                     TeamToolAllowList.resolve(requestedIds, AgentTools.makeAgentTools().map { it.name }.toSet()).localToolIds
                 }.getOrDefault(emptySet())
             }
-            val missingProvider = bots.firstOrNull { modelIds[it.id].isNullOrBlank() || modelIds[it.id] !in providers }
             val defaultModel = config.memberBotIds.asSequence().mapNotNull { modelIds[it] }.firstOrNull()
-            if (defaultModel == null || providers.isEmpty() || missingProvider != null) {
+            if (defaultModel == null || providers.isEmpty()) {
                 _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
                 return@launch
             }

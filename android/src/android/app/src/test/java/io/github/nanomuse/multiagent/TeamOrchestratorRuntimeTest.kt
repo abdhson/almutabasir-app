@@ -799,8 +799,12 @@ class TeamOrchestratorRuntimeTest {
         assertEquals(0, store.dao.claimSessionTurn("session", "turn-racer", 101L))
         assertEquals(0, store.dao.updateSessionStateForTurn("session", "turn-racer", "FAILED", 9, 9, 102L))
         assertEquals(0, store.dao.heartbeatSessionTurn("session", "turn-racer", 103L))
+        assertEquals(0, store.dao.incrementTokenTotalsForTurn("session", "turn-racer", 500, 500, 104L))
+        assertEquals(1, store.dao.incrementTokenTotalsForTurn("session", "turn-new", 2, 3, 105L))
         assertEquals("turn-new", store.session.value!!.activeTurnId)
         assertEquals("RUNNING", store.session.value!!.status)
+        assertEquals(2, store.session.value!!.totalInputTokens)
+        assertEquals(3, store.session.value!!.totalOutputTokens)
     }
 
     @Test fun `interrupted detection is conditional and idempotent`() = runBlocking {
@@ -812,6 +816,10 @@ class TeamOrchestratorRuntimeTest {
         assertEquals("turn-stale", store.session.value!!.activeTurnId)
         assertEquals(0, store.dao.finishSessionTurn("session", "other-turn", "COMPLETED", 1, 1, 40L))
         assertEquals("INTERRUPTED", store.session.value!!.status)
+
+        val pausedStore = RuntimeDao().also { it.session.value = it.session.value!!.copy(status = "PAUSED", activeTurnId = "paused-turn", updatedAt = 10L) }
+        assertEquals(1, pausedStore.dao.markSessionInterrupted("session", "paused-turn", 20L, 30L))
+        assertEquals("INTERRUPTED", pausedStore.session.value!!.status)
     }
 
     @Test fun `separate orchestrators cannot run the same session concurrently`() = runBlocking {
@@ -911,7 +919,7 @@ class TeamOrchestratorRuntimeTest {
                     }
                     "markSessionInterrupted" -> {
                         val old = session.value!!
-                        if (old.status == "RUNNING" && old.activeTurnId == values[1] && old.updatedAt <= (values[2] as Long)) {
+                        if (old.status in setOf("RUNNING", "PAUSED", "AWAITING_APPROVAL") && old.activeTurnId == values[1] && old.updatedAt <= (values[2] as Long)) {
                             session.value = old.copy(status = "INTERRUPTED", updatedAt = values[3] as Long); 1
                         } else 0
                     }
@@ -922,10 +930,12 @@ class TeamOrchestratorRuntimeTest {
                             1
                         } else 0
                     }
-                    "incrementTokenTotals" -> {
+                    "incrementTokenTotalsForTurn" -> {
                         val old = session.value!!
-                        session.value = old.copy(totalInputTokens = old.totalInputTokens + values[1] as Int, totalOutputTokens = old.totalOutputTokens + values[2] as Int)
-                        Unit
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(totalInputTokens = old.totalInputTokens + values[2] as Int, totalOutputTokens = old.totalOutputTokens + values[3] as Int)
+                            1
+                        } else 0
                     }
                     "toString" -> "RuntimeDao"
                     "hashCode" -> System.identityHashCode(this)

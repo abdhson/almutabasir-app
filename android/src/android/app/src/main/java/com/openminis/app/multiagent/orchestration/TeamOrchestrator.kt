@@ -133,7 +133,7 @@ class TeamOrchestrator internal constructor(
             val inputDelta = next.first - previous.first
             val outputDelta = next.second - previous.second
             if (inputDelta != 0 || outputDelta != 0) {
-                dao.incrementTokenTotals(sessionId, inputDelta, outputDelta)
+                if (dao.incrementTokenTotalsForTurn(sessionId, state.turnId, inputDelta, outputDelta) != 1) return
                 state.addTokens(inputDelta, outputDelta)
                 state.usageByBot[botId] = next
             }

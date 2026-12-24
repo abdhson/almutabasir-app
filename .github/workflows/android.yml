@@ -6,7 +6,7 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice]
+    branches: [main, feature/skydive-voice, fix/multi-agent-reliability]
   pull_request:
   workflow_dispatch:
 
@@ -104,6 +104,7 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
+            --tests 'com.openminis.app.multiagent.*' \
             --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
             --console=plain --no-daemon
