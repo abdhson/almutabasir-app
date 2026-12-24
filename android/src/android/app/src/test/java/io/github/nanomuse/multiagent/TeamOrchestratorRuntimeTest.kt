@@ -299,7 +299,72 @@ class TeamOrchestratorRuntimeTest {
             assertTrue(first.isCancelled)
             assertEquals("COMPLETED", store.session.value!!.status)
             assertEquals(1, store.session.value!!.currentHop)
+            val replies = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }
+            assertEquals(1, replies.size)
+            assertEquals("الجواب", replies.single().content)
         } finally { orchestrator.close() }
+    }
+
+    @Test fun `mention routing visits coder then critic and passes prior replies as context`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<AgentInvocation>()
+        try {
+            val team = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(memberBotIds = listOf("captain", "coder", "critic"))
+            orchestrator.runTurn(team, "session", "@coder ثم @critic", emptyMap(), AgentInvoker {
+                calls += it
+                when (it.botId) {
+                    "captain" -> answer("FACT-CHANNEL-WhatsApp", done = false, mentions = "[\"@coder\"]")
+                    "coder" -> {
+                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        answer("CODER-KEEPS-WhatsApp", done = false, mentions = "[\"@critic\"]")
+                    }
+                    else -> {
+                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue(it.systemPrompt.contains("CODER-KEEPS-WhatsApp"))
+                        answer("CRITIC-REVIEWED-WhatsApp")
+                    }
+                }
+            }).toList()
+
+            assertEquals(listOf("captain", "coder", "critic"), calls.map { it.botId })
+            assertEquals(3, store.messages.count { it.senderType == "AGENT" })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `unknown ghost mention completes without dispatching outside the team`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<AgentInvocation>()
+        try {
+            orchestrator.runTurn(config(OrchestrationMode.GROUP_CHAT_MENTION), "session", "@ghost_bot مرحبا", emptyMap(), AgentInvoker {
+                calls += it
+                answer("تم تجاهل المنشن غير المعروف بأمان", done = true, mentions = "[\"@ghost_bot\"]")
+            }).toList()
+
+            assertEquals(listOf("captain"), calls.map { it.botId })
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertTrue(store.messages.none { it.senderBotId == "ghost_bot" })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `session messages survive orchestrator recreation and remain available as context`() = runBlocking {
+        val store = RuntimeDao()
+        val first = TeamOrchestrator(store.dao)
+        first.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "احفظ هذا التفصيل", emptyMap(), AgentInvoker {
+            answer("PERSISTED-SESSION-DETAIL")
+        }).toList()
+        first.close()
+
+        val restored = TeamOrchestrator(store.dao)
+        try {
+            restored.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "تابع", emptyMap(), AgentInvoker {
+                assertTrue(it.systemPrompt.contains("PERSISTED-SESSION-DETAIL"))
+                answer("تمت الاستعادة")
+            }).toList()
+            assertTrue(store.messages.any { it.content == "PERSISTED-SESSION-DETAIL" })
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally { restored.close() }
     }
 
     @Test fun `actor message or trace persistence failures propagate and never claim completion`() = runBlocking {
@@ -315,6 +380,24 @@ class TeamOrchestratorRuntimeTest {
                 assertFalse(store.traces.any { it.event == "run_complete" })
             } finally { orchestrator.close() }
         }
+    }
+
+    @Test fun `all-target debate dispatches every configured role exactly once`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<AgentInvocation>()
+        try {
+            val team = config(OrchestrationMode.DEBATE_4PHASE).copy(
+                memberBotIds = listOf("captain", "coder", "critic"), maxRounds = 1,
+            )
+            orchestrator.runTurn(team, "session", "@all وزّع الأدوار على الفريق", emptyMap(), AgentInvoker {
+                calls += it
+                answer("نتيجة ${it.botId}")
+            }).toList()
+
+            assertEquals(listOf("captain", "coder", "critic"), calls.map { it.botId }.sorted())
+            assertEquals(3, store.messages.count { it.senderType == "AGENT" })
+        } finally { orchestrator.close() }
     }
 
     @Test fun `parallel debate worker progress and totals remain cumulative`() = runBlocking {
