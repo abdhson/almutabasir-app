@@ -177,15 +177,51 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - takeScreenshot: 03-chat-ready
 
-# Verify the bot-manager callback without creating or editing a bot.
-# BotListScreen's title and back button are hardcoded Arabic.
+# Exercise the bot manager: create, save, reopen, and verify the persisted model.
 - tapOn: "More|المزيد"
 - tapOn: "البوتات والفرق داخل الدردشة"
 - tapOn: "إنشاء أو تعديل بوت"
 - extendedWaitUntil:
     visible: "المختبر والبوتات"
     timeout: 20000
-- takeScreenshot: 03-bot-manager
+- tapOn: "إنشاء"
+- extendedWaitUntil:
+    visible: "إنشاء بوت"
+    timeout: 20000
+- tapOn: "الاسم"
+- inputText: "maestro-bot"
+- tapOn: "تعليمات النظام"
+- inputText: "Reply briefly and identify yourself as maestro-bot."
+- tapOn: "اختيار النموذج"
+- extendedWaitUntil:
+    visible: "اختيار نموذج البوت"
+    timeout: 20000
+- tapOn: "Search models|البحث في النماذج"
+- inputText: "gemini-3.1-flash-lite"
+- hideKeyboard
+- tapOn:
+    text: '(?s).*gemini-3[.]1-flash-lite(?![-a-zA-Z0-9]).*'
+    below:
+      text: "Google Gemini"
+- scrollUntilVisible:
+    element:
+      text: "حفظ البوت"
+    direction: DOWN
+- tapOn: "حفظ البوت"
+- extendedWaitUntil:
+    visible: "maestro-bot"
+    timeout: 20000
+- tapOn: "تعديل"
+- extendedWaitUntil:
+    visible: "تعديل البوت"
+    timeout: 20000
+- assertVisible: "maestro-bot"
+- assertVisible: '(?s).*Gemini 3[.]1 Flash[- ]Lite.*|.*gemini-3[.]1-flash-lite.*'
+- takeScreenshot: 03-bot-persisted
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "المختبر والبوتات"
+    timeout: 20000
 - tapOn: "رجوع"
 - extendedWaitUntil:
     visible: "Message|رسالة"
@@ -220,6 +256,15 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "تعديل"
     timeout: 30000
+- tapOn: "فتح الغرفة"
+- extendedWaitUntil:
+    visible: "غرفة الفريق|جلسة فريق|مسح الرسائل"
+    timeout: 30000
+- takeScreenshot: 03-team-room-opened
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
 - tapOn:
     text: "تعديل"
     index: 0
