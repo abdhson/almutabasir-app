@@ -280,7 +280,7 @@ class TeamOrchestrator internal constructor(
                         currentTurnId = turnId,
                         expectedOutputTokens = reservation,
                     )
-                    val invocationKey = "${state.turnId}:${progress.first}:${progress.second}:$botId"
+                    val invocationKey = "${state.turnId}:${message.round}:${message.hop}:$botId"
                     var latestAttempt = 1
                     val request = AgentInvocation(botId, prompt, effectivePrompt,
                         if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
@@ -414,6 +414,7 @@ class TeamOrchestrator internal constructor(
                     OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
                 }
             }
+            results.filter { it.trace.event == "hop_budget_exhausted" }.forEach { send(it.trace) }
             checkpoint(state)
             val successful = results.any { it.decision.allowed && hasSuccessfulTeamResponse(listOf(it.envelope)) }
             val status = when {
@@ -532,7 +533,6 @@ class TeamOrchestrator internal constructor(
                 System.currentTimeMillis(), 0, error = reason,
             )
             persistTrace(trace)
-            send(trace)
             output += ActorResult(
                 TeamEnvelope(MessageKind.ERROR, "handoff limit reached", "تم استنفاد حد انتقالات الفريق قبل إنتاج رد نهائي؛ حُفظت الردود الجزئية.", done = true),
                 TeamSafety.Decision(false, reason = reason), trace,
