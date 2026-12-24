@@ -48,11 +48,10 @@ class TeamContextBuilder {
         // this team context path until a scoped memory provider/policy contract is wired.
         // memorySummary remains opt-in; absent, blank, or implausibly large summaries are ignored.
         val validSummary = memorySummary?.trim()?.takeIf { it.isNotEmpty() && estimateTeamTokens(it) <= MAX_MEMORY_SUMMARY_TOKENS }
+        val requiredDirectOutput = latestDirectOutput?.takeIf { it.isNotBlank() && it != currentRequest }
+            ?.let { "[LATEST DIRECT AGENT OUTPUT]\n$it" }
         val taskTerms = terms(currentRequest)
         val candidates = buildList {
-            if (!latestDirectOutput.isNullOrBlank() && latestDirectOutput != currentRequest) {
-                add(ContextCandidate(0, "[LATEST DIRECT AGENT OUTPUT]\n$latestDirectOutput"))
-            }
             blackboard.forEach { entry ->
                 val rendered = "[BLACKBOARD ${entry.category}/${entry.key}] ${entry.valueJson}"
                 val overlap = overlapScore(taskTerms, terms("${entry.category} ${entry.key} ${entry.valueJson}"))
@@ -83,8 +82,10 @@ class TeamContextBuilder {
         // The request is sent as the user message (not copied into system text), but its
         // estimated cost and the requested output allowance are reserved before history.
         val budget = budgetTokens.coerceAtLeast(1)
-        var used = estimateTeamTokens(base) + estimateTeamTokens(currentRequest) + expectedOutputTokens.coerceAtLeast(0)
-        val selected = mutableListOf<String>()
+        var used = estimateTeamTokens(base) + estimateTeamTokens(currentRequest) + expectedOutputTokens.coerceAtLeast(0) +
+            (requiredDirectOutput?.let(::estimateTeamTokens) ?: 0)
+        if (used > budget) throw TeamContextBudgetExceededException(used, budget)
+        val selected = mutableListOf<String>().apply { requiredDirectOutput?.let(::add) }
         for (candidate in candidates) {
             val cost = estimateTeamTokens(candidate.text)
             if (used + cost <= budget) {
@@ -95,7 +96,6 @@ class TeamContextBuilder {
         return buildString {
             append(base)
             selected.forEach { append("\n\n").append(it) }
-            if (used > budget) append("\n\n[CONTEXT NOTE: required instructions/request/output allowance exceed the local estimate; optional history omitted]")
         }
     }
 
@@ -115,6 +115,9 @@ class TeamContextBuilder {
         private val RESULT_CATEGORIES = setOf("ARTIFACT", "FACT", "TASK")
     }
 }
+
+class TeamContextBudgetExceededException(val estimatedTokens: Int, val budgetTokens: Int) :
+    IllegalArgumentException("طلب الفريق يتجاوز ميزانية السياق المحلية ($estimatedTokens/$budgetTokens رمزاً مقدراً)")
 
 /** Conservative local estimate; Arabic and code punctuation cost more than English prose. */
 internal fun estimateTeamTokens(text: String): Int {
