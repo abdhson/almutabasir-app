@@ -67,7 +67,7 @@ class AgentTeamRepositoryConfigTest {
     }
 
     @Test fun `legacy member list over six keeps captain within runtime maximum`() {
-        val members = (1..8).joinToString(prefix = "[\"bot-1\"", postfix = "]") { "\"bot-$it\"" }
+        val members = (1..8).joinToString(prefix = "[", postfix = "]") { "\"bot-$it\"" }
         val config = repository().config(entity(captain = "bot-8", members = members))!!
         assertEquals(6, config.memberBotIds.size)
         assertTrue("bot-8" in config.memberBotIds)
