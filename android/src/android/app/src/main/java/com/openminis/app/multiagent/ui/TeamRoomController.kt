@@ -226,6 +226,24 @@ class TeamRoomController(
             startForeground("تم إلغاء الفريق")
         }
     }
+
+    /** Cancel the current run and wait until its job has fully unwound. */
+    suspend fun cancelAndJoin() {
+        if (closed.get()) return
+        val job = synchronized(runLock) {
+            if (!runActive.get()) return
+            _lifecycle.value = RunLifecycleState.CANCELLING
+            runJob
+        }
+        orchestrator.cancel(sessionId)
+        job?.join()
+        synchronized(runLock) {
+            runActive.set(false)
+            _isRunning.value = false
+            if (runJob === job) runJob = null
+            _lifecycle.value = RunLifecycleState.CANCELLED
+        }
+    }
     fun interruptWithUserMessage(message: String) { if (!closed.get() && message.isNotBlank()) orchestrator.interruptWithUserMessage(sessionId, message) }
 
     fun approvePendingAction(actionId: String, note: String? = null) = resolvePending { orchestrator.approvePendingAction(actionId, note) }
@@ -306,6 +324,10 @@ class TeamRoomController(
 
         fun cancelSessions(sessionIds: Collection<String>) {
             sessionIds.forEach { activeControllers[it]?.cancel() }
+        }
+
+        suspend fun cancelSessionsAndJoin(sessionIds: Collection<String>) {
+            sessionIds.forEach { activeControllers[it]?.cancelAndJoin() }
         }
 
         fun factory(context: Context, sessionId: String, orchestrator: TeamOrchestrator): ViewModelProvider.Factory =

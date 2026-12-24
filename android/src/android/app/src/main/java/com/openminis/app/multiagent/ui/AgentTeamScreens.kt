@@ -60,7 +60,6 @@ import org.json.JSONArray
 fun AgentTeamListScreen(
     repository: AgentTeamRepository,
     onBack: () -> Unit,
-    onOpenSession: (String) -> Unit,
     botRepository: BotRepository? = null,
     providerRepository: ProviderRepository? = null,
 ) {
@@ -102,7 +101,7 @@ fun AgentTeamListScreen(
     }
 
     roomTarget?.let { team ->
-        TeamRoom(repository, team, botRepository, providerRepository, botNames, onClose = { roomTarget = null }, onOpenSession = onOpenSession)
+        TeamRoom(repository, team, botRepository, providerRepository, botNames, onClose = { roomTarget = null })
         return
     }
 
@@ -133,7 +132,14 @@ fun AgentTeamListScreen(
             if (teams.isEmpty()) Text("أنشئ فريقاً من 2 إلى 6 بوتات محفوظة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
                 items(teams, key = { it.id }) { team ->
-                    TeamCard(team, repository, teamBotDisplayName(team.captainBotId, botNames), onEdit = { editorTarget = team }, onDelete = { deleteTarget = team })
+                    TeamCard(
+                        team,
+                        repository,
+                        teamBotDisplayName(team.captainBotId, botNames),
+                        onOpen = { roomTarget = team },
+                        onEdit = { editorTarget = team },
+                        onDelete = { deleteTarget = team },
+                    )
                 }
             }
         }
@@ -165,8 +171,7 @@ fun AgentTeamListScreen(
             text = { Text("سيُحذف تعريف الفريق وجلساته وسجلّه، ولن تُمسح البوتات المشاركة.") },
             confirmButton = { TextButton(onClick = {
                 scope.launch {
-                    TeamRoomController.cancelSessions(repository.sessionIdsForTeam(team.id))
-                    kotlinx.coroutines.delay(100)
+                    TeamRoomController.cancelSessionsAndJoin(repository.sessionIdsForTeam(team.id))
                     repository.deleteTeam(team.id)
                     deleteTarget = null
                 }
@@ -177,7 +182,7 @@ fun AgentTeamListScreen(
 }
 
 @Composable
-private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, captainName: String, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(isolateTeamHandles(team.name), color = MaterialTheme.colorScheme.onSurface)
@@ -188,6 +193,7 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, cap
             }
             Text("البوتات: ${runCatching { JSONArray(team.memberBotIdsJson).length() }.getOrDefault(0)} · موافقة الأدوات: ${if (team.requireApprovalForDestructiveTools) "مفعّلة" else "متوقفة"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onOpen) { Text("فتح الغرفة") }
                 TextButton(onClick = onEdit) { Text("تعديل") }
                 TextButton(onClick = onDelete) { Text("حذف") }
             }
@@ -196,7 +202,7 @@ private fun TeamCard(team: AgentTeamEntity, repository: AgentTeamRepository, cap
 }
 
 @Composable
-private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, botRepository: BotRepository?, providerRepository: ProviderRepository?, botNames: Map<String, String>, onClose: () -> Unit, onOpenSession: (String) -> Unit) {
+private fun TeamRoom(repository: AgentTeamRepository, team: AgentTeamEntity, botRepository: BotRepository?, providerRepository: ProviderRepository?, botNames: Map<String, String>, onClose: () -> Unit) {
     val context = LocalContext.current
     var sessionId by remember(team.id) { mutableStateOf<String?>(null) }
     var showBlackboard by remember { mutableStateOf(false) }

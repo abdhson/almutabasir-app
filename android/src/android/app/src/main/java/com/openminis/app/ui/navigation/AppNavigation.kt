@@ -853,7 +853,6 @@ fun AppNavigation(
             AgentTeamListScreen(
                 repository = remember { AgentTeamRepository(AppDatabase.getInstance(context)) },
                 onBack = { navController.safePopBackStack() },
-                onOpenSession = { navController.safeNavigate(Routes.AGENT_TEAMS) },
                 botRepository = botRepository,
                 providerRepository = providerRepository,
             )
