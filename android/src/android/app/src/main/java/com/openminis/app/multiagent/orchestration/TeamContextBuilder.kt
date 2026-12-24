@@ -53,7 +53,11 @@ class TeamContextBuilder {
         val taskTerms = terms(currentRequest)
         val candidates = buildList {
             blackboard.forEach { entry ->
-                val rendered = "[BLACKBOARD ${entry.category}/${entry.key}] ${entry.valueJson}"
+                val value = entry.valueJson
+                val boundedValue = if (value.length > MAX_BLACKBOARD_ENTRY_CHARS) {
+                    value.take(MAX_BLACKBOARD_ENTRY_CHARS) + "…[entry truncated]"
+                } else value
+                val rendered = "[BLACKBOARD ${entry.category}/${entry.key}] $boundedValue"
                 val overlap = overlapScore(taskTerms, terms("${entry.category} ${entry.key} ${entry.valueJson}"))
                 val category = entry.category.uppercase()
                 val priority = when {
@@ -112,6 +116,7 @@ class TeamContextBuilder {
     companion object {
         const val DEFAULT_CONTEXT_BUDGET_TOKENS = 12_000
         private const val MAX_MEMORY_SUMMARY_TOKENS = 4_000
+        private const val MAX_BLACKBOARD_ENTRY_CHARS = 1_600
         private val RESULT_CATEGORIES = setOf("ARTIFACT", "FACT", "TASK")
     }
 }
