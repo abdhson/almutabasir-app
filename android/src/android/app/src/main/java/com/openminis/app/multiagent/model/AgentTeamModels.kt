@@ -52,6 +52,7 @@ data class AgentInvocation(
     val maxTokens: Int = 1_536, val streaming: Boolean = true,
     val onAttemptStart: suspend (attempt: Int, isRetry: Boolean) -> Unit = { _, _ -> },
     val onAttemptTrace: suspend (Int, String, String, String?) -> Unit = { _, _, _, _ -> },
+    val onUsage: suspend (attempt: Int, inputTokens: Int, outputTokens: Int) -> Unit = { _, _, _ -> },
 )
 
 data class TeamSubTaskSpec(

@@ -186,7 +186,7 @@ class TeamRoomController(
         if (current.status !in setOf(TeamSessionStatus.RUNNING.name, TeamSessionStatus.PAUSED.name, TeamSessionStatus.AWAITING_APPROVAL.name) || current.updatedAt > staleBefore) return
         if (dao.markSessionInterrupted(sessionId, oldTurn, staleBefore, now) != 1) return
         val startedAt = dao.runTraces(sessionId).firstOrNull { it.turnId == oldTurn && it.event == "run_started" }?.startedAt ?: current.updatedAt
-        dao.insertRunTrace(RunTraceEntity(
+        dao.insertRunTraceForTurn(sessionId, oldTurn, RunTraceEntity(
             id = java.util.UUID.randomUUID().toString(), sessionId = sessionId, turnId = oldTurn,
             actorBotId = "orchestrator", targetBotIdsJson = "[]", event = "run_interrupted",
             startedAt = startedAt, durationMs = (now - startedAt).coerceAtLeast(0), inputTokens = 0, outputTokens = 0,
@@ -250,11 +250,7 @@ class TeamRoomController(
                 _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
                 return@launch
             }
-            val invoker = LlmAgentInvoker(providers, defaultModel, onChunk = { botId, chunk ->
-                if (chunk is com.openminis.app.data.model.LLMStreamChunk.Usage) {
-                    orchestrator.recordStreamingUsage(sessionId, botId, chunk.usage.inputTokens, chunk.usage.outputTokens)
-                }
-            })
+            val invoker = LlmAgentInvoker(providers, defaultModel)
             start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities)
         }
     }

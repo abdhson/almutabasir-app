@@ -41,16 +41,45 @@ interface AgentTeamDao {
     @Query("SELECT * FROM team_messages WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun messages(sessionId: String): List<TeamMessageEntity>
     @Query("SELECT * FROM team_messages WHERE session_id = :sessionId ORDER BY created_at ASC") fun observeMessages(sessionId: String): Flow<List<TeamMessageEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMessage(message: TeamMessageEntity)
+    /** Persist a message only while its turn still owns the session. */
+    @Transaction
+    suspend fun insertMessageForTurn(sessionId: String, turnId: String, message: TeamMessageEntity): Int {
+        if (getSession(sessionId)?.activeTurnId != turnId) return 0
+        insertMessage(message)
+        return 1
+    }
     @Query("SELECT * FROM team_messages WHERE session_id = :sessionId AND is_internal_deliberation = 0 ORDER BY created_at ASC") suspend fun visibleMessages(sessionId: String): List<TeamMessageEntity>
     @Query("SELECT * FROM blackboard_entries WHERE session_id = :sessionId ORDER BY updated_at ASC") suspend fun blackboard(sessionId: String): List<BlackboardEntryEntity>
     @Query("SELECT * FROM blackboard_entries WHERE session_id = :sessionId ORDER BY updated_at ASC") fun observeBlackboard(sessionId: String): Flow<List<BlackboardEntryEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertBlackboard(entry: BlackboardEntryEntity)
+    /** Atomically fence the agent response, its trace, and its blackboard updates. */
+    @Transaction
+    suspend fun persistAgentResponseForTurn(
+        sessionId: String,
+        turnId: String,
+        trace: RunTraceEntity,
+        message: TeamMessageEntity,
+        updates: List<BlackboardEntryEntity>,
+    ): Int {
+        if (getSession(sessionId)?.activeTurnId != turnId) return 0
+        insertRunTrace(trace)
+        for (entry in updates) upsertBlackboard(entry)
+        insertMessage(message)
+        return 1
+    }
     @Query("DELETE FROM blackboard_entries WHERE session_id = :sessionId") suspend fun clearBlackboard(sessionId: String)
     @Query("SELECT * FROM team_subtasks WHERE session_id = :sessionId ORDER BY rowid ASC") suspend fun subtasks(sessionId: String): List<TeamSubTaskEntity>
     @Query("SELECT * FROM team_subtasks WHERE session_id = :sessionId ORDER BY rowid ASC") fun observeSubtasks(sessionId: String): Flow<List<TeamSubTaskEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSubtask(task: TeamSubTaskEntity)
     @Query("UPDATE team_subtasks SET status = :status, retry_count = :retryCount, result_artifact_key = :resultArtifactKey, error_message = :errorMessage WHERE id = :taskId") suspend fun updateSubtask(taskId: String, status: String, retryCount: Int, resultArtifactKey: String?, errorMessage: String?)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertRunTrace(trace: RunTraceEntity)
+    /** Stale attempts cannot append traces after another turn has claimed the session. */
+    @Transaction
+    suspend fun insertRunTraceForTurn(sessionId: String, turnId: String, trace: RunTraceEntity): Int {
+        if (getSession(sessionId)?.activeTurnId != turnId) return 0
+        insertRunTrace(trace)
+        return 1
+    }
     @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") suspend fun runTraces(sessionId: String): List<RunTraceEntity>
     @Query("SELECT * FROM team_run_traces WHERE session_id = :sessionId ORDER BY created_at ASC") fun observeRunTraces(sessionId: String): Flow<List<RunTraceEntity>>
     @Transaction

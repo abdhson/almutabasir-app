@@ -162,4 +162,80 @@ class TeamOutputParserTest {
         assertTrue(TeamOutputParser.parse("Contact user@example.com or @@invalid").mentions.isEmpty())
         assertTrue(TeamOutputParser.parse("@" + "a".repeat(41)).mentions.isEmpty())
     }
+
+    @Test fun inlineCodeMentionIsVisibleButNeverRoutes() {
+        val raw = "Use `@coder` as the literal example, then ask @critic to review."
+        assertEquals(listOf("@critic"), TeamOutputParser.parse(raw).mentions)
+        assertEquals(raw, TeamOutputParser.displayMessage(raw))
+    }
+
+    @Test fun fencedCodeMentionsAndAgentIdsAreExcludedFromRouting() {
+        val raw = "Review @captain.\n```kotlin\nval route = \"@coder\" // AGENT/critic\n```\nThen @writer documents it."
+        assertEquals(listOf("@captain", "@writer"), TeamOutputParser.parse(raw).mentions)
+        assertEquals(raw, TeamOutputParser.displayMessage(raw))
+    }
+
+    @Test fun longerBacktickRunsMaskTheirContentsAsOneCodeSpan() {
+        val raw = "Literal ``text `@coder` and @critic`` then @writer."
+        assertEquals(listOf("@writer"), TeamOutputParser.parse(raw).mentions)
+    }
+
+    @Test fun unmatchedInlineCodeMasksTheRemainingTextFromRouting() {
+        assertEquals(emptyList<String>(), TeamOutputParser.parse("Example `@coder and @critic").mentions)
+    }
+
+    @Test fun emailAddressDoesNotCreateRoutingButFollowingMentionDoes() {
+        assertEquals(listOf("@captain"), TeamOutputParser.parse("Email user@mail.com; route this to @captain.").mentions)
+    }
+
+    @Test fun arabicPunctuationAndParenthesesDoNotBreakMentionRecognition() {
+        assertEquals(listOf("@captain", "@coder"), TeamOutputParser.parse("@captain، ثم (@coder)! راجعوا.").mentions)
+    }
+
+    @Test fun repeatedAllAndBotMentionsAreDeduplicatedInFirstSeenOrder() {
+        assertEquals(listOf("@all", "@captain", "@coder"), TeamOutputParser.parse("@all @all @captain @coder @captain").mentions)
+    }
+
+    @Test fun protocolMetadataDoesNotRouteMentionsThatAppearOnlyInSummary() {
+        val envelope = TeamOutputParser.parse("""{"summary":"@coder @critic","message":"Answer without routing","mentions":[]}""")
+        assertTrue(envelope.mentions.isEmpty())
+        assertEquals("Answer without routing", envelope.message)
+    }
+
+    @Test fun unknownMessageKindFailsClosedToDraft() {
+        val envelope = TeamOutputParser.parse("""{"kind":"UNRECOGNIZED_PROVIDER_KIND","message":"visible"}""")
+        assertEquals(MessageKind.DRAFT, envelope.kind)
+        assertEquals("visible", envelope.message)
+    }
+
+    @Test fun nonStringSummaryUsesVisibleMessageWithoutLeakingMetadata() {
+        val envelope = TeamOutputParser.parse("""{"summary":{"secret":"do not expose"},"message":"safe output"}""")
+        assertEquals("safe output", envelope.summary)
+        assertEquals("safe output", envelope.message)
+    }
+
+    @Test fun confidenceIsClampedAtBothNumericBoundaries() {
+        assertEquals(0.0, TeamOutputParser.parse("""{"message":"low","confidence":-9}""").confidence, 0.0)
+        assertEquals(1.0, TeamOutputParser.parse("""{"message":"high","confidence":9}""").confidence, 0.0)
+    }
+
+    @Test fun malformedBlackboardRowsAreIgnoredWhileValidFactsSurvive() {
+        val raw = """{"message":"answer","blackboard_updates":[null,7,{"category":"NO_SUCH_CATEGORY","key":"bad","value":"x"},{"category":"FACT","key":"good","value":"kept"}]}"""
+        val updates = TeamOutputParser.parse(raw).blackboardUpdates
+        assertEquals(1, updates.size)
+        assertEquals("good", updates.single().key)
+        assertEquals("kept", updates.single().value)
+    }
+
+    @Test fun blankBlackboardKeysAreRejectedButNonblankKeysAreTrimmed() {
+        val raw = """{"message":"answer","blackboard_updates":[{"category":"FACT","key":"  ","value":"ignored"},{"category":"FACT","key":"  decision  ","value":"preserved"}]}"""
+        val updates = TeamOutputParser.parse(raw).blackboardUpdates
+        assertEquals(1, updates.size)
+        assertEquals("decision", updates.single().key)
+    }
+
+    @Test fun providerMentionsOfMixedTypesAreFilteredAndRepeatedStringsDeduplicated() {
+        val raw = """{"message":"answer","mentions":["@coder",7,null,"@coder","@@invalid"]}"""
+        assertEquals(listOf("@coder"), TeamOutputParser.parse(raw).mentions)
+    }
 }

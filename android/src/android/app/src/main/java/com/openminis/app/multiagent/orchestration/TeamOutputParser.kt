@@ -201,13 +201,38 @@ object TeamOutputParser {
     }
 
     private fun messageRecipients(message: String): List<String> = buildList {
-        val prose = routingArrayRegex.replace(message) { match ->
+        val prose = routingArrayRegex.replace(maskCodeSpans(message)) { match ->
             if (!isRoutingArray(match.value)) return@replace match.value
             quotedRecipientRegex.findAll(match.value).mapNotNull { normalizeRecipient(it.groupValues[1]) }.forEach(::add)
             ""
         }
         mentionRegex.findAll(prose).map { it.value }.forEach(::add)
         agentRegex.findAll(prose).mapNotNull { normalizeRecipient(it.value) }.forEach(::add)
+    }
+
+    /** Hide code spans only from routing analysis; the response text itself remains unchanged. */
+    private fun maskCodeSpans(text: String): String = buildString(text.length) {
+        var index = 0
+        while (index < text.length) {
+            if (text[index] != '`') {
+                append(text[index++])
+                continue
+            }
+            var runLength = 1
+            while (index + runLength < text.length && text[index + runLength] == '`') runLength++
+            val delimiter = "`".repeat(runLength)
+            var close = text.indexOf(delimiter, index + runLength)
+            while (close >= 0 && ((close > 0 && text[close - 1] == '`') ||
+                    (close + runLength < text.length && text[close + runLength] == '`'))) {
+                close = text.indexOf(delimiter, close + runLength)
+            }
+            val end = if (close < 0) text.length else close + runLength
+            for (position in index until end) {
+                val char = text[position]
+                append(if (char == '\n' || char == '\r') char else ' ')
+            }
+            index = end
+        }
     }
 
     private fun parseUpdates(array: JSONArray): List<BlackboardUpdate> = buildList {
