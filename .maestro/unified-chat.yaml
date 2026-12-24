@@ -399,3 +399,82 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - assertNotVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل|فشل تشغيل الفريق).*"
 - takeScreenshot: 08-critic-completed
+
+
+# Scenario 5: ask writer to reuse a concrete project detail established in the @all turn.
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- scrollUntilVisible:
+    element:
+      text: "@writer"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "@writer"
+- tapOn: "@writer.*"
+- inputText: "@writer اعتماداً على اسم المشروع أو الميزة التقنية التي ذكرها زميلك قبل قليل، اكتب رسالة ترحيب من جملة واحدة لزبوننا الأول، واذكر تفصيلاً محدداً مما ذكره."
+- tapOn: "Send|إرسال"
+- hideKeyboard
+- takeScreenshot: 09-context-after-send
+- extendedWaitUntil:
+    notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل|جارٍ إلغاء التشغيل).*"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- takeScreenshot: 09-context-completed
+
+# Scenario 6: rapid double-send to @coder; the second one-sentence prompt is sent immediately after the first.
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- scrollUntilVisible:
+    element:
+      text: "@coder"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "@coder"
+- tapOn: "@coder.*"
+- inputText: "@coder بجملة واحدة: اقترح طريقة بسيطة لتسجيل طلب جديد."
+- tapOn: "Send|إرسال"
+- hideKeyboard
+- tapOn: "Message|رسالة"
+- inputText: "@coder بجملة واحدة: اقترح كيف نزامن الطلب عند عودة الإنترنت."
+- tapOn: "Send|إرسال"
+- hideKeyboard
+- takeScreenshot: 10-double-send-after-send
+- runFlow:
+    when:
+      visible: "إلغاء التشغيل|Cancel run"
+    commands:
+      - tapOn: "إلغاء التشغيل|Cancel run"
+      - extendedWaitUntil:
+          notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل|جارٍ إلغاء التشغيل).*"
+          timeout: 30000
+- extendedWaitUntil:
+    notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل|جارٍ إلغاء التشغيل).*"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- takeScreenshot: 10-double-send-completed
+
+# Scenario 7: an unknown mention must not crash or leave the chat indefinitely running.
+- tapOn: "Message|رسالة"
+- inputText: "@ghost_bot مرحبا، هذه رسالة اختبار لمنشن غير موجود."
+- tapOn: "Send|إرسال"
+- hideKeyboard
+- takeScreenshot: 11-unknown-mention-after-send
+- extendedWaitUntil:
+    notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل|جارٍ إلغاء التشغيل).*"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- takeScreenshot: 11-unknown-mention-terminal
