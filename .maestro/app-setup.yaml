@@ -1,0 +1,301 @@
+appId: io.github.almutabasir.app
+
+---
+- launchApp:
+    clearState: true
+
+# A fresh install must sign in; do not silently skip authentication.
+# English labels are verified against values/{nm_strings,strings}.xml.
+- extendedWaitUntil:
+    visible: 'Sign in \(free\)|تسجيل الدخول مجانًا'
+    timeout: 20000
+- takeScreenshot: 01-launch
+- tapOn: 'Sign in \(free\)|تسجيل الدخول مجانًا'
+- extendedWaitUntil:
+    visible: "With a password|باستخدام كلمة المرور"
+    timeout: 20000
+- tapOn: "With a password|باستخدام كلمة المرور"
+- takeScreenshot: 01-password-sign-in
+- tapOn: "Mainland China phone number or e-mail|أدخل بريدك الإلكتروني"
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn: "Password|كلمة المرور"
+- inputText: ${TEST_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in|تسجيل الدخول"
+- extendedWaitUntil:
+    visible: 'Which model answers\?|أي نموذج يجيب؟'
+    timeout: 60000
+- takeScreenshot: 02-authenticated
+
+# This screen has the own-key label both in a feature row and in the button.
+# Select the second occurrence (the actionable bottom button).
+- tapOn:
+    text: "I have my own API key|لديّ مفتاح API خاص بي"
+    index: 1
+- extendedWaitUntil:
+    visible: "Add Provider|إضافة موفّر خدمة"
+    timeout: 20000
+- tapOn: "OpenAI / Compatible API"
+# OpenAI-compatible providers use API-key authentication in this flow.
+- runFlow:
+    when:
+      visible: "Auth Method|طريقة المصادقة"
+    commands:
+      - tapOn: "API Key|مفتاح API"
+- extendedWaitUntil:
+    visible: 'sk-\.\.\.'
+    timeout: 20000
+- tapOn: 'sk-\.\.\.'
+- inputText: ${TEST_API_KEY}
+- hideKeyboard
+- tapOn: 'https://api[.]openai[.]com'
+- inputText: ${TEST_API_BASE_URL}
+- tapOn: "Auto-append /v1"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Add Provider|إضافة موفّر خدمة|Save Provider|حفظ المزوّد"
+    direction: DOWN
+- tapOn: "Add Provider|إضافة موفّر خدمة|Save Provider|حفظ المزوّد"
+
+# Saving can show a capability card; Use it selects this provider for chat.
+- extendedWaitUntil:
+    visible: "Use it for|استخدمه لـ|Choose models|اختر النماذج|Skip for now|تخطّ الآن|Start|بدء"
+    timeout: 30000
+- takeScreenshot: 02-provider-configured
+- runFlow:
+    when:
+      visible: "Use it for|استخدمه لـ"
+    commands:
+      - tapOn: "Use it|استخدمه"
+- repeat:
+    times: 2
+    commands:
+      - runFlow:
+          when:
+            visible: "Skip for now|تخطّ الآن"
+          commands:
+            - tapOn: "Skip for now|تخطّ الآن"
+- extendedWaitUntil:
+    visible: "Start|بدء"
+    timeout: 30000
+
+# Select the requested NaraRouter model before starting chat rather than
+# relying on whichever catalogue entry happens to be the provider default.
+- tapOn: "Settings|الإعدادات"
+- tapOn: "Intelligence and providers|الذكاء والمزوّدات"
+
+# Check the own provider's entire catalogue, not just the visible rows.
+# Add Custom Model follows the last entry and is the end-of-list marker.
+- tapOn: "الموفّرون"
+- tapOn:
+    text: "OpenAI"
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: "Custom User-Agent|User-Agent مخصص"
+    direction: DOWN
+- tapOn: "Leave blank for default|اتركه فارغًا لاستخدام القيمة الافتراضية"
+- inputText: ${TEST_USER_AGENT}
+- tapOn: "Save URL Settings|حفظ إعدادات URL"
+- scrollUntilVisible:
+    element:
+      text: "Refresh model list"
+    direction: DOWN
+- repeat:
+    while:
+      notVisible: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*|Add Custom Model|إضافة نموذج مخصّص'
+    commands:
+      - scroll
+- runFlow:
+    when:
+      notVisible: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+    commands:
+      # ProviderDetailScreen uses this English title even in Arabic UI.
+      # The icon's localized description remains visible while refreshing,
+      # so wait for the idle title, not the icon, before checking the result.
+      - scrollUntilVisible:
+          element:
+            text: "Refresh model list"
+          direction: UP
+      - tapOn: "Refresh model list"
+      - extendedWaitUntil:
+          visible: "Refresh model list"
+          timeout: 60000
+      - assertNotVisible: "Refreshing…"
+      - repeat:
+          while:
+            notVisible: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*|Add Custom Model|إضافة نموذج مخصّص'
+          commands:
+            - scroll
+      # Only add the exact ID if it is still absent at the refreshed list end.
+      - runFlow:
+          when:
+            notVisible: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+          commands:
+            - tapOn: "Add Custom Model|إضافة نموذج مخصّص"
+            - tapOn: 'e\.g\. gpt-4o-custom|مثال: gpt-4o-custom'
+            - inputText: "mistral-medium-free"
+            - hideKeyboard
+            - tapOn: "Save|حفظ"
+            - extendedWaitUntil:
+                visible: "OpenAI"
+                timeout: 20000
+- back
+- back
+- tapOn: "اختيار النموذج"
+- extendedWaitUntil:
+    visible: "Models|النماذج"
+    timeout: 20000
+- tapOn: "Chat|المحادثة"
+- tapOn:
+    text: 'OpenAI( \([0-9]+\))?'
+    optional: true
+# SlotPicker's empty BasicTextField is NAF and has no accessible placeholder.
+# window-after.xml from run 51418331054 fixes its bounds at [142,316][1027,442]
+# on this workflow's 1080x1920 Pixel 2 emulator (the center is near 50%,20%).
+- tapOn:
+    point: "50%,20%"
+- inputText: "mistral-medium-free"
+- hideKeyboard
+# The All filter is above results and below the query field. This relation
+# prevents tapping the search query itself and excludes the -preview variant.
+- tapOn:
+    text: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+    below:
+      text: "All|الكل"
+- extendedWaitUntil:
+    visible: '(?s).*OpenAI · mistral-medium-free(?![-a-zA-Z0-9]).*'
+    timeout: 20000
+- takeScreenshot: 02-model-selected
+# Disable Cloud as a model source without signing out of the test account.
+# This keeps the team picker bound to the own-key provider rather than Cloud.
+- tapOn: "Use ALMUTABASIR Cloud models|استخدام نماذج خدمة ALMUTABASIR السحابية"
+- assertVisible: '(?s).*OpenAI · mistral-medium-free(?![-a-zA-Z0-9]).*'
+- back
+- back
+- back
+- extendedWaitUntil:
+    visible: "Start|بدء"
+    timeout: 20000
+- tapOn: "Start|بدء"
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 30000
+- takeScreenshot: 03-chat-ready
+
+# Exercise the bot manager: create, save, reopen, and verify the persisted model.
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إنشاء أو تعديل بوت"
+- extendedWaitUntil:
+    visible: "المختبر والبوتات"
+    timeout: 20000
+- tapOn: "إنشاء"
+- extendedWaitUntil:
+    visible: "إنشاء بوت"
+    timeout: 20000
+- tapOn: "الاسم"
+- inputText: "maestro-bot"
+- tapOn: "تعليمات النظام"
+- inputText: "Reply briefly and identify yourself as maestro-bot."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "اختيار النموذج"
+    direction: DOWN
+- tapOn: "اختيار النموذج"
+- extendedWaitUntil:
+    visible: "اختيار نموذج البوت"
+    timeout: 20000
+- tapOn: "Search models|البحث في النماذج"
+- inputText: "mistral-medium-free"
+- hideKeyboard
+- tapOn:
+    text: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+    below:
+      text: "OpenAI"
+- scrollUntilVisible:
+    element:
+      text: "حفظ البوت"
+    direction: DOWN
+- tapOn: "حفظ البوت"
+- extendedWaitUntil:
+    visible: "maestro-bot"
+    timeout: 20000
+- tapOn: "تعديل"
+- extendedWaitUntil:
+    visible: "تعديل البوت"
+    timeout: 20000
+- assertVisible: "maestro-bot"
+- assertVisible: '(?s).*Mistral Medium Free.*|.*mistral-medium-free.*'
+- takeScreenshot: 03-bot-persisted
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "المختبر والبوتات"
+    timeout: 20000
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+
+# A fresh installation has no saved teams. Create the built-in four-bot
+# fixture only if needed, then explicitly set every member to the test model.
+# CHAT's slot does not override bot.modelEntryId used by unified @all runs.
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إدارة الفرق"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- takeScreenshot: 03-team-manager
+- runFlow:
+    when:
+      visible: "أنشئ فريقاً من 2 إلى 6 بوتات محفوظة."
+    commands:
+      - tapOn: "إنشاء فريق Grok الجاهز"
+      - runFlow:
+          when:
+            visible: "اختيار نموذج فريق Grok"
+          commands:
+            - tapOn: "Search models|البحث في النماذج"
+            - inputText: "mistral-medium-free"
+            - hideKeyboard
+            - tapOn:
+                text: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+                below:
+                  text: "OpenAI"
+- extendedWaitUntil:
+    visible: "تعديل"
+    timeout: 30000
+- tapOn:
+    text: "تعديل"
+    index: 0
+- tapOn: "اختيار مزوّد ونموذج لكل الأعضاء"
+- tapOn: "Search models|البحث في النماذج"
+- inputText: "mistral-medium-free"
+- hideKeyboard
+- tapOn:
+    text: '(?s).*mistral-medium-free(?![-a-zA-Z0-9]).*'
+    below:
+      text: "OpenAI"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: '(?s).*OpenAI · (Mistral Medium Free|mistral-medium-free).*'
+    direction: DOWN
+- extendedWaitUntil:
+    visible: '(?s).*OpenAI · (Mistral Medium Free|mistral-medium-free).*'
+    timeout: 20000
+- takeScreenshot: 03-team-model-configured
+- tapOn: "حفظ"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000

@@ -23,10 +23,6 @@ jobs:
     env:
       PACKAGE_NAME: io.github.almutabasir.app
       MAIN_ACTIVITY: com.openminis.app.MainActivity
-      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-      TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
-      TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
     steps:
       # This checkout is the test harness: .maestro/ and this workflow live here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,15 +36,23 @@ jobs:
           submodules: recursive
 
       - name: Validate test secret presence without printing values
+        env:
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-          for name in TEST_EMAIL TEST_PASSWORD TEST_API_KEY TEST_API_BASE_URL; do
+          for name in TEST_EMAIL TEST_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
               echo "Missing required repository secret: $name" >&2
               exit 1
             fi
           done
+          if [[ -z "${TEST_API_KEY:-}" ]]; then
+            echo "Missing required repository secret: NARAROUTER_API_KEY" >&2
+            exit 1
+          fi
           echo "All required E2E secrets are present."
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -133,19 +137,21 @@ jobs:
             echo "KVM is not available on this runner; continuing with software acceleration."
           fi
 
-      - name: Run emulator and Maestro flow
+      - name: Run emulator · team room and interruption before chat checks
         uses: reactivecircus/android-emulator-runner@v2
         env:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-          TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
-          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+          TEST_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
+          TEST_API_BASE_URL: https://router.bynara.id/v1
+          TEST_MODEL_ID: mistral-medium-free
+          TEST_USER_AGENT: ALMUTABASIR/CI-test
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -gpu swiftshader_indirect
           disable-animations: true
           force-avd-creation: true
           emulator-boot-timeout: 1200
@@ -154,13 +160,17 @@ jobs:
 
       - name: Redact secrets from E2E evidence
         if: always()
+        env:
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
         shell: bash
         run: |
           python3 - <<'PY'
           import html, json, os
           from pathlib import Path
           root = Path('e2e-artifacts')
-          secrets = [os.environ.get(name, '') for name in ('TEST_EMAIL', 'TEST_PASSWORD', 'TEST_API_KEY', 'TEST_API_BASE_URL')]
+          secrets = [os.environ.get(name, '') for name in ('TEST_EMAIL', 'TEST_PASSWORD', 'TEST_API_KEY', 'NARAROUTER_API_KEY')]
           for path in root.rglob('*'):
               if path.is_file() and path.suffix in ('.xml', '.json', '.txt', '.log', '.html', '.yaml', '.yml'):
                   text = path.read_text(errors='replace')
