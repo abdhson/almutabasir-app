@@ -261,15 +261,6 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "تعديل"
     timeout: 30000
-- tapOn: "فتح الغرفة"
-- extendedWaitUntil:
-    visible: "رسالتك"
-    timeout: 30000
-- takeScreenshot: 03-team-room-opened
-- tapOn: "رجوع"
-- extendedWaitUntil:
-    visible: "فرق الوكلاء"
-    timeout: 20000
 - tapOn:
     text: "تعديل"
     index: 0
@@ -291,6 +282,34 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - takeScreenshot: 03-team-model-configured
 - tapOn: "حفظ"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn: "فتح الغرفة"
+- extendedWaitUntil:
+    visible: "رسالتك"
+    timeout: 30000
+- tapOn: "رسالتك"
+- inputText: "Reply with only ROOM_OK. Do not use tools or delegate."
+- tapOn: "إرسال"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "^ROOM_OK$"
+    timeout: 120000
+- takeScreenshot: 03-team-room-opened
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn: "فتح الغرفة"
+- extendedWaitUntil:
+    visible: "^ROOM_OK$"
+    timeout: 30000
+- takeScreenshot: 03-team-room-reopened
+- tapOn: "رجوع"
 - extendedWaitUntil:
     visible: "فرق الوكلاء"
     timeout: 20000
