@@ -22,7 +22,7 @@ object TeamOutputParser {
     fun displayMessage(raw: String): String = sanitizeMessage(extract(raw).message)
 
     fun parse(raw: String): TeamEnvelope {
-        if (raw.isBlank()) return TeamEnvelope(MessageKind.ERROR, "empty response", "لم يُرجع الوكيل محتوى.")
+        if (raw.isBlank()) return TeamEnvelope(MessageKind.ERROR, "لم يُرجع الوكيل محتوى.", "لم يُرجع الوكيل محتوى.")
         val extracted = extract(raw)
         val message = sanitizeMessage(extracted.message)
         val obj = extracted.obj

@@ -11,6 +11,7 @@ import com.openminis.app.multiagent.ui.isolateTeamHandles
 import com.openminis.app.multiagent.ui.teamBotDisplayName
 import com.openminis.app.multiagent.ui.teamHandleInputDisplay
 import com.openminis.app.multiagent.ui.teamMentionHandles
+import com.openminis.app.multiagent.ui.teamMentionSuggestions
 import com.openminis.app.multiagent.ui.teamMessageKindLabel
 import com.openminis.app.multiagent.ui.teamMessageStatusLabel
 import com.openminis.app.multiagent.ui.teamModeLabel
@@ -182,7 +183,12 @@ class TeamUiPresentationTest {
     }
 
     @Test fun mentionSuggestionsUseFriendlyHandlesNotMemberUuids() {
-        val names = mapOf("one" to "@critic", "two" to "@researcher", "bad" to uuid, "arabic" to "الباحث")
-        assertEquals(listOf("critic", "researcher"), teamMentionHandles(listOf("one", "two", "one", "bad", "arabic", "missing"), names))
+        val names = mapOf("one" to "@critic", "two" to "@researcher", "last" to "@writer", "bad" to uuid, "arabic" to "الباحث")
+        val handles = teamMentionHandles(listOf("one", "two", "one", "bad", "arabic", "last", "missing"), names)
+        assertEquals(listOf("critic", "researcher", "writer"), handles)
+        assertEquals(listOf("@writer"), teamMentionSuggestions("@w", handles))
+        assertEquals(listOf("@all", "@critic", "@researcher", "@writer"), teamMentionSuggestions("@", handles))
+        assertTrue(teamMentionSuggestions("user@mail.com", handles).isEmpty())
+        assertTrue(teamMentionSuggestions("@writer next", handles).isEmpty())
     }
 }

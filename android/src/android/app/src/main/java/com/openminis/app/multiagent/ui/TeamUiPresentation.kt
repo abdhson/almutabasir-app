@@ -189,6 +189,18 @@ internal fun teamMentionHandles(memberIds: List<String>, names: Map<String, Stri
         .filter { it.matches(Regex("[A-Za-z0-9_\\-]{1,40}")) && !uuidPattern.containsMatchIn(it) }
         .distinct()
 
+/** Suggest only a handle boundary, and keep the filter independently testable. */
+internal fun teamMentionSuggestions(input: String, handles: List<String>): List<String> {
+    val start = input.lastIndexOf('@')
+    if (start < 0 || (start > 0 && !input[start - 1].isWhitespace())) return emptyList()
+    val query = input.substring(start + 1)
+    if (query.any(Char::isWhitespace)) return emptyList()
+    return (listOf("all") + handles.map { it.removePrefix("@") })
+        .filter { it.startsWith(query, ignoreCase = true) && it.matches(Regex("[A-Za-z0-9_\\-]{1,40}")) }
+        .map { "@$it" }
+        .distinct()
+}
+
 /** Keeps the room useful when a provider ends on DRAFT or a failed run has no FINAL. */
 internal fun teamVisibleMessages(messages: List<com.openminis.app.multiagent.db.TeamMessageEntity>, terminal: Boolean): List<com.openminis.app.multiagent.db.TeamMessageEntity> {
     val users = messages.filter { it.senderType == "USER" }

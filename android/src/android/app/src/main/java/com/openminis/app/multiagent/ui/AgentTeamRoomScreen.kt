@@ -90,14 +90,7 @@ fun AgentTeamRoomScreen(
     var renameOpen by remember { mutableStateOf(false) }
     var rename by remember(teamName) { mutableStateOf(teamName) }
     val context = LocalContext.current
-    val mentionStart = input.lastIndexOf('@')
-    val mentionQuery = if (mentionStart >= 0) input.substring(mentionStart + 1) else ""
-    val validMention = mentionStart == 0 || (mentionStart > 0 && input[mentionStart - 1].isWhitespace())
-    val suggestions = if (validMention && mentionQuery.none(Char::isWhitespace)) {
-        (listOf("all") + handles.map { it.removePrefix("@") })
-            .filter { it.startsWith(mentionQuery, ignoreCase = true) && it.matches(Regex("[A-Za-z0-9_\\-]{1,40}")) }
-            .map { "@$it" }.distinct()
-    } else emptyList()
+    val suggestions = teamMentionSuggestions(input, handles)
     val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
     val totalSteps = teamTotalSteps(mode, teamConfig.memberBotIds.size, teamConfig.maxRounds, teamConfig.maxHopsPerTurn)
     val terminal = session?.status in setOf("COMPLETED", "FAILED", "CANCELLED")

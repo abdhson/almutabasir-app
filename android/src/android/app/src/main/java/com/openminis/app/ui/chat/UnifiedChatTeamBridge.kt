@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import java.util.concurrent.atomic.AtomicLong
 
 internal data class UnifiedTeamRunState(
     val lifecycle: RunLifecycleState = RunLifecycleState.IDLE,
@@ -61,6 +62,7 @@ internal class UnifiedChatTeamBridge(
     private var controller: TeamRoomController? = null
     private var monitor: Job? = null
     private var runJob: Job? = null
+    private val startGeneration = AtomicLong(0)
 
     fun start(
         target: String,
@@ -70,9 +72,23 @@ internal class UnifiedChatTeamBridge(
         botRepository: BotRepository,
         providerRepository: ProviderRepository,
     ) {
-        cancel()
+        val generation = startGeneration.incrementAndGet()
+        val previousRun = runJob
+        controller?.cancel()
         runJob = scope.launch {
+            previousRun?.join()
+            if (startGeneration.get() != generation) return@launch
+            val previousController = controller
+            if (previousController != null) {
+                previousController.cancelAndJoin()
+                previousController.close()
+                if (startGeneration.get() != generation) return@launch
+                if (controller === previousController) controller = null
+            }
+            monitor?.cancel()
+            monitor = null
             val bots = botRepository.observeBots().first()
+            if (startGeneration.get() != generation) return@launch
             val botNames = bots.map { it.id to it.name }.toMap()
             val team = chooseTeam(target, teams, botNames)
             val baseConfig = team?.let(teamRepository::config)
@@ -86,7 +102,8 @@ internal class UnifiedChatTeamBridge(
                 _state.value = UnifiedTeamRunState(RunLifecycleState.FAILED, error = "لا يوجد فريق صالح لهذا الهدف")
                 return@launch
             }
-            val session = teamRepository.createSession(team, "دردشة موحدة · $chatSessionId")
+            val session = teamRepository.getOrCreateChatSession(team, "دردشة موحدة · $chatSessionId")
+            if (startGeneration.get() != generation) return@launch
             val teamController = TeamRoomController(context, database, com.openminis.app.multiagent.orchestration.TeamOrchestrator(database), session.id)
             controller = teamController
             monitor = launch {
@@ -116,22 +133,25 @@ internal class UnifiedChatTeamBridge(
     }
 
     fun cancel() {
-        controller?.cancel()
+        startGeneration.incrementAndGet()
+        val pendingRun = runJob
+        val activeController = controller
+        pendingRun?.cancel()
+        activeController?.cancel()
         scope.launch {
-            runJob?.join()
-            controller?.lifecycle?.first {
-                it == RunLifecycleState.CANCELLED ||
-                    it == RunLifecycleState.FAILED ||
-                    it == RunLifecycleState.COMPLETED
-            }
+            pendingRun?.join()
+            activeController?.cancelAndJoin()
+            activeController?.close()
             monitor?.cancel()
             monitor = null
-            runJob = null
+            if (controller === activeController) controller = null
+            if (runJob === pendingRun) runJob = null
         }
     }
 
     fun close() {
         cancel()
+        controller?.close()
         scope.cancel()
     }
 

@@ -30,6 +30,11 @@ class AgentTeamRepository(private val database: AppDatabase) {
 
     suspend fun latestSessionForTeam(teamId: String): TeamSessionEntity? = dao.latestSession(teamId)
 
+    /** Reuse the team session belonging to this unified-chat thread; serialize create-on-miss. */
+    suspend fun getOrCreateChatSession(team: AgentTeamEntity, title: String): TeamSessionEntity = database.withTransaction {
+        findSessionForTitle(dao.observeSessions(team.id).first(), title) ?: createSession(team, title)
+    }
+
     suspend fun save(config: AgentTeamConfig): AgentTeamEntity {
         val value = config.clamped()
         val entity = AgentTeamEntity(value.id, value.name.trim(), value.description.trim(), value.orchestrationMode.name, value.captainBotId, JSONArray(value.memberBotIds).toString(), value.autoSendEnabled, value.requireApprovalForDestructiveTools, value.maxRounds, value.maxHopsPerTurn, value.maxTokensPerRun, value.maxCostUsdPerRun, value.perAgentTimeoutSec, value.showInternalDeliberationByDefault, value.createdAt, System.currentTimeMillis())
@@ -75,3 +80,6 @@ class AgentTeamRepository(private val database: AppDatabase) {
         )
     }.getOrNull()
 }
+
+internal fun findSessionForTitle(sessions: List<TeamSessionEntity>, title: String): TeamSessionEntity? =
+    sessions.firstOrNull { it.title == title }

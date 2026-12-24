@@ -35,7 +35,7 @@ class BatchRegressionTest {
     }
 
     @Test fun grokRoleDescriptionsAreDistinct() {
-        assertEquals(4, TeamPreset.roleDescriptions.distinct().size)
+        assertEquals(5, TeamPreset.roleDefinitions.map { it.second }.distinct().size)
     }
 
     @Test fun safetyNetKeepsUserAndLastAgentReplyAfterCompletedDraft() {

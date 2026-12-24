@@ -19,6 +19,7 @@ import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -345,6 +346,137 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `offline-first project workflow routes all roles and carries details into writer and correction`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<String>()
+        val team = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(
+            memberBotIds = listOf("captain", "coder", "critic", "writer"), maxHopsPerTurn = 6,
+        )
+        try {
+            orchestrator.runTurn(team, "session", "@all ابنِ NightCart: أداة طلبات Offline-first ومزامنة وتقرير CSV.", emptyMap(), AgentInvoker { request ->
+                calls += request.botId
+                when (calls.size) {
+                    1 -> answer("خطة NightCart: حفظ محلي أولاً، مزامنة WhatsApp عند عودة الاتصال، وتصدير CSV.", false, "[\"@coder\",\"@critic\",\"@coder\"]")
+                    2 -> {
+                        assertTrue(request.systemPrompt.contains("خطة NightCart"))
+                        answer("OrderRepository.kt: احفظ الطلب محلياً بحالة PENDING ثم زامن لاحقاً وصدّر الصفوف إلى CSV.", false, "[\"@critic\"]")
+                    }
+                    3 -> {
+                        assertTrue(request.systemPrompt.contains("OrderRepository.kt"))
+                        answer("وجدت ثغرتين: غياب مفتاح idempotency واحتمال استبدال تعديل أحدث أثناء المزامنة.", false, "[\"@writer\"]")
+                    }
+                    4 -> {
+                        assertTrue(request.systemPrompt.contains("NightCart"))
+                        assertTrue(request.systemPrompt.contains("WhatsApp"))
+                        assertTrue(request.systemPrompt.contains("idempotency"))
+                        answer("مرحباً بك في NightCart؛ احفظ طلبك الآن وسنزامنه عبر WhatsApp عند عودة الإنترنت.")
+                    }
+                    else -> error("unexpected project invocation ${calls.size}")
+                }
+            }).toList()
+            assertEquals(listOf("captain", "coder", "critic", "writer"), calls.toList())
+            assertEquals("COMPLETED", store.session.value!!.status)
+
+            orchestrator.runTurn(team, "session", "طبّق التصحيح واكتب الخلاصة النهائية.", emptyMap(), AgentInvoker { request ->
+                calls += request.botId
+                when (calls.size) {
+                    5 -> answer("سنصلح الآن ثغرتي المزامنة.", false, "[\"@coder\"]")
+                    6 -> {
+                        assertTrue(request.systemPrompt.contains("ثغرتي المزامنة"))
+                        answer("تم حفظ مفتاح idempotency ودمج التعديلات الأحدث.", false, "[\"@captain\",\"@captain\"]")
+                    }
+                    7 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
+                    else -> error("unexpected correction invocation ${calls.size}")
+                }
+            }).toList()
+            assertEquals(listOf("captain", "coder", "critic", "writer", "captain", "coder", "captain"), calls.toList())
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertEquals(2, store.messages.count { it.senderType == "USER" })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `fifty mixed prompts including blank long emoji email and code finish without routing leaks`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = AtomicInteger()
+        val team = config().copy(memberBotIds = listOf("captain"), maxRounds = 1, maxHopsPerTurn = 1)
+        val prompts = List(50) { index -> when (index % 10) {
+            0 -> ""
+            1 -> " \t\n  "
+            2 -> "😀🧪🛰️ رموز: <> {} [] / \\ ~"
+            3 -> "Arabic + English مختلط: Offline-first order sync"
+            4 -> "Contact user@mail.com; this @ is part of code: val email = \"user@mail.com\""
+            5 -> "@coder @critic نص طلب منشن متعدد $index"
+            6 -> "طلب طويل $index: " + "تفصيل-".repeat(700)
+            7 -> "```kotlin\nfun saveOrder(id: String) = queue.add(id)\n```"
+            8 -> "مرحبا $index، أريد مراجعة تقرير CSV"
+            else -> "!@#$%^&*()_+-=$index"
+        } }
+        try {
+            withTimeout(30_000) {
+                prompts.forEachIndexed { index, prompt ->
+                    orchestrator.runTurn(team, "session", prompt, emptyMap(), AgentInvoker {
+                        calls.incrementAndGet()
+                        answer("stress-response-$index")
+                    }).toList()
+                }
+            }
+            assertEquals(50, calls.get())
+            assertEquals(50, store.messages.count { it.senderType == "USER" })
+            assertEquals(50, store.messages.count { it.senderType == "AGENT" })
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertTrue(store.messages.any { it.senderType == "USER" && it.content.isBlank() })
+            assertTrue(store.messages.any { it.senderType == "USER" && it.content.contains("user@mail.com") })
+            assertTrue(store.messages.any { it.senderType == "USER" && it.content.length > 4_000 })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `provider timeouts become retryable terminal failures rather than cancelled or stuck sessions`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val attempts = AtomicInteger()
+        try {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain"), perAgentTimeoutSec = 1), "session", "اختبار مهلة المزود", emptyMap(), AgentInvoker {
+                attempts.incrementAndGet()
+                awaitCancellation()
+            }).toList()
+            assertEquals(3, attempts.get())
+            assertEquals("FAILED", store.session.value!!.status)
+            assertFalse(store.traces.any { it.event == "run_cancelled" })
+            assertTrue(store.messages.any { it.messageKind == "ERROR" && it.content.contains("انتهت مهلة") })
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `provider 429 and 500 failures exhaust bounded retries and persist a terminal error`() = runBlocking {
+        for (code in listOf(429, 500)) {
+            val store = RuntimeDao()
+            val orchestrator = TeamOrchestrator(store.dao)
+            val attempts = AtomicInteger()
+            try {
+                orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "اختبار خطأ المزود", emptyMap(), AgentInvoker {
+                    attempts.incrementAndGet()
+                    error("HTTP $code simulated")
+                }).toList()
+                assertEquals("HTTP $code", 3, attempts.get())
+                assertEquals("HTTP $code", "FAILED", store.session.value!!.status)
+                assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.content.contains("HTTP $code") })
+            } finally { orchestrator.close() }
+        }
+    }
+
+    @Test fun `empty provider response reports Arabic error and never completes successfully`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        try {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "اختبار رد فارغ", emptyMap(), AgentInvoker {
+                AgentInvocationResult(rawText = "")
+            }).toList()
+            assertEquals("FAILED", store.session.value!!.status)
+            assertTrue(store.messages.any { it.content.contains("لم يُرجع الوكيل محتوى") })
+        } finally { orchestrator.close() }
+    }
+
     @Test fun `session messages survive orchestrator recreation and remain available as context`() = runBlocking {
         val store = RuntimeDao()
         val first = TeamOrchestrator(store.dao)
@@ -385,15 +517,15 @@ class TeamOrchestratorRuntimeTest {
         val calls = CopyOnWriteArrayList<AgentInvocation>()
         try {
             val team = config(OrchestrationMode.DEBATE_4PHASE).copy(
-                memberBotIds = listOf("captain", "coder", "critic"), maxRounds = 1,
+                memberBotIds = listOf("captain", "coder", "critic", "writer"), maxRounds = 1,
             )
             orchestrator.runTurn(team, "session", "@all وزّع الأدوار على الفريق", emptyMap(), AgentInvoker {
                 calls += it
                 answer("نتيجة ${it.botId}")
             }).toList()
 
-            assertEquals(listOf("captain", "coder", "critic"), calls.map { it.botId }.sorted())
-            assertEquals(3, store.messages.count { it.senderType == "AGENT" })
+            assertEquals(listOf("captain", "coder", "critic", "writer"), calls.map { it.botId }.sorted())
+            assertEquals(4, store.messages.count { it.senderType == "AGENT" })
         } finally { orchestrator.close() }
     }
 

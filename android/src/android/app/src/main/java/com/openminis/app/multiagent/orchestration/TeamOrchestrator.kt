@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
@@ -400,7 +401,16 @@ class TeamOrchestrator internal constructor(
 
     private suspend fun invokeWithRetry(invoker: AgentInvoker, request: AgentInvocation): AgentInvocationResult {
         var attempt = 0
-        while (true) try { return withTimeout(request.timeoutMs) { invoker.invoke(request) } } catch (e: Throwable) {
+        while (true) try {
+            return withTimeout(request.timeoutMs) { invoker.invoke(request) }
+        } catch (e: TimeoutCancellationException) {
+            // withTimeout cancels only its child. Preserve caller/user cancellation,
+            // but report an exhausted provider deadline as an ordinary run failure.
+            currentCoroutineContext().ensureActive()
+            val timeoutError = IllegalStateException("انتهت مهلة استجابة الوكيل بعد ${request.timeoutMs / 1_000L} ثانية.", e)
+            if (++attempt >= 3) throw timeoutError
+            delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
+        } catch (e: Throwable) {
             if (e is CancellationException) throw e
             val retryable = (e as? com.openminis.app.data.model.LLMError)?.isRetryable == true ||
                 e.message?.contains("429") == true || Regex("\\b5\\d{2}\\b").containsMatchIn(e.message.orEmpty())
