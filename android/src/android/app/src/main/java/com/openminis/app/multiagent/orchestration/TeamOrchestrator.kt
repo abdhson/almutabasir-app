@@ -350,12 +350,16 @@ class TeamOrchestrator internal constructor(
             } else {
                 val explicitTargets = explicitUserMentionTargets(userPrompt, safeConfig, identitiesByBot)
                 if (explicitTargets != null) {
-                    explicitTargets.map { botId ->
-                        dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
+                    if (explicitTargets.size == 1) {
+                        runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, explicitTargets.single())
+                    } else {
+                        explicitTargets.map { botId ->
+                            dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
+                        }
                     }
                 } else when (safeConfig.orchestrationMode) {
                     OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
-                    OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state)
+                    OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, safeConfig.captainBotId)
                     OrchestrationMode.ORCHESTRATOR_WORKER -> runWorkers(safeConfig, mailbox, userPrompt, sessionId, state, subTasks, turnId, safety)
                     OrchestrationMode.DEBATE_4PHASE -> runDebate(safeConfig, mailbox, userPrompt, safety, sessionId, state)
                 }
@@ -475,9 +479,9 @@ class TeamOrchestrator internal constructor(
         return output
     }
 
-    private suspend fun runMentionChat(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState): List<ActorResult> {
+    private suspend fun runMentionChat(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState, initialBotId: String): List<ActorResult> {
         val output = mutableListOf<ActorResult>()
-        var nextBotId = c.captainBotId
+        var nextBotId = initialBotId
         var currentPrompt = prompt
         for (hop in 1..c.maxHopsPerTurn) {
             checkpoint(state)
