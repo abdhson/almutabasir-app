@@ -486,10 +486,30 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestratorA.close(); orchestratorB.close() }
     }
 
+    @Test fun `similar answers in separate turns are not suppressed as within-turn duplicates`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val oneBot = config().copy(memberBotIds = listOf("captain"))
+        try {
+            listOf("4815", "4816").forEach { version ->
+                orchestrator.runTurn(oneBot, "session", "تحقق من إصدار الطلب $version", emptyMap(), AgentInvoker {
+                    answer("تم التحقق من إصدار السجل $version، والطلب محفوظ محلياً.")
+                }).toList()
+            }
+            val replies = store.messages.filter { it.senderType == "AGENT" }
+            assertEquals(2, replies.size)
+            assertTrue(replies.all { it.messageKind == "FINAL" })
+            assertTrue(replies[0].content.contains("4815"))
+            assertTrue(replies[1].content.contains("4816"))
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally { orchestrator.close() }
+    }
+
     @Test fun `sixty mixed prompts including blank long emoji email and code finish without routing leaks`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
         val calls = AtomicInteger()
+        val invokedPrompts = CopyOnWriteArrayList<String>()
         val team = config().copy(memberBotIds = listOf("captain"), maxRounds = 1, maxHopsPerTurn = 1)
         val prompts = List(60) { index -> when (index % 12) {
             0 -> ""
@@ -510,6 +530,7 @@ class TeamOrchestratorRuntimeTest {
                 prompts.forEachIndexed { index, prompt ->
                     orchestrator.runTurn(team, "session", prompt, emptyMap(), AgentInvoker {
                         calls.incrementAndGet()
+                        invokedPrompts += it.userPrompt
                         answer("stress-response-$index")
                     }).toList()
                 }
@@ -517,7 +538,10 @@ class TeamOrchestratorRuntimeTest {
             assertEquals("كل مدخل من الستين يمر عبر الوكيل مرة واحدة", 60, calls.get())
             assertEquals("كل مدخل يحفظ مرة واحدة", 60, store.messages.count { it.senderType == "USER" })
             assertEquals("كل تشغيل ينتج رداً واحداً", 60, store.messages.count { it.senderType == "AGENT" })
-            assertEquals("COMPLETED", store.session.value!!.status)
+            assertEquals("كل رد ضغط مرئي نهائي لا STATUS مكرر", 60, store.messages.count { it.senderType == "AGENT" && it.messageKind == "FINAL" })
+            assertTrue(store.messages.filter { it.senderType == "AGENT" }.all { it.messageKind == "FINAL" })
+            assertEquals("يصل كل prompt إلى الوكيل مرة واحدة وبالترتيب", prompts, invokedPrompts.toList())
+            assertEquals("تنتهي كل جولات الضغط بحالة نهائية", "COMPLETED", store.session.value!!.status)
             assertTrue("تُحفظ المدخلات الفارغة/المسافات دون تعليق", store.messages.any { it.senderType == "USER" && it.content.isBlank() })
             assertTrue("لا تُفسر @ داخل البريد على أنها توجيه", store.messages.any { it.senderType == "USER" && it.content.contains("user@mail.com") })
             assertTrue("يصل النص الطويل كاملاً إلى التخزين", store.messages.any { it.senderType == "USER" && it.content.length > 4_000 })
@@ -569,7 +593,7 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
-    @Test fun `draft-only provider result receives a final fallback and terminal state`() = runBlocking {
+    @Test fun `single-bot DRAFT response is surfaced as one final without duplicate`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
         try {
@@ -578,7 +602,7 @@ class TeamOrchestratorRuntimeTest {
             }).toList()
             val drafts = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "DRAFT" }
             val finals = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }
-            assertEquals(1, drafts.size)
+            assertTrue("البوت المنفرد يحوّل DRAFT إلى FINAL بدلاً من حفظ مسودة منفصلة", drafts.isEmpty())
             assertEquals(1, finals.size)
             assertEquals("نتيجة قابلة للعرض", finals.single().content)
             assertEquals("COMPLETED", store.session.value!!.status)

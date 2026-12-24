@@ -214,8 +214,7 @@ class TeamOrchestrator internal constructor(
         val simpleRoster = isSimpleTeamRosterQuestion(userPrompt)
         val lightChat = isLightTeamChat(userPrompt)
         val simpleRequest = simpleGreeting || simpleRoster || lightChat
-        val priorMessages = dao.messages(sessionId).map { it.content }
-        val state = ControlState(safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot, priorMessages)
+        val state = ControlState(safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot)
         controls[sessionId] = state
         val mailbox = safeConfig.memberBotIds.associateWith { Channel<ActorMessage>(Channel.BUFFERED) }
         val actors = mailbox.mapValues { (botId, channel) -> launch {
@@ -561,7 +560,7 @@ class TeamOrchestrator internal constructor(
 
     private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>, val round: Int, val hop: Int)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
-    private class ControlState(private val maxTokens: Int, val stepTimeoutMs: Long, private val identities: Map<String, TeamAgentIdentity>, priorMessages: Collection<String>) {
+    private class ControlState(private val maxTokens: Int, val stepTimeoutMs: Long, private val identities: Map<String, TeamAgentIdentity>) {
         val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
         @Volatile var interruption: String? = null
@@ -585,7 +584,9 @@ class TeamOrchestrator internal constructor(
         }
         @Synchronized fun hasBudget(): Boolean = usedTokens < maxTokens
         @Synchronized fun isOverBudget(): Boolean = usedTokens > maxTokens
-        private val seenMessages = priorMessages.map(::normalizeTeamMessage).filter(String::isNotBlank).toMutableSet()
+        // Suppress near-duplicates only within this run. Prior turns belong to user history,
+        // and comparing against them can wrongly hide a valid new answer on a later turn.
+        private val seenMessages = mutableSetOf<String>()
         @Synchronized fun isDuplicate(botId: String, round: Int, message: String): Boolean {
             if (message.isBlank()) return false
             val normalized = normalizeTeamMessage(message)
