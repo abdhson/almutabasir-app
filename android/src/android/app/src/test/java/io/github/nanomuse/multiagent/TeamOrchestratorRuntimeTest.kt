@@ -289,12 +289,12 @@ class TeamOrchestratorRuntimeTest {
         val started = CompletableDeferred<Unit>()
         try {
             val first = launch {
-                orchestrator.runTurn(config(), "session", "حلل المسألة", emptyMap(), AgentInvoker {
+                orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "حلل المسألة", emptyMap(), AgentInvoker {
                     started.complete(Unit); CompletableDeferred<Unit>().await(); answer()
                 }).collect()
             }
             withTimeout(5_000) { started.await() }
-            orchestrator.runTurn(config(), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }).toList()
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }).toList()
             withTimeout(5_000) { first.join() }
             assertTrue(first.isCancelled)
             assertEquals("COMPLETED", store.session.value!!.status)
