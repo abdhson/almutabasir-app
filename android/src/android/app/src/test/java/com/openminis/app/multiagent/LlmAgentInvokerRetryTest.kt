@@ -7,7 +7,9 @@ import com.openminis.app.data.model.LLMResponse
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.multiagent.model.AgentInvocation
 import com.openminis.app.multiagent.orchestration.LlmAgentInvoker
+import com.openminis.app.multiagent.orchestration.MAX_TEAM_RETRY_DELAY_MS
 import com.openminis.app.multiagent.orchestration.RunPolicy
+import com.openminis.app.multiagent.orchestration.defaultRetryDelayMs
 import com.openminis.app.provider.LLMProvider
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.LLMStreamChunk
@@ -99,6 +101,53 @@ class LlmAgentInvokerRetryTest {
         val error = runCatching { job.await() }.exceptionOrNull()
         assertTrue(error is CancellationException)
         assertEquals(1, calls.get())
+    }
+
+    @Test fun `extreme Retry-After is capped even after positive jitter`() {
+        repeat(100) {
+            assertEquals(MAX_TEAM_RETRY_DELAY_MS, defaultRetryDelayMs(2, 999_999))
+        }
+    }
+
+    @Test fun `negative Retry-After falls back to bounded exponential delay`() {
+        repeat(100) {
+            val delay = defaultRetryDelayMs(2, -99)
+            assertTrue(delay in 250L..313L)
+        }
+    }
+
+    @Test fun `zero Retry-After does not create a negative or zero first retry delay`() {
+        repeat(100) {
+            assertTrue(defaultRetryDelayMs(2, 0) in 250L..313L)
+        }
+    }
+
+    @Test fun `server Retry-After is respected while jitter remains below the hard cap`() {
+        repeat(100) {
+            val delay = defaultRetryDelayMs(2, 10)
+            assertTrue(delay in 10_000L..12_500L)
+        }
+    }
+
+    @Test fun `unhinted exponential schedule stays within 30 second watchdog allowance`() {
+        for (attempt in 2..100) {
+            val delay = defaultRetryDelayMs(attempt, null)
+            assertTrue("attempt=$attempt delay=$delay", delay in 250L..5_001L)
+            assertTrue(delay <= MAX_TEAM_RETRY_DELAY_MS)
+        }
+    }
+
+    @Test fun `Retry-After at the hard cap never adds time beyond watchdog reservation`() {
+        repeat(100) {
+            assertTrue(defaultRetryDelayMs(3, 30) <= MAX_TEAM_RETRY_DELAY_MS)
+        }
+    }
+
+    @Test fun `large attempt ordinal cannot overflow exponential shift`() {
+        repeat(100) {
+            val delay = defaultRetryDelayMs(Int.MAX_VALUE, null)
+            assertTrue(delay in 4_000L..5_001L)
+        }
     }
 
     private fun request(timeoutMs: Long = 1_000, fallback: String? = null) = AgentInvocation(

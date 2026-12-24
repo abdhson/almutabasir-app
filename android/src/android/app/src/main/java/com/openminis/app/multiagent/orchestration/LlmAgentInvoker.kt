@@ -43,7 +43,7 @@ class LlmAgentInvoker(
             request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_started", null)
             try {
                 val result = withTimeout(request.timeoutMs.coerceAtMost(runPolicy.timeoutMs)) {
-                    invokeOnce(request, attemptModelId)
+                    invokeOnce(request, attemptModelId, totalAttempts)
                 }
                 onEvent(request.botId, RunEvent.Completed(request.botId, result.latencyMs))
                 request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_completed", null)
@@ -91,7 +91,7 @@ class LlmAgentInvoker(
         else -> null
     }
 
-    private suspend fun invokeOnce(request: AgentInvocation, modelId: String): AgentInvocationResult {
+    private suspend fun invokeOnce(request: AgentInvocation, modelId: String, attempt: Int): AgentInvocationResult {
         val provider = providersByModel[modelId] ?: error("No provider configured for model $modelId")
         val resolvedTools = TeamToolAllowList.resolve(request.allowedToolIds, toolsById.keys)
         val tools = resolvedTools.localToolIds.mapNotNull { toolsById[it] }
@@ -114,7 +114,11 @@ class LlmAgentInvoker(
                     text.append(chunk.text)
                     onEvent(request.botId, RunEvent.Delta(request.botId, chunk.text))
                 }
-                is LLMStreamChunk.Usage -> { inputTokens = chunk.usage.inputTokens; outputTokens = chunk.usage.outputTokens }
+                is LLMStreamChunk.Usage -> {
+                    inputTokens = chunk.usage.inputTokens
+                    outputTokens = chunk.usage.outputTokens
+                    request.onUsage(attempt, inputTokens, outputTokens)
+                }
                 is LLMStreamChunk.ToolCallComplete -> calls += ToolCallRequest(chunk.id, chunk.name, chunk.args.toString())
                 else -> Unit
             }
@@ -123,13 +127,15 @@ class LlmAgentInvoker(
     }
 }
 
+internal const val MAX_TEAM_RETRY_DELAY_MS = 30_000L
+
 internal fun defaultRetryDelayMs(attempt: Int, retryAfterSeconds: Int?): Long {
     // Attempt 2 is the first retry, so it keeps the 250 ms initial backoff.
     val exponential = (250L * (1L shl (attempt - 2).coerceIn(0, 4))).coerceAtMost(4_000L)
-    val serverDelay = retryAfterSeconds?.coerceIn(0, 30)?.times(1_000L) ?: 0L
+    val serverDelay = retryAfterSeconds?.coerceIn(0, (MAX_TEAM_RETRY_DELAY_MS / 1_000L).toInt())?.times(1_000L) ?: 0L
     val base = maxOf(exponential, serverDelay)
     val jitter = if (base == 0L) 0L else kotlin.random.Random.nextLong(0L, (base / 4L).coerceAtLeast(1L) + 1L)
-    return base + jitter
+    return (base + jitter).coerceAtMost(MAX_TEAM_RETRY_DELAY_MS)
 }
 
 data class TeamToolAllowList(val localToolIds: Set<String>, val externalMcpIds: Set<String>) {
