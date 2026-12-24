@@ -327,8 +327,10 @@ appId: io.github.almutabasir.app
     visible: "البوتات والفرق داخل الدردشة"
     timeout: 10000
 - tapOn: "البوتات والفرق داخل الدردشة"
-- extendedWaitUntil:
-    visible: "@captain"
+- scrollUntilVisible:
+    element:
+      text: "@captain"
+    direction: DOWN
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
@@ -351,8 +353,10 @@ appId: io.github.almutabasir.app
     visible: "البوتات والفرق داخل الدردشة"
     timeout: 10000
 - tapOn: "البوتات والفرق داخل الدردشة"
-- extendedWaitUntil:
-    visible: "@coder"
+- scrollUntilVisible:
+    element:
+      text: "@coder"
+    direction: DOWN
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
@@ -368,8 +372,10 @@ appId: io.github.almutabasir.app
     visible: "البوتات والفرق داخل الدردشة"
     timeout: 10000
 - tapOn: "البوتات والفرق داخل الدردشة"
-- extendedWaitUntil:
-    visible: "@critic"
+- scrollUntilVisible:
+    element:
+      text: "@critic"
+    direction: DOWN
     timeout: 20000
 - tapOn: "@critic"
 - tapOn: "@critic.*"
