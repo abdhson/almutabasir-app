@@ -192,6 +192,11 @@ appId: io.github.almutabasir.app
 - inputText: "maestro-bot"
 - tapOn: "تعليمات النظام"
 - inputText: "Reply briefly and identify yourself as maestro-bot."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "اختيار النموذج"
+    direction: DOWN
 - tapOn: "اختيار النموذج"
 - extendedWaitUntil:
     visible: "اختيار نموذج البوت"
