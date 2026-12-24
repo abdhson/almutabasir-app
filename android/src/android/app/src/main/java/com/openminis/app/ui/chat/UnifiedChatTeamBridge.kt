@@ -73,8 +73,15 @@ internal class UnifiedChatTeamBridge(
         cancel()
         runJob = scope.launch {
             val bots = botRepository.observeBots().first()
-            val team = chooseTeam(target, teams, bots.map { it.id to it.name }.toMap())
-            val config = team?.let(teamRepository::config)
+            val botNames = bots.map { it.id to it.name }.toMap()
+            val team = chooseTeam(target, teams, botNames)
+            val baseConfig = team?.let(teamRepository::config)
+            val requestedBot = team?.let { resolveBotTarget(target, it, botNames) }
+            val config = when {
+                baseConfig == null -> null
+                requestedBot == null -> baseConfig
+                else -> baseConfig.copy(captainBotId = requestedBot, memberBotIds = listOf(requestedBot))
+            }
             if (team == null || config == null) {
                 _state.value = UnifiedTeamRunState(RunLifecycleState.FAILED, error = "لا يوجد فريق صالح لهذا الهدف")
                 return@launch
@@ -143,6 +150,18 @@ internal class UnifiedChatTeamBridge(
                     }
                 }
             }.getOrNull()
+    }
+
+    private fun resolveBotTarget(target: String, team: AgentTeamEntity, botNames: Map<String, String>): String? {
+        val normalized = target.trim().removePrefix("@").lowercase()
+        if (normalized.isBlank() || normalized == "all") return null
+        return runCatching {
+            JSONArray(team.memberBotIdsJson).let { ids ->
+                (0 until ids.length()).map { ids.getString(it) }.firstOrNull { botId ->
+                    botNames[botId].orEmpty().trim().removePrefix("@").equals(normalized, ignoreCase = true)
+                }
+            }
+        }.getOrNull()
     }
 
     private fun toChatMessage(message: TeamMessageEntity): UnifiedTeamChatMessage {
