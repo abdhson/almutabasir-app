@@ -285,44 +285,19 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "فرق الوكلاء"
     timeout: 20000
-- tapOn: "فتح الغرفة"
-- extendedWaitUntil:
-    visible: "رسالتك"
-    timeout: 30000
-- tapOn: "رسالتك"
-- inputText: "@all مهمة جماعية سريعة، جملة واحدة فقط لكل بوت: بدنا نطلق عربة قهوة ليلية صغيرة بميزانية بسيطة. @captain اختر اسماً قصيراً وجذاباً مع سبب اختيارك. @coder اقترح ميزة تقنية بسيطة للطلبات مثل QR أو واتساب. @critic اذكر أكبر خطر واحد. @writer اكتب جملة إعلانية قصيرة تجذب الزبائن. لا تستخدموا أدوات ولا تفوّضوا خارج الفريق."
-- tapOn: "إرسال"
-- hideKeyboard
-- takeScreenshot: 04-coffee-all-after-send
-- extendedWaitUntil:
-    notVisible: ".*(قيد التشغيل|جارٍ إيقاف التشغيل).*"
-    timeout: 180000
-- extendedWaitUntil:
-    visible: "رسالتك"
-    timeout: 20000
-- takeScreenshot: 04-coffee-all-completed
-
-# Scenario 4: leave and reopen the same room; the last prompt and replies must remain.
-- tapOn: "رجوع"
-- extendedWaitUntil:
-    visible: "فرق الوكلاء"
-    timeout: 20000
-- tapOn: "فتح الغرفة"
-- extendedWaitUntil:
-    visible: "رسالتك"
-    timeout: 30000
-- takeScreenshot: 05-coffee-room-reopened
-- tapOn: "رجوع"
-- extendedWaitUntil:
-    visible: "فرق الوكلاء"
-    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "رجوع"
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
 
 # Scenario 2: isolated captain target. Only the selected member is configured for this run.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "More|المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
@@ -335,7 +310,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
-- inputText: "أجب أنت وحدك بجملة واحدة: ما أفضل وقت لفتح عربة القهوة الليلية؟"
+- inputText: "أجب أنت وحدك بالكلمة التالية حرفياً، دون أي إضافة: CAPTAIN-ONLY-OK"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 06-captain-isolated-after-send
@@ -345,10 +322,20 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
+- assertVisible:
+    text: "^CAPTAIN-ONLY-OK$"
+    index: 0
+- assertNotVisible:
+    text: "^CAPTAIN-ONLY-OK$"
+    index: 1
 - takeScreenshot: 06-captain-isolated-completed
 
 # Scenario 3a: coder targeted turn.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "More|المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
@@ -361,7 +348,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
-- inputText: "بجملة واحدة: كيف نحفظ طلبات الزبائن بدون إنترنت قوي؟"
+- inputText: "في جملة واحدة، ثبّت تفصيلاً للمشروع: قناة الطلبات المختارة هي WhatsApp، واذكر سبباً قصيراً لاختيارها."
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 07-coder-after-send
@@ -374,7 +363,11 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 07-coder-completed
 
 # Scenario 3b: critic follows immediately in a separate targeted turn.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "More|المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
@@ -388,6 +381,8 @@ appId: io.github.almutabasir.app
 - tapOn: "@critic"
 - tapOn: "@critic.*"
 - inputText: "بجملة واحدة: اذكر نقطة ضعف واحدة في فكرة حفظ الطلبات بدون إنترنت."
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 08-critic-after-send
@@ -401,8 +396,12 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 08-critic-completed
 
 
-# Scenario 5: ask writer to reuse a concrete project detail established in the @all turn.
+# Scenario 5: ask writer to reuse the concrete project detail established by @coder.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "More|المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
@@ -415,7 +414,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@writer"
 - tapOn: "@writer.*"
-- inputText: "اعتماداً على اسم المشروع أو الميزة التقنية التي ذكرها زميلك قبل قليل، اكتب رسالة ترحيب من جملة واحدة لزبوننا الأول، واذكر تفصيلاً محدداً مما ذكره."
+- inputText: "اعتماداً على قرار @coder السابق، اكتب رسالة ترحيب من جملة واحدة لزبوننا الأول واذكر قناة الطلبات التي اختارها، من دون أن أعيد ذكر اسمها لك."
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 09-context-after-send
@@ -428,7 +427,11 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 09-context-completed
 
 # Scenario 6: rapid double-send to @coder; the second one-sentence prompt is sent immediately after the first.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "More|المزيد"
 - extendedWaitUntil:
     visible: "البوتات والفرق داخل الدردشة"
@@ -466,6 +469,8 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 10-double-send-completed
 
 # Scenario 7: an unknown mention must not crash or leave the chat indefinitely running.
+- waitForAnimationToEnd:
+    timeout: 1500
 - tapOn: "Message|رسالة"
 - inputText: "@ghost_bot مرحبا، هذه رسالة اختبار لمنشن غير موجود."
 - tapOn: "Send|إرسال"

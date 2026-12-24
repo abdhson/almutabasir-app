@@ -129,7 +129,9 @@ jobs:
             adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
             adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
             timeout --kill-after=30s 15m maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" -e TEST_EMAIL="$TEST_EMAIL" -e TEST_PASSWORD="$TEST_PASSWORD" -e TEST_API_KEY="$TEST_API_KEY" -e TEST_API_BASE_URL="$TEST_API_BASE_URL" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml" --test-output-dir "$GITHUB_WORKSPACE/e2e-artifacts/screenshots" --debug-output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-debug"; printf '%s\n' "$?" > "$GITHUB_WORKSPACE/e2e-artifacts/maestro-exit-code.txt"
-            timeout --kill-after=5s 20s adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt" || true
+            timeout --kill-after=5s 45s adb logcat -d -b crash > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash-buffer.log" || true
+            timeout --kill-after=5s 45s adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt" || true
+            grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Application Not Responding|ACRA|${PACKAGE_NAME}" "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt" > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash.log" || true
             timeout --kill-after=5s 20s adb shell screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/final-screen.png" || true
             timeout --kill-after=5s 20s adb shell uiautomator dump /sdcard/window-after.xml >/dev/null 2>&1 || true
             timeout --kill-after=5s 20s adb pull /sdcard/window-after.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-after.xml" >/dev/null 2>&1 || true
