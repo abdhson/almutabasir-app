@@ -22,7 +22,10 @@ data class AgentTeamConfig(
     val createdAt: Long = System.currentTimeMillis(), val updatedAt: Long = System.currentTimeMillis(),
 ) {
     init {
-        require(memberBotIds.size in 2..6) { "A team must contain 2 to 6 bots" }
+        // Persisted teams still require 2..6 members in AgentTeamEditorSheet.
+        // Unified chat may create an ephemeral one-member config for an isolated
+        // bot target, so the runtime model must accept that narrowed execution.
+        require(memberBotIds.size in 1..6) { "A team run must contain 1 to 6 bots" }
         require(captainBotId in memberBotIds) { "Captain must be a team member" }
         require(maxRounds in 1..10 && maxHopsPerTurn in 1..20)
         require(maxTokensPerRun > 0 && perAgentTimeoutSec > 0)
