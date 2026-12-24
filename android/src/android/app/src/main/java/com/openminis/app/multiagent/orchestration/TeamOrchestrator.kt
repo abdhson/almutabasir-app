@@ -338,6 +338,11 @@ class TeamOrchestrator internal constructor(
                     if (lightChat && envelope.kind != MessageKind.ERROR) {
                         envelope = envelope.copy(kind = MessageKind.FINAL, mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
                     }
+                    // A provider may label a response FINAL while explicitly handing off and
+                    // leaving done=false. Keep the persisted/UI kind consistent with its control flow.
+                    if (!envelope.done && envelope.kind == MessageKind.FINAL && envelope.mentions.isNotEmpty()) {
+                        envelope = envelope.copy(kind = MessageKind.HANDOFF)
+                    }
                     // An isolated bot has no teammate to continue a DRAFT; treat its plain-text answer as final.
                     // Otherwise the completion fallback persists the same answer again under a second ID.
                     if (safeConfig.memberBotIds.distinct().size == 1 && envelope.kind == MessageKind.DRAFT &&
