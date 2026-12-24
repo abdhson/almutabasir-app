@@ -219,7 +219,10 @@ class TeamOrchestrator internal constructor(
         val simpleRoster = isSimpleTeamRosterQuestion(userPrompt)
         val lightChat = isLightTeamChat(userPrompt)
         val simpleRequest = simpleGreeting || simpleRoster || lightChat
-        val state = ControlState(safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot)
+        val state = ControlState(
+            safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot,
+            safeConfig.maxApiCallsPerRun, safeConfig.maxRetriesPerRun, safeConfig.maxDurationSec * 1_000L,
+        )
         state.turnId = turnId
         controls[sessionId] = state
         val heartbeat = launch {
@@ -271,7 +274,8 @@ class TeamOrchestrator internal constructor(
                     )
                     val request = AgentInvocation(botId, prompt, effectivePrompt,
                         if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
-                        safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation,
+                        minOf(safeConfig.perAgentTimeoutSec * 1_000L, state.remainingDurationMs()), modelIdsByBot[botId], fallbackModelId, reservation,
+                        onAttemptStart = { _, isRetry -> state.claimApiAttempt(isRetry) },
                         onAttemptTrace = { attempt, modelId, event, reason ->
                             val attemptTrace = AgentRunTrace(sessionId, turnId, botId, emptyList(), event, System.currentTimeMillis(), 0,
                                 error = reason, metadataJson = JSONObject().put("attempt", attempt).put("model", modelId).toString())
@@ -612,7 +616,14 @@ class TeamOrchestrator internal constructor(
 
     private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>, val round: Int, val hop: Int)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
-    private class ControlState(private val maxTokens: Int, val stepTimeoutMs: Long, private val identities: Map<String, TeamAgentIdentity>) {
+    private class ControlState(
+        private val maxTokens: Int,
+        val stepTimeoutMs: Long,
+        private val identities: Map<String, TeamAgentIdentity>,
+        private val maxApiCalls: Int,
+        private val maxRetries: Int,
+        private val maxDurationMs: Long,
+    ) {
         lateinit var turnId: String
         val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
@@ -630,6 +641,17 @@ class TeamOrchestrator internal constructor(
         val usageByBot = mutableMapOf<String, Pair<Int, Int>>()
         private var usedTokens = 0L
         private var reservedTokens = 0L
+        private val runStartedAt = System.currentTimeMillis()
+        private var apiCalls = 0
+        private var retries = 0
+        @Synchronized fun remainingDurationMs(): Long = (maxDurationMs - (System.currentTimeMillis() - runStartedAt)).coerceAtLeast(1L)
+        @Synchronized fun claimApiAttempt(isRetry: Boolean) {
+            if (System.currentTimeMillis() - runStartedAt >= maxDurationMs) throw TeamResourceLimitException("انتهت المدة الإجمالية المسموحة للتشغيل")
+            if (apiCalls >= maxApiCalls) throw TeamResourceLimitException("تم بلوغ سقف استدعاءات API ($maxApiCalls)")
+            if (isRetry && retries >= maxRetries) throw TeamResourceLimitException("تم بلوغ سقف إعادة المحاولة ($maxRetries)")
+            apiCalls += 1
+            if (isRetry) retries += 1
+        }
         @Synchronized fun reserveTokens(limit: Int): Int = (maxTokens.toLong() - usedTokens - reservedTokens).coerceIn(0, limit.toLong()).toInt().also { reservedTokens += it }
         @Synchronized fun releaseTokens(reservation: Int) { reservedTokens -= reservation }
         @Synchronized fun addTokens(input: Int, output: Int) {
@@ -654,6 +676,8 @@ class TeamOrchestrator internal constructor(
             return left.intersect(right).size.toDouble() / left.union(right).size.coerceAtLeast(1)
         }
     }
+
+    private class TeamResourceLimitException(message: String) : IllegalStateException(message)
 
     companion object {
         private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done. The message field is displayed to the user: it must contain only the natural-language answer, never handoff/routing metadata, mentions arrays, bot IDs, UUIDs, JSON control fields or internal delegation instructions. Put routing only in the structured mentions field."

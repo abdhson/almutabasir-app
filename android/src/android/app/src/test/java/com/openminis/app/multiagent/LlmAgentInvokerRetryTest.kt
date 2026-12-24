@@ -26,11 +26,13 @@ class LlmAgentInvokerRetryTest {
     @Test fun `temporary failure retries once and forwards Retry-After to delay policy`() = runBlocking {
         val calls = AtomicInteger()
         val observed = mutableListOf<Pair<Int, Int?>>()
+        val gates = mutableListOf<Pair<Int, Boolean>>()
         val provider = FakeProvider { if (calls.incrementAndGet() == 1) throw LLMError.TransientError("server busy", retryAfterS = 2) else response("ok") }
         val invoker = LlmAgentInvoker(mapOf("primary" to provider), "primary", runPolicy = RunPolicy(maxAttempts = 3), retryDelayMs = { attempt, hint -> observed += attempt to hint; 0L })
-        assertEquals("ok", invoker.invoke(request()).rawText)
+        assertEquals("ok", invoker.invoke(request().copy(onAttemptStart = { attempt, retry -> gates += attempt to retry })).rawText)
         assertEquals(2, calls.get())
         assertEquals(listOf(2 to 2), observed)
+        assertEquals(listOf(1 to false, 2 to true), gates)
     }
 
     @Test fun `auth error is not retried and fallback remains one separately counted attempt`() = runBlocking {
@@ -61,13 +63,15 @@ class LlmAgentInvokerRetryTest {
     @Test fun `fallback shares the total attempt cap after repeated rate limit`() = runBlocking {
         val primaryCalls = AtomicInteger()
         val fallbackCalls = AtomicInteger()
+        val gates = mutableListOf<Pair<Int, Boolean>>()
         val invoker = LlmAgentInvoker(
             mapOf("primary" to FakeProvider { if (primaryCalls.incrementAndGet() <= 2) throw LLMError.RateLimited(retryAfterS = 1) else response("unexpected") }, "fallback" to FakeProvider { fallbackCalls.incrementAndGet(); response("ok") }),
             "primary", runPolicy = RunPolicy(maxAttempts = 3), retryDelayMs = { _, _ -> 0L },
         )
-        assertEquals("ok", invoker.invoke(request(fallback = "fallback")).rawText)
+        assertEquals("ok", invoker.invoke(request(fallback = "fallback").copy(onAttemptStart = { attempt, retry -> gates += attempt to retry })).rawText)
         assertEquals(2, primaryCalls.get())
         assertEquals(1, fallbackCalls.get())
+        assertEquals(listOf(1 to false, 2 to true, 3 to false), gates)
     }
 
     @Test fun `cancellation during backoff exits immediately without another provider call`() = runBlocking {

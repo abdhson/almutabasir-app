@@ -19,6 +19,7 @@ data class AgentTeamConfig(
     val requireApprovalForDestructiveTools: Boolean = true, val maxRounds: Int = 3,
     val maxHopsPerTurn: Int = 6, val maxTokensPerRun: Int = 40_000, val maxCostUsdPerRun: Double? = null,
     val perAgentTimeoutSec: Int = 60, val showInternalDeliberationByDefault: Boolean = false,
+    val maxApiCallsPerRun: Int = 24, val maxRetriesPerRun: Int = 12, val maxDurationSec: Int = 900,
     val createdAt: Long = System.currentTimeMillis(), val updatedAt: Long = System.currentTimeMillis(),
 ) {
     init {
@@ -49,6 +50,7 @@ data class AgentInvocation(
     val botId: String, val systemPrompt: String, val userPrompt: String, val allowedToolIds: Set<String>,
     val timeoutMs: Long, val modelId: String? = null, val fallbackModelId: String? = null,
     val maxTokens: Int = 1_536, val streaming: Boolean = true,
+    val onAttemptStart: suspend (attempt: Int, isRetry: Boolean) -> Unit = { _, _ -> },
     val onAttemptTrace: suspend (Int, String, String, String?) -> Unit = { _, _, _, _ -> },
 )
 
@@ -67,4 +69,6 @@ data class AgentInvocationResult(
 fun AgentTeamConfig.clamped(): AgentTeamConfig = copy(
     maxRounds = maxRounds.coerceIn(1, 10), maxHopsPerTurn = maxHopsPerTurn.coerceIn(1, 20),
     maxTokensPerRun = maxTokensPerRun.coerceAtLeast(1), perAgentTimeoutSec = perAgentTimeoutSec.coerceAtLeast(1),
+    maxApiCallsPerRun = maxApiCallsPerRun.coerceIn(1, 100), maxRetriesPerRun = maxRetriesPerRun.coerceIn(0, 50),
+    maxDurationSec = maxDurationSec.coerceIn(1, 3_600),
 )

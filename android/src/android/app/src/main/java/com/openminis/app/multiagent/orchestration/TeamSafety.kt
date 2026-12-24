@@ -7,7 +7,6 @@ import java.util.ArrayDeque
 class TeamSafety(private val config: AgentTeamConfig) {
     data class Decision(val allowed: Boolean, val awaitingApproval: Boolean = false, val reason: String? = null)
     private val recent = ArrayDeque<String>()
-    private var usedTokens = 0
     private var hops = 0
 
     @Synchronized
@@ -31,12 +30,6 @@ class TeamSafety(private val config: AgentTeamConfig) {
         } else Decision(true)
 
     @Synchronized
-    fun recordTokens(input: Int, output: Int): Decision {
-        usedTokens += (input + output).coerceAtLeast(0)
-        return if (usedTokens > config.maxTokensPerRun) Decision(false, reason = "maxTokensPerRun exceeded") else Decision(true)
-    }
-
-    @Synchronized
     fun recordEnvelope(fromBotId: String, envelope: TeamEnvelope): Decision {
         val fingerprint = "$fromBotId|${envelope.kind}|${envelope.summary.trim().lowercase()}"
         recent.addLast(fingerprint)
@@ -48,7 +41,6 @@ class TeamSafety(private val config: AgentTeamConfig) {
     @Synchronized
     fun resetTurn() {
         hops = 0
-        usedTokens = 0
         recent.clear()
     }
 }

@@ -845,6 +845,25 @@ class TeamOrchestratorRuntimeTest {
         }
     }
 
+    @Test fun `api call cap stops later agents while preserving earlier response`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = AtomicInteger()
+        try {
+            orchestrator.runTurn(
+                config().copy(maxApiCallsPerRun = 1), "session", "طلب متعدد الخطوات", emptyMap(), AgentInvoker { request ->
+                    calls.incrementAndGet()
+                    request.onAttemptStart(1, false)
+                    answer("نتيجة محفوظة")
+                },
+            ).toList()
+            assertEquals(2, calls.get()) // second invocation reaches its gate and is stopped there
+            assertEquals(1, store.messages.count { it.senderType == "AGENT" })
+            assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.messageKind == "ERROR" && it.content.contains("سقف استدعاءات API") })
+            assertEquals("FAILED", store.session.value!!.status)
+        } finally { orchestrator.close() }
+    }
+
     private class RuntimeDao(initialInput: Int = 0, initialOutput: Int = 0) {
         val session = MutableStateFlow<TeamSessionEntity?>(TeamSessionEntity("session", "team", "جلسة", "IDLE", null, initialInput, initialOutput, 0.0, 0, 0, 0, 0))
         val messages = CopyOnWriteArrayList<TeamMessageEntity>()

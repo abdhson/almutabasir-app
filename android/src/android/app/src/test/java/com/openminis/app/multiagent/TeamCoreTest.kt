@@ -4,6 +4,7 @@ import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.model.MessageKind
 import com.openminis.app.multiagent.model.OrchestrationMode
 import com.openminis.app.multiagent.model.TeamEnvelope
+import com.openminis.app.multiagent.model.clamped
 import com.openminis.app.multiagent.orchestration.TeamOutputParser
 import com.openminis.app.multiagent.orchestration.TeamSafety
 import com.openminis.app.multiagent.orchestration.defaultRetryDelayMs
@@ -45,12 +46,15 @@ class TeamCoreTest {
         assertFalse(safety.beforeHop().allowed)
     }
 
-    @Test fun `safety enforces rounds and token budget`() {
+    @Test fun `safety enforces rounds and runtime resource defaults are compatible`() {
         assertTrue(TeamSafety(config).beforeRound(2).allowed)
         assertFalse(TeamSafety(config).beforeRound(3).allowed)
-        val tokenLimited = TeamSafety(config.copy(maxTokensPerRun = 4))
-        assertTrue(tokenLimited.recordTokens(1, 1).allowed)
-        assertFalse(tokenLimited.recordTokens(2, 1).allowed)
+        assertEquals(24, config.maxApiCallsPerRun)
+        assertEquals(12, config.maxRetriesPerRun)
+        assertEquals(900, config.maxDurationSec)
+        assertEquals(1, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxApiCallsPerRun)
+        assertEquals(0, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxRetriesPerRun)
+        assertEquals(1, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxDurationSec)
     }
 
     @Test fun `team retry delay is exponential jittered and honors retry after`() {

@@ -33,9 +33,12 @@ class LlmAgentInvoker(
         var selectedId = request.modelId ?: defaultModelId
         var totalAttempts = 0
         var consecutiveRateLimits = 0
+        var isRetryAttempt = false
         while (totalAttempts < runPolicy.maxAttempts) {
             totalAttempts += 1
             val attemptModelId = selectedId
+            request.onAttemptStart(totalAttempts, isRetryAttempt)
+            isRetryAttempt = false
             onEvent(request.botId, RunEvent.Started(request.botId, totalAttempts))
             request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_started", null)
             try {
@@ -72,6 +75,7 @@ class LlmAgentInvoker(
                 if (retryable && totalAttempts < runPolicy.maxAttempts) {
                     if (llmError is LLMError.RateLimited) consecutiveRateLimits += 1
                     delay(retryDelayMs(totalAttempts, retryAfterSeconds(llmError)))
+                    isRetryAttempt = true
                     continue
                 }
                 throw error
