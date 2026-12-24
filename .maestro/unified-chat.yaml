@@ -340,7 +340,7 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - takeScreenshot: 06-captain-isolated-after-send
 - extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    notVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل).*"
     timeout: 180000
 - extendedWaitUntil:
     visible: "Message|رسالة"
@@ -366,7 +366,7 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - takeScreenshot: 07-coder-after-send
 - extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    notVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل).*"
     timeout: 180000
 - extendedWaitUntil:
     visible: "Message|رسالة"
@@ -392,10 +392,10 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - takeScreenshot: 08-critic-after-send
 - extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    notVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل).*"
     timeout: 180000
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
-- assertNotVisible: "قيد التشغيل|جارٍ إلغاء التشغيل|.*فشل تشغيل الفريق.*"
+- assertNotVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل|فشل تشغيل الفريق).*"
 - takeScreenshot: 08-critic-completed
