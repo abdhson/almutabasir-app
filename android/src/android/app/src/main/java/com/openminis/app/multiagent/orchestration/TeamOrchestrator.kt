@@ -245,13 +245,19 @@ class TeamOrchestrator internal constructor(
                     }
                     val request = AgentInvocation(botId, prompt, effectivePrompt,
                         if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
-                        safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation)
+                        safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation,
+                        onAttemptTrace = { attempt, modelId, event, reason ->
+                            val attemptTrace = AgentRunTrace(sessionId, turnId, botId, emptyList(), event, System.currentTimeMillis(), 0,
+                                error = reason, metadataJson = JSONObject().put("attempt", attempt).put("model", modelId).toString())
+                            persistTrace(attemptTrace)
+                            send(attemptTrace)
+                        })
                     state.usage.withLock { state.usageByBot[botId] = 0 to 0 }
                     val result = try {
                         val startedTrace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "agent_started", started, 0)
                         persistTrace(startedTrace)
                         send(startedTrace)
-                        invokeWithRetry(invoker, request)
+                        invoker.invoke(request)
                     } catch (error: CancellationException) {
                         state.releaseTokens(reservation)
                         throw error
@@ -431,26 +437,6 @@ class TeamOrchestrator internal constructor(
         return targets.ifEmpty { listOf(config.captainBotId) }
     }
 
-    private suspend fun invokeWithRetry(invoker: AgentInvoker, request: AgentInvocation): AgentInvocationResult {
-        var attempt = 0
-        while (true) try {
-            return withTimeout(request.timeoutMs) { invoker.invoke(request) }
-        } catch (e: TimeoutCancellationException) {
-            // withTimeout cancels only its child. Preserve caller/user cancellation,
-            // but report an exhausted provider deadline as an ordinary run failure.
-            currentCoroutineContext().ensureActive()
-            val timeoutError = IllegalStateException("انتهت مهلة استجابة الوكيل بعد ${request.timeoutMs / 1_000L} ثانية.", e)
-            if (++attempt >= 3) throw timeoutError
-            delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
-        } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            val retryable = (e as? com.openminis.app.data.model.LLMError)?.isRetryable == true ||
-                e.message?.contains("429") == true || Regex("\\b5\\d{2}\\b").containsMatchIn(e.message.orEmpty())
-            if (!retryable || ++attempt >= 3) throw e
-            delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
-        }
-    }
-
     private suspend fun runDebate(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState): List<ActorResult> {
         val output = mutableListOf<ActorResult>()
         val workers = c.memberBotIds.filter { it != c.captainBotId }
@@ -550,10 +536,10 @@ class TeamOrchestrator internal constructor(
         try {
             val reply = CompletableDeferred<ActorResult>()
             channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
-            // invokeWithRetry owns three provider deadlines plus 250ms/500ms backoff.
-            // Do not let the actor's reply watchdog cancel the run at the same instant
-            // as the first provider deadline; user cancellation still cancels this wait.
-            val retryWindowMs = state.stepTimeoutMs * 3 + 1_000L
+            // LlmAgentInvoker owns all three bounded attempts. This watchdog only
+            // protects a broken/custom AgentInvoker; it never retries the request.
+            // Reserve up to 30s Retry-After for each inter-attempt wait.
+            val retryWindowMs = state.stepTimeoutMs * 3 + 60_000L + 1_000L
             return withTimeout(retryWindowMs) { reply.await() }
         } finally {
             state.activeHandles.value = emptyList()

@@ -49,6 +49,7 @@ data class AgentInvocation(
     val botId: String, val systemPrompt: String, val userPrompt: String, val allowedToolIds: Set<String>,
     val timeoutMs: Long, val modelId: String? = null, val fallbackModelId: String? = null,
     val maxTokens: Int = 1_536, val streaming: Boolean = true,
+    val onAttemptTrace: suspend (Int, String, String, String?) -> Unit = { _, _, _, _ -> },
 )
 
 data class TeamSubTaskSpec(

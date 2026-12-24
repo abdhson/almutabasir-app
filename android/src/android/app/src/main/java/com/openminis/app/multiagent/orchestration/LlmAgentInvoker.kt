@@ -9,7 +9,9 @@ import com.openminis.app.tools.AgentTools
 import com.openminis.app.multiagent.model.AgentInvocation
 import com.openminis.app.multiagent.model.AgentInvocationResult
 import com.openminis.app.multiagent.model.ToolCallRequest
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -24,45 +26,64 @@ class LlmAgentInvoker(
     private val onChunk: suspend (String, LLMStreamChunk) -> Unit = { _, _ -> },
     private val onEvent: suspend (String, RunEvent) -> Unit = { _, _ -> },
     private val runPolicy: RunPolicy = RunPolicy(maxAttempts = maxAttempts),
+    private val retryDelayMs: (attempt: Int, retryAfterSeconds: Int?) -> Long = ::defaultRetryDelayMs,
 ) : AgentInvoker {
     override suspend fun invoke(request: AgentInvocation): AgentInvocationResult {
-        val primaryId = request.modelId ?: defaultModelId
         val fallbackId = request.fallbackModelId
-        var lastError: Throwable? = null
-        var selectedId = primaryId
-        var attempt = 0
-        while (attempt < runPolicy.maxAttempts) {
-            val currentAttempt = attempt + 1
-            onEvent(request.botId, RunEvent.Started(request.botId, currentAttempt))
+        var selectedId = request.modelId ?: defaultModelId
+        var totalAttempts = 0
+        var consecutiveRateLimits = 0
+        while (totalAttempts < runPolicy.maxAttempts) {
+            totalAttempts += 1
+            val attemptModelId = selectedId
+            onEvent(request.botId, RunEvent.Started(request.botId, totalAttempts))
+            request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_started", null)
             try {
                 val result = withTimeout(request.timeoutMs.coerceAtMost(runPolicy.timeoutMs)) {
-                    invokeOnce(request, selectedId)
+                    invokeOnce(request, attemptModelId)
                 }
                 onEvent(request.botId, RunEvent.Completed(request.botId, result.latencyMs))
+                request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_completed", null)
                 return result
             } catch (error: TimeoutCancellationException) {
-                lastError = error
+                // A provider deadline is ambiguous: the request may already have been sent.
+                // Do not retry or silently fall back. Caller cancellation remains cancellation.
+                currentCoroutineContext().ensureActive()
                 onEvent(request.botId, RunEvent.Failed(request.botId, "انتهت مهلة المحاولة", timedOut = true))
-                if (++attempt >= runPolicy.maxAttempts) break
-                delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
+                val ambiguous = LLMError.AmbiguousTimeout(error)
+                request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_ambiguous_timeout", ambiguous.message)
+                throw ambiguous
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                lastError = error
                 onEvent(request.botId, RunEvent.Failed(request.botId, error.message ?: "فشل الاستدعاء"))
                 val llmError = error as? LLMError
-                val fallbackAllowed = llmError?.isFallbackable == true && fallbackId != null && selectedId != fallbackId
-                if (fallbackAllowed) {
-                    val nextModel = fallbackId
-                    if (nextModel == null) break
-                    selectedId = nextModel
-                    attempt = 0
+                request.onAttemptTrace(totalAttempts, attemptModelId, "attempt_failed", error.message ?: error.javaClass.simpleName)
+
+                val fallbackAllowed = llmError?.isFallbackable == true &&
+                    llmError !is LLMError.AmbiguousTimeout && fallbackId != null && attemptModelId != fallbackId
+                val retryable = llmError?.isSafeToRetryTeamRun == true
+                val switchToFallback = fallbackAllowed &&
+                    (!retryable || (llmError is LLMError.RateLimited && consecutiveRateLimits > 0))
+                if (switchToFallback && totalAttempts < runPolicy.maxAttempts) {
+                    selectedId = requireNotNull(fallbackId)
+                    request.onAttemptTrace(totalAttempts, attemptModelId, "fallback_selected", llmError?.fallbackReason)
                     continue
                 }
-                if (llmError?.isRetryable != true || ++attempt >= runPolicy.maxAttempts) break
-                delay((250L * (1L shl (attempt - 1))).coerceAtMost(4_000L))
+                if (retryable && totalAttempts < runPolicy.maxAttempts) {
+                    if (llmError is LLMError.RateLimited) consecutiveRateLimits += 1
+                    delay(retryDelayMs(totalAttempts, retryAfterSeconds(llmError)))
+                    continue
+                }
+                throw error
             }
         }
-        throw lastError ?: IllegalStateException("Agent invocation failed")
+        throw IllegalStateException("Agent invocation exhausted its total attempt budget")
+    }
+
+    private fun retryAfterSeconds(error: LLMError?): Int? = when (error) {
+        is LLMError.RateLimited -> error.retryAfterS
+        is LLMError.TransientError -> error.retryAfterS
+        else -> null
     }
 
     private suspend fun invokeOnce(request: AgentInvocation, modelId: String): AgentInvocationResult {
@@ -95,6 +116,14 @@ class LlmAgentInvoker(
         }
         return AgentInvocationResult(text.toString(), inputTokens, outputTokens, modelId, System.currentTimeMillis() - started, calls)
     }
+}
+
+internal fun defaultRetryDelayMs(attempt: Int, retryAfterSeconds: Int?): Long {
+    val exponential = (250L * (1L shl (attempt - 1).coerceIn(0, 4))).coerceAtMost(4_000L)
+    val serverDelay = retryAfterSeconds?.coerceIn(0, 30)?.times(1_000L) ?: 0L
+    val base = maxOf(exponential, serverDelay)
+    val jitter = if (base == 0L) 0L else kotlin.random.Random.nextLong(0L, (base / 4L).coerceAtLeast(1L) + 1L)
+    return base + jitter
 }
 
 data class TeamToolAllowList(val localToolIds: Set<String>, val externalMcpIds: Set<String>) {

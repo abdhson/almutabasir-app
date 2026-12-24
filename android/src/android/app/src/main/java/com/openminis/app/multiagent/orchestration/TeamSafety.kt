@@ -11,13 +11,6 @@ class TeamSafety(private val config: AgentTeamConfig) {
     private var hops = 0
 
     @Synchronized
-    fun shouldRetry(attempt: Int, error: Throwable): Boolean {
-        val retryable = (error as? com.openminis.app.data.model.LLMError)?.isRetryable == true ||
-            error.message?.contains("429") == true || Regex("\\b5\\d{2}\\b").containsMatchIn(error.message.orEmpty())
-        return retryable && attempt < 3
-    }
-
-    @Synchronized
     fun retryDelayMs(attempt: Int): Long = (250L * (1L shl attempt.coerceIn(0, 4))).coerceAtMost(4_000L)
 
     @Synchronized
