@@ -1,0 +1,42 @@
+appId: io.github.almutabasir.app
+
+---
+- launchApp:
+    clearState: false
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إدارة الفرق"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn:
+    text: "فتح الغرفة"
+    index: 0
+- extendedWaitUntil:
+    visible: "انقطع التشغيل"
+    timeout: 30000
+- assertVisible: "إعادة المحاولة"
+- takeScreenshot: 18-interrupted-retry-visible
+- scrollUntilVisible:
+    element:
+      text: "INTERRUPT_MARKER_20261224"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "INTERRUPT_MARKER_20261224"
+
+# Tap the real UI retry control, then verify the persisted prompt remains.
+- tapOn: "إعادة المحاولة"
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 30000
+- takeScreenshot: 19-interrupted-running
+- scrollUntilVisible:
+    element:
+      text: "INTERRUPT_MARKER_20261224"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "INTERRUPT_MARKER_20261224"
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    timeout: 240000
+- takeScreenshot: 20-interrupted-retried

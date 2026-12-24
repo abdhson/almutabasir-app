@@ -2,6 +2,12 @@ name: Android E2E · Maestro
 
 on:
   workflow_dispatch:
+    inputs:
+      app_ref:
+        description: "Application branch or commit SHA to build"
+        required: true
+        type: string
+        default: "c2060de13f6340e7b1daf7f83ba9a9192adc5a46"
 
 permissions:
   contents: read
@@ -22,14 +28,16 @@ jobs:
       TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
       TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
     steps:
+      # This checkout is the test harness: .maestro/ and this workflow live here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Overlay multi-agent application source
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch origin feature/multi-agent --depth=1
-          git archive origin/feature/multi-agent | tar -x
+      # Build application code separately from the exact caller-selected ref.
+      - name: Checkout application source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.app_ref }}
+          path: app-source
+          submodules: recursive
 
       - name: Validate test secret presence without printing values
         shell: bash
@@ -51,7 +59,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
-          cache-dependency-path: android/deps/rclone-mobile/go.sum
+          cache-dependency-path: app-source/android/deps/rclone-mobile/go.sum
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -59,20 +67,45 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      - name: Record and verify application source SHA
+        id: app_source
+        env:
+          APP_REF: ${{ inputs.app_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_sha="$(git -C app-source rev-parse HEAD)"
+          printf 'Requested app_ref: %s\nBuilt app source SHA: %s\n' "$APP_REF" "$app_sha"
+          if [[ "$APP_REF" =~ ^[0-9a-f]{40}$ && "$app_sha" != "$APP_REF" ]]; then
+            echo "Checked-out app SHA does not match app_ref." >&2
+            exit 1
+          fi
+          mkdir -p e2e-artifacts
+          printf '%s\n' "$app_sha" > e2e-artifacts/app-source-sha.txt
+          echo "app_sha=$app_sha" >> "$GITHUB_OUTPUT"
+
       - name: Native artifacts
         env:
           GOTOOLCHAIN: auto
         run: |
+          set -euo pipefail
+          cd app-source
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
 
       - name: Assemble debug APK
-        working-directory: android/src/android
+        working-directory: app-source/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Provider/model mismatch JVM regression test
+        working-directory: app-source/android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.multiagent.TeamProviderBindingTest' --console=plain --no-daemon
 
       - name: Install Maestro
         shell: bash
@@ -120,7 +153,7 @@ jobs:
             set +e
             mkdir -p "$GITHUB_WORKSPACE/e2e-artifacts"
             adb logcat -c
-            adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
+            adb install -r "$GITHUB_WORKSPACE/app-source/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
             adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/am-start.log" 2>&1
             sleep 5
             adb logcat -d -b crash > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash-buffer.log"
@@ -128,7 +161,32 @@ jobs:
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/pre-maestro-screen.png"
             adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
             adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
-            timeout --kill-after=30s 15m maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" -e TEST_EMAIL="$TEST_EMAIL" -e TEST_PASSWORD="$TEST_PASSWORD" -e TEST_API_KEY="$TEST_API_KEY" -e TEST_API_BASE_URL="$TEST_API_BASE_URL" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml" --test-output-dir "$GITHUB_WORKSPACE/e2e-artifacts/screenshots" --debug-output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-debug"; printf '%s\n' "$?" > "$GITHUB_WORKSPACE/e2e-artifacts/maestro-exit-code.txt"
+            status=0
+            run_flow() {
+              flow_name="$1"
+              flow_file="$2"
+              timeout --kill-after=30s 15m maestro test "$flow_file" \
+                -e TEST_EMAIL="$TEST_EMAIL" -e TEST_PASSWORD="$TEST_PASSWORD" \
+                -e TEST_API_KEY="$TEST_API_KEY" -e TEST_API_BASE_URL="$TEST_API_BASE_URL" \
+                --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/${flow_name}-results.xml" \
+                --test-output-dir "$GITHUB_WORKSPACE/e2e-artifacts/screenshots/${flow_name}" \
+                --debug-output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-debug/${flow_name}"
+              rc=$?
+              if [[ $rc -ne 0 && $status -eq 0 ]]; then status=$rc; fi
+            }
+            run_flow unified-chat "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml"
+            if [[ $status -eq 0 ]]; then
+              run_flow team-room-start "$GITHUB_WORKSPACE/.maestro/team-room-start.yaml"
+            fi
+            if [[ $status -eq 0 ]]; then
+              adb shell am force-stop "$PACKAGE_NAME" > "$GITHUB_WORKSPACE/e2e-artifacts/force-stop.log" 2>&1
+              echo "Force-stopped app after the Maestro flow observed RUNNING." > "$GITHUB_WORKSPACE/e2e-artifacts/interruption-procedure.txt"
+              sleep 55
+              adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/relaunch-after-force-stop.log" 2>&1
+              sleep 3
+              run_flow team-room-recover "$GITHUB_WORKSPACE/.maestro/team-room-recover.yaml"
+            fi
+            printf '%s\n' "$status" > "$GITHUB_WORKSPACE/e2e-artifacts/maestro-exit-code.txt"
             timeout --kill-after=5s 45s adb logcat -d -b crash > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash-buffer.log" || true
             timeout --kill-after=5s 45s adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt" || true
             grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Application Not Responding|ACRA|${PACKAGE_NAME}" "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt" > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash.log" || true
@@ -172,6 +230,6 @@ jobs:
           name: android-e2e-maestro-${{ github.run_number }}
           path: |
             e2e-artifacts/
-            android/src/android/app/build/outputs/apk/debug/app-debug.apk
+            app-source/android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: warn

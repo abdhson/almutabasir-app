@@ -1,0 +1,97 @@
+appId: io.github.almutabasir.app
+
+---
+- launchApp:
+    clearState: false
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إدارة الفرق"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- takeScreenshot: 12-team-list
+- tapOn:
+    text: "فتح الغرفة"
+    index: 0
+- extendedWaitUntil:
+    visible: "رسالتك"
+    timeout: 30000
+- takeScreenshot: 12-team-room-open
+
+# A direct mention should be answered by the selected member without requiring
+# a brittle exact full-response match.
+- tapOn: "رسالتك"
+- inputText: "@captain أجب بإيجاز وضمّن الرمز ROOM_CAPTAIN_CHECK."
+- tapOn: "إرسال"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    timeout: 180000
+- assertVisible: "ROOM_CAPTAIN_CHECK"
+- assertNotVisible: "فشل تشغيل الفريق"
+- takeScreenshot: 13-team-captain-reply
+
+# Leave and reopen the same team. The saved room session must retain the prompt.
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn:
+    text: "فتح الغرفة"
+    index: 0
+- extendedWaitUntil:
+    visible: "رسالتك"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "ROOM_CAPTAIN_CHECK"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "ROOM_CAPTAIN_CHECK"
+- takeScreenshot: 14-team-session-restored
+
+# Exercise team-wide mention; screenshots and window hierarchy preserve the
+# actual response text for inspection without assuming exact model wording.
+- tapOn: "رسالتك"
+- inputText: "@all ليكتب كل عضو سطراً قصيراً يعرّف بدوره. ضمّن الرمز ROOM_ALL_CHECK في كل رد إن أمكن."
+- tapOn: "إرسال"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    timeout: 240000
+- assertVisible: "ROOM_ALL_CHECK"
+- assertNotVisible: "فشل تشغيل الفريق"
+- takeScreenshot: 15-team-all-replies
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn:
+    text: "فتح الغرفة"
+    index: 0
+- extendedWaitUntil:
+    visible: "رسالتك"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "ROOM_ALL_CHECK"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "ROOM_ALL_CHECK"
+- takeScreenshot: 16-team-all-session-restored
+
+# Leave a genuinely running task for the workflow's force-stop/recovery phase.
+- tapOn: "رسالتك"
+- inputText: "@all INTERRUPT_MARKER_20261224 حلّل هذه المهمة المطوّلة على مراحل، واكتب شرحاً منظماً لا يقل عن 3000 كلمة عن تصميم نظام طلبات يعمل دون اتصال، المزامنة، فضّ التعارض، الأمان، وخطة الاختبار."
+- tapOn: "إرسال"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 30000
+- takeScreenshot: 17-running-before-force-stop
