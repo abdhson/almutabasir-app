@@ -431,10 +431,10 @@ class TeamOrchestrator internal constructor(
                 val reason = results.firstNotNullOfOrNull { it.trace.error } ?: "لم يرد أي بوت على الطلب"
                 persistMessage(sessionId, turnId, TeamMessageEntity(UUID.randomUUID().toString(), sessionId, turnId, SenderType.SYSTEM.name, null, "[]", MessageKind.ERROR.name, "فشل تشغيل الفريق: $reason", null, false, state.round, state.hop, null, 0, 0, null, null, TeamMessageStatus.FAILED.name, System.currentTimeMillis()))
             }
-            state.terminalStatus = status
-            updateStatus(sessionId, state)
             val complete = AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), if (status == TeamSessionStatus.COMPLETED) "run_complete" else "run_stopped", System.currentTimeMillis(), 0)
             persistTrace(complete)
+            state.terminalStatus = status
+            updateStatus(sessionId, state)
             send(complete)
         } catch (error: Throwable) {
             state.terminalStatus = if (error is CancellationException && state.controlFailure == null) TeamSessionStatus.CANCELLED else TeamSessionStatus.FAILED
