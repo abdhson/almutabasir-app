@@ -30,7 +30,9 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
     timeout: 180000
-- assertVisible: "ROOM_CAPTAIN_CHECK"
+- assertVisible:
+    text: "ROOM_CAPTAIN_CHECK"
+    index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 13-team-captain-reply
 
@@ -65,7 +67,9 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
     timeout: 240000
-- assertVisible: "ROOM_ALL_CHECK"
+- assertVisible:
+    text: "ROOM_ALL_CHECK"
+    index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 15-team-all-replies
 - tapOn: "رجوع"
@@ -83,7 +87,9 @@ appId: io.github.almutabasir.app
       text: "ROOM_ALL_CHECK"
     direction: DOWN
     timeout: 20000
-- assertVisible: "ROOM_ALL_CHECK"
+- assertVisible:
+    text: "ROOM_ALL_CHECK"
+    index: 1
 - takeScreenshot: 16-team-all-session-restored
 
 # Leave a genuinely running task for the workflow's force-stop/recovery phase.
