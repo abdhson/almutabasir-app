@@ -23,7 +23,17 @@ interface AgentTeamDao {
     @Query("SELECT * FROM team_sessions WHERE team_id = :teamId ORDER BY updated_at DESC") fun observeSessions(teamId: String): Flow<List<TeamSessionEntity>>
     @Query("SELECT * FROM team_sessions WHERE team_id = :teamId ORDER BY updated_at DESC LIMIT 1") suspend fun latestSession(teamId: String): TeamSessionEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSession(session: TeamSessionEntity)
-    @Query("UPDATE team_sessions SET status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateSessionState(sessionId: String, status: String, round: Int, hop: Int, updatedAt: Long)
+    /** Claim only an idle/terminal session; active_turn_id fences writes from older runs. */
+    @Query("UPDATE team_sessions SET active_turn_id = :turnId, status = 'RUNNING', updated_at = :updatedAt WHERE id = :sessionId AND (status IN ('IDLE','COMPLETED','FAILED','CANCELLED') OR (status = 'INTERRUPTED' AND active_turn_id IS NOT NULL)) AND (active_turn_id IS NULL OR status = 'INTERRUPTED')")
+    suspend fun claimSessionTurn(sessionId: String, turnId: String, updatedAt: Long): Int
+    @Query("UPDATE team_sessions SET status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId AND active_turn_id = :turnId")
+    suspend fun updateSessionStateForTurn(sessionId: String, turnId: String, status: String, round: Int, hop: Int, updatedAt: Long): Int
+    @Query("UPDATE team_sessions SET updated_at = :updatedAt WHERE id = :sessionId AND active_turn_id = :turnId AND status IN ('RUNNING','PAUSED','AWAITING_APPROVAL')")
+    suspend fun heartbeatSessionTurn(sessionId: String, turnId: String, updatedAt: Long): Int
+    @Query("UPDATE team_sessions SET status = 'INTERRUPTED', updated_at = :updatedAt WHERE id = :sessionId AND active_turn_id = :turnId AND status = 'RUNNING' AND updated_at <= :staleBefore")
+    suspend fun markSessionInterrupted(sessionId: String, turnId: String, staleBefore: Long, updatedAt: Long): Int
+    @Query("UPDATE team_sessions SET active_turn_id = NULL, status = :status, current_round = :round, current_hop = :hop, updated_at = :updatedAt WHERE id = :sessionId AND active_turn_id = :turnId")
+    suspend fun finishSessionTurn(sessionId: String, turnId: String, status: String, round: Int, hop: Int, updatedAt: Long): Int
     @Query("UPDATE team_sessions SET total_input_tokens = :inputTokens, total_output_tokens = :outputTokens, updated_at = :updatedAt WHERE id = :sessionId") suspend fun updateTokenTotals(sessionId: String, inputTokens: Int, outputTokens: Int, updatedAt: Long = System.currentTimeMillis())
     @Query("UPDATE team_sessions SET total_input_tokens = total_input_tokens + :inputTokens, total_output_tokens = total_output_tokens + :outputTokens, updated_at = :updatedAt WHERE id = :sessionId") suspend fun incrementTokenTotals(sessionId: String, inputTokens: Int, outputTokens: Int, updatedAt: Long = System.currentTimeMillis())
     @Query("UPDATE team_sessions SET title = :title, updated_at = :updatedAt WHERE id = :sessionId") suspend fun renameSession(sessionId: String, title: String, updatedAt: Long = System.currentTimeMillis())

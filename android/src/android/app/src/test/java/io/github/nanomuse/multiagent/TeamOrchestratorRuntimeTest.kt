@@ -792,6 +792,59 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `session claim is exclusive and stale turn writes cannot overwrite the active turn`() = runBlocking {
+        val store = RuntimeDao()
+        val claimed = store.dao.claimSessionTurn("session", "turn-new", 100L)
+        assertEquals(1, claimed)
+        assertEquals(0, store.dao.claimSessionTurn("session", "turn-racer", 101L))
+        assertEquals(0, store.dao.updateSessionStateForTurn("session", "turn-racer", "FAILED", 9, 9, 102L))
+        assertEquals(0, store.dao.heartbeatSessionTurn("session", "turn-racer", 103L))
+        assertEquals("turn-new", store.session.value!!.activeTurnId)
+        assertEquals("RUNNING", store.session.value!!.status)
+    }
+
+    @Test fun `interrupted detection is conditional and idempotent`() = runBlocking {
+        val store = RuntimeDao()
+        assertEquals(1, store.dao.claimSessionTurn("session", "turn-stale", 10L))
+        assertEquals(1, store.dao.markSessionInterrupted("session", "turn-stale", 20L, 30L))
+        assertEquals(0, store.dao.markSessionInterrupted("session", "turn-stale", 20L, 31L))
+        assertEquals("INTERRUPTED", store.session.value!!.status)
+        assertEquals("turn-stale", store.session.value!!.activeTurnId)
+        assertEquals(0, store.dao.finishSessionTurn("session", "other-turn", "COMPLETED", 1, 1, 40L))
+        assertEquals("INTERRUPTED", store.session.value!!.status)
+    }
+
+    @Test fun `separate orchestrators cannot run the same session concurrently`() = runBlocking {
+        val store = RuntimeDao()
+        val first = TeamOrchestrator(store.dao)
+        val second = TeamOrchestrator(store.dao)
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val running = launch {
+            first.runTurn(config(), "session", "الأولى", emptyMap(), AgentInvoker {
+                entered.complete(Unit)
+                release.await()
+                answer("تمت الأولى")
+            }).toList()
+        }
+        try {
+            entered.await()
+            val rejected = runCatching {
+                second.runTurn(config(), "session", "الثانية", emptyMap(), AgentInvoker { answer("لا يجب أن تعمل") }).toList()
+            }
+            assertTrue(rejected.isFailure)
+            assertEquals("RUNNING", store.session.value!!.status)
+            assertEquals(1, store.messages.count { it.messageKind == "USER_PROMPT" })
+            release.complete(Unit)
+            running.join()
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally {
+            release.complete(Unit)
+            first.close()
+            second.close()
+        }
+    }
+
     private class RuntimeDao(initialInput: Int = 0, initialOutput: Int = 0) {
         val session = MutableStateFlow<TeamSessionEntity?>(TeamSessionEntity("session", "team", "جلسة", "IDLE", null, initialInput, initialOutput, 0.0, 0, 0, 0, 0))
         val messages = CopyOnWriteArrayList<TeamMessageEntity>()
@@ -815,10 +868,40 @@ class TeamOrchestratorRuntimeTest {
                     "insertMessage" -> { messages += values[0] as TeamMessageEntity; Unit }
                     "insertRunTrace" -> { traces += values[0] as RunTraceEntity; Unit }
                     "upsertBlackboard" -> { blackboard += values[0] as BlackboardEntryEntity; Unit }
-                    "updateSessionState" -> {
-                        session.value = session.value!!.copy(status = values[1] as String, currentRound = values[2] as Int, currentHop = values[3] as Int)
-                        states += session.value!!
-                        Unit
+                    "claimSessionTurn" -> {
+                        val old = session.value!!
+                        val id = values[1] as String
+                        if ((old.status in setOf("IDLE", "COMPLETED", "FAILED", "CANCELLED") || (old.status == "INTERRUPTED" && old.activeTurnId != null)) && (old.activeTurnId == null || old.status == "INTERRUPTED")) {
+                            session.value = old.copy(status = "RUNNING", activeTurnId = id, updatedAt = values[2] as Long)
+                            1
+                        } else 0
+                    }
+                    "updateSessionStateForTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(status = values[2] as String, currentRound = values[3] as Int, currentHop = values[4] as Int, updatedAt = values[5] as Long)
+                            states += session.value!!
+                            1
+                        } else 0
+                    }
+                    "heartbeatSessionTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1] && old.status in setOf("RUNNING", "PAUSED", "AWAITING_APPROVAL")) {
+                            session.value = old.copy(updatedAt = values[2] as Long); 1
+                        } else 0
+                    }
+                    "markSessionInterrupted" -> {
+                        val old = session.value!!
+                        if (old.status == "RUNNING" && old.activeTurnId == values[1] && old.updatedAt <= (values[2] as Long)) {
+                            session.value = old.copy(status = "INTERRUPTED", updatedAt = values[3] as Long); 1
+                        } else 0
+                    }
+                    "finishSessionTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(activeTurnId = null, status = values[2] as String, currentRound = values[3] as Int, currentHop = values[4] as Int, updatedAt = values[5] as Long)
+                            1
+                        } else 0
                     }
                     "incrementTokenTotals" -> {
                         val old = session.value!!

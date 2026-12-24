@@ -211,12 +211,24 @@ class TeamOrchestrator internal constructor(
         val safety = TeamSafety(safeConfig)
         val contextBuilder = TeamContextBuilder()
         val turnId = UUID.randomUUID().toString()
+        if (dao.claimSessionTurn(sessionId, turnId, System.currentTimeMillis()) != 1) {
+            if (currentRun != null) activeRuns.remove(sessionId, currentRun)
+            throw IllegalStateException("الجلسة قيد التشغيل أو لم تعد متاحة؛ أعد فتحها ثم حاول مجدداً")
+        }
         val simpleGreeting = isSimpleTeamGreeting(userPrompt)
         val simpleRoster = isSimpleTeamRosterQuestion(userPrompt)
         val lightChat = isLightTeamChat(userPrompt)
         val simpleRequest = simpleGreeting || simpleRoster || lightChat
         val state = ControlState(safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot)
+        state.turnId = turnId
         controls[sessionId] = state
+        val heartbeat = launch {
+            while (true) {
+                delay(20_000L)
+                if (controls[sessionId] !== state) break
+                dao.heartbeatSessionTurn(sessionId, turnId, System.currentTimeMillis())
+            }
+        }
         val mailbox = safeConfig.memberBotIds.associateWith { Channel<ActorMessage>(Channel.BUFFERED) }
         val actors = mailbox.mapValues { (botId, channel) -> launch {
             for (message in channel) {
@@ -364,6 +376,7 @@ class TeamOrchestrator internal constructor(
         } }
         try {
             updateStatus(sessionId, state)
+            persistTrace(AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), "run_started", System.currentTimeMillis(), 0))
             persistUserPrompt(sessionId, turnId, userPrompt)
             val results = if (simpleRequest) {
                 listOf(dispatch(mailbox.getValue(safeConfig.captainBotId), safeConfig.captainBotId, userPrompt, sessionId, state))
@@ -416,6 +429,7 @@ class TeamOrchestrator internal constructor(
             }
             throw state.controlFailure ?: error
         } finally {
+            heartbeat.cancelAndJoin()
             mailbox.values.forEach { it.close() }
             actors.values.forEach { it.cancel() }
             withContext(NonCancellable) { actors.values.forEach { it.join() } }
@@ -588,12 +602,18 @@ class TeamOrchestrator internal constructor(
             state.awaitingApproval -> TeamSessionStatus.AWAITING_APPROVAL
             else -> TeamSessionStatus.RUNNING
         }
-        dao.updateSessionState(sessionId, status.name, state.round, state.hop, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        if (status in setOf(TeamSessionStatus.COMPLETED, TeamSessionStatus.FAILED, TeamSessionStatus.CANCELLED)) {
+            dao.finishSessionTurn(sessionId, state.turnId, status.name, state.round, state.hop, now)
+        } else {
+            dao.updateSessionStateForTurn(sessionId, state.turnId, status.name, state.round, state.hop, now)
+        }
     }
 
     private data class ActorMessage(val prompt: String, val reply: CompletableDeferred<ActorResult>, val round: Int, val hop: Int)
     private data class ActorResult(val envelope: TeamEnvelope, val decision: TeamSafety.Decision, val trace: AgentRunTrace)
     private class ControlState(private val maxTokens: Int, val stepTimeoutMs: Long, private val identities: Map<String, TeamAgentIdentity>) {
+        lateinit var turnId: String
         val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
         @Volatile var interruption: String? = null

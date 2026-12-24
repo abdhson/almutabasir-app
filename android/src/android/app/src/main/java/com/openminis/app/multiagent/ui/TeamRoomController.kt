@@ -51,7 +51,6 @@ class TeamRoomController(
     private val orchestrator: TeamOrchestrator,
     val sessionId: String,
 ) : ViewModel() {
-    init { activeControllers[sessionId] = this }
     private val dao = database.agentTeamDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runJob: Job? = null
@@ -80,6 +79,11 @@ class TeamRoomController(
     val pendingActions: StateFlow<List<PendingToolAction>> = _pendingActions.asStateFlow()
     private val _runError = MutableStateFlow<String?>(null)
     val runError: StateFlow<String?> = _runError.asStateFlow()
+
+    init {
+        activeControllers[sessionId] = this
+        scope.launch { detectInterruptedRun() }
+    }
 
     fun start(
         config: AgentTeamConfig,
@@ -153,6 +157,44 @@ class TeamRoomController(
         lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot, it.identitiesByBot) }
     }
 
+    /** Replays only the last persisted user prompt of an interrupted turn; prior effects remain intact. */
+    fun restartInterrupted(config: AgentTeamConfig, botRepository: BotRepository, providerRepository: ProviderRepository) {
+        scope.launch {
+            detectInterruptedRun()
+            val oldTurn = dao.getSession(sessionId)?.takeIf { it.status == TeamSessionStatus.INTERRUPTED.name }?.activeTurnId
+            if (oldTurn == null) {
+                _runError.value = "لا توجد جولة منقطعة قابلة لإعادة التشغيل"
+                return@launch
+            }
+            val prompt = dao.messages(sessionId).lastOrNull {
+                it.turnId == oldTurn && it.senderType == "USER" && it.messageKind == "USER_PROMPT"
+            }?.content
+            if (prompt.isNullOrBlank()) {
+                _runError.value = "تعذر العثور على طلب الجولة المنقطعة"
+                return@launch
+            }
+            startUsingRepositories(config, prompt, botRepository, providerRepository)
+        }
+    }
+
+    private suspend fun detectInterruptedRun() {
+        if (runActive.get()) return
+        val current = dao.getSession(sessionId) ?: return
+        val oldTurn = current.activeTurnId ?: return
+        val now = System.currentTimeMillis()
+        val staleBefore = now - STALE_TURN_MS
+        if (current.status != TeamSessionStatus.RUNNING.name || current.updatedAt > staleBefore) return
+        if (dao.markSessionInterrupted(sessionId, oldTurn, staleBefore, now) != 1) return
+        val startedAt = dao.runTraces(sessionId).firstOrNull { it.turnId == oldTurn && it.event == "run_started" }?.startedAt ?: current.updatedAt
+        dao.insertRunTrace(RunTraceEntity(
+            id = java.util.UUID.randomUUID().toString(), sessionId = sessionId, turnId = oldTurn,
+            actorBotId = "orchestrator", targetBotIdsJson = "[]", event = "run_interrupted",
+            startedAt = startedAt, durationMs = (now - startedAt).coerceAtLeast(0), inputTokens = 0, outputTokens = 0,
+            error = "انقطع التشغيل قبل حفظ حالة نهائية؛ لم تُستأنف الجولة تلقائياً",
+            metadataJson = org.json.JSONObject().put("restart_of", oldTurn).put("reason", "stale heartbeat").toString(),
+        ))
+    }
+
     /** Builds the same provider path used by the app without copying credentials into team data. */
     fun startUsingRepositories(
         config: AgentTeamConfig,
@@ -161,6 +203,7 @@ class TeamRoomController(
         providerRepository: ProviderRepository,
     ) {
         scope.launch {
+            detectInterruptedRun()
             val bots = config.memberBotIds.mapNotNull { botRepository.getBot(it) }
             if (bots.size != config.memberBotIds.distinct().size) {
                 _runError.value = "أحد بوتات الفريق غير موجود"
@@ -320,6 +363,7 @@ class TeamRoomController(
     )
 
     companion object {
+        private const val STALE_TURN_MS = 45_000L
         private val activeControllers = ConcurrentHashMap<String, TeamRoomController>()
 
         fun cancelSessions(sessionIds: Collection<String>) {
