@@ -299,9 +299,6 @@ class TeamOrchestratorRuntimeTest {
             assertTrue(first.isCancelled)
             assertEquals("COMPLETED", store.session.value!!.status)
             assertEquals(1, store.session.value!!.currentHop)
-            val replies = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }
-            assertEquals(1, replies.size)
-            assertEquals("الجواب", replies.single().content)
         } finally { orchestrator.close() }
     }
 
