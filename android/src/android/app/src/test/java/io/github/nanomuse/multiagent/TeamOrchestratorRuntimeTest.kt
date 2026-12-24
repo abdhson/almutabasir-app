@@ -315,12 +315,12 @@ class TeamOrchestratorRuntimeTest {
                 when (it.botId) {
                     "captain" -> answer("FACT-CHANNEL-WhatsApp", done = false, mentions = "[\"@coder\"]")
                     "coder" -> {
-                        assertTrue("coder prompt omitted captain reply", it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue("coder user request omitted captain reply", it.userPrompt.contains("FACT-CHANNEL-WhatsApp"))
                         answer("CODER-KEEPS-WhatsApp", done = false, mentions = "[\"@critic\"]")
                     }
                     else -> {
                         assertTrue("critic prompt omitted captain reply", it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
-                        assertTrue("critic prompt omitted coder reply", it.systemPrompt.contains("CODER-KEEPS-WhatsApp"))
+                        assertTrue("critic user request omitted coder reply", it.userPrompt.contains("CODER-KEEPS-WhatsApp"))
                         answer("CRITIC-REVIEWED-WhatsApp")
                     }
                 }
@@ -386,21 +386,23 @@ class TeamOrchestratorRuntimeTest {
                 when (calls.size) {
                     1 -> answer("قرار captain: أولوية حفظ الطلب محلياً، ثم مزامنته عند الاتصال؛ الخطران هما تكرار الإرسال وتضارب التعديلات.", false, "[\"@coder\"]")
                     2 -> {
-                        assertTrue("coder prompt omitted captain decision", request.systemPrompt.contains("قرار captain"))
+                        assertTrue("coder user request omitted captain decision", request.userPrompt.contains("قرار captain"))
                         answer("NightCart OrderRepository.kt: outbox محلي بحالة PENDING؛ مزامنة WhatsApp عند الاتصال؛ CSV. لكن المفتاح غير ثابت وقد يستبدل تحديث قديم نسخة أحدث.", false, "[\"@critic\"]")
                     }
                     3 -> {
-                        assertTrue("critic prompt omitted coder artifact", request.systemPrompt.contains("OrderRepository.kt"))
+                        assertTrue("critic prompt omitted earlier captain decision", request.systemPrompt.contains("قرار captain"))
+                        assertTrue("critic user request omitted coder artifact", request.userPrompt.contains("OrderRepository.kt"))
                         answer("نقد critic: ثغرة ١ غياب idempotency ثابت يكرر الطلب عند retry؛ ثغرة ٢ last-write-wins يمحو تعديل الجهاز الأحدث.", false, "[\"@coder\"]")
                     }
                     4 -> {
-                        assertTrue("coder revision prompt omitted critic review", request.systemPrompt.contains("نقد critic"))
+                        assertTrue("coder revision user request omitted critic review", request.userPrompt.contains("نقد critic"))
                         answer("التعديل النهائي: unique idempotency key لكل order؛ optimistic version/CAS يرفض stale write؛ outbox يبقي التعديل المحلي.", false, "[\"@writer\"]")
                     }
                     5 -> {
                         assertTrue("writer prompt omitted captain decision", request.systemPrompt.contains("قرار captain"))
-                        assertTrue("writer prompt omitted idempotency correction", request.systemPrompt.contains("idempotency"))
-                        assertTrue("writer prompt omitted optimistic-version correction", request.systemPrompt.contains("optimistic version"))
+                        assertTrue("writer prompt omitted prior critic findings", request.systemPrompt.contains("last-write-wins"))
+                        assertTrue("writer user request omitted idempotency correction", request.userPrompt.contains("idempotency"))
+                        assertTrue("writer user request omitted optimistic-version correction", request.userPrompt.contains("optimistic version"))
                         answer("ملخص NightCart: احفظ محلياً أولاً، ثم زامن WhatsApp عند الاتصال؛ تمنع مفاتيح idempotency التكرار وتمنع CAS الكتابة فوق نسخة أحدث.")
                     }
                     else -> error("unexpected project invocation ${calls.size}")
@@ -414,7 +416,7 @@ class TeamOrchestratorRuntimeTest {
                 when (calls.size) {
                     6 -> answer("سنصلح الآن ثغرتي المزامنة.", false, "[\"@coder\"]")
                     7 -> {
-                        assertTrue(request.systemPrompt.contains("ثغرتي المزامنة"))
+                        assertTrue(request.userPrompt.contains("ثغرتي المزامنة"))
                         answer("تم حفظ مفتاح idempotency ودمج التعديلات الأحدث.", false, "[\"@captain\",\"@captain\"]")
                     }
                     8 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
@@ -439,11 +441,11 @@ class TeamOrchestratorRuntimeTest {
             when (calls.size) {
                 1 -> answer("تشخيص critic: race عند flush متزامن؛ leak بسبب listener بلا إزالة؛ تكرار بسبب retry قبل commit.", false, "[\"@coder\"]")
                 2 -> {
-                    assertTrue("coder prompt omitted critic diagnosis", request.systemPrompt.contains("race عند flush"))
+                    assertTrue("coder user request omitted critic diagnosis", request.userPrompt.contains("race عند flush"))
                     answer("إصلاح coder: Mutex للـflush، إغلاق listener في finally، ومفتاح idempotency داخل transaction.", false, "[\"@captain\"]")
                 }
                 3 -> {
-                    assertTrue("captain prompt omitted coder repair", request.systemPrompt.contains("مفتاح idempotency"))
+                    assertTrue("captain user request omitted coder repair", request.userPrompt.contains("مفتاح idempotency"))
                     answer("اعتمد captain الإصلاح؛ اختبر التزامن والإلغاء وإعادة المحاولة بعد restart.")
                 }
                 else -> error("unexpected debugging invocation ${calls.size}")
