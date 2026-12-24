@@ -2,6 +2,7 @@ package com.openminis.app.multiagent.orchestration
 
 import com.openminis.app.multiagent.db.BlackboardEntryEntity
 import com.openminis.app.multiagent.db.TeamMessageEntity
+import kotlin.math.ceil
 
 data class TeamAgentIdentity(
     val name: String,
@@ -19,29 +20,125 @@ class TeamContextBuilder {
         allowedToolIds: Set<String>,
         memorySummary: String? = null,
         identity: TeamAgentIdentity? = null,
-    ): String = buildString {
-        identity?.let {
-            append("""[STRICT TEAM IDENTITY]
-أنت ${it.name} (${it.handle})، ودورك الوحيد في هذا الفريق هو: ${it.role}.
-عرّف نفسك بصيغة خبرية طبيعية، وابقَ ضمن هذا الدور ولا تتقمص أدوار الزملاء.
-Never say you are a Google model, ALMUTABASIR, a generic assistant, or another teammate.
-Do not repeat a teammate's answer, expose routing metadata, or apologize repeatedly. Answer as this named agent only.
-Team colleagues: ${it.colleagues.joinToString("; ")}
-""".trimIndent())
-            append('\n')
+        currentRequest: String = "",
+        latestDirectOutput: String? = null,
+        currentTurnId: String? = null,
+        expectedOutputTokens: Int = 1_536,
+        budgetTokens: Int = DEFAULT_CONTEXT_BUDGET_TOKENS,
+    ): String {
+        val base = buildString {
+            identity?.let {
+                append("""[STRICT TEAM IDENTITY]
++أنت ${it.name} (${it.handle})، ودورك الوحيد في هذا الفريق هو: ${it.role}.
++عرّف نفسك بصيغة خبرية طبيعية، وابقَ ضمن هذا الدور ولا تتقمص أدوار الزملاء.
++Never say you are a Google model, ALMUTABASIR, a generic assistant, or another teammate.
++Do not repeat a teammate's answer, expose routing metadata, or apologize repeatedly. Answer as this named agent only.
++Team colleagues: ${it.colleagues.joinToString("; ")}
++""".trimMargin("+"))
+                append('\n')
+            }
+            append(botSystemPrompt.trim())
+            append("\n\n[TEAM OUTPUT CONTRACT]\n")
+            append(outputContract)
+            append("\n\n[ALLOWED TOOLS]\n")
+            append(if (allowedToolIds.isEmpty()) "none" else allowedToolIds.sorted().joinToString(", "))
         }
-        append(botSystemPrompt.trim())
-        append("\n\n[TEAM OUTPUT CONTRACT]\n")
-        append(outputContract)
-        append("\n\n[SHARED BLACKBOARD SUMMARY]\n")
-        blackboard.takeLast(80).forEach { append("- ${it.category}/${it.key}: ${it.valueJson}\n") }
-        if (!memorySummary.isNullOrBlank()) append("\n[AGENT MEMORY]\n").append(memorySummary.trim()).append('\n')
-        append("\n[ALLOWED TOOLS]\n")
-        append(if (allowedToolIds.isEmpty()) "none" else allowedToolIds.sorted().joinToString(", "))
-        append("\n\n[RELEVANT TEAM MESSAGES]\n")
-        relevantMessages.takeLast(40).forEach { message ->
-            append("${message.senderType}/${message.senderBotId ?: "system"}: ")
-            append(message.content.take(6_000)).append('\n')
+
+        // memoryPolicy is persisted on BotEntity but is intentionally not enforced in
+        // this team context path until a scoped memory provider/policy contract is wired.
+        // memorySummary remains opt-in; absent, blank, or implausibly large summaries are ignored.
+        val validSummary = memorySummary?.trim()?.takeIf { it.isNotEmpty() && estimateTeamTokens(it) <= MAX_MEMORY_SUMMARY_TOKENS }
+        val taskTerms = terms(currentRequest)
+        val candidates = buildList {
+            if (!latestDirectOutput.isNullOrBlank() && latestDirectOutput != currentRequest) {
+                add(ContextCandidate(0, "[LATEST DIRECT AGENT OUTPUT]\n$latestDirectOutput"))
+            }
+            blackboard.forEach { entry ->
+                val rendered = "[BLACKBOARD ${entry.category}/${entry.key}] ${entry.valueJson}"
+                val overlap = overlapScore(taskTerms, terms("${entry.category} ${entry.key} ${entry.valueJson}"))
+                val category = entry.category.uppercase()
+                val priority = when {
+                    category in RESULT_CATEGORIES && overlap > 0 -> 0
+                    category == "DECISION" || category == "GOAL" || category == "CONSTRAINT" -> 1
+                    category in RESULT_CATEGORIES -> 3
+                    else -> 4
+                }
+                add(ContextCandidate(priority, rendered, entry.updatedAt))
+            }
+            validSummary?.let { add(ContextCandidate(2, "[AGENT MEMORY SUMMARY]\n$it")) }
+            relevantMessages.filterNot { it.content == latestDirectOutput }.forEach { message ->
+                val text = "[TEAM MESSAGE ${message.senderType}/${message.senderBotId ?: "system"}] ${message.content}"
+                val directTurnOutput = currentTurnId != null && message.turnId == currentTurnId && message.senderType == "AGENT"
+                val overlap = overlapScore(taskTerms, terms(message.content))
+                val priority = when {
+                    directTurnOutput && overlap > 0 -> 0
+                    overlap > 0 -> 3
+                    else -> 5
+                }
+                add(ContextCandidate(priority, text, message.createdAt))
+            }
+        }.sortedWith(compareBy<ContextCandidate> { it.priority }.thenByDescending { it.timestamp })
+
+        // The request is sent as the user message (not copied into system text), but its
+        // estimated cost and the requested output allowance are reserved before history.
+        val budget = budgetTokens.coerceAtLeast(1)
+        var used = estimateTeamTokens(base) + estimateTeamTokens(currentRequest) + expectedOutputTokens.coerceAtLeast(0)
+        val selected = mutableListOf<String>()
+        for (candidate in candidates) {
+            val cost = estimateTeamTokens(candidate.text)
+            if (used + cost <= budget) {
+                selected += candidate.text
+                used += cost
+            }
+        }
+        return buildString {
+            append(base)
+            selected.forEach { append("\n\n").append(it) }
+            if (used > budget) append("\n\n[CONTEXT NOTE: required instructions/request/output allowance exceed the local estimate; optional history omitted]")
         }
     }
+
+    private data class ContextCandidate(val priority: Int, val text: String, val timestamp: Long = 0L)
+
+    private fun terms(text: String): Set<String> = text.lowercase()
+        .split(Regex("[^\\p{L}\\p{N}_]+"))
+        .filter { it.length >= 3 }
+        .toSet()
+
+    private fun overlapScore(taskTerms: Set<String>, candidateTerms: Set<String>): Int =
+        if (taskTerms.isEmpty()) 0 else taskTerms.intersect(candidateTerms).size
+
+    companion object {
+        const val DEFAULT_CONTEXT_BUDGET_TOKENS = 12_000
+        private const val MAX_MEMORY_SUMMARY_TOKENS = 4_000
+        private val RESULT_CATEGORIES = setOf("ARTIFACT", "FACT", "TASK")
+    }
+}
+
+/** Conservative local estimate; Arabic and code punctuation cost more than English prose. */
+internal fun estimateTeamTokens(text: String): Int {
+    if (text.isEmpty()) return 0
+    var weight = 0.0
+    var inCode = false
+    var i = 0
+    while (i < text.length) {
+        if (text.startsWith("```", i)) {
+            inCode = !inCode
+            i += 3
+            weight += 1.0
+            continue
+        }
+        val c = text[i]
+        weight += when {
+            c.isWhitespace() -> 0.12
+            c in '\u0600'..'\u06FF' || c in '\u0750'..'\u077F' || c in '\u08A0'..'\u08FF' -> 0.62
+            c.isDigit() -> 0.38
+            c.isLetter() -> if (inCode) 0.42 else 0.27
+            inCode && c in "{}[]();,.=:+-*/<>!&|_#@" -> 0.85
+            c.isLetterOrDigit() -> 0.4
+            else -> 0.5
+        }
+        i += 1
+    }
+    return ceil(weight).toInt().coerceAtLeast(1)
 }

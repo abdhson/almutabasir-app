@@ -199,6 +199,7 @@ class TeamOrchestrator internal constructor(
         allowedToolsByBot: Map<String, Set<String>> = emptyMap(), subTasks: List<TeamSubTaskSpec> = emptyList(), fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
         identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
+        memorySummaryByBot: Map<String, String> = emptyMap(),
     ): Flow<AgentRunTrace> = channelFlow {
         val currentRun = currentCoroutineContext()[Job]
         runLocks.getOrPut(sessionId) { Mutex() }.withLock {
@@ -228,7 +229,6 @@ class TeamOrchestrator internal constructor(
                         lightChat -> LIGHT_CHAT_CONTRACT
                         else -> ""
                     }
-                    val prompt = contextBuilder.build(botPrompts[botId].orEmpty(), contract, dao.blackboard(sessionId), dao.messages(sessionId), if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(), identity = identitiesByBot[botId])
                     val effectivePrompt = synchronized(state) { state.interruption?.also { state.interruption = null } } ?: message.prompt
                     val reservation = state.reserveTokens(when {
                         simpleGreeting -> 128
@@ -243,6 +243,20 @@ class TeamOrchestrator internal constructor(
                         message.reply.complete(ActorResult(TeamEnvelope(MessageKind.ERROR, "token budget", "تم بلوغ حد رموز التشغيل"), TeamSafety.Decision(false, reason = trace.error), trace))
                         continue
                     }
+                    val history = dao.messages(sessionId)
+                    val prompt = contextBuilder.build(
+                        botSystemPrompt = botPrompts[botId].orEmpty(),
+                        outputContract = contract,
+                        blackboard = dao.blackboard(sessionId),
+                        relevantMessages = history,
+                        allowedToolIds = if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
+                        memorySummary = memorySummaryByBot[botId],
+                        identity = identitiesByBot[botId],
+                        currentRequest = effectivePrompt,
+                        latestDirectOutput = message.prompt.takeIf { it != userPrompt },
+                        currentTurnId = turnId,
+                        expectedOutputTokens = reservation,
+                    )
                     val request = AgentInvocation(botId, prompt, effectivePrompt,
                         if (simpleRequest) emptySet() else allowedToolsByBot[botId].orEmpty(),
                         safeConfig.perAgentTimeoutSec * 1_000L, modelIdsByBot[botId], fallbackModelId, reservation,
