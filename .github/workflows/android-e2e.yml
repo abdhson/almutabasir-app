@@ -55,6 +55,35 @@ jobs:
           fi
           echo "All required E2E secrets are present."
 
+      - name: NaraRouter API pre-flight (/models)
+        env:
+          TEST_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
+          TEST_API_BASE_URL: https://router.bynara.id/v1
+          TEST_USER_AGENT: ALMUTABASIR/CI-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/nararouter-models.json"
+          http_status="$(curl --silent --show-error --max-time 30 \
+            --output "$response_file" --write-out '%{http_code}' \
+            -H "Authorization: Bearer ${TEST_API_KEY}" \
+            -H "User-Agent: ${TEST_USER_AGENT}" \
+            -H 'Accept: application/json' \
+            "${TEST_API_BASE_URL}/models")"
+          printf 'NaraRouter /models pre-flight HTTP status: %s\n' "$http_status"
+          if [[ "$http_status" != "200" ]]; then
+            echo "Pre-flight failed; stopping before APK build/emulator (HTTP $http_status). Response body is intentionally not printed." >&2
+            exit 1
+          fi
+          python3 - "$response_file" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as stream:
+              payload = json.load(stream)
+          models = payload.get('data', []) if isinstance(payload, dict) else []
+          ids = {item.get('id') for item in models if isinstance(item, dict)}
+          print('mistral-medium-free listed by /models:', 'yes' if 'mistral-medium-free' in ids else 'no (the UI flow can register the configured exact ID locally)')
+          PY
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
