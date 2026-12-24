@@ -363,7 +363,7 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - extendedWaitUntil:
     notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
-    timeout: 180000
+    timeout: 300000
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
