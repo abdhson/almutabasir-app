@@ -2,6 +2,7 @@ package io.github.nanomuse.multiagent
 
 import com.openminis.app.multiagent.model.MessageKind
 import com.openminis.app.multiagent.model.OrchestrationMode
+import com.openminis.app.multiagent.db.TeamMessageEntity
 import com.openminis.app.multiagent.model.TeamMessageStatus
 import com.openminis.app.multiagent.model.TeamSessionStatus
 import com.openminis.app.multiagent.ui.TeamRoomActions
@@ -20,6 +21,7 @@ import com.openminis.app.multiagent.ui.teamSessionStatusLabel
 import com.openminis.app.multiagent.ui.teamStageLabel
 import com.openminis.app.multiagent.ui.teamTokenSummary
 import com.openminis.app.multiagent.ui.teamTotalSteps
+import com.openminis.app.multiagent.ui.teamVisibleMessages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -166,6 +168,17 @@ class TeamUiPresentationTest {
         assertEquals(7, teamTotalSteps("DEBATE_4PHASE", memberCount = 3, rounds = 3, maxHops = 6))
         assertEquals(4, teamTotalSteps("PIPELINE_SEQUENTIAL", memberCount = 4, rounds = 3, maxHops = 6))
         assertTrue(teamTotalSteps("GROUP_CHAT_MENTION", 4, 3, 6) >= 1)
+    }
+
+    @Test fun completedFallbackFinalReplacesIdenticalDraftInVisibleMessages() {
+        val user = TeamMessageEntity("prompt", "session", "turn", "USER", null, "[]", "USER_PROMPT", "Question", null, false, 0, 0, null, 0, 0, null, null, "SENT", 1)
+        val draft = TeamMessageEntity("draft", "session", "turn", "AGENT", "captain", "[]", "DRAFT", "Answer", null, false, 1, 1, null, 0, 0, null, null, "SENT", 2)
+        val fallback = draft.copy(id = "fallback", messageKind = "FINAL", createdAt = 3)
+
+        val visible = teamVisibleMessages(listOf(user, draft, fallback), terminal = true)
+
+        assertEquals(listOf("prompt", "fallback"), visible.map { it.id })
+        assertEquals(listOf("Question", "Answer"), visible.map { it.content })
     }
 
     @Test fun mentionSuggestionsUseFriendlyHandlesNotMemberUuids() {

@@ -85,6 +85,30 @@ class TeamOrchestratorRuntimeTest {
         }
     }
 
+    @Test fun `isolated plain text captain reply is persisted once as final`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = AtomicInteger()
+        val answer = "أفضل وقت لفتح عربة القهوة الليلية هو من الساعة الثامنة مساءً وحتى الثالثة فجراً لضمان تغطية ذروة النشاط في هذه الفترة."
+        try {
+            val isolated = config(OrchestrationMode.DEBATE_4PHASE).copy(memberBotIds = listOf("captain"))
+            orchestrator.runTurn(
+                isolated,
+                "session",
+                "أجب أنت وحدك بجملة واحدة: ما أفضل وقت لفتح عربة القهوة الليلية؟",
+                emptyMap(),
+                AgentInvoker { calls.incrementAndGet(); AgentInvocationResult(rawText = answer) },
+            ).toList()
+
+            val replies = store.messages.filter { it.senderType == "AGENT" }
+            assertEquals(1, calls.get())
+            assertEquals(1, replies.size)
+            assertEquals("FINAL", replies.single().messageKind)
+            assertEquals(answer, replies.single().content)
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally { orchestrator.close() }
+    }
+
     @Test fun `substantive greeting-prefixed requests still run the team in every mode`() = runBlocking {
         for (mode in OrchestrationMode.entries) {
             val store = RuntimeDao()

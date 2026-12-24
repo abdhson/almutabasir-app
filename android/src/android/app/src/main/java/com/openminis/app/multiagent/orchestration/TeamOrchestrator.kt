@@ -290,6 +290,12 @@ class TeamOrchestrator internal constructor(
                     if (lightChat && envelope.kind != MessageKind.ERROR) {
                         envelope = envelope.copy(kind = MessageKind.FINAL, mentions = emptyList(), blackboardUpdates = emptyList(), needsHumanApproval = false, done = true)
                     }
+                    // An isolated bot has no teammate to continue a DRAFT; treat its plain-text answer as final.
+                    // Otherwise the completion fallback persists the same answer again under a second ID.
+                    if (safeConfig.memberBotIds.distinct().size == 1 && envelope.kind == MessageKind.DRAFT &&
+                        envelope.message.isNotBlank() && envelope.mentions.isEmpty()) {
+                        envelope = envelope.copy(kind = MessageKind.FINAL, done = true)
+                    }
                     if (state.isDuplicate(botId, message.round, envelope.message)) {
                         envelope = envelope.copy(kind = MessageKind.STATUS, message = "تم تجاهل رد مكرر من هذا الوكيل.", mentions = emptyList(), blackboardUpdates = emptyList(), done = true)
                     }
