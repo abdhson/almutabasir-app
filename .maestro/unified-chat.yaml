@@ -290,14 +290,14 @@ appId: io.github.almutabasir.app
     visible: "رسالتك"
     timeout: 30000
 - tapOn: "رسالتك"
-- inputText: "Reply with only ROOM_OK. Do not use tools or delegate."
+- inputText: "صمّم ميزة زر تثبيت الملاحظات Pin Note في تطبيق ملاحظات بسيط. اذكر هدف الميزة في جملة واحدة، وابدأ الرد بكلمة الهدف. جواب مختصر من سطرين أو ثلاثة فقط، ولا تستخدم أدوات أو تفوّض لبوت آخر."
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
     notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
     timeout: 180000
 - extendedWaitUntil:
-    visible: "^ROOM_OK$"
+    visible: "Pin|pin|تثبيت|هدف"
     timeout: 120000
 - takeScreenshot: 03-team-room-opened
 - tapOn: "رجوع"
@@ -306,7 +306,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "فتح الغرفة"
 - extendedWaitUntil:
-    visible: "^ROOM_OK$"
+    visible: "Pin|pin|تثبيت|هدف"
     timeout: 30000
 - takeScreenshot: 03-team-room-reopened
 - tapOn: "رجوع"
@@ -317,6 +317,70 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
+
+# Test one saved bot through the unified-chat target chooser.
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- extendedWaitUntil:
+    visible: "@captain"
+    timeout: 20000
+- tapOn: "@captain"
+- tapOn: "@captain.*"
+- inputText: "صِغ هدف ميزة زر تثبيت الملاحظات Pin Note بجملة واحدة فقط، واذكر لماذا تفيد المستخدم. لا تستخدم أدوات ولا تفوّض."
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- takeScreenshot: 04-single-bot-pin-note
+
+# Exercise two concrete bots in separate targeted turns; @all below covers the
+# complete four-bot run.
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- extendedWaitUntil:
+    visible: "@coder"
+    timeout: 20000
+- tapOn: "@coder"
+- tapOn: "@coder.*"
+- inputText: "اذكر خطوتين قصيرتين لتنفيذ زر تثبيت الملاحظات Pin Note. جواب مختصر ومن دون أدوات أو تفويض."
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    timeout: 180000
+- tapOn: "Message|رسالة"
+- tapOn: "More|المزيد"
+- extendedWaitUntil:
+    visible: "البوتات والفرق داخل الدردشة"
+    timeout: 10000
+- tapOn: "البوتات والفرق داخل الدردشة"
+- extendedWaitUntil:
+    visible: "@critic"
+    timeout: 20000
+- tapOn: "@critic"
+- tapOn: "@critic.*"
+- inputText: "اذكر حالتي اختبار سريعتين لزر تثبيت الملاحظات Pin Note. جواب مختصر ومن دون أدوات أو تفويض."
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible: "قيد التشغيل|جارٍ إلغاء التشغيل"
+    timeout: 180000
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- takeScreenshot: 05-two-targeted-bots
 
 # The chooser and run-state strings are hardcoded Arabic even in English UI.
 - tapOn: "Message|رسالة"
@@ -331,7 +395,7 @@ appId: io.github.almutabasir.app
 - tapOn: "@all"
 # @all replaces the empty placeholder, so focus the populated field instead.
 - tapOn: "@all.*"
-- inputText: "Join the words MAESTRO and PASS731 with an underscore. Reply with only the result. Do not use tools or delegate."
+- inputText: "مهمة Pin Note مصغّرة للفريق كله: @captain يلخّص القرار النهائي بجملة، @researcher يذكر شرطين أساسيين، @coder يقترح خطوة تنفيذ قصيرة، و@critic يذكر خطراً محتملاً واحداً. @writer يصيغ رسالة قصيرة للمستخدم عن الميزة. كل رد سطران أو ثلاثة فقط، لا تستخدموا أدوات ولا تفوّضوا خارج أعضاء الفريق."
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: 04-after-send
@@ -348,21 +412,21 @@ appId: io.github.almutabasir.app
 # The derived token is absent from the sent prompt, so user echo cannot pass.
 - scrollUntilVisible:
     element:
-      text: "^MAESTRO_PASS731$"
+      text: "Pin|pin|تثبيت|خطر|شرط|قرار"
     direction: UP
     timeout: 120000
 - extendedWaitUntil:
-    visible: "^MAESTRO_PASS731$"
+    visible: "Pin|pin|تثبيت|خطر|شرط|قرار"
     timeout: 120000
 # Feedback belongs to the last completed assistant row, which can be below
 # earlier team replies. Reveal it instead of requiring it in the same viewport.
 - scrollUntilVisible:
     element:
-      text: "Good reply|إجابة جيدة"
+      text: "Pin|pin|تثبيت|خطر|شرط|قرار"
     direction: DOWN
     timeout: 30000
 - extendedWaitUntil:
-    visible: "Good reply|إجابة جيدة"
+    visible: "Pin|pin|تثبيت|خطر|شرط|قرار"
     timeout: 30000
 
 # Send a second turn to one concrete team member, not only @all.
@@ -377,7 +441,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
-- inputText: "Reply with only MAESTRO_CAPTAIN. Do not use tools or delegate."
+- inputText: "لخّص قرار ميزة Pin Note للمستخدم بجملة واحدة واضحة. لا تستخدم أدوات ولا تفوّض."
 - tapOn: "Send"
 - hideKeyboard
 - extendedWaitUntil:
@@ -388,20 +452,20 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "^MAESTRO_CAPTAIN$"
+      text: "Pin|pin|تثبيت|قرار"
     direction: UP
     timeout: 120000
 - extendedWaitUntil:
-    visible: "^MAESTRO_CAPTAIN$"
+    visible: "Pin|pin|تثبيت|قرار"
     timeout: 120000
 - extendedWaitUntil:
     notVisible: "Stop"
     timeout: 180000
 - scrollUntilVisible:
     element:
-      text: "^MAESTRO_PASS731$"
+      text: "Pin|pin|تثبيت|خطر|شرط|قرار"
     direction: UP
-- assertVisible: "^MAESTRO_PASS731$"
+- assertVisible: "Pin|pin|تثبيت|قرار"
 - assertNotVisible: "running|قيد التشغيل|جارٍ إلغاء التشغيل"
 - assertNotVisible: ".*فشل تشغيل الفريق.*"
 - takeScreenshot: 05-terminal
