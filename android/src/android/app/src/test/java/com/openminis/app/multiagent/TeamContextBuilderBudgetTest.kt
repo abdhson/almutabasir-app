@@ -13,7 +13,7 @@ class TeamContextBuilderBudgetTest {
         val history = (1..20).map { message("old-$it", "oldHistoryMarker $it " + "irrelevant words ".repeat(500), "old-turn", "USER") }
         val board = listOf(
             entry("result", "ARTIFACT", "ordersync", "```kotlin\nfun resolveConflict(local: Order, remote: Order): Order = local\n```"),
-            entry("decision", "DECISION", "policy", "preserve local edits until server confirms"),
+            entry("policy", "DECISION", "policy", "preserve local edits until server confirms"),
         )
         val prompt = TeamContextBuilder().build(
             botSystemPrompt = "You are the reviewer.", outputContract = "Return one answer.", blackboard = board,

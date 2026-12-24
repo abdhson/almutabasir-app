@@ -15,6 +15,7 @@ import com.openminis.app.multiagent.orchestration.TeamContextBuilder
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.isSimpleTeamGreeting
 import com.openminis.app.multiagent.orchestration.isSimpleTeamRosterQuestion
+import com.openminis.app.data.model.LLMError
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -314,12 +315,12 @@ class TeamOrchestratorRuntimeTest {
                 when (it.botId) {
                     "captain" -> answer("FACT-CHANNEL-WhatsApp", done = false, mentions = "[\"@coder\"]")
                     "coder" -> {
-                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue("coder prompt omitted captain reply", it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
                         answer("CODER-KEEPS-WhatsApp", done = false, mentions = "[\"@critic\"]")
                     }
                     else -> {
-                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
-                        assertTrue(it.systemPrompt.contains("CODER-KEEPS-WhatsApp"))
+                        assertTrue("critic prompt omitted captain reply", it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue("critic prompt omitted coder reply", it.systemPrompt.contains("CODER-KEEPS-WhatsApp"))
                         answer("CRITIC-REVIEWED-WhatsApp")
                     }
                 }
@@ -385,21 +386,21 @@ class TeamOrchestratorRuntimeTest {
                 when (calls.size) {
                     1 -> answer("قرار captain: أولوية حفظ الطلب محلياً، ثم مزامنته عند الاتصال؛ الخطران هما تكرار الإرسال وتضارب التعديلات.", false, "[\"@coder\"]")
                     2 -> {
-                        assertTrue(request.systemPrompt.contains("قرار captain"))
+                        assertTrue("coder prompt omitted captain decision", request.systemPrompt.contains("قرار captain"))
                         answer("NightCart OrderRepository.kt: outbox محلي بحالة PENDING؛ مزامنة WhatsApp عند الاتصال؛ CSV. لكن المفتاح غير ثابت وقد يستبدل تحديث قديم نسخة أحدث.", false, "[\"@critic\"]")
                     }
                     3 -> {
-                        assertTrue(request.systemPrompt.contains("OrderRepository.kt"))
+                        assertTrue("critic prompt omitted coder artifact", request.systemPrompt.contains("OrderRepository.kt"))
                         answer("نقد critic: ثغرة ١ غياب idempotency ثابت يكرر الطلب عند retry؛ ثغرة ٢ last-write-wins يمحو تعديل الجهاز الأحدث.", false, "[\"@coder\"]")
                     }
                     4 -> {
-                        assertTrue(request.systemPrompt.contains("نقد critic"))
+                        assertTrue("coder revision prompt omitted critic review", request.systemPrompt.contains("نقد critic"))
                         answer("التعديل النهائي: unique idempotency key لكل order؛ optimistic version/CAS يرفض stale write؛ outbox يبقي التعديل المحلي.", false, "[\"@writer\"]")
                     }
                     5 -> {
-                        assertTrue(request.systemPrompt.contains("قرار captain"))
-                        assertTrue(request.systemPrompt.contains("idempotency"))
-                        assertTrue(request.systemPrompt.contains("optimistic version"))
+                        assertTrue("writer prompt omitted captain decision", request.systemPrompt.contains("قرار captain"))
+                        assertTrue("writer prompt omitted idempotency correction", request.systemPrompt.contains("idempotency"))
+                        assertTrue("writer prompt omitted optimistic-version correction", request.systemPrompt.contains("optimistic version"))
                         answer("ملخص NightCart: احفظ محلياً أولاً، ثم زامن WhatsApp عند الاتصال؛ تمنع مفاتيح idempotency التكرار وتمنع CAS الكتابة فوق نسخة أحدث.")
                     }
                     else -> error("unexpected project invocation ${calls.size}")
@@ -438,11 +439,11 @@ class TeamOrchestratorRuntimeTest {
             when (calls.size) {
                 1 -> answer("تشخيص critic: race عند flush متزامن؛ leak بسبب listener بلا إزالة؛ تكرار بسبب retry قبل commit.", false, "[\"@coder\"]")
                 2 -> {
-                    assertTrue(request.systemPrompt.contains("race عند flush"))
+                    assertTrue("coder prompt omitted critic diagnosis", request.systemPrompt.contains("race عند flush"))
                     answer("إصلاح coder: Mutex للـflush، إغلاق listener في finally، ومفتاح idempotency داخل transaction.", false, "[\"@captain\"]")
                 }
                 3 -> {
-                    assertTrue(request.systemPrompt.contains("مفتاح idempotency"))
+                    assertTrue("captain prompt omitted coder repair", request.systemPrompt.contains("مفتاح idempotency"))
                     answer("اعتمد captain الإصلاح؛ اختبر التزامن والإلغاء وإعادة المحاولة بعد restart.")
                 }
                 else -> error("unexpected debugging invocation ${calls.size}")
@@ -453,9 +454,9 @@ class TeamOrchestratorRuntimeTest {
         val restored = TeamOrchestrator(store.dao)
         try {
             restored.runTurn(config(OrchestrationMode.GROUP_CHAT_MENTION), "debug-room", "أعد خطة التحقق من إصلاح السجل السابق.", emptyMap(), AgentInvoker { request ->
-                assertTrue(request.systemPrompt.contains("race عند flush"))
-                assertTrue(request.systemPrompt.contains("listener في finally"))
-                assertTrue(request.systemPrompt.contains("idempotency"))
+                assertTrue("restored context omitted critic diagnosis", request.systemPrompt.contains("race عند flush"))
+                assertTrue("restored context omitted coder listener repair", request.systemPrompt.contains("listener في finally"))
+                assertTrue("restored context omitted idempotency repair", request.systemPrompt.contains("idempotency"))
                 answer("خطة الاختبار المستعادة: race، listener، idempotency بعد restart.")
             }).toList()
             assertEquals(listOf("critic", "coder", "captain"), calls.toList())
@@ -574,23 +575,27 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
-    @Test fun `provider timeouts become retryable terminal failures rather than cancelled or stuck sessions`() = runBlocking {
+    @Test fun `ambiguous provider timeout fails once rather than being retried or reported as cancellation`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
         val attempts = AtomicInteger()
         try {
-            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain"), perAgentTimeoutSec = 1), "session", "اختبار مهلة المزود", emptyMap(), AgentInvoker {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain"), perAgentTimeoutSec = 1), "session", "اختبار مهلة المزود", emptyMap(), AgentInvoker { request ->
                 attempts.incrementAndGet()
-                awaitCancellation()
+                try {
+                    withTimeout(request.timeoutMs) { awaitCancellation() }
+                } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+                    throw LLMError.AmbiguousTimeout(error)
+                }
             }).toList()
-            assertEquals(3, attempts.get())
+            assertEquals(1, attempts.get())
             assertEquals("FAILED", store.session.value!!.status)
             assertFalse(store.traces.any { it.event == "run_cancelled" })
-            assertTrue(store.messages.any { it.messageKind == "ERROR" && it.content.contains("انتهت مهلة") })
+            assertTrue(store.messages.any { it.messageKind == "ERROR" && it.content.contains("timed out after dispatch") })
         } finally { orchestrator.close() }
     }
 
-    @Test fun `provider 429 and 500 failures exhaust bounded retries and persist a terminal error`() = runBlocking {
+    @Test fun `untyped provider failures are not retried by the orchestrator`() = runBlocking {
         for (code in listOf(429, 500)) {
             val store = RuntimeDao()
             val orchestrator = TeamOrchestrator(store.dao)
@@ -600,7 +605,7 @@ class TeamOrchestratorRuntimeTest {
                     attempts.incrementAndGet()
                     error("HTTP $code simulated")
                 }).toList()
-                assertEquals("HTTP $code", 3, attempts.get())
+                assertEquals("HTTP $code", 1, attempts.get())
                 assertEquals("HTTP $code", "FAILED", store.session.value!!.status)
                 assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.content.contains("HTTP $code") })
             } finally { orchestrator.close() }
@@ -656,7 +661,7 @@ class TeamOrchestratorRuntimeTest {
     }
 
     @Test fun `actor message or trace persistence failures propagate and never claim completion`() = runBlocking {
-        for (failure in listOf("agent_message", "insertRunTrace", "incrementTokenTotals")) {
+        for (failure in listOf("agent_message", "insertRunTrace", "incrementTokenTotalsForTurn")) {
             val store = RuntimeDao().apply { fail = failure }
             val orchestrator = TeamOrchestrator(store.dao)
             try {

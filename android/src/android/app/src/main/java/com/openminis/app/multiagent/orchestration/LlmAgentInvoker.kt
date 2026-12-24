@@ -74,7 +74,8 @@ class LlmAgentInvoker(
                 }
                 if (retryable && totalAttempts < runPolicy.maxAttempts) {
                     if (llmError is LLMError.RateLimited) consecutiveRateLimits += 1
-                    delay(retryDelayMs(totalAttempts, retryAfterSeconds(llmError)))
+                    // The delay policy receives the ordinal of the attempt about to start.
+                    delay(retryDelayMs(totalAttempts + 1, retryAfterSeconds(llmError)))
                     isRetryAttempt = true
                     continue
                 }
@@ -123,7 +124,8 @@ class LlmAgentInvoker(
 }
 
 internal fun defaultRetryDelayMs(attempt: Int, retryAfterSeconds: Int?): Long {
-    val exponential = (250L * (1L shl (attempt - 1).coerceIn(0, 4))).coerceAtMost(4_000L)
+    // Attempt 2 is the first retry, so it keeps the 250 ms initial backoff.
+    val exponential = (250L * (1L shl (attempt - 2).coerceIn(0, 4))).coerceAtMost(4_000L)
     val serverDelay = retryAfterSeconds?.coerceIn(0, 30)?.times(1_000L) ?: 0L
     val base = maxOf(exponential, serverDelay)
     val jitter = if (base == 0L) 0L else kotlin.random.Random.nextLong(0L, (base / 4L).coerceAtLeast(1L) + 1L)

@@ -35,6 +35,19 @@ class LlmAgentInvokerRetryTest {
         assertEquals(listOf(1 to false, 2 to true), gates)
     }
 
+    @Test fun `typed rate limit and transient server failures stop at the configured attempt cap`() = runBlocking {
+        for (failure in listOf(LLMError.RateLimited(retryAfterS = 1), LLMError.TransientError("HTTP 500"))) {
+            val calls = AtomicInteger()
+            val invoker = LlmAgentInvoker(
+                mapOf("primary" to FakeProvider { calls.incrementAndGet(); throw failure }),
+                "primary", runPolicy = RunPolicy(maxAttempts = 3), retryDelayMs = { _, _ -> 0L },
+            )
+            val result = runCatching { invoker.invoke(request()) }
+            assertTrue(result.exceptionOrNull() is LLMError)
+            assertEquals(3, calls.get())
+        }
+    }
+
     @Test fun `auth error is not retried and fallback remains one separately counted attempt`() = runBlocking {
         val primaryCalls = AtomicInteger()
         val fallbackCalls = AtomicInteger()

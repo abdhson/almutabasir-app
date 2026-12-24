@@ -58,9 +58,9 @@ class TeamCoreTest {
     }
 
     @Test fun `team retry delay is exponential jittered and honors retry after`() {
-        assertTrue(defaultRetryDelayMs(1, null) in 250L..312L)
-        assertTrue(defaultRetryDelayMs(2, null) in 500L..625L)
-        assertTrue(defaultRetryDelayMs(1, 3) in 3_000L..3_750L)
+        assertTrue(defaultRetryDelayMs(2, null) in 250L..312L)
+        assertTrue(defaultRetryDelayMs(3, null) in 500L..625L)
+        assertTrue(defaultRetryDelayMs(2, 3) in 3_000L..3_750L)
         assertTrue(LLMError.NetworkError(java.net.ConnectException()).isSafeToRetryTeamRun)
         assertFalse(LLMError.NetworkError(java.net.SocketTimeoutException()).isSafeToRetryTeamRun)
         assertFalse(LLMError.InvalidApiKey().isSafeToRetryTeamRun)
