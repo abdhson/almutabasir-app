@@ -130,12 +130,6 @@ fun LibraryTab(
                 LibraryQuickAccessCard(Icons.Outlined.Lightbulb, stringResource(R.string.nm_tab_ideas), stringResource(R.string.nm_ideas_intro)) { onOpenTab(HomeTab.IDEAS) }
                 LibraryQuickAccessCard(Icons.Outlined.RssFeed, stringResource(R.string.nm_tab_feed), stringResource(R.string.nm_feed_quick_intro)) { onOpenTab(HomeTab.FEED) }
                 LibraryQuickAccessCard(Icons.Outlined.CheckBox, stringResource(R.string.nm_tab_goals), stringResource(R.string.nm_goals_intro)) { onOpenTab(HomeTab.GOALS) }
-                LibraryQuickAccessCard(
-                    Icons.Outlined.SmartToy,
-                    "المختبر والبوتات",
-                    "أنشئ بوتًا، اختر نموذجه، واختبر تعليماته برد فعلي قبل الحفظ.",
-                    onOpenBots,
-                )
             }
         }
         item(key = "segments") {

@@ -5,9 +5,17 @@ import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.data.db.BotEntity
 import com.openminis.app.data.db.ChatSessionEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.UUID
 
+internal fun botEntryBinding(modelEntryId: String): String =
+    "{\"type\":\"entry\",\"entryId\":${org.json.JSONObject.quote(modelEntryId)}}"
+
 class BotRepository(private val database: AppDatabase) {
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val botDao = database.botDao()
     private val chatDao = database.chatDao()
 
@@ -74,7 +82,7 @@ class BotRepository(private val database: AppDatabase) {
             modelId = bot.modelEntryId,
             createdAt = now,
             updatedAt = now,
-            modelBinding = bot.modelEntryId,
+            modelBinding = botEntryBinding(bot.modelEntryId),
             source = "bot",
             botId = bot.id,
             botSystemPromptSnapshot = bot.systemPrompt,
@@ -97,7 +105,7 @@ class BotRepository(private val database: AppDatabase) {
             modelId = modelEntryId,
             createdAt = now,
             updatedAt = now,
-            modelBinding = modelEntryId,
+            modelBinding = botEntryBinding(modelEntryId),
             source = "bot_lab",
             botId = null,
             botSystemPromptSnapshot = systemPrompt,
@@ -108,8 +116,14 @@ class BotRepository(private val database: AppDatabase) {
     }
 
     suspend fun discardLabSession(sessionId: String) {
-        chatDao.deleteMessages(sessionId)
-        chatDao.deleteSession(sessionId)
+        database.withTransaction {
+            chatDao.deleteMessages(sessionId)
+            chatDao.deleteSession(sessionId)
+        }
+    }
+
+    fun discardLabSessionEventually(sessionId: String) {
+        cleanupScope.launch { discardLabSession(sessionId) }
     }
 
     suspend fun existingSessionForBot(botId: String): ChatSessionEntity? =

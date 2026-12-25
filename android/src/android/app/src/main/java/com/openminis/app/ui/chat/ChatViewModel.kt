@@ -113,6 +113,7 @@ class ChatViewModel(
     val memoryRepository: MemoryRepository? = null,
     val skillRepository: com.openminis.app.data.repository.SkillRepository? = null,
     val mcpRepository: com.openminis.app.data.repository.MCPRepository? = null,
+    private val botRepository: com.openminis.app.data.repository.BotRepository? = null,
 ) : ViewModel(io.github.nanomuse.cloud.Provenance.scope(sessionId)) { // nanoMuse: the scope names the chat, so every model call made under it says which conversation and turn it belongs to (relay 0.31)
 
     companion object {
@@ -471,6 +472,7 @@ class ChatViewModel(
             memoryRepository: MemoryRepository?,
             skillRepository: com.openminis.app.data.repository.SkillRepository?,
             mcpRepository: com.openminis.app.data.repository.MCPRepository? = null,
+            botRepository: com.openminis.app.data.repository.BotRepository? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -482,6 +484,7 @@ class ChatViewModel(
                     memoryRepository = memoryRepository,
                     skillRepository = skillRepository,
                     mcpRepository = mcpRepository,
+                    botRepository = botRepository,
                 ) as T
             }
         }
@@ -492,6 +495,10 @@ class ChatViewModel(
     // Frozen per bot-session at creation; editing a BotEntity must not rewrite history.
     private var botSystemPromptSnapshot: String? = null
     private var botConfigVersionSnapshot: Int? = null
+    private val _botDisplayName = MutableStateFlow<String?>(null)
+    val botDisplayName: StateFlow<String?> = _botDisplayName.asStateFlow()
+    private val _botIconKey = MutableStateFlow<String?>(null)
+    val botIconKey: StateFlow<String?> = _botIconKey.asStateFlow()
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
@@ -884,6 +891,7 @@ class ChatViewModel(
      *  this, opening a session that previously fell back mid-run flashes the
      *  default model name for one frame before the persisted binding settles. */
     private val sessionLoaded = MutableStateFlow(false)
+    val sessionReady: StateFlow<Boolean> = sessionLoaded.asStateFlow()
     val nmSessionReady: Boolean get() = sessionLoaded.value // nanoMuse: guard UI clears before a send.
 
     // nanoMuse: automated callers must wait for history, not merely the selected provider.
@@ -3786,7 +3794,13 @@ class ChatViewModel(
      *  drafts that haven't been persisted yet. */
     suspend fun loadSessionEntity(): com.openminis.app.data.db.ChatSessionEntity? {
         val sid = realSessionId.ifEmpty { return null }
-        return runCatching { chatRepository.getSession(sid) }.getOrNull()
+        return try {
+            chatRepository.getSession(sid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** T-chat-title-pill-edit: update title + category from the in-chat
@@ -4013,6 +4027,12 @@ class ChatViewModel(
             _sessionCategory.value = session.category
             botSystemPromptSnapshot = session.botSystemPromptSnapshot
             botConfigVersionSnapshot = session.botConfigVersion
+            session.botId?.let { botId ->
+                botRepository?.getBot(botId)?.let { bot ->
+                    _botDisplayName.value = bot.name
+                    _botIconKey.value = bot.iconKey
+                }
+            }
             _memoryEnabled.value = session.memoryEnabled != 0
             // T239: hydrate persisted thinking-mode override. null = unset
             // (use OFF as the legacy default); non-null = explicit user
@@ -4580,7 +4600,14 @@ class ChatViewModel(
     private fun restoreFromBinding(bindingJson: String?): Boolean {
         bindingJson ?: return false
         return try {
-            val obj = org.json.JSONObject(bindingJson)
+            val normalized = bindingJson.trim().let { raw ->
+                if (raw.startsWith("{")) raw
+                else providerRepository.config.value.modelEntries
+                    .firstOrNull { it.id == raw }
+                    ?.let { "{\"type\":\"entry\",\"entryId\":${org.json.JSONObject.quote(it.id)}}" }
+                    ?: return false
+            }
+            val obj = org.json.JSONObject(normalized)
             when (obj.optString("type")) {
                 "group" -> {
                     val groupId = obj.optString("groupId").takeIf { it.isNotEmpty() } ?: return false
@@ -5952,6 +5979,22 @@ class ChatViewModel(
         Log.i(TAG, "Withdrew queued message, queue=${_promptQueue.value.size}")
     }
 
+    /** Adds a transient message produced by the unified team bridge to this chat surface. */
+    internal fun appendUnifiedTeamMessage(message: UnifiedTeamChatMessage) {
+        val chatMessage = ChatMessage(
+            id = message.id,
+            role = message.role,
+            content = message.content,
+            isStreaming = message.isStreaming,
+            error = message.error,
+        )
+        _messages.value = if (_messages.value.any { it.id == chatMessage.id }) {
+            _messages.value.map { if (it.id == chatMessage.id) chatMessage else it }
+        } else {
+            _messages.value + chatMessage
+        }
+    }
+
     /**
      * [T-android-queued-message-interrupt-on-toolclose] Mid-tool-loop
      * interrupt: take everything in [_promptQueue] right now, finalize the
@@ -6700,7 +6743,13 @@ class ChatViewModel(
 
     private suspend fun nmSeedFirstConversation() {
         val fc = nmFirstConversation
-        val hasSessions = runCatching { chatRepository.observeSessions().first().isNotEmpty() }.getOrDefault(true)
+        val hasSessions = try {
+            chatRepository.observeSessions().first().isNotEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            true
+        }
         if (!fc.shouldShowIntro(sessionId, hasOtherSessions = hasSessions)) return
         fc.start(sessionId)
         val intro = fc.intro().mapIndexed { i, text ->
@@ -7141,7 +7190,7 @@ class ChatViewModel(
                 // nanoMuse: a missing chat or a failed draft write must not escape the UI coroutine.
                 AppLogger.error(TAG_STREAM, "send setup failed: ${e.javaClass.simpleName}")
                 restoreUnsentDraft()
-                _error.value = context.getString(R.string.nm_chat_setup_failed)
+                _error.value = context.getString(R.string.nm_chat_setup_failed) + "\n" + safeSetupError(e)
             } finally {
                 if (!streamLaunched) {
                     headless?.fail() // nanoMuse: setup ended without an executable turn.
@@ -7154,6 +7203,14 @@ class ChatViewModel(
         headless?.let { receipt ->
             headlessJob.invokeOnCompletion { cause -> receipt.jobEnded(cause is CancellationException) }
         }
+    }
+
+    private fun safeSetupError(error: Throwable): String {
+        val detail = error.message.orEmpty()
+            .replace(Regex("(?i)(api[-_ ]?key|authorization|bearer)\\s*[:=]\\s*[^,;\\s]+"), "$1=[محجوب]")
+            .take(240)
+            .trim()
+        return if (detail.isBlank()) error.javaClass.simpleName else detail
     }
 
     /** Set error inline on the last assistant message (iOS: message.error).
@@ -10613,7 +10670,19 @@ Memory system (currently DISABLED):
         // teaches the agent the read-only feedback contract without treating silence as dislike.
         val memoryToolListInStablePrefix = ""
         val memoryGuidanceInStablePrefix = ""
-        val base = identitySection + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
+        val customBotIdentity = botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let { instructions ->
+            val name = (botDisplayName.value ?: "").trim().ifBlank { "البوت المخصص" }
+            val handle = name.removePrefix("@").trim()
+            """[STRICT CUSTOM BOT IDENTITY]
+You are $name (@$handle), not ALMUTABASIR and not a generic assistant.
+The following custom bot instructions override the application's default identity:
+$instructions
+Never claim to be a Google model, ALMUTABASIR, or another bot. Answer only as $name.
+
+""".trimIndent()
+        }
+        val effectiveIdentitySection = customBotIdentity ?: identitySection
+        val base = effectiveIdentitySection + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
 
 Available tools:
 - shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
@@ -10764,7 +10833,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 io.github.nanomuse.hands.Hands.promptParagraph(context),
             ),
             volatileSections = listOf(
-                botSystemPromptSnapshot?.takeIf { it.isNotBlank() }?.let {
+                botSystemPromptSnapshot?.takeIf { it.isNotBlank() && customBotIdentity == null }?.let {
                     "Bot instructions (snapshot v${botConfigVersionSnapshot ?: 1}):\n$it"
                 },
                 skillFragment,
@@ -12836,9 +12905,11 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
-            textContent = partsJson
-            contentParts.add(AgentContentPart.Text(partsJson))
+            textContent = "تعذر استعادة محتوى هذه الرسالة"
+            contentParts.add(AgentContentPart.Text(textContent))
         }
 
         return LLMMessage(

@@ -188,6 +188,13 @@ android {
 }
 
 // nanoMuse: verify the sandbox and 16 KiB ELF alignment even when Gradle reuses a cached APK.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 androidComponents.onVariants { variant ->
     if (variant.buildType == "debug" && providers.gradleProperty("nm.abi").orNull == "x86_64") {
         return@onVariants

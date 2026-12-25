@@ -34,11 +34,10 @@ import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.data.db.AppDatabase
-import com.openminis.app.ui.bots.BotDraft
-import com.openminis.app.ui.bots.BotLabDraftHolder
-import com.openminis.app.ui.bots.BotLabScreen
 import com.openminis.app.ui.bots.BotEditorScreen
 import com.openminis.app.ui.bots.BotListScreen
+import com.openminis.app.multiagent.repository.AgentTeamRepository
+import com.openminis.app.multiagent.ui.AgentTeamListScreen
 import com.openminis.app.ui.chat.ChatScreen
 import com.openminis.app.ui.sessions.SessionListScreen
 import com.openminis.app.ui.settings.AboutScreen
@@ -204,8 +203,8 @@ object Routes {
     const val SCHEDULED_TASK_RUNS = "scheduled_tasks/runs/{taskId}"
     fun scheduledTaskRuns(taskId: String): String = "scheduled_tasks/runs/$taskId"
     const val BOTS = "lab_bots"
+    const val AGENT_TEAMS = "lab_bots/teams"
     const val BOT_EDITOR = "lab_bots/editor?botId={botId}"
-    const val BOT_LAB = "lab_bots/lab"
     fun botEditor(botId: String? = null): String = "lab_bots/editor?botId=${android.net.Uri.encode(botId ?: "")}"
 
     fun logDetail(fileName: String) = "log_detail/$fileName"
@@ -842,8 +841,20 @@ fun AppNavigation(
                 providerRepository = providerRepository,
                 mcpRepository = mcpRepository,
                 onBack = { navController.safePopBackStack() },
-                onEdit = { id -> navController.safeNavigate(Routes.botEditor(id)) },
+                onEdit = { id ->
+                    navController.safeNavigate(Routes.botEditor(id))
+                },
                 onOpenChat = { id -> navController.safeNavigate(Routes.chat(id)) },
+                onOpenTeams = { navController.safeNavigate(Routes.AGENT_TEAMS) },
+            )
+        }
+
+        composable(Routes.AGENT_TEAMS) {
+            AgentTeamListScreen(
+                repository = remember { AgentTeamRepository(AppDatabase.getInstance(context)) },
+                onBack = { navController.safePopBackStack() },
+                botRepository = botRepository,
+                providerRepository = providerRepository,
             )
         }
 
@@ -864,52 +875,11 @@ fun AppNavigation(
                 botRepository = botRepository,
                 providerRepository = providerRepository,
                 mcpRepository = mcpRepository,
+                initialDraft = null,
                 onBack = { navController.safePopBackStack() },
                 onSaved = { navController.safePopBackStack() },
-                onLab = { draft ->
-                    BotLabDraftHolder.draft = draft
-                    navController.safeNavigate(Routes.BOT_LAB)
-                },
+                onLab = { /* BotLab is intentionally hidden; use the unified chat. */ },
             )
-        }
-
-        composable(Routes.BOT_LAB) {
-            val draft = BotLabDraftHolder.draft
-            if (draft == null) {
-                LaunchedEffect(Unit) { navController.safePopBackStack() }
-            } else {
-                val scope = rememberCoroutineScope()
-                BotLabScreen(
-                    draft = draft,
-                    botRepository = botRepository,
-                    chatRepository = chatRepository,
-                    providerRepository = providerRepository,
-                    memoryRepository = memoryRepository,
-                    skillRepository = skillRepository,
-                    mcpRepository = mcpRepository,
-                    onBack = { BotLabDraftHolder.draft = null; navController.safePopBackStack() },
-                    onSave = { savedDraft ->
-                        scope.launch {
-                            val modelEntryId = savedDraft.modelEntryId
-                            val providerInstanceId = savedDraft.providerInstanceId
-                            if (modelEntryId != null && providerInstanceId != null) {
-                                botRepository.save(
-                                    existingId = null,
-                                    name = savedDraft.name,
-                                    iconKey = savedDraft.iconKey,
-                                    description = savedDraft.description,
-                                    systemPrompt = savedDraft.systemPrompt,
-                                    modelEntryId = modelEntryId,
-                                    providerInstanceId = providerInstanceId,
-                                    mcpIdsJson = org.json.JSONArray(savedDraft.mcpIds.toList()).toString(),
-                                )
-                                BotLabDraftHolder.draft = null
-                                navController.safePopBackStack()
-                            }
-                        }
-                    },
-                )
-            }
         }
 
         composable(Routes.SETTINGS) {

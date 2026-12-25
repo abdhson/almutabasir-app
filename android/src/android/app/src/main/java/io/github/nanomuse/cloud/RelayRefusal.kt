@@ -1,6 +1,8 @@
 package io.github.nanomuse.cloud
 
 import org.json.JSONObject
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * The relay's refusals as the chat shows them (docs/parity.md, item 35): one kind per code,
@@ -143,13 +145,26 @@ object RelayRefusal {
     }
 
     /** Extract bounded retry_after seconds (1..30) from JSON error object or HTTP Retry-After header. */
-    fun parseRetryAfterSeconds(err: JSONObject?, retryAfterHeader: String? = null, maxSeconds: Int = 30): Int? {
-        val fromBody = err?.optDouble("retry_after", 0.0)?.takeIf { !it.isNaN() && it > 0.0 }
-            ?.let { kotlin.math.ceil(it).toInt() }
-        if (fromBody != null && fromBody > 0) return fromBody.coerceIn(1, maxSeconds)
-        val fromHeader = retryAfterHeader?.trim()?.toDoubleOrNull()?.takeIf { !it.isNaN() && it > 0.0 }
-            ?.let { kotlin.math.ceil(it).toInt() }
-        if (fromHeader != null && fromHeader > 0) return fromHeader.coerceIn(1, maxSeconds)
+    fun parseRetryAfterSeconds(
+        err: JSONObject?,
+        retryAfterHeader: String? = null,
+        maxSeconds: Int = 30,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): Int? {
+        val cap = maxSeconds.coerceAtLeast(1)
+        fun bounded(value: Double): Int? = value.takeIf { it.isFinite() && it > 0.0 }
+            ?.let { kotlin.math.ceil(it).toLong().coerceIn(1L, cap.toLong()).toInt() }
+        val fromBody = err?.optDouble("retry_after", 0.0)?.let(::bounded)
+        if (fromBody != null) return fromBody
+        val header = retryAfterHeader?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val numeric = header.toDoubleOrNull()?.let(::bounded)
+        if (numeric != null) return numeric
+        val retryAtMillis = runCatching {
+            ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
+        }.getOrNull() ?: return null
+        val seconds = (retryAtMillis - nowMillis).toDouble() / 1_000.0
+        val fromDate = bounded(seconds)
+        if (fromDate != null) return fromDate
         return null
     }
 
@@ -226,7 +241,7 @@ object RelayRefusal {
         val contentCheck = status == 400 && contentCheck(body)
         if (!relays && !contentCheck && !(fromRelay && (status == 413 || status >= 500 || status == 401))) return null
         val paused = err?.optBoolean("paused", false) == true
-        val retry = err?.optDouble("retry_after", 0.0)?.takeIf { it > 0 }?.let { kotlin.math.ceil(it).toInt() }
+        val retry = parseRetryAfterSeconds(err)
         val message = err?.optString("message")?.takeIf { it.isNotBlank() }
             ?: body?.trim()?.takeIf { it.isNotBlank() && !it.startsWith("{") && !it.startsWith("<") }?.take(200)
             ?: ""
