@@ -14,6 +14,9 @@ interface LLMProvider {
     val name: String
     var model: LLMModel
 
+    /** Stable endpoint/provider key shared by model aliases using the same account. */
+    val concurrencyKey: String get() = name.trim().lowercase()
+
     /**
      * Effective max output tokens ceiling for the given model.
      * Priority: model.maxOutputTokens > provider-level default.

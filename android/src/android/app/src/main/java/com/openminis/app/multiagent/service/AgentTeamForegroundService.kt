@@ -20,6 +20,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+/** Process/application-owned scope for foreground-backed team runs. */
+object TeamExecutionScope {
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+}
+
 /** Keeps a team run alive independently from Compose and persists its latest event. */
 class AgentTeamForegroundService : Service() {
     private val serviceJob = SupervisorJob()

@@ -3,6 +3,7 @@ package com.openminis.app.debug
 import com.openminis.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 
 /**
  * Ring buffer that captures recent LLM API requests and responses for debugging.
@@ -56,6 +57,27 @@ object LLMRequestLog {
         return copy
     }
 
+    private fun isSensitiveName(name: String): Boolean {
+        val lower = name.lowercase()
+        return lower.contains("key") || lower.contains("token") || lower.contains("secret") ||
+            lower.contains("auth") || lower.contains("password") || lower == "credential"
+    }
+
+    internal fun redactSensitiveUrl(url: String): String = runCatching {
+        val parsed = URI(url)
+        val query = parsed.rawQuery?.split('&')?.joinToString("&") { part ->
+            val separator = part.indexOf('=')
+            if (separator < 0) part else {
+                val name = part.substring(0, separator)
+                if (isSensitiveName(name)) "$name=%5BREDACTED%5D" else part
+            }
+        }
+        URI(parsed.scheme, parsed.rawAuthority, parsed.path, query, parsed.rawFragment).toString()
+    }.getOrElse { url.replace(Regex("(?i)([?&][^=]*(?:key|token|secret|auth)[^=]*=)[^&]*"), "$1[REDACTED]") }
+
+    internal fun redactSensitiveBody(body: String): String = body
+        .replace(Regex("(?i)([\\\"']?[^\\\"'\\s,{}]*(?:key|token|secret|auth|password)[^\\\"'\\s,{}]*[\\\"']?\\s*[:=]\\s*[\\\"']?)[^\\\"'\\s,}]+"), "$1[REDACTED]")
+
     @Synchronized
     fun add(entry: Entry) {
         // T302: belt-and-suspenders. Release builds short-circuit the whole
@@ -68,7 +90,11 @@ object LLMRequestLog {
         if (!BuildConfig.DEBUG) return
         // nanoMuse: keep an independent, masked copy of the headers so no credential sits
         // in this buffer and a later change to the caller's map cannot rewrite the entry (#347).
-        val masked = entry.copy(requestHeaders = redactSensitiveHeaders(entry.requestHeaders))
+        val masked = entry.copy(
+            requestURL = redactSensitiveUrl(entry.requestURL),
+            requestHeaders = redactSensitiveHeaders(entry.requestHeaders),
+            requestBody = redactSensitiveBody(entry.requestBody),
+        )
         val safeEntry = if (masked.requestBody.length > MAX_BODY_CHARS) {
             masked.copy(
                 requestBody = masked.requestBody.take(MAX_BODY_CHARS) +

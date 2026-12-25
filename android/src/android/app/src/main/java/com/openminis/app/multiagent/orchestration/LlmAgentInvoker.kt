@@ -18,7 +18,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
-import java.util.IdentityHashMap
 
 /** Production adapter; tool definitions are filtered before every provider call. */
 class LlmAgentInvoker(
@@ -106,7 +105,7 @@ class LlmAgentInvoker(
         // LLMResponse has no tool-call field. Use the streaming protocol whenever
         // tools are present so tool_use cannot become a false text-only success.
         if (!request.streaming && tools.isEmpty()) {
-            val response = providerConcurrency.withPermit(provider) {
+            val response = providerConcurrency.withPermit(provider.concurrencyKey) {
                 provider.sendMessage(messages, request.systemPrompt, request.maxTokens, tools = tools)
             }
             return AgentInvocationResult(response.text, response.usage?.inputTokens ?: 0, response.usage?.outputTokens ?: 0, modelId, System.currentTimeMillis() - started)
@@ -115,7 +114,7 @@ class LlmAgentInvoker(
         var inputTokens = 0
         var outputTokens = 0
         val calls = mutableListOf<ToolCallRequest>()
-        providerConcurrency.withPermit(provider) {
+        providerConcurrency.withPermit(provider.concurrencyKey) {
             provider.streamMessage(messages, request.systemPrompt, request.maxTokens, tools = tools).collect { chunk ->
                 onChunk(request.botId, chunk)
                 when (chunk) {
@@ -143,13 +142,13 @@ internal const val DEFAULT_PROVIDER_CONCURRENCY = 2
 internal class ProviderConcurrencyLimiter(private val permitsPerProvider: Int) {
     init { require(permitsPerProvider > 0) }
 
-    private val gates = IdentityHashMap<Any, Semaphore>()
+    private val gates = mutableMapOf<String, Semaphore>()
 
-    private fun gate(provider: Any): Semaphore = synchronized(gates) {
-        gates.getOrPut(provider) { Semaphore(permitsPerProvider) }
+    private fun gate(providerKey: String): Semaphore = synchronized(gates) {
+        gates.getOrPut(providerKey.trim().lowercase()) { Semaphore(permitsPerProvider) }
     }
 
-    suspend fun <T> withPermit(provider: Any, block: suspend () -> T): T = gate(provider).withPermit { block() }
+    suspend fun <T> withPermit(providerKey: String, block: suspend () -> T): T = gate(providerKey).withPermit { block() }
 }
 
 internal const val MAX_TEAM_RETRY_DELAY_MS = 30_000L

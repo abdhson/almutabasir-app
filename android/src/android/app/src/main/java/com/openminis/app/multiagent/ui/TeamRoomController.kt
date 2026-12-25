@@ -25,6 +25,7 @@ import com.openminis.app.multiagent.orchestration.TeamAgentIdentity
 import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import com.openminis.app.provider.ProviderFactory
 import com.openminis.app.multiagent.service.AgentTeamForegroundService
+import com.openminis.app.multiagent.service.TeamExecutionScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +57,7 @@ class TeamRoomController(
     private var runJob: Job? = null
     private val runLock = Any()
     private var lastRun: RunRequest? = null
+    private var longRunActive = false
     private val runActive = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val _isRunning = MutableStateFlow(false)
@@ -95,18 +97,22 @@ class TeamRoomController(
         fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
         identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
+        resumeFromTurnId: String? = null,
     ) {
         synchronized(runLock) {
         if (closed.get()) return
         if (!runActive.compareAndSet(false, true)) return
         _isRunning.value = true
         _lifecycle.value = RunLifecycleState.RUNNING
-        val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot, identitiesByBot)
+        val longRun = config.memberBotIds.size > 1 || config.maxRounds > 1 || config.maxHopsPerTurn > 1
+        longRunActive = longRun
+        val request = RunRequest(config, prompt, botPrompts, invoker, allowedToolsByBot, subTasks, fallbackModelId, modelIdsByBot, identitiesByBot, resumeFromTurnId)
         lastRun = request
-        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+        val executionScope = if (longRun) TeamExecutionScope.scope else scope
+        val job = executionScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
                 _runError.value = null
-                startForeground("تشغيل ${config.name}")
+                if (longRun) startForeground("تشغيل ${config.name}")
                 orchestrator.runTurn(
                     config = config,
                     sessionId = sessionId,
@@ -118,22 +124,23 @@ class TeamRoomController(
                     fallbackModelId = fallbackModelId,
                     modelIdsByBot = modelIdsByBot,
                     identitiesByBot = identitiesByBot,
+                    resumeFromTurnId = resumeFromTurnId,
                 ).collect { refreshPending() }
                 when (dao.getSession(sessionId)?.status) {
-                    TeamSessionStatus.COMPLETED.name -> { _lifecycle.value = RunLifecycleState.COMPLETED; startForeground("اكتمل تشغيل ${config.name}") }
-                    TeamSessionStatus.AWAITING_APPROVAL.name -> startForeground("بانتظار الموافقة")
-                    TeamSessionStatus.CANCELLED.name -> { _lifecycle.value = RunLifecycleState.CANCELLED; startForeground("تم إلغاء الفريق") }
+                    TeamSessionStatus.COMPLETED.name -> { _lifecycle.value = RunLifecycleState.COMPLETED; if (longRun) startForeground("اكتمل تشغيل ${config.name}") }
+                    TeamSessionStatus.AWAITING_APPROVAL.name -> if (longRun) startForeground("بانتظار الموافقة")
+                    TeamSessionStatus.CANCELLED.name -> { _lifecycle.value = RunLifecycleState.CANCELLED; if (longRun) startForeground("تم إلغاء الفريق") }
                     else -> {
                         _lifecycle.value = RunLifecycleState.FAILED
                         _runError.value = "لم يكتمل تشغيل الفريق"
-                        startForeground("تعذر تشغيل الفريق")
+                        if (longRun) startForeground("تعذر تشغيل الفريق")
                     }
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 _runError.value = t.message ?: "فشل تشغيل الفريق"
                 _lifecycle.value = RunLifecycleState.FAILED
-                startForeground("تعذر تشغيل الفريق")
+                if (longRun) startForeground("تعذر تشغيل الفريق")
             } finally {
                 refreshPending()
             }
@@ -154,7 +161,7 @@ class TeamRoomController(
 
     fun retryLastRun() {
         if (closed.get() || runActive.get()) return
-        lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot, it.identitiesByBot) }
+        lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot, it.identitiesByBot, it.resumeFromTurnId) }
     }
 
     /** Replays only the last persisted user prompt of an interrupted turn; prior effects remain intact. */
@@ -173,7 +180,7 @@ class TeamRoomController(
                 _runError.value = "تعذر العثور على طلب الجولة المنقطعة"
                 return@launch
             }
-            startUsingRepositories(config, prompt, botRepository, providerRepository)
+            startUsingRepositories(config, prompt, botRepository, providerRepository, oldTurn)
         }
     }
 
@@ -201,6 +208,7 @@ class TeamRoomController(
         prompt: String,
         botRepository: BotRepository,
         providerRepository: ProviderRepository,
+        resumeFromTurnId: String? = null,
     ) {
         scope.launch {
             detectInterruptedRun()
@@ -251,11 +259,11 @@ class TeamRoomController(
                 return@launch
             }
             val invoker = LlmAgentInvoker(providers, defaultModel)
-            start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities)
+            start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities, resumeFromTurnId = resumeFromTurnId)
         }
     }
-    fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); startForeground("الفريق متوقف مؤقتاً") } }
-    fun resume() { if (!closed.get() && runActive.get()) { orchestrator.resume(sessionId); startForeground("استئناف الفريق") } }
+    fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); if (longRunActive) startForeground("الفريق متوقف مؤقتاً") } }
+    fun resume() { if (!closed.get() && runActive.get()) { orchestrator.resume(sessionId); if (longRunActive) startForeground("استئناف الفريق") } }
     fun cancel() {
         if (closed.get()) return
         synchronized(runLock) {
@@ -349,9 +357,11 @@ class TeamRoomController(
         synchronized(runLock) {
         if (!closed.compareAndSet(false, true)) return
         activeControllers.remove(sessionId, this)
-        orchestrator.cancel(sessionId)
-        runJob?.cancel()
-        orchestrator.close()
+        if (!longRunActive || !runActive.get()) {
+            orchestrator.cancel(sessionId)
+            runJob?.cancel()
+            orchestrator.close()
+        }
         scope.cancel()
         }
     }
@@ -368,6 +378,7 @@ class TeamRoomController(
         val fallbackModelId: String?,
         val modelIdsByBot: Map<String, String>,
         val identitiesByBot: Map<String, TeamAgentIdentity>,
+        val resumeFromTurnId: String?,
     )
 
     companion object {

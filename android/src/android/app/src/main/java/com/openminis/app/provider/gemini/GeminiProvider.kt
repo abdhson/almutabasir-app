@@ -44,6 +44,7 @@ class GeminiProvider(
     private val gcpProjectId: String? = null,
 ) : LLMProvider {
     override val name = "Google"
+    override val concurrencyKey: String get() = normalizedBasePath.trimEnd('/').lowercase()
     private val cloudCodeBase = "https://cloudcode-pa.googleapis.com/v1internal"
     private val sessionId = java.util.UUID.randomUUID().toString()
     private val useCloudCode: Boolean
@@ -165,8 +166,9 @@ class GeminiProvider(
         // nanoMuse: support both API key and OAuth Bearer / Cloud Code Assist
         val request = buildAuthorizedRequest("streamGenerateContent?alt=sse", body)
 
+        val call = client.newCall(request)
         val response = try {
-            client.newCall(request).execute()
+            call.execute()
         } catch (e: java.io.IOException) {
             coroutineContext.ensureActive()
             throw LLMError.NetworkError(e)
@@ -244,7 +246,7 @@ class GeminiProvider(
             response.close()
         }
         channel.close()
-        awaitClose()
+        awaitClose { call.cancel() }
     }
 
     private fun buildRequestBody(
