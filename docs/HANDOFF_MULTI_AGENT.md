@@ -1,34 +1,36 @@
+# Handoff — Reliability & Recovery
 
+## الحالة الحالية
 
-## التحقق النهائي بعد إصلاح عزل deduplication — 2026-12-25
+- المستودع: `abdhson/almutabasir-app`
+- فرع العمل: `fix/reliability-batch2`
+- نقطة البداية: `main` عند merge SHA `656ddb5014c5d28138de00752345584342ad8b47`
+- commit تنفيذ batch2 الحالي: `d568f294` — `fix: implement reliability recovery batch2`
+- لا يوجد بناء محلي أو emulator أو Maestro؛ بيئة التنفيذ `aarch64`، والتحقق المطلوب عبر Android CI فقط.
 
-- الإصلاح الوظيفي في `ControlState.isDuplicate()` موجود في commit `643c85eff1d6d8ea46a921bb8d7f90271d73ab30`: أصبحت `seenMessages` خريطة `botId -> set`، لذلك لا يقارن رد وكيل برد وكيل آخر. أبقيت `round` خارج المفتاح عمداً، لأن السلوك المقصود والاختبارات الحالية يمنعان تكرار الوكيل نفسه عبر الجولات داخل التشغيل الواحد، مع بقاء التشغيلات المنفصلة مستقلة.
-- أُضيف اختبار `duplicate suppression is isolated per bot but catches repeats from one bot`: ردّان متطابقان من وكيلين مختلفين يُحفظان معاً، وتكرار الرد من الوكيل نفسه ينتج STATUS dedup. تم تصحيح assertion fallback في commit `98184a74b6519aaa7488529900dba4ca58162739`.
-- الفرع المؤقت يحمل الإصلاح والـraw logging، وآخر SHA له هو `86ab489f4e8a82474dea078cb935d359b54e6215`؛ ما زال موجوداً ولم يُحذف.
+## الدفعة 1 — مدموجة
 
-### Android CI النهائي
+- PR #18: https://github.com/abdhson/almutabasir-app/pull/18
+- merge SHA: `656ddb5014c5d28138de00752345584342ad8b47`
+- Android CI: https://github.com/abdhson/almutabasir-app/actions/runs/51815309646
+- النتيجة: `tests=2573, failures=0, errors=0, skipped=1`.
+- أزيل فرع `fix/reliability-batch1` بعد الدمج.
 
-- [التشغيل 51805735183](https://github.com/abdhson/almutabasir-app/actions/runs/51805735183) على `feature/multi-agent` / `98184a74b6519aaa7488529900dba4ca58162739`: **success**.
-- JUnit: `tests=2571, failures=0, errors=0, skipped=1`. البناء و`assembleDebug` و`androidTest compiles` نجحت، ولم يُشغّل محاكي أو Maestro.
+## الدفعة 2 — منفذة في الفرع
 
-### live-jvm-check النهائي
+1. **Checkpointing / Resume:** أضيف `resumeFromTurnId` دون أي schema أو migration جديدة. يقرأ `team_messages` الردود `FINAL` المرسلة للوكلاء من الجولة المنقطعة، يسجل `restart_of` و`resumed_final_bots` في trace `run_started` للجولة الجديدة، ويستبعد الوكلاء المكتملة عند استئناف `@all`. أضيف اختبار `resume all skips completed final agents and preserves all five replies`.
+2. **عمر التشغيل:** أضيف `TeamExecutionScope` مملوكاً للتطبيق للجولات متعددة الأعضاء/الخطوات، فلا يلغي `onCleared` الجولة الطويلة؛ يبقى `cancel()` إلغاءً صريحاً وفورياً. لا تُشغّل الخدمة للجولات القصيرة المفردة بلا حاجة.
+3. **OkHttp والأسرار:** أضيف `awaitClose { call.cancel() }` إلى Gemini وAnthropic. ينقح `LLMRequestLog` headers وURL query وbody، مع اختبار `credentials are masked in url headers and body`؛ لا توجد قيم اعتماد حقيقية في diff.
+4. **Semaphore المشترك:** أضيف `LLMProvider.concurrencyKey` وأصبح القفل keyed حسب endpoint المطبّع، بحيث تتشارك نماذج/نسخ المزود نفسه سقف `2`. أضيف اختبار `different model provider instances share the same endpoint gate`.
 
-- [التشغيل 51805740937](https://github.com/abdhson/almutabasir-app/actions/runs/51805740937) على `86ab489f4e8a82474dea078cb935d359b54e6215`: **failure بسبب markers التي لم يلتزم بها النموذج**، وليس بسبب deduplication أو البناء.
-- بعد الإصلاح، لم يعد أي وكيل إلى `تم تجاهل رد مكرر من هذا الوكيل.`؛ الحالات الخمس كلها ظهرت `kind=FINAL` ومحفوظة باسم الوكيل نفسه. لكن `mistral-medium-free` أعاد marker الكاتب لكل الوكلاء:
+## التحقق المتبقي
 
-| الوكيل | raw الفعلي قبل dedup | بعد dedup والحفظ |
-|---|---|---|
-| `captain` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's assigned response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
-| `researcher` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's confirmation of task completion with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
-| `coder` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's final response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
-| `critic` | JSON داخل code fence، `message=ROOM_ALL_WRITER_OK`، summary=`Writer providing the final response with the required marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
-| `writer` | JSON داخل code fence، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's final response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
+- يجب دفع `d568f294` وفتح PR مسودة لتشغيل Android CI، ثم متابعة النتيجة وإصلاح أي فشل بأصغر diff موقّع.
+- بعد نجاح CI: تحويل PR إلى Ready، الدمج في `main` بــ merge commit، متابعة Android CI على `main`، ثم حذف `fix/reliability-batch2` فقط بعد الخضرة.
+- يجب إبقاء `feature/e2e-maestro` دون لمس.
 
-- `@all`: **FAIL contract text**، `HTTP 200=5`؛ لم تعد هناك رسائل dedup، لكن markers الخاصة بـcaptain/researcher/coder/critic لم تصل.
-- `unified-chat`: **routing PASS / exact-marker assertion FAIL**، `HTTP 200=2`؛ الردان الفعليان كانا `Understood. Proceeding as the captain with the requested output.` و`Understood. Proceeding with the WhatsApp channel and no mentions.`، مع `routed=true`.
-- `INTERRUPTED → restart_of`: **PASS**، `HTTP 200=2`؛ بقيت `INTERRUPT_MARKER_20261225`، ووصل `restart_of=5e4be11a-4dbb-41b6-adfe-2efe088ccdbb` و`INTERRUPT_RETRY_FINAL_20261225`.
+## السجل السابق المهم
 
-### القرار والـSHA
-
-- آخر SHA مدفوع على `feature/multi-agent`: `98184a74b6519aaa7488529900dba4ca58162739` قبل تحديث هذا الملف؛ سيأتي بعده commit توثيق موقّع.
-- **القرار: غير جاهز للدمج في `main` الآن، ولا يُحذف `tmp/live-jvm-verify`**؛ إصلاح dedup وAndroid CI أخضران، لكن live contract ما زال يفشل لأن النموذج أعاد marker الكاتب لكل أعضاء `@all` ولم يُرجع markers الحرفية في `unified-chat`.
+- إصلاح عزل `ControlState.isDuplicate()` في feature history: `643c85eff1d6d8ea46a921bb8d7f90271d73ab30`.
+- تشغيل batch1 النهائي: https://github.com/abdhson/almutabasir-app/actions/runs/51815309646
+- لا تُضمّن أي API key أو secret في commits أو تقارير أو artifacts.
