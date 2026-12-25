@@ -1,6 +1,9 @@
 name: Android · Roborazzi visual PoC
 
 on:
+  push:
+    branches:
+      - poc/roborazzi-device-dialog
   workflow_dispatch:
 
 permissions:
