@@ -123,15 +123,26 @@ class TeamContextBuilderBudgetTest {
         assertFalse(prompt.contains("LATEST DIRECT AGENT OUTPUT"))
     }
 
+    @Test fun `control STATUS messages are excluded from model context`() {
+        val prompt = TeamContextBuilder().build(
+            "role", "contract", emptyList(), listOf(
+                message("status", "STATUS-MARKER-DO-NOT-SEND", "turn", "SYSTEM", "STATUS"),
+                message("final", "FINAL-MARKER-SEND", "turn", "AGENT"),
+            ), emptySet(), currentRequest = "review", expectedOutputTokens = 10,
+        )
+        assertFalse(prompt.contains("STATUS-MARKER-DO-NOT-SEND"))
+        assertTrue(prompt.contains("FINAL-MARKER-SEND"))
+    }
+
     private fun entry(key: String, category: String, value: String, data: String) = BlackboardEntryEntity(
         id = key, sessionId = "session", key = key, category = category, valueJson = data,
         authorBotId = "coder", version = 1, updatedAt = key.hashCode().toLong(),
     )
 
-    private fun message(id: String, content: String, turnId: String, sender: String) = TeamMessageEntity(
+    private fun message(id: String, content: String, turnId: String, sender: String, kind: String = "DRAFT") = TeamMessageEntity(
         id = id, sessionId = "session", turnId = turnId, senderType = sender,
         senderBotId = if (sender == "AGENT") "coder" else null, targetBotIdsJson = "[]",
-        messageKind = "DRAFT", content = content, structuredPayloadJson = null,
+        messageKind = kind, content = content, structuredPayloadJson = null,
         isInternalDeliberation = false, roundIndex = 1, hopIndex = 1, modelUsed = null,
         inputTokens = 0, outputTokens = 0, latencyMs = null, replyToMessageId = null,
         status = "SENT", createdAt = id.hashCode().toLong(),

@@ -15,7 +15,8 @@ import org.junit.Test
 class LLMRequestLogTest {
     private val credentialNames = listOf(
         "Authorization", "PROXY-AUTHORIZATION", "x-api-key", "Api-Key", "apikey",
-        "X-Goog-Api-Key", "cookie", "Set-Cookie", "X-Access-Token",
+        "X-Goog-Api-Key", "cookie", "Set-Cookie", "X-Access-Token", "X-Session-Key",
+        "X-Auth-Context", "X-Request-Token",
     )
 
     private fun entry(headers: Map<String, String>, body: String = "{\"model\":\"m\"}") =
@@ -30,13 +31,13 @@ class LLMRequestLogTest {
         json.getJSONArray("requests").getJSONObject(index).getJSONObject("requestHeaders")
 
     private fun assertMasked(headers: Map<String, String>) {
-        for (name in credentialNames) assertEquals(name, "***", headers[name])
+        for (name in credentialNames) assertEquals(name, "[REDACTED]", headers[name])
         assertEquals("application/json", headers["Content-Type"])
         assertFalse(headers.values.any { it.contains("secret") })
     }
 
     private fun assertMasked(headers: JSONObject) {
-        for (name in credentialNames) assertEquals(name, "***", headers.getString(name))
+        for (name in credentialNames) assertEquals(name, "[REDACTED]", headers.getString(name))
         assertEquals("application/json", headers.getString("Content-Type"))
         for (key in headers.keys()) assertFalse(key, headers.getString(key).contains("secret"))
     }
@@ -79,7 +80,7 @@ class LLMRequestLogTest {
         val recorded = LLMRequestLog.getAll().single()
         assertTrue(recorded.requestBody.endsWith("[truncated 100 chars]"))
         assertEquals(64 * 1024, recorded.requestBody.indexOf('\n'))
-        assertEquals("***", recorded.requestHeaders["Authorization"])
+        assertEquals("[REDACTED]", recorded.requestHeaders["Authorization"])
         assertEquals("application/json", recorded.requestHeaders["Content-Type"])
     }
 

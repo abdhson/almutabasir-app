@@ -69,7 +69,8 @@ class TeamContextBuilder {
                 add(ContextCandidate(priority, rendered, entry.updatedAt))
             }
             validSummary?.let { add(ContextCandidate(2, "[AGENT MEMORY SUMMARY]\n$it")) }
-            relevantMessages.filterNot { it.content == latestDirectOutput }.forEach { message ->
+            relevantMessages.filter { it.messageKind != "STATUS" }
+                .filterNot { it.content == latestDirectOutput }.forEach { message ->
                 val text = "[TEAM MESSAGE ${message.senderType}/${message.senderBotId ?: "system"}] ${message.content}"
                 val currentTurnOutput = currentTurnId != null && message.turnId == currentTurnId && message.senderType == "AGENT"
                 val overlap = overlapScore(taskTerms, terms(message.content))

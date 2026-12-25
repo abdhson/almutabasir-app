@@ -900,7 +900,7 @@ class OpenAIProvider private constructor(
                     com.openminis.app.debug.LLMRequestLog.Entry(
                         provider = "openai",
                         requestURL = request.url.toString(),
-                        requestHeaders = headerMap,
+                        requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
                         requestBody = bodyStr,
                         durationMs = System.currentTimeMillis() - startTime,
                         responseStatusCode = response.code,
@@ -915,7 +915,7 @@ class OpenAIProvider private constructor(
                 com.openminis.app.debug.LLMRequestLog.Entry(
                     provider = "openai",
                     requestURL = request.url.toString(),
-                    requestHeaders = headerMap,
+                    requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
                     requestBody = bodyStr,
                     durationMs = System.currentTimeMillis() - startTime,
                     responseStatusCode = response.code,
