@@ -22,7 +22,7 @@
 - لم تُرسل أي طلبات `/chat/completions` لهذه المهمة، ولم تبدأ اختبارات `@all` أو `unified-chat` أو `INTERRUPTED` → retry؛ تشغيل المسارات الفعلية تعذر قبلها بسبب بناء Android.
 - أُجريت محاولة تشغيل `TeamUiPresentationTest` من الطرفية فقط بعد تجهيز SDK/JDK مؤقتين؛ وصل Gradle إلى `compileDebugAidl` ثم توقف بسبب الاعتماد الأصلي المفقود `:rclone:`، لذلك لا توجد نتيجة JUnit تنفيذية.
 - أُصلح `auto-scroll` في `AgentTeamRoomScreen.kt` باستخدام عدد العناصر السابق قبل الإضافة عبر `wasNearBottomBeforeAppend`، وأُضيف اختبار JVM يغطي الحالة السابقة وحدود العتبة. لم يُستخدم محاكي أو Maestro أو `workflow_dispatch`.
-- لم يُنشأ harness حي أو ملف مؤقت داخل المستودع، ولم تظهر مفاتيح في الشجرة أو diff.
+- لم يُنشأ harness حي أو ملف مؤقت داخل المستودع؛ فحص diff لهذا التغيير خالٍ من المفتاح المقدم. توجد قيمة اختبارية تاريخية غير مرتبطة في `cloud/tests/test_analytics.py` ولم تُمس.
 
 ## نتيجة المهام المتبقية
 
