@@ -14,11 +14,13 @@ import com.openminis.app.provider.LLMProvider
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.LLMStreamChunk
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,6 +103,30 @@ class LlmAgentInvokerRetryTest {
         val error = runCatching { job.await() }.exceptionOrNull()
         assertTrue(error is CancellationException)
         assertEquals(1, calls.get())
+    }
+
+    @Test fun `shared provider gate never exceeds two concurrent requests`() = runBlocking {
+        val active = AtomicInteger()
+        val maximum = AtomicInteger()
+        val firstTwoStarted = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val provider = FakeProvider {
+            val now = active.incrementAndGet()
+            maximum.updateAndGet { old -> maxOf(old, now) }
+            if (now == 2) firstTwoStarted.complete(Unit)
+            release.await()
+            active.decrementAndGet()
+            response("ok")
+        }
+        val invoker = LlmAgentInvoker(
+            mapOf("primary" to provider), "primary", runPolicy = RunPolicy(maxAttempts = 1),
+        )
+        val jobs = (1..4).map { index -> async { invoker.invoke(request().copy(botId = "bot-$index")) } }
+        withTimeout(5_000) { firstTwoStarted.await() }
+        assertEquals(2, active.get())
+        release.complete(Unit)
+        jobs.forEach { it.await() }
+        assertEquals(2, maximum.get())
     }
 
     @Test fun `extreme Retry-After is capped even after positive jitter`() {

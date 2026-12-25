@@ -45,12 +45,13 @@ object LLMRequestLog {
         "x-goog-api-key", "cookie", "set-cookie",
     )
 
-    private fun maskHeaders(headers: Map<String, String>): Map<String, String> {
+    internal fun redactSensitiveHeaders(headers: Map<String, String>): Map<String, String> {
         val copy = LinkedHashMap<String, String>(headers.size)
         for ((name, value) in headers) {
             val lower = name.lowercase()
-            val secret = lower in CREDENTIAL_HEADERS || lower.contains("token") || lower.contains("secret")
-            copy[name] = if (secret) "***" else value
+            val secret = lower in CREDENTIAL_HEADERS || lower.contains("key") || lower.contains("token") ||
+                lower.contains("secret") || lower.contains("auth")
+            copy[name] = if (secret) "[REDACTED]" else value
         }
         return copy
     }
@@ -67,7 +68,7 @@ object LLMRequestLog {
         if (!BuildConfig.DEBUG) return
         // nanoMuse: keep an independent, masked copy of the headers so no credential sits
         // in this buffer and a later change to the caller's map cannot rewrite the entry (#347).
-        val masked = entry.copy(requestHeaders = maskHeaders(entry.requestHeaders))
+        val masked = entry.copy(requestHeaders = redactSensitiveHeaders(entry.requestHeaders))
         val safeEntry = if (masked.requestBody.length > MAX_BODY_CHARS) {
             masked.copy(
                 requestBody = masked.requestBody.take(MAX_BODY_CHARS) +

@@ -13,9 +13,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import java.util.IdentityHashMap
 
 /** Production adapter; tool definitions are filtered before every provider call. */
 class LlmAgentInvoker(
@@ -27,7 +30,10 @@ class LlmAgentInvoker(
     private val onEvent: suspend (String, RunEvent) -> Unit = { _, _ -> },
     private val runPolicy: RunPolicy = RunPolicy(maxAttempts = maxAttempts),
     private val retryDelayMs: (attempt: Int, retryAfterSeconds: Int?) -> Long = ::defaultRetryDelayMs,
+    maxConcurrentRequestsPerProvider: Int = DEFAULT_PROVIDER_CONCURRENCY,
 ) : AgentInvoker {
+    private val providerConcurrency = ProviderConcurrencyLimiter(maxConcurrentRequestsPerProvider)
+
     override suspend fun invoke(request: AgentInvocation): AgentInvocationResult {
         val fallbackId = request.fallbackModelId
         var selectedId = request.modelId ?: defaultModelId
@@ -100,31 +106,50 @@ class LlmAgentInvoker(
         // LLMResponse has no tool-call field. Use the streaming protocol whenever
         // tools are present so tool_use cannot become a false text-only success.
         if (!request.streaming && tools.isEmpty()) {
-            val response = provider.sendMessage(messages, request.systemPrompt, request.maxTokens, tools = tools)
+            val response = providerConcurrency.withPermit(provider) {
+                provider.sendMessage(messages, request.systemPrompt, request.maxTokens, tools = tools)
+            }
             return AgentInvocationResult(response.text, response.usage?.inputTokens ?: 0, response.usage?.outputTokens ?: 0, modelId, System.currentTimeMillis() - started)
         }
         val text = StringBuilder()
         var inputTokens = 0
         var outputTokens = 0
         val calls = mutableListOf<ToolCallRequest>()
-        provider.streamMessage(messages, request.systemPrompt, request.maxTokens, tools = tools).collect { chunk ->
-            onChunk(request.botId, chunk)
-            when (chunk) {
-                is LLMStreamChunk.Text -> {
-                    text.append(chunk.text)
-                    onEvent(request.botId, RunEvent.Delta(request.botId, chunk.text))
+        providerConcurrency.withPermit(provider) {
+            provider.streamMessage(messages, request.systemPrompt, request.maxTokens, tools = tools).collect { chunk ->
+                onChunk(request.botId, chunk)
+                when (chunk) {
+                    is LLMStreamChunk.Text -> {
+                        text.append(chunk.text)
+                        onEvent(request.botId, RunEvent.Delta(request.botId, chunk.text))
+                    }
+                    is LLMStreamChunk.Usage -> {
+                        inputTokens = chunk.usage.inputTokens
+                        outputTokens = chunk.usage.outputTokens
+                        request.onUsage(attempt, inputTokens, outputTokens)
+                    }
+                    is LLMStreamChunk.ToolCallComplete -> calls += ToolCallRequest(chunk.id, chunk.name, chunk.args.toString())
+                    else -> Unit
                 }
-                is LLMStreamChunk.Usage -> {
-                    inputTokens = chunk.usage.inputTokens
-                    outputTokens = chunk.usage.outputTokens
-                    request.onUsage(attempt, inputTokens, outputTokens)
-                }
-                is LLMStreamChunk.ToolCallComplete -> calls += ToolCallRequest(chunk.id, chunk.name, chunk.args.toString())
-                else -> Unit
             }
         }
         return AgentInvocationResult(text.toString(), inputTokens, outputTokens, modelId, System.currentTimeMillis() - started, calls)
     }
+}
+
+internal const val DEFAULT_PROVIDER_CONCURRENCY = 2
+
+/** Identity-based gates make aliases of the same provider share one permit pool. */
+internal class ProviderConcurrencyLimiter(private val permitsPerProvider: Int) {
+    init { require(permitsPerProvider > 0) }
+
+    private val gates = IdentityHashMap<Any, Semaphore>()
+
+    private fun gate(provider: Any): Semaphore = synchronized(gates) {
+        gates.getOrPut(provider) { Semaphore(permitsPerProvider) }
+    }
+
+    suspend fun <T> withPermit(provider: Any, block: suspend () -> T): T = gate(provider).withPermit { block() }
 }
 
 internal const val MAX_TEAM_RETRY_DELAY_MS = 30_000L

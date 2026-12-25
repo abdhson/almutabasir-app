@@ -206,7 +206,7 @@ class TeamOrchestrator internal constructor(
         config: AgentTeamConfig, sessionId: String, userPrompt: String, botPrompts: Map<String, String>, invoker: AgentInvoker,
         allowedToolsByBot: Map<String, Set<String>> = emptyMap(), subTasks: List<TeamSubTaskSpec> = emptyList(), fallbackModelId: String? = null,
         modelIdsByBot: Map<String, String> = emptyMap(),
-        identitiesByBot: Map<String, TeamAgentIdentity> = emptyMap(),
+        identitiesByBot: Map<String, TeamAgentIdentity>,
         memorySummaryByBot: Map<String, String> = emptyMap(),
     ): Flow<AgentRunTrace> = channelFlow {
         val currentRun = currentCoroutineContext()[Job]
@@ -349,8 +349,14 @@ class TeamOrchestrator internal constructor(
                         envelope.message.isNotBlank() && envelope.mentions.isEmpty()) {
                         envelope = envelope.copy(kind = MessageKind.FINAL, done = true)
                     }
-                    if (state.isDuplicate(botId, message.round, envelope.message)) {
-                        envelope = envelope.copy(kind = MessageKind.STATUS, message = "تم تجاهل رد مكرر من هذا الوكيل.", mentions = emptyList(), blackboardUpdates = emptyList(), done = true)
+                    state.duplicateSimilarity(botId, message.round, envelope.message)?.let { similarity ->
+                        val warning = AgentRunTrace(
+                            sessionId, turnId, botId, emptyList(), "duplicate_similarity_warning",
+                            started, System.currentTimeMillis() - started,
+                            metadataJson = JSONObject().put("similarity", similarity).toString(),
+                        )
+                        persistTrace(warning)
+                        send(warning)
                     }
                     val tokenDecision = if (state.isOverBudget()) TeamSafety.Decision(false, reason = "maxTokensPerRun exceeded") else TeamSafety.Decision(true)
                     val loopDecision = safety.recordEnvelope(botId, envelope)
@@ -712,16 +718,18 @@ class TeamOrchestrator internal constructor(
         }
         @Synchronized fun hasBudget(): Boolean = usedTokens < maxTokens
         @Synchronized fun isOverBudget(): Boolean = usedTokens > maxTokens
-        // Suppress near-duplicates only within this run and for the same bot. Prior turns belong
-        // to user history, and comparing against them can wrongly hide a valid new answer later.
+        // Detect near-duplicates only within this run and for the same bot. The answer is never
+        // replaced: prior turns belong to user history, and comparison is diagnostic only.
         private val seenMessages = mutableMapOf<String, MutableSet<String>>()
-        @Synchronized fun isDuplicate(botId: String, round: Int, message: String): Boolean {
-            if (message.isBlank()) return false
+        @Synchronized fun duplicateSimilarity(botId: String, round: Int, message: String): Double? {
+            if (message.isBlank()) return null
             val normalized = normalizeTeamMessage(message)
             val botMessages = seenMessages.getOrPut(botId) { mutableSetOf() }
-            val duplicate = botMessages.any { it == normalized || similarity(it, normalized) >= 0.85 }
+            val match = botMessages.map { prior ->
+                if (prior == normalized) 1.0 else similarity(prior, normalized)
+            }.maxOrNull()?.takeIf { it >= 0.85 }
             botMessages.add(normalized)
-            return duplicate
+            return match
         }
         private fun similarity(a: String, b: String): Double {
             if (a.isEmpty() || b.isEmpty()) return 0.0

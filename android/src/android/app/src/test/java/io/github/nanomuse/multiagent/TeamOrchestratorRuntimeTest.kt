@@ -66,7 +66,7 @@ class TeamOrchestratorRuntimeTest {
                 orchestrator.runTurn(config(mode), "session", greeting, emptyMap(), AgentInvoker {
                     calls += it
                     answer("handoff 12345678-1234-1234-1234-123456789abc", false, "[\"@worker\"]")
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
                 assertEquals("$mode / $greeting", listOf("captain"), calls.map { it.botId })
                 assertTrue(calls.single().systemPrompt.contains("never handoff/routing metadata"))
                 assertTrue(calls.single().systemPrompt.contains("UUIDs"))
@@ -100,7 +100,7 @@ class TeamOrchestratorRuntimeTest {
                 "أجب أنت وحدك بجملة واحدة: ما أفضل وقت لفتح عربة القهوة الليلية؟",
                 emptyMap(),
                 AgentInvoker { calls.incrementAndGet(); AgentInvocationResult(rawText = answer) },
-            ).toList()
+                identitiesByBot = emptyMap()).toList()
 
             val replies = store.messages.filter { it.senderType == "AGENT" }
             assertEquals(1, calls.get())
@@ -121,7 +121,7 @@ class TeamOrchestratorRuntimeTest {
                     calls += it
                     if (mode == OrchestrationMode.GROUP_CHAT_MENTION && it.botId == "captain") answer("الخطوة الأولى", false, "[\"@worker\"]")
                     else answer("جواب ${calls.size}")
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
                 assertTrue(mode.name, calls.size >= 2)
                 assertTrue(store.messages.any { it.senderBotId == "worker" })
                 assertEquals("COMPLETED", store.session.value!!.status)
@@ -140,7 +140,7 @@ class TeamOrchestratorRuntimeTest {
                 orchestrator.runTurn(config(), "session", "اشرح المسألة", emptyMap(), AgentInvoker {
                     if (calls.incrementAndGet() == 2) { secondStarted.complete(Unit); finish.await() }
                     answer()
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { secondStarted.await() }
             assertEquals("RUNNING", store.session.value!!.status)
@@ -172,7 +172,7 @@ class TeamOrchestratorRuntimeTest {
                     streamed.complete(Unit)
                     finish.await()
                     answer(input = 10, output = 5)
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { streamed.await() }
             assertEquals(30, store.session.value!!.totalInputTokens)
@@ -192,7 +192,7 @@ class TeamOrchestratorRuntimeTest {
             repeat(2) {
                 orchestrator.runTurn(config(OrchestrationMode.DEBATE_4PHASE), "session", "حلل المسألة", emptyMap(), AgentInvoker {
                     answer("جواب ${calls.incrementAndGet()}", input = 7, output = 3)
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
             }
             assertEquals(8, calls.get())
             assertEquals(56, store.session.value!!.totalInputTokens)
@@ -212,7 +212,7 @@ class TeamOrchestratorRuntimeTest {
             orchestrator.runTurn(team, "session", "اشرح المسألة", emptyMap(), AgentInvoker {
                 calls += it
                 answer("جواب ${calls.size}", false, "[\"@${if (it.botId == "captain") "worker" else "captain"}\"]", input = 10, output = 5)
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(listOf(30, 15), calls.map { it.maxTokens })
             assertEquals(2, calls.size)
             assertEquals(20, store.session.value!!.totalInputTokens)
@@ -228,7 +228,7 @@ class TeamOrchestratorRuntimeTest {
         try {
             val traces = orchestrator.runTurn(config(budget = 12), "session", "حلل المسألة", emptyMap(), AgentInvoker {
                 calls.incrementAndGet(); answer(input = 10, output = 5)
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(1, calls.get())
             assertEquals(10, store.session.value!!.totalInputTokens)
             assertEquals(5, store.session.value!!.totalOutputTokens)
@@ -247,7 +247,7 @@ class TeamOrchestratorRuntimeTest {
             val run = launch {
                 orchestrator.runTurn(config(), "session", "حلل المسألة", emptyMap(), AgentInvoker {
                     calls.incrementAndGet(); started.complete(Unit); finish.await(); answer()
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { started.await() }
             orchestrator.pause("session")
@@ -274,7 +274,7 @@ class TeamOrchestratorRuntimeTest {
             val run = launch {
                 orchestrator.runTurn(config(), "session", "مرحبا", emptyMap(), AgentInvoker {
                     started.complete(Unit); finish.await(); answer()
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { started.await() }
             repeat(50) { orchestrator.pause("session"); orchestrator.resume("session") }
@@ -294,10 +294,10 @@ class TeamOrchestratorRuntimeTest {
             val first = launch {
                 orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "حلل المسألة", emptyMap(), AgentInvoker {
                     started.complete(Unit); CompletableDeferred<Unit>().await(); answer()
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { started.await() }
-            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }).toList()
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }, identitiesByBot = emptyMap()).toList()
             withTimeout(5_000) { first.join() }
             assertTrue(first.isCancelled)
             assertEquals("COMPLETED", store.session.value!!.status)
@@ -325,7 +325,7 @@ class TeamOrchestratorRuntimeTest {
                         answer("CRITIC-REVIEWED-WhatsApp")
                     }
                 }
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
 
             assertEquals(listOf("captain", "coder", "critic"), calls.map { it.botId })
             assertEquals(3, store.messages.count { it.senderType == "AGENT" })
@@ -366,7 +366,7 @@ class TeamOrchestratorRuntimeTest {
             orchestrator.runTurn(config(OrchestrationMode.GROUP_CHAT_MENTION), "session", "@ghost_bot مرحبا", emptyMap(), AgentInvoker {
                 calls += it
                 answer("تم تجاهل المنشن غير المعروف بأمان", done = true, mentions = "[\"@ghost_bot\"]")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
 
             assertEquals(listOf("captain"), calls.map { it.botId })
             assertEquals("COMPLETED", store.session.value!!.status)
@@ -386,7 +386,7 @@ class TeamOrchestratorRuntimeTest {
                 calls += request.botId
                 if (request.botId == "captain") answer("خطة أولية محفوظة", done = false, mentions = "[\"@coder\"]")
                 else answer("تصحيح جزئي محفوظ", done = false, mentions = "[\"@critic\"]")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(listOf("captain", "coder"), calls)
             assertEquals("FAILED", store.session.value!!.status)
             assertEquals(listOf("خطة أولية محفوظة", "تصحيح جزئي محفوظ"), store.messages.filter { it.senderType == "AGENT" }.map { it.content })
@@ -430,7 +430,7 @@ class TeamOrchestratorRuntimeTest {
                     }
                     else -> error("unexpected project invocation ${calls.size}")
                 }
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(listOf("captain", "coder", "critic", "coder", "writer"), calls.toList())
             assertEquals("COMPLETED", store.session.value!!.status)
 
@@ -445,7 +445,7 @@ class TeamOrchestratorRuntimeTest {
                     8 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
                     else -> error("unexpected correction invocation ${calls.size}")
                 }
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(listOf("captain", "coder", "critic", "coder", "writer", "captain", "coder", "captain"), calls.toList())
             assertEquals("COMPLETED", store.session.value!!.status)
             assertEquals(2, store.messages.count { it.senderType == "USER" })
@@ -473,7 +473,7 @@ class TeamOrchestratorRuntimeTest {
                 }
                 else -> error("unexpected debugging invocation ${calls.size}")
             }
-        }).toList()
+        }, identitiesByBot = emptyMap()).toList()
         first.close()
 
         val restored = TeamOrchestrator(store.dao)
@@ -483,7 +483,7 @@ class TeamOrchestratorRuntimeTest {
                 assertTrue("restored context omitted coder listener repair", request.systemPrompt.contains("listener في finally"))
                 assertTrue("restored context omitted idempotency repair", request.systemPrompt.contains("idempotency"))
                 answer("خطة الاختبار المستعادة: race، listener، idempotency بعد restart.")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(listOf("critic", "coder", "captain"), calls.toList())
             assertEquals("COMPLETED", store.session.value!!.status)
         } finally { restored.close() }
@@ -499,13 +499,13 @@ class TeamOrchestratorRuntimeTest {
                 orchestrator.runTurn(oneBot, "conflict-room", "مطلب متناقض: لا تحفظ محلياً، لكن اعمل offline.", emptyMap(), AgentInvoker {
                     firstStarted.complete(Unit)
                     awaitCancellation()
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
             }
             withTimeout(5_000) { firstStarted.await() }
             orchestrator.runTurn(oneBot, "conflict-room", "المتطلب الجديد فقط: اعتمد local-first مع مزامنة لاحقة.", emptyMap(), AgentInvoker { request ->
                 assertEquals("المتطلب الجديد فقط: اعتمد local-first مع مزامنة لاحقة.", request.userPrompt)
                 answer("اعتمدت المتطلب الجديد local-first فقط.")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             withTimeout(5_000) { obsolete.join() }
             assertTrue("المهمة الأولى ألغيت عند استبدالها", obsolete.isCancelled)
             assertEquals(listOf("اعتمدت المتطلب الجديد local-first فقط."), store.messages.filter { it.senderType == "AGENT" }.map { it.content })
@@ -522,17 +522,17 @@ class TeamOrchestratorRuntimeTest {
         val oneBot = config().copy(memberBotIds = listOf("captain"))
         try {
             repeat(5) { index ->
-                orchestratorA.runTurn(oneBot, "room-a", "تفصيل A-$index", emptyMap(), AgentInvoker { answer("MEMORY-ROOM-A-$index") }).toList()
+                orchestratorA.runTurn(oneBot, "room-a", "تفصيل A-$index", emptyMap(), AgentInvoker { answer("MEMORY-ROOM-A-$index") }, identitiesByBot = emptyMap()).toList()
             }
             orchestratorB.runTurn(oneBot, "room-b", "ابدأ غرفة B", emptyMap(), AgentInvoker { request ->
                 assertFalse(request.systemPrompt.contains("MEMORY-ROOM-A"))
                 answer("MEMORY-ROOM-B فقط")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             orchestratorA.runTurn(oneBot, "room-a", "استرجع سياق غرفة A", emptyMap(), AgentInvoker { request ->
                 (0..4).forEach { assertTrue(request.systemPrompt.contains("MEMORY-ROOM-A-$it")) }
                 assertFalse(request.systemPrompt.contains("MEMORY-ROOM-B"))
                 answer("تم استرجاع خمسة تفاصيل من غرفة A فقط")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(12, roomA.messages.count { it.senderType == "USER" || it.senderType == "AGENT" })
             assertEquals(2, roomB.messages.count { it.senderType == "USER" || it.senderType == "AGENT" })
         } finally { orchestratorA.close(); orchestratorB.close() }
@@ -546,7 +546,7 @@ class TeamOrchestratorRuntimeTest {
             listOf("4815", "4816").forEach { version ->
                 orchestrator.runTurn(oneBot, "session", "تحقق من إصدار الطلب $version", emptyMap(), AgentInvoker {
                     answer("تم التحقق من إصدار السجل $version، والطلب محفوظ محلياً.")
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
             }
             val replies = store.messages.filter { it.senderType == "AGENT" }
             assertEquals(2, replies.size)
@@ -563,10 +563,12 @@ class TeamOrchestratorRuntimeTest {
         try {
             team.runTurn(config(), "team-session", "@all أعطِ جواباً مختصراً", emptyMap(), AgentInvoker {
                 answer("إجابة مشتركة مقصودة")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             val teamReplies = teamStore.messages.filter { it.senderType == "AGENT" }
             assertEquals("different bots retain identical answers", 2, teamReplies.size)
             assertTrue(teamReplies.all { it.messageKind == "FINAL" })
+            assertTrue(teamStore.traces.none { it.event == "duplicate_similarity_warning" })
+            assertTrue(teamStore.messages.none { it.messageKind == "STATUS" && it.content.contains("تم تجاهل رد مكرر") })
         } finally { team.close() }
 
         val oneBotStore = RuntimeDao()
@@ -579,10 +581,12 @@ class TeamOrchestratorRuntimeTest {
                     calls++
                     answer("إجابة واحدة", done = calls > 1, mentions = if (calls == 1) "[\"@captain\"]" else "[]")
                 },
-            ).toList()
+                identitiesByBot = emptyMap()).toList()
             val oneBotReplies = oneBotStore.messages.filter { it.senderType == "AGENT" }
             assertTrue("same bot repeats are detected", oneBotReplies.size >= 2)
-            assertTrue(oneBotReplies.any { it.messageKind == "STATUS" && it.content.contains("تم تجاهل رد مكرر") })
+            assertTrue(oneBotStore.traces.any { it.event == "duplicate_similarity_warning" })
+            assertTrue(oneBotReplies.all { it.content == "إجابة واحدة" })
+            assertTrue(oneBotReplies.none { it.messageKind == "STATUS" })
         } finally { oneBotTeam.close() }
     }
 
@@ -613,7 +617,7 @@ class TeamOrchestratorRuntimeTest {
                         calls.incrementAndGet()
                         invokedPrompts += it.userPrompt
                         answer("stress-response-$index")
-                    }).toList()
+                    }, identitiesByBot = emptyMap()).toList()
                 }
             }
             assertEquals("كل مدخل من الستين يمر عبر الوكيل مرة واحدة", 60, calls.get())
@@ -641,7 +645,7 @@ class TeamOrchestratorRuntimeTest {
                 } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
                     throw LLMError.AmbiguousTimeout(error)
                 }
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(1, attempts.get())
             assertEquals("FAILED", store.session.value!!.status)
             assertFalse(store.traces.any { it.event == "run_cancelled" })
@@ -658,7 +662,7 @@ class TeamOrchestratorRuntimeTest {
                 orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "اختبار خطأ المزود", emptyMap(), AgentInvoker {
                     attempts.incrementAndGet()
                     error("HTTP $code simulated")
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
                 assertEquals("HTTP $code", 1, attempts.get())
                 assertEquals("HTTP $code", "FAILED", store.session.value!!.status)
                 assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.content.contains("HTTP $code") })
@@ -672,7 +676,7 @@ class TeamOrchestratorRuntimeTest {
         try {
             orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "اختبار رد فارغ", emptyMap(), AgentInvoker {
                 AgentInvocationResult(rawText = "")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals("FAILED", store.session.value!!.status)
             assertTrue(store.messages.any { it.content.contains("لم يُرجع الوكيل محتوى") })
         } finally { orchestrator.close() }
@@ -684,7 +688,7 @@ class TeamOrchestratorRuntimeTest {
         try {
             orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "أعطني النتيجة", emptyMap(), AgentInvoker {
                 AgentInvocationResult("""{"kind":"DRAFT","summary":"موجز داخلي","message":"نتيجة قابلة للعرض","done":false,"mentions":[]}""")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             val drafts = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "DRAFT" }
             val finals = store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }
             assertTrue("البوت المنفرد يحوّل DRAFT إلى FINAL بدلاً من حفظ مسودة منفصلة", drafts.isEmpty())
@@ -700,7 +704,7 @@ class TeamOrchestratorRuntimeTest {
         val first = TeamOrchestrator(store.dao)
         first.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "احفظ هذا التفصيل", emptyMap(), AgentInvoker {
             answer("PERSISTED-SESSION-DETAIL")
-        }).toList()
+        }, identitiesByBot = emptyMap()).toList()
         first.close()
 
         val restored = TeamOrchestrator(store.dao)
@@ -708,7 +712,7 @@ class TeamOrchestratorRuntimeTest {
             restored.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "تابع", emptyMap(), AgentInvoker {
                 assertTrue(it.systemPrompt.contains("PERSISTED-SESSION-DETAIL"))
                 answer("تمت الاستعادة")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertTrue(store.messages.any { it.content == "PERSISTED-SESSION-DETAIL" })
             assertEquals("COMPLETED", store.session.value!!.status)
         } finally { restored.close() }
@@ -720,7 +724,7 @@ class TeamOrchestratorRuntimeTest {
             val orchestrator = TeamOrchestrator(store.dao)
             try {
                 val error = runCatching {
-                    orchestrator.runTurn(config(), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }).toList()
+                    orchestrator.runTurn(config(), "session", "مرحبا", emptyMap(), AgentInvoker { answer() }, identitiesByBot = emptyMap()).toList()
                 }.exceptionOrNull()
                 assertNotNull(failure, error)
                 assertEquals(failure, "FAILED", store.session.value!!.status)
@@ -740,7 +744,7 @@ class TeamOrchestratorRuntimeTest {
             orchestrator.runTurn(team, "session", "@all وزّع الأدوار على الفريق", emptyMap(), AgentInvoker {
                 calls += it
                 answer("نتيجة ${it.botId}")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
 
             assertEquals(listOf("captain", "coder", "critic", "writer"), calls.map { it.botId }.sorted())
             assertEquals(4, store.messages.count { it.senderType == "AGENT" })
@@ -760,7 +764,7 @@ class TeamOrchestratorRuntimeTest {
                     started.send(it)
                     if (it.botId != "captain") gates.receive()
                     answer("جواب ${calls.incrementAndGet()}")
-                }).collect()
+                }, identitiesByBot = emptyMap()).collect()
             }
             withTimeout(5_000) { repeat(2) { started.receive() } }
             assertEquals(2, store.session.value!!.currentHop)
@@ -787,7 +791,7 @@ class TeamOrchestratorRuntimeTest {
             val run = launch {
                 orchestrator.runTurn(config(), "session", "نفذ المهمة", emptyMap(), AgentInvoker {
                     answer().copy(toolCalls = listOf(com.openminis.app.multiagent.model.ToolCallRequest("call", "file_write", "{}")))
-                }, allowedToolsByBot = mapOf("captain" to setOf("file_write"))).collect {
+                }, allowedToolsByBot = mapOf("captain" to setOf("file_write")), identitiesByBot = emptyMap()).collect {
                     if (it.event == "awaiting_approval") waiting.complete(Unit)
                 }
             }
@@ -815,7 +819,7 @@ class TeamOrchestratorRuntimeTest {
                 runError = runCatching {
                     orchestrator.runTurn(config(), "session", "نفذ المهمة", emptyMap(), AgentInvoker {
                         answer().copy(toolCalls = listOf(com.openminis.app.multiagent.model.ToolCallRequest("call", "file_write", "{}")))
-                    }, allowedToolsByBot = mapOf("captain" to setOf("file_write"))).collect {
+                    }, allowedToolsByBot = mapOf("captain" to setOf("file_write")), identitiesByBot = emptyMap()).collect {
                         if (it.event == "awaiting_approval") waiting.complete(Unit)
                     }
                 }.exceptionOrNull()
@@ -914,7 +918,7 @@ class TeamOrchestratorRuntimeTest {
                 request.onUsage(2, 8, 1)
                 request.onUsage(2, 9, 3)
                 answer("تم", input = 9, output = 3)
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
             assertEquals(19, store.session.value!!.totalInputTokens)
             assertEquals(8, store.session.value!!.totalOutputTokens)
             assertEquals("COMPLETED", store.session.value!!.status)
@@ -935,7 +939,7 @@ class TeamOrchestratorRuntimeTest {
                 oldStarted.complete(Unit)
                 releaseOld.await()
                 answer("OLD-STALE-RESPONSE")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
         }
         try {
             withTimeout(5_000) { oldStarted.await() }
@@ -946,7 +950,7 @@ class TeamOrchestratorRuntimeTest {
                     newStarted.complete(Unit)
                     releaseNew.await()
                     answer("NEW-CURRENT-RESPONSE")
-                }).toList()
+                }, identitiesByBot = emptyMap()).toList()
             }
             withTimeout(5_000) { newStarted.await() }
             val newTurn = store.session.value!!.activeTurnId!!
@@ -995,12 +999,12 @@ class TeamOrchestratorRuntimeTest {
                 entered.complete(Unit)
                 release.await()
                 answer("تمت الأولى")
-            }).toList()
+            }, identitiesByBot = emptyMap()).toList()
         }
         try {
             entered.await()
             val rejected = runCatching {
-                second.runTurn(config(), "session", "الثانية", emptyMap(), AgentInvoker { answer("لا يجب أن تعمل") }).toList()
+                second.runTurn(config(), "session", "الثانية", emptyMap(), AgentInvoker { answer("لا يجب أن تعمل") }, identitiesByBot = emptyMap()).toList()
             }
             assertTrue(rejected.isFailure)
             assertEquals("RUNNING", store.session.value!!.status)
@@ -1026,7 +1030,7 @@ class TeamOrchestratorRuntimeTest {
                     request.onAttemptStart(1, false)
                     answer("نتيجة محفوظة")
                 },
-            ).toList()
+                identitiesByBot = emptyMap()).toList()
             assertEquals(2, calls.get()) // second invocation reaches its gate and is stopped there
             assertEquals(1, store.messages.count { it.senderType == "AGENT" })
             assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.messageKind == "ERROR" && it.content.contains("سقف استدعاءات API") })
