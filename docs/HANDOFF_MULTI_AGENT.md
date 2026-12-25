@@ -1,68 +1,34 @@
-# تسليم عمل Multi-Agent
-
-## حالة Git عند التسليم
-
-- الفرع الجاري: `feature/multi-agent`.
-- رأس الفرع قبل إضافة ملف التسليم: `a5fa5688942086bd909de7cc8936a7addaf92826` (`ci(android): run on multi-agent and deduplicate PR builds`). كان العمل المحلي نظيفاً ومتزامناً مع `origin/feature/multi-agent` قبل إضافة هذا الملف.
-- رأس `origin/feature/e2e-maestro`: `922554ee3d6ed65f471102ec890c7af2d8914b5d`.
-- لا يوجد فرع بعيد `wip/terminal-handoff` وقت الفحص، ولم تكن هناك تعديلات تطبيقية محلية غير مكتملة تستدعي إنشاءه.
-- هذا الملف هو التغيير الوحيد المضاف للتسليم؛ سيُحفظ على `feature/multi-agent` بعملية commit واحدة مع `Signed-off-by`. لم يُشغّل CI بعد ذلك بناءً على طلب عدم الانتظار.
-- لم يتم تبديل الفرع أو تعديل `main`.
-
-## الحالة السابقة المثبتة في سياق المهمة
-
-- سُجل دمج `fix/multi-agent-reliability` ضمن تاريخ `feature/multi-agent`.
-- نتيجة Android CI السابقة المشار إليها: نجاح `:app:testDebugUnitTest` بالكامل، **2,569 اختباراً ناجحاً و0 فشل** على `a5fa5688`.
-- Maestro `#51783021661`: وفق ملخص التشغيل المقدم، نجح pre-flight وكانت الطلبات الـ13 إلى `/chat/completions` بحالة HTTP 200؛ نجح اختبار `@captain` وحفظ الجلسة و`INTERRUPTED` مع زر إعادة المحاولة، وكان `logcat` خالياً من Crash/ANR/OOM/403/Cloudflare 1010.
-- Maestro `#51791034400`: فشل عند `app-setup` بسبب `Device server died … UNAVAILABLE` أثناء `takeScreenshot`؛ لم تُكرر الجولة.
-
-## ما أُنجز في الطرفية في هذه الجلسة
-
-- تحقق `/models` على NaraRouter وأعاد HTTP 200، مع 52 نموذجاً ظاهراً؛ من النماذج المجانية التي انتهت أسماؤها بـ`free`: `glm-5.3-flash-free` و`gpt-6-luna-free` و`mistral-medium-free`.
-- لم تُرسل أي طلبات `/chat/completions` لهذه المهمة، ولم تبدأ اختبارات `@all` أو `unified-chat` أو `INTERRUPTED` → retry؛ تشغيل المسارات الفعلية تعذر قبلها بسبب بناء Android.
-- أُجريت محاولة تشغيل `TeamUiPresentationTest` من الطرفية فقط بعد تجهيز SDK/JDK مؤقتين؛ وصل Gradle إلى `compileDebugAidl` ثم توقف بسبب الاعتماد الأصلي المفقود `:rclone:`، لذلك لا توجد نتيجة JUnit تنفيذية.
-- أُصلح `auto-scroll` في `AgentTeamRoomScreen.kt` باستخدام عدد العناصر السابق قبل الإضافة عبر `wasNearBottomBeforeAppend`، وأُضيف اختبار JVM يغطي الحالة السابقة وحدود العتبة. لم يُستخدم محاكي أو Maestro أو `workflow_dispatch`.
-- لم يُنشأ harness حي أو ملف مؤقت داخل المستودع؛ فحص diff لهذا التغيير خالٍ من المفتاح المقدم. توجد قيمة اختبارية تاريخية غير مرتبطة في `cloud/tests/test_analytics.py` ولم تُمس.
-
-## نتيجة المهام المتبقية
-
-- `@all` بخمسة أعضاء: **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
-- `unified-chat` (`@captain` ثم `@coder` مع `CHANNEL=WhatsApp`): **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
-- `INTERRUPTED` → `restart_of`: **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
-- إصلاح `auto-scroll` واختبار JUnit: **الكود والاختبار أُضيفا، لكن التنفيذ توقف قبل الاختبار عند `compileDebugAidl` بسبب `:rclone:`.**
-- لا يمكن اعتبار الفرع جاهزاً للدمج حتى تُستكمل الاختبارات الحية ويُحل اعتماد `:rclone:` في بيئة البناء.
-
-## الأسرار والخصوصية
-
-لا يحتوي هذا الملف على مفتاح API أو بيانات اعتماد. لم يظهر المفتاح المرفق في ملفات شجرة العمل أثناء فحصها؛ أُلغي فحص كائنات Git الشامل لأنه كان بطيئاً. يجب ألا يُنسخ أي سر إلى المستودع أو سجلات الاختبار أو التقارير.
 
 
-## التحقق النهائي — 2026-12-25
+## التحقق النهائي بعد إصلاح عزل deduplication — 2026-12-25
 
-### Android CI
+- الإصلاح الوظيفي في `ControlState.isDuplicate()` موجود في commit `643c85eff1d6d8ea46a921bb8d7f90271d73ab30`: أصبحت `seenMessages` خريطة `botId -> set`، لذلك لا يقارن رد وكيل برد وكيل آخر. أبقيت `round` خارج المفتاح عمداً، لأن السلوك المقصود والاختبارات الحالية يمنعان تكرار الوكيل نفسه عبر الجولات داخل التشغيل الواحد، مع بقاء التشغيلات المنفصلة مستقلة.
+- أُضيف اختبار `duplicate suppression is isolated per bot but catches repeats from one bot`: ردّان متطابقان من وكيلين مختلفين يُحفظان معاً، وتكرار الرد من الوكيل نفسه ينتج STATUS dedup. تم تصحيح assertion fallback في commit `98184a74b6519aaa7488529900dba4ca58162739`.
+- الفرع المؤقت يحمل الإصلاح والـraw logging، وآخر SHA له هو `86ab489f4e8a82474dea078cb935d359b54e6215`؛ ما زال موجوداً ولم يُحذف.
 
-- التشغيل: [51802065378](https://github.com/abdhson/almutabasir-app/actions/runs/51802065378)
-- الفرع/SHA: `feature/multi-agent` / `e1975dd031fcd40f96a233f2aeb06f0758b3db47`.
-- الحالة: **success**. البناء و`assembleDebug` و`androidTest compiles` نجحت؛ لم يُشغّل محاكي أو Maestro.
-- إجمالي JUnit: `tests=2570, failures=0, errors=0, skipped=1`.
-- سبب اختلاف العدد عن النتيجة السابقة هو إضافة الاختبار المصحح؛ لم يُعد تعديل `auto-scroll`.
+### Android CI النهائي
 
-### live-jvm-check
+- [التشغيل 51805735183](https://github.com/abdhson/almutabasir-app/actions/runs/51805735183) على `feature/multi-agent` / `98184a74b6519aaa7488529900dba4ca58162739`: **success**.
+- JUnit: `tests=2571, failures=0, errors=0, skipped=1`. البناء و`assembleDebug` و`androidTest compiles` نجحت، ولم يُشغّل محاكي أو Maestro.
 
-- التشغيل الأول [51801822175](https://github.com/abdhson/almutabasir-app/actions/runs/51801822175) على `b9b92de2e052de3d3ca29596ee3598bb095c7cdc` فشل في تجميع harness المؤقت فقط (`launch` خارج coroutine). نجحت native dependencies وبدأ Gradle، ولم يكن العطل في كود التطبيق.
-- أُصلح نطاق coroutine فقط على `tmp/live-jvm-verify`، بالـcommit الموقّع `1598256a1ae895aad40829668b9a48d9bde4bf5c`، وبقي الفرع موجوداً.
-- إعادة التشغيل [51803277311](https://github.com/abdhson/almutabasir-app/actions/runs/51803277311) على `1598256a1ae895aad40829668b9a48d9bde4bf5c` نجحت في التجميع والتنفيذ حتى assertions، ثم انتهت **failure** لأن حالة `@all` لم تحقق markers النصية المطلوبة.
-- سجل XML يثبت اختباراً واحداً: `tests=1, failures=1, errors=0, skipped=0`. لم تُطبع أسرار؛ الـArtifact احتوى stdout/XML وexit code فقط.
+### live-jvm-check النهائي
 
-| الحالة | النتيجة | HTTP 200 | مقتطف الرد الفعلي / الملاحظة |
-|---|---:|---:|---|
-| `@all` بخمسة أعضاء | **FAIL** | 5 (العداد التراكمي بعد الحالة: 5) | `ROOM_ALL_WRITER_OK` ثم أربع رسائل `تم تجاهل رد مكرر من هذا الوكيل.`؛ لم تظهر markers الأربعة الأخرى. التوجيه استدعى الأعضاء الخمسة، ومنع التكرار سياسة مقصودة في `TeamOrchestrator`، لذلك لم يُعدّل كود التطبيق.
-| `unified-chat`: `@captain` ثم `@coder` | **FAIL assertion نصي / routing PASS** | 2 (التراكمي: 7) | `captain=Understood. Proceeding as captain-only.` و`coder=Understood. Proceeding with WhatsApp channel.` و`routed=true`. النموذج لم يكرر `CAPTAIN-ONLY-OK` أو `CHANNEL=WhatsApp` حرفياً رغم ثبوت التوجيه إلى `coder`.
-| `INTERRUPTED` → `restart_of` | **PASS** | 2 (التراكمي: 9) | بقيت الرسالة القديمة `INTERRUPT_MARKER_20261225`، ثم ظهر `restart_of=f737dc95-b7f6-4e6f-9418-e4d4cdac6847` ووصل الطلب النهائي `INTERRUPT_RETRY_FINAL_20261225` في مسار الاستعادة.
+- [التشغيل 51805740937](https://github.com/abdhson/almutabasir-app/actions/runs/51805740937) على `86ab489f4e8a82474dea078cb935d359b54e6215`: **failure بسبب markers التي لم يلتزم بها النموذج**، وليس بسبب deduplication أو البناء.
+- بعد الإصلاح، لم يعد أي وكيل إلى `تم تجاهل رد مكرر من هذا الوكيل.`؛ الحالات الخمس كلها ظهرت `kind=FINAL` ومحفوظة باسم الوكيل نفسه. لكن `mistral-medium-free` أعاد marker الكاتب لكل الوكلاء:
 
-### Commits والقرار
+| الوكيل | raw الفعلي قبل dedup | بعد dedup والحفظ |
+|---|---|---|
+| `captain` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's assigned response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
+| `researcher` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's confirmation of task completion with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
+| `coder` | JSON FINAL، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's final response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
+| `critic` | JSON داخل code fence، `message=ROOM_ALL_WRITER_OK`، summary=`Writer providing the final response with the required marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
+| `writer` | JSON داخل code fence، `message=ROOM_ALL_WRITER_OK`، summary=`Writer's final response with marker.` | `FINAL: ROOM_ALL_WRITER_OK` |
 
-- `e1975dd031fcd40f96a233f2aeb06f0758b3db47` — تصحيح assertion الحدّي لاختبار `auto-scroll` على `feature/multi-agent`.
-- `b9b92de2e052de3d3ca29596ee3598bb095c7cdc` — harness وWorkflow مؤقتان على `tmp/live-jvm-verify`.
-- `1598256a1ae895aad40829668b9a48d9bde4bf5c` — إصلاح نطاق coroutine في harness المؤقت فقط.
-- **القرار: غير جاهز للدمج في `main` الآن**؛ Android CI أخضر، لكن التحقق الحي لم يحقق assertions النصية لـ`@all` و`unified-chat`. لا يوجد عطل كود مثبت في `TeamOrchestrator` أو `LlmAgentInvoker`؛ الاختلاف الظاهر في الردود هو التزام النموذج بصياغة marker، ويحتاج جولة تحقق/صياغة اختبار مستقلة قبل قرار الدمج.
+- `@all`: **FAIL contract text**، `HTTP 200=5`؛ لم تعد هناك رسائل dedup، لكن markers الخاصة بـcaptain/researcher/coder/critic لم تصل.
+- `unified-chat`: **routing PASS / exact-marker assertion FAIL**، `HTTP 200=2`؛ الردان الفعليان كانا `Understood. Proceeding as the captain with the requested output.` و`Understood. Proceeding with the WhatsApp channel and no mentions.`، مع `routed=true`.
+- `INTERRUPTED → restart_of`: **PASS**، `HTTP 200=2`؛ بقيت `INTERRUPT_MARKER_20261225`، ووصل `restart_of=5e4be11a-4dbb-41b6-adfe-2efe088ccdbb` و`INTERRUPT_RETRY_FINAL_20261225`.
+
+### القرار والـSHA
+
+- آخر SHA مدفوع على `feature/multi-agent`: `98184a74b6519aaa7488529900dba4ca58162739` قبل تحديث هذا الملف؛ سيأتي بعده commit توثيق موقّع.
+- **القرار: غير جاهز للدمج في `main` الآن، ولا يُحذف `tmp/live-jvm-verify`**؛ إصلاح dedup وAndroid CI أخضران، لكن live contract ما زال يفشل لأن النموذج أعاد marker الكاتب لكل أعضاء `@all` ولم يُرجع markers الحرفية في `unified-chat`.
