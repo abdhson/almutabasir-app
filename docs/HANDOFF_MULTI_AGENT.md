@@ -19,19 +19,18 @@
 ## ما أُنجز في الطرفية في هذه الجلسة
 
 - تحقق `/models` على NaraRouter وأعاد HTTP 200، مع 52 نموذجاً ظاهراً؛ من النماذج المجانية التي انتهت أسماؤها بـ`free`: `glm-5.3-flash-free` و`gpt-6-luna-free` و`mistral-medium-free`.
-- لم تُرسل أي طلبات `/chat/completions` لهذه المهمة، ولم تبدأ اختبارات `@all` أو `unified-chat` أو `INTERRUPTED` → retry.
-- محاولة `./gradlew :app:testDebugUnitTest --no-daemon` لم تبدأ الاختبارات؛ توقفت أثناء تهيئة المشروع لغياب Android SDK (`SDK location not found`). لم يُستخدم محاكي أو Maestro.
-- لم يُجرَ أي تعديل في كود التطبيق، ولم يُنشأ سكربت اختبار حي.
+- لم تُرسل أي طلبات `/chat/completions` لهذه المهمة، ولم تبدأ اختبارات `@all` أو `unified-chat` أو `INTERRUPTED` → retry؛ تشغيل المسارات الفعلية تعذر قبلها بسبب بناء Android.
+- أُجريت محاولة تشغيل `TeamUiPresentationTest` من الطرفية فقط بعد تجهيز SDK/JDK مؤقتين؛ وصل Gradle إلى `compileDebugAidl` ثم توقف بسبب الاعتماد الأصلي المفقود `:rclone:`، لذلك لا توجد نتيجة JUnit تنفيذية.
+- أُصلح `auto-scroll` في `AgentTeamRoomScreen.kt` باستخدام عدد العناصر السابق قبل الإضافة عبر `wasNearBottomBeforeAppend`، وأُضيف اختبار JVM يغطي الحالة السابقة وحدود العتبة. لم يُستخدم محاكي أو Maestro أو `workflow_dispatch`.
+- لم يُنشأ harness حي أو ملف مؤقت داخل المستودع، ولم تظهر مفاتيح في الشجرة أو diff.
 
-## المهام المتبقية — الطرفية فقط، بلا محاكي أو Maestro
+## نتيجة المهام المتبقية
 
-1. **اختبار حي على المسارات الفعلية:** تشغيل `TeamOrchestrator` و`LlmAgentInvoker` مع DAO/مستودع in-memory أو SQLite واتصال حقيقي إلى `https://router.bynara.id/v1`، باستخدام `User-Agent: ALMUTABASIR/CI-test` و`mistral-medium-free` أو نموذج مجاني آخر مثبت في الكتالوج:
-   - `@all` بخمسة أعضاء والتحقق من الردود المحفوظة والعلامات `ROOM_ALL_CAPTAIN_OK`, `ROOM_ALL_RESEARCHER_OK`, `ROOM_ALL_CODER_OK`, `ROOM_ALL_CRITIC_OK`, `ROOM_ALL_WRITER_OK`.
-   - تدفق `unified-chat`: `@captain` مع `CAPTAIN-ONLY-OK` ثم `@coder` مع `CHANNEL=WhatsApp` والتحقق من التوجيه والحفظ والرد.
-   - مقاطعة الطلب `INTERRUPT_MARKER_20261225` حتى `INTERRUPTED`، إبقاء الرسائل السابقة، ثم إعادة المحاولة الفعلية عبر `restart_of` والتحقق من انتقال الطلب والقيود وظهور `INTERRUPT_RETRY_FINAL_20261225`.
-2. **إصلاح auto-scroll وإضافة اختبار JUnit:** في `android/src/android/app/src/main/java/com/openminis/app/multiagent/ui/AgentTeamRoomScreen.kt:98-103` يجب قياس القرب من نهاية القائمة اعتماداً على الحالة السابقة قبل زيادة عدد العناصر، ثم إضافة اختبار JVM سريع لهذا المنطق.
-3. إذا ظهر عطل حقيقي في التوجيه أو الاستعادة أو حفظ الردود، أصلحه مع اختبار؛ لا تُجرِ ترقيعاً لصياغة النموذج وحدها.
-4. احذف أي harness حي مؤقت بعد الاختبار، افحص diff بحثاً عن الأسرار، ثم ادفع التغيير على `feature/multi-agent` بعملية `commit -s` وشغّل Android CI الكامل عند الحاجة. لا تلمس `main` ولا تستخدم المحاكي أو Maestro.
+- `@all` بخمسة أعضاء: **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
+- `unified-chat` (`@captain` ثم `@coder` مع `CHANNEL=WhatsApp`): **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
+- `INTERRUPTED` → `restart_of`: **لم يُنفذ — عائق بناء Android (`:rclone:` مفقود).**
+- إصلاح `auto-scroll` واختبار JUnit: **الكود والاختبار أُضيفا، لكن التنفيذ توقف قبل الاختبار عند `compileDebugAidl` بسبب `:rclone:`.**
+- لا يمكن اعتبار الفرع جاهزاً للدمج حتى تُستكمل الاختبارات الحية ويُحل اعتماد `:rclone:` في بيئة البناء.
 
 ## الأسرار والخصوصية
 

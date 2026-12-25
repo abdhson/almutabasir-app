@@ -96,10 +96,13 @@ fun AgentTeamRoomScreen(
     val terminal = session?.status in setOf("COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED")
     val visibleMessages = if (!deliberation) teamVisibleMessages(messages, terminal) else messages
     val listState = rememberLazyListState()
+    var previousVisibleMessageCount by remember(controller) { mutableStateOf(visibleMessages.size) }
     LaunchedEffect(visibleMessages.size, deliberation) {
-        val nearBottom = visibleMessages.isNotEmpty() &&
-            listState.firstVisibleItemIndex >= (visibleMessages.size - 2).coerceAtLeast(0)
+        val previousCount = previousVisibleMessageCount
+        val nearBottom = visibleMessages.size > previousCount &&
+            wasNearBottomBeforeAppend(listState.firstVisibleItemIndex, previousCount)
         if (nearBottom) listState.animateScrollToItem(visibleMessages.lastIndex)
+        previousVisibleMessageCount = visibleMessages.size
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

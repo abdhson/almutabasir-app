@@ -31,6 +31,17 @@ internal fun teamRoomActions(status: String?): TeamRoomActions = when (status) {
     else -> TeamRoomActions()
 }
 
+/** Whether the list was near its end before a newly appended item increased its count. */
+internal fun wasNearBottomBeforeAppend(
+    firstVisibleItemIndex: Int,
+    previousItemCount: Int,
+    threshold: Int = 2,
+): Boolean {
+    if (previousItemCount <= 0) return false
+    val safeThreshold = threshold.coerceAtLeast(0)
+    return firstVisibleItemIndex >= (previousItemCount - safeThreshold).coerceAtLeast(0)
+}
+
 internal fun teamModeLabel(mode: String): String = when (mode) {
     "DEBATE_4PHASE" -> "نقاش 4 مراحل"
     "GROUP_CHAT_MENTION" -> "محادثة جماعية بالإشارات"

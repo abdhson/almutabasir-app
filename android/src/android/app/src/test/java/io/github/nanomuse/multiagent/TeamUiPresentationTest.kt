@@ -23,6 +23,7 @@ import com.openminis.app.multiagent.ui.teamStageLabel
 import com.openminis.app.multiagent.ui.teamTokenSummary
 import com.openminis.app.multiagent.ui.teamTotalSteps
 import com.openminis.app.multiagent.ui.teamVisibleMessages
+import com.openminis.app.multiagent.ui.wasNearBottomBeforeAppend
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,6 +32,15 @@ import org.junit.Test
 class TeamUiPresentationTest {
     private val uuid = "32de5561-b55a-4c09-82b5-821ead2b3101"
     private val arabic = Regex("[\\u0600-\\u06FF]")
+
+    @Test fun autoScrollUsesPreviousItemCountBeforeAppend() {
+        assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 8, previousItemCount = 10))
+        assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 9, previousItemCount = 10))
+        assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 7, previousItemCount = 10))
+        assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 0, previousItemCount = 0))
+        assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 4, previousItemCount = 5, threshold = 0))
+        assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 3, previousItemCount = 5, threshold = 0))
+    }
 
     @Test fun idleAllowsNewPromptAndClearButNotRetry() {
         assertEquals(TeamRoomActions(canSend = true, canClear = true), teamRoomActions("IDLE"))
