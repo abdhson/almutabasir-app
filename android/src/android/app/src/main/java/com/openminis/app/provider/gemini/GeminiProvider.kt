@@ -48,6 +48,28 @@ class GeminiProvider(
     private val sessionId = java.util.UUID.randomUUID().toString()
     private val useCloudCode: Boolean
         get() = oauthTokenProvider != null && !gcpProjectId.isNullOrBlank()
+    private val normalizedBasePath = normalizeGeminiBaseUrl(basePath)
+
+    companion object {
+        /**
+         * Return the one canonical native Gemini REST base used by every request.
+         * The shared appendV1Suffix setting is intentionally ignored here.
+         */
+        fun normalizeGeminiBaseUrl(customBaseURL: String?): String {
+            var base = customBaseURL?.trim()?.trimEnd('/').orEmpty()
+            if (base.isEmpty()) base = "https://generativelanguage.googleapis.com"
+            base = when {
+                base.endsWith("/v1beta/openai") -> base.removeSuffix("/v1beta/openai")
+                base.endsWith("/v1beta") -> base.removeSuffix("/v1beta")
+                base.endsWith("/v1") -> base.removeSuffix("/v1")
+                else -> base
+            }
+            return "$base/v1beta"
+        }
+
+        @Deprecated("Use normalizeGeminiBaseUrl")
+        fun normalizeBasePath(customBaseURL: String?): String = normalizeGeminiBaseUrl(customBaseURL)
+    }
 
     private suspend fun buildAuthorizedRequest(method: String, body: JSONObject): Request {
         val builder = Request.Builder()
@@ -65,12 +87,12 @@ class GeminiProvider(
                     put("request", body)
                 }
             } else {
-                builder.url("$basePath/models/${model.id}:$method")
+                builder.url("$normalizedBasePath/models/${model.id}:$method")
                 wireBody = body
             }
         } else {
             val sep = if (method.contains("?")) "&" else "?"
-            builder.url("$basePath/models/${model.id}:${method}${sep}key=$apiKey")
+            builder.url("$normalizedBasePath/models/${model.id}:${method}${sep}key=$apiKey")
             wireBody = body
         }
         return builder
@@ -553,7 +575,10 @@ class GeminiProvider(
     }
 
     private fun mapHttpError(statusCode: Int, body: String, retryAfterHeader: String? = null): LLMError {
-        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey()
+        if (statusCode == 401 || statusCode == 403) {
+            val diagnostic = if (body.length <= 32_768) body else body.take(32_768) + "…"
+            return LLMError.InvalidApiKey("HTTP $statusCode: $diagnostic")
+        }
         val errorObj = io.github.nanomuse.cloud.RelayRefusal.errorObject(body)
         val retryAfterS = io.github.nanomuse.cloud.RelayRefusal.parseRetryAfterSeconds(errorObj, retryAfterHeader)
         // nanoMuse: keep the service's diagnostic visible in chat, including details beyond the preview.

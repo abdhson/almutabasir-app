@@ -9,23 +9,18 @@ import java.io.File
 /**
  * [T-android-downgrade-compat] Keeps the guard's version constant honest.
  *
- * [DatabaseVersionGuard.CODE_DB_VERSION] duplicates the `version` in
- * [AppDatabase]'s `@Database` annotation because that annotation has BINARY
- * retention — it is genuinely not readable via reflection at runtime (checked,
- * rather than assumed: `javap -v androidx/room/Database.class` shows
- * `AnnotationRetention.BINARY`). Two copies of one number is exactly what
- * drifts on the next schema bump, and drift is silent in both directions:
+ * [DatabaseVersionGuard.CODE_DB_VERSION] and [AppDatabase]'s `@Database`
+ * annotation share one compile-time constant because the annotation has BINARY
+ * retention — it is genuinely not readable via reflection at runtime. Keeping
+ * one source of truth prevents drift in both directions:
  *
  *  - constant too LOW → the guard fires on every launch of a healthy install
  *    and users get a "your data is from a newer version" screen forever;
  *  - constant too HIGH → the guard never fires and a real downgrade goes back
  *    to crashing at first database access.
  *
- * So this compares against the committed schema JSON instead, which Room
- * regenerates from the annotation on every build. That makes it a check on the
- * real source of truth AND a check that the schema export is still enabled —
- * if someone turns `exportSchema` off, the file stops updating and this test
- * fails rather than the CI migration check silently going stale.
+ * The direct assertion below checks the shared source of truth, while the
+ * separate schema-export test keeps Room's migration metadata present.
  */
 class DatabaseVersionGuardTest {
 
@@ -47,13 +42,11 @@ class DatabaseVersionGuardTest {
     }
 
     @Test
-    fun `guard constant matches the latest exported schema version`() {
-        val latest = exportedVersions().lastOrNull()
-            ?: return  // covered by the test above; nothing to compare against
+    fun `guard constant matches AppDatabase version`() {
+        assertEquals(14, APP_DATABASE_VERSION)
         assertEquals(
-            "DatabaseVersionGuard.CODE_DB_VERSION must be bumped together with " +
-                "@Database(version=...) — see the schema-change checklist in CLAUDE.md",
-            latest,
+            "DatabaseVersionGuard.CODE_DB_VERSION must match AppDatabase version",
+            APP_DATABASE_VERSION,
             DatabaseVersionGuard.CODE_DB_VERSION,
         )
     }

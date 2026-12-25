@@ -252,7 +252,7 @@ class ProvidersCollection(
             },
             writer = { v ->
                 val s = (v as? ConfigValue.Str)?.value ?: throw ConfigError.TypeMismatch("string")
-                mutate(id) { it.copy(customBaseURL = s.ifEmpty { null }) }
+                mutate(id) { it.copy(customBaseURL = s.trim().ifEmpty { null }) }
             },
         )
 

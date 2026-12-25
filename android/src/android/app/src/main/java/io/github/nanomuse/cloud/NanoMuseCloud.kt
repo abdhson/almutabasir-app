@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -42,6 +44,10 @@ object NanoMuseCloud {
     private const val PREFS = "nanomuse"
     private const val KEY_BASE = "cloud.base"
     private const val KEY_INSTANCE = "cloud.instance_id"
+    private const val KEY_VPS_RESTORE_DONE = "cloud.vps_restore_migration_v1"
+    private const val KEY_VPS_RESTORE_ACCOUNT = "cloud.vps_restore_migration_account"
+    private const val KEY_OFFICIAL_MIGRATION_ACCOUNT = "cloud.official_migration_account"
+    private const val OFFICIAL_BASE = "https://cloud.nanomuse.cn"
     private const val KEY_CHANNEL = "cloud.channel"
     /** The relay's word on where the account is from (`"cn"`, contract C5); empty when it did not say. */
     private const val KEY_REGION = "cloud.region"
@@ -258,9 +264,13 @@ object NanoMuseCloud {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            // Keep first-party auth and Cloud requests pinned to the selected VPS host.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
     private val json = "application/json; charset=utf-8".toMediaType()
+    private val migrationMutex = Mutex()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -294,6 +304,123 @@ object NanoMuseCloud {
         if (!repo(context)?.loadRelayAuthKey().isNullOrBlank()) return true
         val inst = instance(context) ?: return false
         return !repo(context)?.loadApiKey(inst.id).isNullOrBlank()
+    }
+
+    /** Drop old nanoMuse Cloud credentials synchronously before any model/auth request can reuse them. */
+    fun clearLegacySessionCredentials(context: Context) {
+        val ctx = context.applicationContext
+        val p = prefs(ctx)
+        if (p.getBoolean(KEY_VPS_RESTORE_DONE, false)) return
+        val repository = repo(ctx) ?: return
+        val instanceId = p.getString(KEY_INSTANCE, null)
+        if (!p.contains(KEY_VPS_RESTORE_ACCOUNT)) {
+            val savedAccount = p.getString(KEY_OFFICIAL_MIGRATION_ACCOUNT, null)
+                ?.takeIf { it.isNotBlank() }
+            val accountId = p.getString(KEY_ACCOUNT_ID, null)
+            val oldKey = instanceId?.let(repository::loadApiKey)
+            val account = savedAccount
+                ?: io.github.nanomuse.account.AccountScope.key(accountId, oldKey)
+            if (account.isNotEmpty()) {
+                p.edit().putString(KEY_VPS_RESTORE_ACCOUNT, account).apply()
+            }
+        }
+        repository.deleteRelayAuthKey()
+        instanceId?.let(repository::deleteApiKey)
+        if (p.getString(KEY_BASE, null)?.trim()?.trimEnd('/') == OFFICIAL_BASE) {
+            p.edit().remove(KEY_BASE).apply()
+        }
+        _signedIn.value = false
+    }
+
+    /** Finish the one-time local-only migration after provider settings have loaded. */
+    suspend fun finishVpsRestoreMigration(context: Context) {
+        val ctx = context.applicationContext
+        migrationMutex.withLock {
+            val p = prefs(ctx)
+            if (p.getBoolean(KEY_VPS_RESTORE_DONE, false)) return@withLock
+            val repository = repo(ctx) ?: return@withLock
+            repository.awaitConfigLoaded()
+            if (!repository.configLoaded.value) return@withLock
+
+            clearLegacySessionCredentials(ctx)
+            val savedId = p.getString(KEY_INSTANCE, null)?.takeIf { it.isNotBlank() }
+            val legacyIds = repository.config.value.instances
+                .filter {
+                    it.label == LEGACY_LABEL ||
+                        (it.label == LABEL && it.customBaseURL?.trimEnd('/') == OFFICIAL_BASE)
+                }
+                .map { it.id }
+            val cloudIds = buildSet {
+                savedId?.let(::add)
+                legacyIds.forEach(::add)
+            }
+            val targetId = savedId ?: legacyIds.firstOrNull()
+            if (savedId == null && targetId != null) {
+                p.edit().putString(KEY_INSTANCE, targetId).apply()
+            }
+
+            val account = p.getString(KEY_VPS_RESTORE_ACCOUNT, null)
+                ?.takeIf { it.isNotBlank() }
+                ?: p.getString(KEY_OFFICIAL_MIGRATION_ACCOUNT, null)
+                    ?.takeIf { it.isNotBlank() }
+                .orEmpty()
+            io.github.nanomuse.sync.ConversationSync.exclusive {
+                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                    io.github.nanomuse.account.AccountData.leave(ctx, account, keep = true)
+                }
+                clear(ctx, preserveInstance = true)
+                if (account.isNotEmpty() && account != io.github.nanomuse.account.AccountScope.LOCAL) {
+                    io.github.nanomuse.account.AccountData.enter(ctx, io.github.nanomuse.account.AccountScope.LOCAL)
+                }
+            }
+
+            cloudIds.forEach { id ->
+                repository.deleteApiKey(id)
+                repository.instance(id)
+                    ?.takeIf { it.providerType == ProviderType.openAI }
+                    ?.let { old ->
+                        repository.updateInstance(
+                            old.copy(
+                                label = LABEL,
+                                customBaseURL = DEFAULT_BASE,
+                                appendV1Suffix = true,
+                                isEnabled = false,
+                            ),
+                        )
+                    }
+            }
+
+            val staleEntries = repository.config.value.modelEntries.filter {
+                it.providerInstanceId in cloudIds && (!it.isCustom || isLegacyQwenModel(it.model.id))
+            }
+            val staleEntryIds = staleEntries.map { it.id }.toSet()
+            staleEntries.forEach { repository.removeEntry(it.id) }
+            val remainingEntryIds = repository.config.value.modelEntries.map { it.id }.toSet()
+            repository.config.value.modelGroups.toList().forEach { group ->
+                val members = group.memberEntryIds
+                    .filterNot { it in staleEntryIds }
+                    .filter { it in remainingEntryIds }
+                    .toMutableList()
+                val name = if (group.name == LEGACY_LABEL) LABEL else group.name
+                if (name != group.name || members != group.memberEntryIds) {
+                    repository.updateGroup(group.copy(name = name, memberEntryIds = members))
+                }
+            }
+
+            p.edit()
+                .remove(KEY_VPS_RESTORE_ACCOUNT)
+                .remove(KEY_OFFICIAL_MIGRATION_ACCOUNT)
+                .remove("cloud.official_migration_v1")
+                .remove("cloud.official_catalog_migration_v1")
+                .putBoolean(KEY_VPS_RESTORE_DONE, true)
+                .apply()
+            _signedIn.value = false
+        }
+    }
+
+    private fun isLegacyQwenModel(modelId: String): Boolean {
+        val normalized = modelId.lowercase().replace(Regex("[^a-z0-9]"), "")
+        return "qwen36" in normalized && "27b" in normalized && "fp8" in normalized
     }
 
     /** Whether the signed-in VPS Cloud provider is enabled as a model source. */
@@ -1282,11 +1409,12 @@ object NanoMuseCloud {
         )
     }
 
-    private fun clear(context: Context) {
+    private fun clear(context: Context, preserveInstance: Boolean = false) {
         _signedIn.value = false
         repo(context)?.deleteRelayAuthKey()
-        prefs(context).edit()
-            .remove(KEY_INSTANCE).remove(KEY_CHANNEL).remove(KEY_HINT)
+        val editor = prefs(context).edit()
+        if (!preserveInstance) editor.remove(KEY_INSTANCE)
+        editor.remove(KEY_CHANNEL).remove(KEY_HINT)
             .remove(KEY_GRANTED).remove(KEY_USED).remove(KEY_USED_TODAY).remove(KEY_DAILY_CAP).remove(KEY_UNLIMITED).remove(KEY_CHECKED_AT)
             .remove(KEY_MEMBER).remove(KEY_SPENT_TODAY).remove(KEY_SPENT_TOTAL).remove(KEY_USD_CNY)
             .remove(KEY_GRANT).remove(KEY_LEFT).remove(KEY_WARN).remove(KEY_ALLOWANCE).remove(KEY_INVITEE_BONUS)
@@ -1309,8 +1437,13 @@ object NanoMuseCloud {
      * at once (#336). Every suspending caller is on IO already.
      */
     private suspend fun call(context: Context, method: String, path: String, body: JSONObject?, token: String?): JSONObject {
+        val migrationPending = !prefs(context).getBoolean(KEY_VPS_RESTORE_DONE, false)
+        if (migrationPending) {
+            clearLegacySessionCredentials(context)
+            finishVpsRestoreMigration(context)
+        }
         return try {
-            http.newCall(request(context, method, path, body, token)).await { read(it) }
+            http.newCall(request(context, method, path, body, if (migrationPending) null else token)).await { read(it) }
         } catch (e: CloudException) {
             throw e // A relay error is not a transport failure.
         } catch (e: IOException) {
@@ -1320,6 +1453,10 @@ object NanoMuseCloud {
 
     /** The same request, blocking: for [ProfileSync]'s worker thread, which runs no coroutine. */
     private fun callBlocking(context: Context, method: String, path: String, body: JSONObject?, token: String?): JSONObject {
+        if (!prefs(context).getBoolean(KEY_VPS_RESTORE_DONE, false)) {
+            clearLegacySessionCredentials(context)
+            throw CloudException("bad_key", "The Cloud session was reset. Sign in again.")
+        }
         val response = try {
             http.newCall(request(context, method, path, body, token)).execute()
         } catch (e: IOException) {

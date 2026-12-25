@@ -22,6 +22,19 @@ val appCustomization = Properties().apply {
 fun customizationValue(key: String): String =
     (appCustomization.getProperty(key) ?: "").replace("\"", "\\\"")
 
+// nanoMuse: identify the exact source revision in the running Skydive capsule.
+val buildCommitShort = providers.environmentVariable("GITHUB_SHA").orNull
+    ?.takeIf { it.matches(Regex("[0-9a-fA-F]{7,40}")) }
+    ?.take(7)
+    ?: runCatching {
+        val process = ProcessBuilder("git", "rev-parse", "--short=7", "HEAD")
+            .directory(rootProject.projectDir)
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+        if (process.waitFor() == 0 && output.matches(Regex("[0-9a-fA-F]{7,40}"))) output.take(7) else "dev"
+    }.getOrDefault("dev")
+
 android {
     namespace = "com.openminis.app"
     // [T-android-dynamic-island] Bumped 35→36 so the Android 16 (Baklava)
@@ -57,8 +70,12 @@ android {
         applicationId = "io.github.almutabasir.app" // nanoMuse: downstream Almutabasir app identity
         minSdk = 26
         targetSdk = 35
-        versionCode = 58
-        versionName = "1.0.11"
+        // Single source of truth for the package metadata embedded in every APK.
+        // Each uploaded build advances both values and carries its source revision.
+        versionCode = 70
+        versionName = "v2.11 ($buildCommitShort)"
+        // nanoMuse: carry the exact build revision to the runtime capsule title.
+        buildConfigField("String", "GIT_COMMIT_SHORT", "\"$buildCommitShort\"")
 
         testInstrumentationRunner = "io.github.nanomuse.testing.AccessibilityPreservingRunner"
 
@@ -171,6 +188,13 @@ android {
 }
 
 // nanoMuse: verify the sandbox and 16 KiB ELF alignment even when Gradle reuses a cached APK.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 androidComponents.onVariants { variant ->
     if (variant.buildType == "debug" && providers.gradleProperty("nm.abi").orNull == "x86_64") {
         return@onVariants

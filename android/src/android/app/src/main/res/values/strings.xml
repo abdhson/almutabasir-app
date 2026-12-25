@@ -324,7 +324,6 @@
     <string name="settings_section_about">About</string>
     <string name="settings_about_minis">About ALMUTABASIR</string>
     <string name="settings_about_subtitle">Version and project info</string>
-    <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Submit GitHub Issues</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>
@@ -332,7 +331,10 @@
     <string name="about_title">About</string>
     <string name="about_minis_tagline">An open-source personal agent for every device you own. On this phone today; everything runs here, with your own model.</string>
     <string name="about_links">Links</string>
-    <string name="about_github_repository">GitHub Repository</string>
+    <string name="about_github_repository">Owner links</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_tiktok">TikTok</string>
+    <string name="about_facebook">Facebook</string>
     <string name="about_version_format">Version %1$s (%2$s)</string>
 
     <!-- T172 — chat sheets i18n (MoveToSessionSheet / OffloadPermissionDialog /
@@ -1944,6 +1946,16 @@
 
     <!-- Almutabasir Settings category labels and terminal entry. -->
     <string name="settings_hub_personalization">Personalization</string>
+    <string name="settings_hub_intelligence">Intelligence and providers</string>
+    <string name="settings_hub_control_voice">Control and voice</string>
+    <string name="settings_hub_identity_appearance">Identity and appearance</string>
+    <string name="settings_hub_privacy_memory">Privacy and memory</string>
+    <string name="settings_hub_advanced">Advanced</string>
+    <string name="settings_hub_intelligence_subtitle">Providers, models, and cloud usage</string>
+    <string name="settings_hub_control_voice_subtitle">Touch, voice, and device access</string>
+    <string name="settings_hub_identity_appearance_subtitle">Identity, avatar, theme, and language</string>
+    <string name="settings_hub_privacy_memory_subtitle">Memory, security, and your data</string>
+    <string name="settings_hub_advanced_subtitle">Connectors, devices, and developer tools</string>
     <string name="settings_hub_models_services">Models and services</string>
     <string name="settings_hub_memory_data">Memory and data</string>
     <string name="settings_hub_privacy_security">Privacy and security</string>
@@ -1951,7 +1963,7 @@
     <string name="settings_hub_diagnostics_help">Diagnostics and help</string>
     <string name="settings_terminal">Terminal</string>
 
-    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <!-- ALMUTABASIR: Ideas card text restored from the supplied reference. -->
     <string name="nm_ideas_section_travel_title" formatted="false">Travel</string>
     <string name="nm_ideas_item_palestine_free_title" formatted="false">Palestine is Arab, and will remain Arab and free</string>
     <string name="nm_ideas_item_palestine_free_body" formatted="false">I can help you write a short message expressing love for Palestine and hopes for freedom and dignity in humane language.</string>

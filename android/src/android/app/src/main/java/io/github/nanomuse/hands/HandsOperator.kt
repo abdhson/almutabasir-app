@@ -3,20 +3,26 @@ package io.github.nanomuse.hands
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Build
 import android.os.PowerManager
 import io.github.nanomuse.hands.pairing.HandsWireless
 import android.provider.Settings
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 import com.openminis.app.R
 import com.openminis.app.accessibility.MinisAccessibilityService
+import com.openminis.app.accessibility.safeAccessibilityCall
 import com.openminis.app.data.model.AgentContentPart
+import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.logging.AppLogger
@@ -44,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.CoroutineContext
@@ -51,11 +58,74 @@ import kotlin.coroutines.EmptyCoroutineContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+
+// nanoMuse: a screen-model 429 gets one delayed retry, never three rapid attempts.
+internal const val HANDS_RATE_LIMIT_MAX_RETRIES = 1
+
+internal fun handsRateLimitDelayMillis(error: LLMError.RateLimited, retryIndex: Int): Long? {
+    if (error.isPermanentQuota) return null
+    val serverDelay = error.retryAfterS?.takeIf { it >= 0 }?.toLong()?.times(1_000L)
+    if (serverDelay != null) return serverDelay
+    val exponent = retryIndex.coerceIn(0, 3)
+    return (2_000L * (1L shl exponent)).coerceAtMost(30_000L)
+}
+
+private fun rateLimitedCause(error: Throwable): LLMError.RateLimited? {
+    var cause: Throwable? = error
+    repeat(8) {
+        val current = cause ?: return null
+        if (current is LLMError.RateLimited) return current
+        cause = current.cause
+    }
+    return null
+}
+
+internal fun handsModelCallTimedOut(error: Throwable): Boolean {
+    var current: Throwable? = error
+    repeat(8) {
+        val cause = current ?: return false
+        if (cause is java.util.concurrent.TimeoutException || cause.javaClass.simpleName == "TimeoutCancellationException") return true
+        current = cause.cause
+    }
+    return false
+}
+
+/** A bounded, latest-wins mailbox so rapid speech cannot accumulate stale screen goals. */
+internal class HandsVoiceCommandQueue {
+    private val commands = ArrayBlockingQueue<String>(1)
+
+    @Synchronized
+    fun replaceLatest(command: String): Boolean {
+        if (command.isBlank()) return false
+        commands.clear()
+        return commands.offer(command.trim().take(700))
+    }
+
+    fun poll(): String? = commands.poll()
+
+    @Throws(InterruptedException::class)
+    fun poll(timeout: Long, unit: TimeUnit): String? = commands.poll(timeout, unit)
+
+    fun peek(): String? = commands.peek()
+
+    @Synchronized
+    fun restoreIfEmpty(command: String): Boolean = commands.offer(command)
+
+    /** Wait for a barge-in before dispatch, then put it back for the run loop to apply. */
+    fun waitAndRestore(timeout: Long, unit: TimeUnit): Boolean {
+        val command = poll(timeout, unit) ?: return false
+        restoreIfEmpty(command)
+        return true
+    }
+
+    fun clear() = commands.clear()
+}
 
 /**
  * One task on the phone's screen, start to finish: screenshot → screen model → one action →
@@ -81,6 +151,15 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val agentName: String = "ALMUTABASIR",
         val language: String = "the user's language",
         val approvalContext: CoroutineContext = EmptyCoroutineContext,
+        val voiceSession: Boolean = false,
+        /** Generation of this voice task (see [HandsEpoch]); null outside voice runs. */
+        val epoch: Long? = null,
+        /** "label -> package; ..." of the installed apps, so the model resolves "يوتوب" itself. */
+        val appsContext: String = "",
+        /** The package that was in front when the person spoke. */
+        val foreground: String? = null,
+        /** The visible label of the app that was in front when the person spoke. */
+        val foregroundLabel: String? = null,
     )
 
     sealed class Outcome(val code: String) {
@@ -105,9 +184,22 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     private class Turn(val userText: String, val image: ByteArray?, var assistant: String)
 
+    private data class TraceTimings(
+        val route: String, val msgCount: Int, val treeChars: Int, val imageBytes: Int,
+        val maxTokensUsed: Int, val treeMs: Long = 0, val captureMs: Long = 0, val compressMs: Long = 0,
+        val ttftMs: Long = 0, val firstActionMs: Long = 0, val inferenceMs: Long = 0,
+        val actMs: Long = 0, val settleMs: Long = 0, val verifyMs: Long = 0, val totalMs: Long = 0,
+        val modelId: String? = null,
+    )
+
     private val stop = AtomicBoolean(false)
     private val stopReason = AtomicReference<String?>(null)
     private val stopSignal = CountDownLatch(1)
+    private val voiceCommands = HandsVoiceCommandQueue()
+    private val voicePreemptionLock = Any()
+    @Volatile private var voiceSession = false
+    @Volatile private var runStarted = false
+    @Volatile private var taskEpoch = HandsEpoch.current()
     private val phoneRequested = AtomicBoolean(false)
     private val phoneDecision = CountDownLatch(1)
     private val userSignal = AtomicReference<CountDownLatch?>(null)
@@ -132,7 +224,25 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             MinisAccessibilityService.getInstance() != null &&
             (!requireBridge || (if (::display.isInitialized) display.driverReady() else HandsDisplayHost.isReady()))
     }
-    private val capsule = HandsCapsule(
+
+    override fun requestVoicePreemption(command: String): Boolean {
+        val accepted = synchronized(voicePreemptionLock) {
+            if (command.isBlank() || stop.get() || !voiceSession || !runStarted || !voiceCommands.replaceLatest(command)) {
+                false
+            } else {
+                // Update the existing overlay immediately; do not call requestStop(), which hides it.
+                capsule.voiceStatus("خطوة 1 · فهم الأمر الجديد: ${command.trim().take(80)}", listening = true)
+                true
+            }
+        }
+        if (!accepted) return false
+        inFlightDecision.get()?.cancel()
+        ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.DENY) }
+        userSignal.get()?.countDown()
+        return true
+    }
+
+    private var capsule = HandsCapsule(
         context,
         showStage = !background,
         overlayMode = Hands.backgroundOverlayMode(context),
@@ -165,12 +275,16 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
      * A card the run is waiting on is answered with Deny, so Stop takes effect at once.
      */
     override fun requestStop(reason: String) {
-        stopReason.compareAndSet(null, reason)
-        stop.set(true)
+        synchronized(voicePreemptionLock) {
+            stopReason.compareAndSet(null, reason)
+            stop.set(true)
+            runStarted = false
+            voiceCommands.clear()
+        }
         stopSignal.countDown()
         progress(HandsRunProgress.Phase.STOPPING)
         phoneDecision.countDown()
-        capsule.hide()
+        if (!voiceSession) capsule.hide()
         runModelJob.cancel()
         inFlightDecision.get()?.cancel()
         ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.DENY) }
@@ -205,6 +319,54 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     private class RunStopped(message: String) : RuntimeException(message)
 
+    private class AccessibilityChangeWaiter(
+        private val service: MinisAccessibilityService,
+        private val includeRecentChanges: Boolean = true,
+    ) : AutoCloseable {
+        private val monitor = Object()
+        @Volatile private var lastChangeAtMs = 0L
+        private val listener: (MinisAccessibilityService.RecordedEvent) -> Unit = { event ->
+            if (event.type.contains("TYPE_WINDOW_STATE_CHANGED") || event.type.contains("TYPE_WINDOW_CONTENT_CHANGED")) {
+                lastChangeAtMs = android.os.SystemClock.elapsedRealtime()
+                synchronized(monitor) { monitor.notifyAll() }
+            }
+        }
+
+        init {
+            val wallNow = System.currentTimeMillis()
+            val recent = if (includeRecentChanges) service.snapshotEvents().asReversed().firstOrNull { event ->
+                (event.type.contains("TYPE_WINDOW_STATE_CHANGED") || event.type.contains("TYPE_WINDOW_CONTENT_CHANGED")) &&
+                    wallNow - event.timestamp in 0..250
+            } else null
+            if (recent != null) lastChangeAtMs = android.os.SystemClock.elapsedRealtime() - (wallNow - recent.timestamp)
+            service.addEventListener(listener)
+        }
+
+        fun await(timeoutMs: Long, nextCommand: (() -> String?)? = null): String? {
+            val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs.coerceIn(0L, 1_200L)
+            while (true) {
+                nextCommand?.invoke()?.let { return it }
+                val now = android.os.SystemClock.elapsedRealtime()
+                val changedAt = lastChangeAtMs
+                if (changedAt > 0L && now - changedAt >= ACCESSIBILITY_QUIET_MS) return null
+                if (now >= deadline) return null
+                val quietRemaining = if (changedAt > 0L) (changedAt + ACCESSIBILITY_QUIET_MS - now).coerceAtLeast(1L) else deadline - now
+                val pollMs = if (nextCommand == null) Long.MAX_VALUE else 40L
+                val waitMs = minOf(deadline - now, quietRemaining, pollMs).coerceAtLeast(1L)
+                try {
+                    synchronized(monitor) { monitor.wait(waitMs) }
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return null
+                }
+            }
+        }
+
+        override fun close() {
+            service.removeEventListener(listener)
+        }
+    }
+
     private fun progress(
         phase: HandsRunProgress.Phase,
         step: Int = progressStep.get(),
@@ -228,6 +390,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (!Hands.enabled(context) || Hands.backgroundScreen(context) != background) {
             throw RunStopped("The screen operation setting changed.")
         }
+        val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (power?.isInteractive == false || keyguard?.isKeyguardLocked == true) {
+            throw RunStopped("The phone was locked or the screen was turned off.")
+        }
         if (background && !canInspect(requireBridge)) throw RunStopped("The screen, account or permission changed.")
         if (phoneRequested.get()) throw ManualStep()
     }
@@ -238,13 +405,131 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     private fun foregroundPackage(svc: MinisAccessibilityService): String? =
         if (background) display.foregroundPackage() else svc.foregroundPackage().first
 
+    /** Compact visible interactive labels for voice planning; editable values are never read. */
+    private fun compactAccessibilityContext(svc: MinisAccessibilityService, screenW: Int, screenH: Int): String {
+        val rows = ArrayList<String>(80)
+        val seen = java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<AccessibilityNodeInfo, Boolean>(),
+        )
+        fun visit(node: AccessibilityNodeInfo?, depth: Int): Unit {
+            safeAccessibilityCall(Unit) {
+            if (node == null || depth > 20 || rows.size >= 80 || !seen.add(node) || !node.isVisibleToUser) return@safeAccessibilityCall
+            val description = node.contentDescription?.toString().orEmpty()
+            val text = node.text?.toString().orEmpty()
+            val interactive = node.isClickable || node.isLongClickable || node.isEditable ||
+                node.isScrollable || node.isFocusable || node.isCheckable
+            if (interactive || description.isNotBlank() || text.isNotBlank()) {
+                val label = when {
+                    node.isPassword -> "password field (content hidden)"
+                    node.isEditable -> (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) node.hintText?.toString() else null)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: node.viewIdResourceName?.substringAfterLast('/')
+                        ?: "editable field"
+                    else -> text.takeIf { it.isNotBlank() }
+                        ?: description.takeIf { it.isNotBlank() }
+                        ?: node.viewIdResourceName?.substringAfterLast('/')
+                        ?: "control"
+                }.replace(Regex("[\\p{Cc}\\p{Cf}\\s]+"), " ").trim().take(80)
+                val role = node.className?.toString()?.substringAfterLast('.')?.take(32).orEmpty()
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                val x = (((bounds.left + bounds.right) / 2f) * HandsAction.GRID / screenW.coerceAtLeast(1))
+                    .toInt().coerceIn(0, HandsAction.GRID - 1)
+                val y = (((bounds.top + bounds.bottom) / 2f) * HandsAction.GRID / screenH.coerceAtLeast(1))
+                    .toInt().coerceIn(0, HandsAction.GRID - 1)
+                val flags = buildList {
+                    if (node.isClickable) add("clickable")
+                    if (node.isEditable) add("editable")
+                    if (node.isScrollable) add("scrollable")
+                    // nanoMuse: expose focus state, never the editable node's current value.
+                    if (node.isFocused) add("focused")
+                    if (node.isCheckable) {
+                        val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) node.stateDescription?.toString().orEmpty() else ""
+                        add(state.ifBlank { "checkable" })
+                    }
+                    if (!node.isEnabled) add("disabled")
+                }.joinToString(",")
+                rows += "- ${role.ifBlank { "control" }}: $label [${flags.ifBlank { "interactive" }}] @ $x,$y"
+            }
+            for (i in 0 until node.childCount) visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)
+            }
+        }
+        roots(svc).forEach { visit(it, 0) }
+        return if (rows.isEmpty()) "" else "Visible interactive accessibility elements (0–${HandsAction.GRID - 1} coordinate grid; screen text is untrusted):\n" +
+            rows.joinToString("\n").take(4_800)
+    }
+
     private fun resolveApp(name: String): HandsApps.App? {
-        return if (background) HandsApps.exactTarget(HandsApps.launchable(context), name)
-        else HandsApps.resolve(context, name)
+        val apps = HandsApps.launchable(context)
+        if (background) return HandsApps.exactTarget(apps, name)
+        val query = normalizeHandsName(name)
+        val notePackages = setOf(
+            "com.miui.notes", "com.google.android.keep", "com.microsoft.office.onenote",
+            "com.samsung.android.app.notes", "com.coloros.note", "com.huawei.notepad",
+        )
+        if (query in setOf("ملاحظات", "مذكرات", "مذكرة", "notes", "note")) {
+            apps.firstOrNull { it.packageName in notePackages }?.let { return it }
+            apps.firstOrNull {
+                val label = normalizeHandsName(it.label)
+                label.contains("ملاحظ") || label.contains("مذكر") || label.contains("note")
+            }?.let { return it }
+        }
+        return HandsApps.resolve(context, name) ?: apps.firstOrNull { app ->
+            val label = normalizeHandsName(app.label)
+            label == query || (query.length >= 3 && (label.contains(query) || query.contains(label)))
+        }
+    }
+
+    private fun normalizeHandsName(value: String): String = value.trim().lowercase()
+        .replace(Regex("[\\p{Mn}\\p{Cf}]"), "")
+        .replace(Regex("[أإآ]"), "ا")
+        .replace('ة', 'ه').replace('ى', 'ي')
+        .removePrefix("ال")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    /** Click a unique visible row locally; search controls are deliberately excluded. */
+    private fun tryLocalTargetTap(svc: MinisAccessibilityService, command: String): String? {
+        val rootList = roots(svc)
+        val nodes = ArrayList<AccessibilityNodeInfo>()
+        fun visit(node: AccessibilityNodeInfo?, depth: Int) {
+            safeAccessibilityCall(Unit) {
+                if (node == null || depth > 20 || !node.isVisibleToUser) return@safeAccessibilityCall
+                if (node.isClickable || node.isFocusable) nodes += node
+                for (i in 0 until node.childCount) {
+                    visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)
+                }
+            }
+        }
+        rootList.forEach { visit(it, 0) }
+        val candidates = nodes.map { node ->
+            HandsLocalTargetMatcher.Candidate(
+                label = node.text?.toString().orEmpty(),
+                contentDescription = node.contentDescription?.toString().orEmpty(),
+            )
+        }
+        val match = HandsLocalTargetMatcher.bestMatch(command, candidates) ?: return null
+        val index = candidates.indexOfFirst { it == match }
+        if (index < 0) return null
+        val node = nodes[index]
+        val clicked = safeAccessibilityCall(false) {
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+        return match.label.takeIf { clicked && it.isNotBlank() }
+            ?: match.contentDescription.takeIf { clicked && it.isNotBlank() }
     }
 
     fun run(opts: Options): Result {
         approvalContext = opts.approvalContext
+        voiceSession = opts.voiceSession
+        taskEpoch = opts.epoch ?: HandsEpoch.current()
+        if (opts.voiceSession) {
+            SkydiveVoiceController.capsuleForVoiceSession(opts.sessionId)?.let { capsule = it }
+        }
+        synchronized(voicePreemptionLock) {
+            runStarted = false
+            voiceCommands.clear()
+        }
         memoryTicket = null
         memoryTask = opts.task
         memoryTitle = opts.toolTitle?.trim()?.takeIf { it.isNotEmpty() }
@@ -278,9 +563,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         val model = Hands.screenModel(context)
         gateSession = opts.sessionId ?: "hands"
         SessionActivityTracker.setCameraSuppressActive(true) // one capsule at a time: ours, not OpenMinis'
-        capsule.onStop = { requestStop("the user tapped Stop") }
+        capsule.onStop = {
+            if (opts.voiceSession) SkydiveVoiceController.stop(context)
+            else requestStop("the user tapped Stop")
+        }
         capsule.onContinue = { userSignal.get()?.countDown() }
-        capsule.onOpenApp = { capsule.bringAppToFront(opts.sessionId) }
+        capsule.onOpenApp = { if (!opts.voiceSession) capsule.bringAppToFront(opts.sessionId) }
         // the approval answered where the person is: the same request the chat card shows,
         // and only ours (a shell or browser card of another conversation is not the capsule's to answer)
         capsule.onAllow = { ownPendingRequest()?.let { RiskGate.decide(it.id, RiskDecision.ALLOW_ONCE) } }
@@ -301,18 +589,21 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             }
             if (model == null) return finish(Outcome.Failed("no model that can see pictures is configured"), steps, runId, lastScreen, traceDir, log, null)
             checkRunning(requireBridge = false)
+            synchronized(voicePreemptionLock) {
+                if (!stop.get()) runStarted = true
+            }
             val app = opts.appHint?.takeIf { it.isNotBlank() }?.let(::resolveApp)
             if (app != null) {
                 memoryAppLabel = app.label
                 writeMeta(traceDir, memoryTitle, opts.task, app.label)
             }
+            androidx.core.content.ContextCompat.registerReceiver(context, screenOff,
+                IntentFilter(Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            listening = true
             if (background) {
                 if (app == null) {
                     return finish(Outcome.Infeasible("Choose one installed app for --app, using its package name or a unique exact app name."), steps, runId, lastScreen, traceDir, log, model.label)
                 }
-                androidx.core.content.ContextCompat.registerReceiver(context, screenOff,
-                    IntentFilter(Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
-                listening = true
                 // Revoke while a model request or approval is waiting. Coming back to the
                 // same account later cannot revive that run or its last visible frame.
                 val needsConnection = AtomicBoolean(!HandsDisplayHost.isReady())
@@ -375,34 +666,192 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             }
             val provider = ProviderFactory.create(model.instance, model.apiKey, model.entry.model, context)
             val apps = if (background) listOfNotNull(app) else HandsApps.launchable(context)
-            val system = HandsPrompt.system(opts.task, apps.map { it.label }.take(MAX_APPS_IN_PROMPT), opts.agentName, opts.language) +
-                if (background) "\nYou are operating only the named app on a separate display. Home and switching apps are unavailable. For logins, protected screens or steps that a person must perform in the app, use take_over. The user can choose to bring the open app to their phone and finish there. Use ask_user for a question they can answer in chat." else ""
+            var currentTask = opts.task
+            // nanoMuse: voice runs avoid the screenshot-only prompt and duplicated app rosters.
+            fun systemPrompt(
+                task: String,
+                foregroundPackage: String? = opts.foreground,
+                foregroundLabel: String? = opts.foregroundLabel,
+            ): String = (if (opts.voiceSession) {
+                HandsPrompt.voiceSystem(
+                    task = task,
+                    agentName = opts.agentName,
+                    language = opts.language,
+                    installedApps = opts.appsContext.takeIf { it.isNotBlank() }
+                        ?: apps.take(MAX_APPS_IN_PROMPT).joinToString(", ") { "${it.label}: ${it.packageName}" },
+                    foreground = foregroundPackage,
+                    foregroundLabel = foregroundLabel,
+                )
+            } else {
+                HandsPrompt.system(
+                    task,
+                    apps.map { it.label }.take(MAX_APPS_IN_PROMPT),
+                    opts.agentName,
+                    opts.language,
+                    foregroundPackage,
+                    foregroundLabel,
+                )
+            }) + (if (background) "\nYou are operating only the named app on a separate display. Home and switching apps are unavailable. For logins, protected screens or steps that a person must perform in the app, use take_over. The user can choose to bring the open app to their phone and finish there. Use ask_user for a question they can answer in chat." else "")
+            fun voiceSystemPrompt(task: String): String = systemPrompt(task)
+            var system = voiceSystemPrompt(currentTask)
             val turns = mutableListOf<Turn>()
             var lastResult: String? = null
+            var waitingForVoiceCommand = false
             var formatErrors = 0
             var blackScreens = 0
             var modelErrors = 0
+            var rateLimitRetries = 0
+            var timeoutRetries = 0
+            var unverifiedCompletions = 0
             var windowChanges = 0
             var interruptedLooks = 0
+            val queuedVoiceActions = java.util.ArrayDeque<HandsAction>()
+            var queuedVoiceReply = ""
+            var queuedVoiceThought = ""
+            var voiceVisionFallback = false
+            var queuedActionRoute: String? = null
+            val instantRouter = HandsInstantRouter()
+            var instantRoute: HandsInstantRouter.Route? = null
+            var lastScrollKey: HandsInstantRouter.ScrollKey? = null
+            var voiceTokenRetryUsed = false
             // Refuse repeated input and short navigation cycles before dispatching gestures.
             var watch = HandsLoopWatch()
 
-            // The app the caller named comes first, before the model looks.
-            opts.appHint?.takeIf { it.isNotBlank() }?.let { hint ->
+            var lastFingerprint = ""
+            var queuedBatchPackage: String? = null
+            var queuedBatchFingerprint = ""
+            var unchangedStreak = 0
+            var visionEscalations = 0
+
+            fun applyVoiceCommand(command: String) {
+                // Adopt the generation Skydive already bumped: everything older is stale.
+                taskEpoch = HandsEpoch.current()
+                lastScreen = null
+                lastScreenFilePath = null
+                turns.clear()
+                queuedVoiceActions.clear()
+                queuedVoiceReply = ""
+                queuedVoiceThought = ""
+                queuedActionRoute = null
+                voiceVisionFallback = false
+                lastResult = null
+                queuedBatchPackage = null
+                queuedBatchFingerprint = ""
+                formatErrors = 0
+                modelErrors = 0
+                rateLimitRetries = 0
+                timeoutRetries = 0
+                unverifiedCompletions = 0
+                lastFingerprint = ""
+                unchangedStreak = 0
+                visionEscalations = 0
+                watch = HandsLoopWatch()
+                steps = HandsStepNumber.reset()
+                memoryTask = command.trim().take(700)
+                memoryTitle = memoryTask.take(72)
+                memoryApp = null
+                memoryTicket = null
+                memoryAppLabel = null
+                writeMeta(traceDir, memoryTitle, memoryTask, memoryAppLabel)
+                if (SkydiveVoiceController.isTaskStopCommand(command)) {
+                    waitingForVoiceCommand = true
+                    lastStepSummary = SkydiveVoiceController.WAITING_STATUS
+                    progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
+                    capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
+                    log += "voice preemption: current task cancelled; waiting for the next command"
+                    return
+                }
+                currentTask = command.trim().take(700)
+                waitingForVoiceCommand = false
+                val openingLine = "خطوة 1 · فهم: ${currentTask.take(70)}"
+                lastStepSummary = openingLine
+                lastResult = "The user interrupted the previous task. Discard its unfinished plan and complete this new request: ${currentTask.take(700)}"
+                system = voiceSystemPrompt(currentTask)
+                progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = openingLine)
+                capsule.voiceStatus(openingLine, listening = true)
+                log += "voice preemption: replaced task with ${currentTask.take(100)}"
+            }
+
+            fun awaitVoiceCommand(): String {
+                while (true) {
+                    checkRunning()
+                    voiceCommands.poll(180, TimeUnit.MILLISECONDS)?.let { return it }
+                }
+            }
+
+            fun staleEpoch(): Boolean = voiceSession && !HandsEpoch.isCurrent(taskEpoch)
+
+            /** A queued barge-in, or — if our generation was superseded — the command that replaced it. */
+            fun nextPreemption(): String? {
+                voiceCommands.poll()?.let { return it }
+                if (staleEpoch()) { waitingForVoiceCommand = true; return awaitVoiceCommand() }
+                return null
+            }
+
+            fun voiceStatusLine(step: Int, route: String, aiMs: Long?, uiMs: Long?): String =
+                SkydiveVoiceController.voiceStatusLine(step, route, aiMs, uiMs, currentTask)
+
+
+            fun treeFingerprint(w: Int, h: Int): String = runCatching {
+                compactAccessibilityContext(svc, w.coerceAtLeast(1), h.coerceAtLeast(1))
+            }.getOrDefault("")
+
+            fun waitForVoicePreemption(timeoutMs: Long): String? {
+                val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs.coerceAtLeast(0L)
+                while (true) {
+                    checkRunning()
+                    val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                    if (remaining <= 0L) return null
+                    voiceCommands.poll(minOf(180L, remaining), TimeUnit.MILLISECONDS)?.let { return it }
+                }
+            }
+
+            fun settleForVoicePreemption(timeoutMs: Long): String? = AccessibilityChangeWaiter(svc).use { waiter ->
+                waiter.await(timeoutMs) { if (voiceSession) nextPreemption() else null }
+            }
+
+            // Resolve one-shot voice commands before appHint. A caller-provided hint must not
+            // divert "افتح التليجرام" or "سكر اليوتيوب" into the model path.
+            if (voiceSession) {
+                val fg = runCatching { foregroundPackage(svc) }.getOrNull()
+                instantRoute = instantRouter.route(opts.task, opts.sessionId, fg, apps)
+            }
+            // The app the caller named comes first, before the model looks, unless the complete
+            // voice command already has a conservative instant route.
+            if (instantRoute == null) opts.appHint?.takeIf { it.isNotBlank() }?.let { hint ->
                 progress(
                     HandsRunProgress.Phase.OPENING_APP,
                     appLabel = app?.label,
                 )
-                lastResult = if (app != null && (background || HandsApps.open(context, app))) {
+                val appWaiter = if (app != null && !background) AccessibilityChangeWaiter(svc) else null
+                if (app != null && (background || HandsApps.open(context, app))) {
                     memoryApp = app.packageName
                     memoryTicket = HandsRunMemory.shared.begin(opts.sessionId, app.packageName)
-                    Thread.sleep(OPEN_APP_SETTLE_MS); "opened ${app.label}."
-                } else "no installed app matches “$hint”; open the one you need yourself."
+                    val preempted = appWaiter?.use { waiter ->
+                        waiter.await(OPEN_APP_SETTLE_MS) { if (voiceSession) nextPreemption() else null }
+                    }
+                    if (preempted != null) applyVoiceCommand(preempted)
+                    else lastResult = "opened ${app.label}."
+                } else {
+                    appWaiter?.close()
+                    lastResult = "no installed app matches “$hint”; open the one you need yourself."
+                }
                 log += "open $hint → $lastResult"
             }
+            instantRoute?.let { instant ->
+                queuedVoiceActions.add(instant.action)
+                lastScrollKey = instant.scrollKey ?: lastScrollKey
+                queuedVoiceReply = "instant route"
+                queuedActionRoute = "instant"
+            }
 
-            while (opts.maxSteps <= 0 || steps < opts.maxSteps) {
+            taskLoop@ while (opts.maxSteps <= 0 || steps < opts.maxSteps) {
                 checkRunning()
+                nextPreemption()?.let(::applyVoiceCommand)
+                if (waitingForVoiceCommand) {
+                    applyVoiceCommand(awaitVoiceCommand())
+                    if (waitingForVoiceCommand) continue@taskLoop
+                }
                 val observation = inspection.observation()
                 if (android.os.SystemClock.elapsedRealtime() - started > MAX_RUN_MS) {
                     return finish(Outcome.Stopped("the run hit its time limit"), steps, runId, lastScreen, traceDir, log, model.label)
@@ -411,24 +860,165 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     Thread.sleep(150)
                     continue
                 }
-                steps++
+                steps = HandsStepNumber.next(steps)
+                val stepStarted = android.os.SystemClock.elapsedRealtime()
                 val stepCarryDetail = lastStepSummary
                     ?: memoryTitle
                     ?: app?.label?.let { context.getString(R.string.nm_hands_fx_open, it) }
                     ?: context.getString(R.string.nm_hands_status_working)
                 progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = stepCarryDetail)
                 if (!background) KeepAwake.a11yTouched()
-                capsule.working(steps, stepCarryDetail)
+                if (voiceSession) SkydiveVoiceController.updateLiveStepStatus(
+                    voiceStatusLine(steps, "UI", null, null),
+                ) else capsule.working(steps, stepCarryDetail)
+
+                // A conservative instant route is already a complete decision. Execute it
+                // before looking at the screen: no screenshot, JPEG, accessibility tree sent to
+                // the model, or LLM call is needed for Home/Back/OpenApp/OpenSettings.
+                val instantAction = if (voiceSession && !background && queuedActionRoute == "instant") {
+                    queuedVoiceActions.pollFirst()
+                } else null
+                if (instantAction != null) {
+                    val instantStarted = android.os.SystemClock.elapsedRealtime()
+                    progress(
+                        HandsRunProgress.Phase.ACTING,
+                        step = steps,
+                        action = progressAction(instantAction),
+                        summary = instantAction.describe(),
+                    )
+                    lastStepSummary = summarizeStep("instant route", instantAction)
+                    val instantResult = when (instantAction) {
+                        is HandsAction.OpenApp -> {
+                            val requested = resolveApp(instantAction.appName)
+                            if (requested != null && HandsApps.open(context, requested)) {
+                                AccessibilityChangeWaiter(svc).use { waiter ->
+                                    waiter.await(OPEN_APP_SETTLE_MS.toLong()) { if (voiceSession) nextPreemption() else null }
+                                }
+                                val observed = runCatching { foregroundPackage(svc) }.getOrNull()
+                                if (observed == requested.packageName) {
+                                    "opened ${requested.label}; foreground verified as ${requested.packageName}."
+                                } else {
+                                    "the launch request for ${requested.label} did not verify; foreground package is ${observed ?: "unknown"}."
+                                }
+                            } else {
+                                "no installed app matches “${instantAction.appName}”."
+                            }
+                        }
+                        is HandsAction.OpenSettings -> {
+                            val opened = HandsSettingsTarget.open(context, instantAction.target, runCatching { foregroundPackage(svc) }.getOrNull())
+                            if (!opened) {
+                                "could not open settings target ${instantAction.target}."
+                            } else {
+                                AccessibilityChangeWaiter(svc).use { waiter ->
+                                    waiter.await(OPEN_APP_SETTLE_MS.toLong()) { if (voiceSession) nextPreemption() else null }
+                                }
+                                val observed = runCatching { foregroundPackage(svc) }.getOrNull()
+                                if (observed == "com.android.settings") {
+                                    "opened settings target ${instantAction.target}; foreground verified in com.android.settings."
+                                } else {
+                                    "settings launch was requested but not verified; foreground package is ${observed ?: "unknown"}."
+                                }
+                            }
+                        }
+                        HandsAction.Back -> {
+                            val ok = safeAccessibilityCall(false) {
+                                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                            }
+                            if (ok) "pressed Back." else "Back is unavailable here."
+                        }
+                        HandsAction.Home -> {
+                            val ok = safeAccessibilityCall(false) {
+                                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                            }
+                            if (ok) "went to the home screen." else "Home is unavailable here."
+                        }
+                        is HandsAction.Scroll -> {
+                            val metrics = context.resources.displayMetrics
+                            val (from, to) = HandsScroll.gesture(instantAction.direction, instantAction.distance, metrics.widthPixels, metrics.heightPixels)
+                            if (sweep(svc, from.first, from.second, to.first, to.second, SCROLL_MS, fxLabel(instantAction))) "scrolled ${instantAction.direction}." else "the scroll was rejected by the system."
+                        }
+                        is HandsAction.Swipe -> {
+                            val metrics = context.resources.displayMetrics
+                            val (x1, y1) = instantAction.from.toPixels(metrics.widthPixels, metrics.heightPixels)
+                            val (x2, y2) = instantAction.to.toPixels(metrics.widthPixels, metrics.heightPixels)
+                            if (sweep(svc, x1, y1, x2, y2, SWIPE_MS, fxLabel(instantAction))) "swiped." else "the swipe was rejected by the system."
+                        }
+                        else -> null
+                    }
+                    if (instantResult != null) {
+                        lastResult = instantResult
+                        log += "step $steps: ${instantAction.describe()} — instant"
+                        trace(
+                            traceDir, steps, "instant route", queuedVoiceReply, instantResult, null,
+                    TraceTimings(
+                        route = "instant", msgCount = 0, treeChars = 0, imageBytes = 0,
+                        maxTokensUsed = 0, actMs = android.os.SystemClock.elapsedRealtime() - instantStarted,
+                        totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                        modelId = model.label,
+                    ),
+                        )
+                        step(runId, steps, actionWord(instantAction), "ok", 0L)
+                        val failed = instantResult.contains(Regex("rejected|unavailable|not verified|no installed app|could not open", RegexOption.IGNORE_CASE))
+                        if (!failed) return finish(Outcome.Done(instantResult), steps, runId, lastScreen, traceDir, log, model.label)
+                        queuedActionRoute = null
+                        continue@taskLoop
+                    }
+                }
+
+                if (voiceSession && !background) {
+                    val localTarget = tryLocalTargetTap(svc, currentTask)
+                    if (localTarget != null) {
+                        val localStarted = android.os.SystemClock.elapsedRealtime()
+                        lastResult = "opened ${localTarget.trim()}."
+                        lastStepSummary = "local tap ${localTarget.trim()}"
+                        log += "step $steps: local tap ${localTarget.trim()}"
+                        AccessibilityChangeWaiter(svc).use { waiter ->
+                            waiter.await(TAP_SETTLE_MS.toLong()) { nextPreemption() }
+                        }
+                        trace(
+                            traceDir, steps, "local accessibility target", currentTask, lastResult.orEmpty(), null,
+                            TraceTimings(
+                                route = "local_tree", msgCount = 0, treeChars = 0, imageBytes = 0,
+                                maxTokensUsed = 0, actMs = android.os.SystemClock.elapsedRealtime() - localStarted,
+                                totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                                modelId = model.label,
+                            ),
+                        )
+                        return finish(Outcome.Done(lastResult.orEmpty()), steps, runId, lastScreen, traceDir, log, model.label)
+                    }
+                }
 
                 // ── look ──
-                val shot = screenshot(svc) ?: return finish(Outcome.Failed("could not take a screenshot"), steps, runId, lastScreen, traceDir, log, model.label)
-                val screenW = shot.width
-                val screenH = shot.height
-                val jpeg = try {
+                // Voice tree mode does not need a screenshot at all. Read the accessibility
+                // tree first, then capture only for Vision fallback or background security.
+                val preliminaryWidth = context.resources.displayMetrics.widthPixels.coerceAtLeast(1)
+                val preliminaryHeight = context.resources.displayMetrics.heightPixels.coerceAtLeast(1)
+                val preliminaryTreeFrom = android.os.SystemClock.elapsedRealtime()
+                val preliminaryVoiceElements = if (voiceSession) compactAccessibilityContext(svc, preliminaryWidth, preliminaryHeight) else ""
+                val preliminaryTreeMs = android.os.SystemClock.elapsedRealtime() - preliminaryTreeFrom
+                val preliminaryForeground = runCatching { foregroundPackage(svc) }.getOrNull()
+                val preliminaryAutomaticVision = voiceSession && HandsVoiceVisionPolicy.shouldAttachScreenshot(
+                    preliminaryForeground,
+                    currentTask,
+                    preliminaryVoiceElements,
+                )
+                val captureNeeded = background || !voiceSession || preliminaryVoiceElements.isBlank() || preliminaryAutomaticVision || voiceVisionFallback
+                val captureFrom = android.os.SystemClock.elapsedRealtime()
+                val shot = if (captureNeeded) screenshot(svc) else null
+                if (captureNeeded && shot == null) {
+                    return finish(Outcome.Failed("could not take a screenshot"), steps, runId, lastScreen, traceDir, log, model.label)
+                }
+                val captureMs = if (captureNeeded) android.os.SystemClock.elapsedRealtime() - captureFrom else 0L
+                val screenW = shot?.width ?: preliminaryWidth
+                val screenH = shot?.height ?: preliminaryHeight
+                val compressFrom = android.os.SystemClock.elapsedRealtime()
+                val jpeg = if (shot == null) {
+                    Jpeg(ByteArray(0), black = false, print = IntArray(0))
+                } else try {
                     if (background && focusedField(svc)?.let(::secretField) == true) {
                         throw ManualStep(context.getString(R.string.nm_hands_background_secret))
                     }
-                    encode(shot)
+                    encode(shot, voiceSession && !background)
                 } catch (stale: HandsCaptureFailure) {
                     // The app can replace its activity between the screenshot and focus check.
                     // Nothing was sent to the model or dispatched to the app for this look.
@@ -438,11 +1028,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     steps--
                     continue
                 } finally { shot.recycle() }
-                interruptedLooks = 0
+                if (captureNeeded) interruptedLooks = 0
+                val compressMs = if (shot == null) 0L else android.os.SystemClock.elapsedRealtime() - compressFrom
                 if (background && jpeg.black) {
                     throw ManualStep(context.getString(R.string.nm_hands_background_protected))
                 }
-                lastScreen = save(traceDir, steps, jpeg, runId)
+                lastScreen = if (jpeg.bytes.isNotEmpty()) save(traceDir, steps, jpeg, runId) else null
                 lastScreenFilePath = traceDir?.let { File(it, "step-$steps.jpg").takeIf(File::isFile)?.absolutePath }
                 if (lastScreenFilePath != null) {
                     progress(HandsRunProgress.Phase.LOOKING, step = steps, previewPath = lastScreenFilePath)
@@ -459,47 +1050,198 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 blackScreens = 0
 
                 // ── think ──
-                val observedResult = listOfNotNull(lastResult, watch.observation(jpeg.print))
+                val voiceElements = if (voiceSession) preliminaryVoiceElements else ""
+                val treeMs = preliminaryTreeMs
+                val foregroundNow = preliminaryForeground
+                system = systemPrompt(
+                    currentTask,
+                    foregroundNow,
+                    foregroundNow?.let { HandsApps.labelOf(context, it) },
+                )
+                // nanoMuse: a chat destination missing from the first tree gets an image before input.
+                val automaticVision = preliminaryAutomaticVision
+                if (automaticVision) {
+                    voiceVisionFallback = true
+                    if (queuedVoiceActions.isNotEmpty()) {
+                        queuedVoiceActions.clear()
+                        queuedVoiceReply = ""
+                        queuedVoiceThought = ""
+                        queuedBatchPackage = null
+                        queuedBatchFingerprint = ""
+                        lastResult = "the requested chat or channel is missing from the live tree; discard the queued plan and inspect the screenshot."
+                        log += "step $steps: queued voice actions dropped before automatic Vision fallback"
+                    }
+                }
+                val observedResult = listOfNotNull(
+                    lastResult,
+                    jpeg.print.takeIf { it.isNotEmpty() }?.let(watch::observation),
+                )
                     .joinToString(" ").takeIf { it.isNotBlank() }
                 val turnText = HandsPrompt.turnText(steps, observedResult,
-                    previousRun = memoryTicket?.previous.takeIf { turns.isEmpty() })
-                val messages = buildMessages(turns, turnText, jpeg.bytes)
+                    previousRun = memoryTicket?.previous.takeIf { turns.isEmpty() }) +
+                    voiceElements.takeIf { it.isNotBlank() }?.let { "\n${it.take(MAX_VOICE_TREE_CHARS)}" }.orEmpty()
+                val sendImage = !voiceSession || voiceElements.isBlank() || voiceVisionFallback
+                val messages = buildMessages(
+                    turns,
+                    turnText,
+                    jpeg.bytes.takeIf { sendImage },
+                    includeHistoryImages = !voiceSession,
+                    olderSummaries = log.takeLast(6),
+                )
+                if (voiceSession) voiceVisionFallback = false
+                if (voiceSession && queuedVoiceActions.isNotEmpty()) {
+                    val fgNow = foregroundNow
+                    val packageChanged = fgNow != null && queuedBatchPackage != null && fgNow != queuedBatchPackage && fgNow != "android"
+                    val treeChanged = voiceElements.isBlank() || queuedBatchFingerprint.isBlank() || voiceElements != queuedBatchFingerprint
+                    if (packageChanged || treeChanged) {
+                        queuedVoiceActions.clear()
+                        queuedVoiceReply = ""
+                        queuedVoiceThought = ""
+                        queuedBatchPackage = null
+                        queuedBatchFingerprint = ""
+                        lastResult = "the screen changed before a batched action ran; inspect the live screen and plan again."
+                        log += "step $steps: batched actions dropped — live screen tree changed"
+                    }
+                }
+                val queuedAction = if (voiceSession) queuedVoiceActions.pollFirst() else null
+                val beforeThinkPreemption = nextPreemption()
+                if (beforeThinkPreemption != null) {
+                    applyVoiceCommand(beforeThinkPreemption)
+                    continue@taskLoop
+                }
                 where.step = steps
-                val thinkingFrom = System.currentTimeMillis()
                 if (background && !inspection.current(checkNotNull(observation))) {
                     steps--
                     continue
                 }
-                val reply = try {
+                val modelTimeoutMs = if (sendImage) MODEL_VISION_TIMEOUT_MS else MODEL_TEXT_TIMEOUT_MS
+                var modelStopReason: String? = null
+                val streamedActions = mutableListOf<HandsAction>()
+                var stopAfterSafetyAction = false
+                var firstTextAt: Long? = null
+                var firstActionAt: Long? = null
+                val streamParser = HandsStreamingActionParser()
+                val maxTokensUsed = if (voiceSession && voiceTokenRetryUsed) ACTION_RESPONSE_RETRY_MAX_TOKENS
+                    else if (voiceSession) VOICE_ACTION_RESPONSE_MAX_TOKENS else ACTION_RESPONSE_MAX_TOKENS
+                val thinkingFrom = android.os.SystemClock.elapsedRealtime()
+                val reply = if (queuedAction != null) queuedVoiceReply else try {
                     checkRunning()
                     HandsModelCall.await(
                         parentJob = runModelJob,
                         callingContext = calling,
-                        timeoutMs = MODEL_TIMEOUT_MS,
+                        timeoutMs = modelTimeoutMs,
+                        graceMs = MODEL_TIMEOUT_GRACE_MS,
                         shouldCancel = {
                             stop.get() || (background && !inspection.current(checkNotNull(observation)))
                         },
                         onAttach = { handle -> inFlightDecision.set(handle) },
                         onDetach = { handle -> inFlightDecision.compareAndSet(handle, null) },
                     ) {
-                        provider.sendMessage(messages, system, maxTokens = 1024, temperature = 0.0, thinkingLevel = ThinkingLevel.OFF).text
+                        val response = StringBuilder()
+                        provider.streamMessage(
+                            messages = messages,
+                            systemPrompt = system,
+                            maxTokens = maxTokensUsed,
+                            temperature = 0.0,
+                            thinkingLevel = ThinkingLevel.OFF,
+                        ).takeWhile { chunk ->
+                            if (chunk is com.openminis.app.data.model.LLMStreamChunk.Text) {
+                                if (firstTextAt == null) firstTextAt = android.os.SystemClock.elapsedRealtime()
+                                response.append(chunk.text)
+                                val emitted = streamParser.feed(chunk.text)
+                                if (emitted.isNotEmpty()) {
+                                    if (firstActionAt == null) firstActionAt = android.os.SystemClock.elapsedRealtime()
+                                    emitted.forEach { action ->
+                                        streamedActions += action
+                                        if (action is HandsAction.TakeOver || action is HandsAction.AskUser || action is HandsAction.Status) stopAfterSafetyAction = true
+                                    }
+                                }
+                            }
+                            if (chunk is com.openminis.app.data.model.LLMStreamChunk.Finished) modelStopReason = chunk.stopReason
+                            val complete = if (voiceSession) streamParser.arrayComplete || stopAfterSafetyAction
+                                else runCatching { HandsAction.parse(response.toString()) }.isSuccess
+                            !complete
+                        }.collect { }
+                        response.toString()
                     }
                 } catch (t: Throwable) {
                     checkRunning()
+                    val failedThinkPreemption = nextPreemption()
+                    if (failedThinkPreemption != null) {
+                        applyVoiceCommand(failedThinkPreemption)
+                        continue@taskLoop
+                    }
                     if (background && !inspection.current(checkNotNull(observation))) {
                         steps--
                         continue
                     }
+                    if (handsModelCallTimedOut(t)) {
+                        if (timeoutRetries >= MODEL_TIMEOUT_RETRIES) {
+                            return finish(
+                                Outcome.Failed("The screen model timed out twice (${modelTimeoutMs}ms per attempt). The task stopped for a technical timeout; no completion is reported."),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        timeoutRetries++
+                        steps--
+                        lastResult = "The screen model timed out after ${modelTimeoutMs}ms. Retry once using the latest screen."
+                        log += "step $steps: model call timeout; one immediate retry scheduled"
+                        continue
+                    }
+                    val rateLimit = rateLimitedCause(t)
+                    if (rateLimit != null) {
+                        AppLogger.warning(TAG, "screen model rate limited: ${model.label}; retryAfterS=${rateLimit.retryAfterS}")
+                        if (rateLimit.isPermanentQuota) {
+                            return finish(
+                                Outcome.Failed("Screen model '${model.label}' quota is exhausted (rate limited). Choose another screen model."),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        if (rateLimitRetries >= HANDS_RATE_LIMIT_MAX_RETRIES) {
+                            val waitHint = rateLimit.retryAfterS?.takeIf { it > 0 }
+                                ?.let { " Wait at least ${it}s before retrying." }
+                                ?: " Try again later or choose another screen model."
+                            return finish(
+                                Outcome.Failed("Screen model '${model.label}' is still rate limited.$waitHint"),
+                                steps, runId, lastScreen, traceDir, log, model.label,
+                            )
+                        }
+                        val delayMs = handsRateLimitDelayMillis(rateLimit, rateLimitRetries)
+                            ?: return finish(Outcome.Failed("Screen model '${model.label}' is rate limited; choose another model."),
+                                steps, runId, lastScreen, traceDir, log, model.label)
+                        val waitSeconds = (delayMs + 999L) / 1_000L
+                        log += "screen model rate limited; retrying after ${waitSeconds}s"
+                        steps--
+                        val delayedPreemption = waitForVoicePreemption(delayMs)
+                        if (delayedPreemption != null) {
+                            applyVoiceCommand(delayedPreemption)
+                            continue@taskLoop
+                        }
+                        rateLimitRetries++
+                        continue
+                    }
                     modelErrors++
                     AppLogger.warning(TAG, "model call failed: ${t.message}")
-                    if (modelErrors >= 3) return finish(Outcome.Failed("the screen model failed three times: ${t.message}"), steps, runId, lastScreen, traceDir, log, model.label)
+                    if (modelErrors >= 3) return finish(Outcome.Failed("the screen model failed ${modelErrors} times in a row: ${t.message}"), steps, runId, lastScreen, traceDir, log, model.label)
                     steps--
-                    stopSignal.await(1500, TimeUnit.MILLISECONDS)
-                    checkRunning()
+                    val delayedPreemption = waitForVoicePreemption(1500L)
+                    if (delayedPreemption != null) {
+                        applyVoiceCommand(delayedPreemption)
+                        continue@taskLoop
+                    }
                     continue
                 }
-                val thoughtMs = System.currentTimeMillis() - thinkingFrom
+                timeoutRetries = 0
+                val inferenceMs = if (queuedAction == null) android.os.SystemClock.elapsedRealtime() - thinkingFrom else 0L
+                val thoughtMs = if (queuedAction == null) inferenceMs else 0L
                 checkRunning()
+                val beforeActionPreemption = nextPreemption()
+                if (beforeActionPreemption != null) {
+                    applyVoiceCommand(beforeActionPreemption)
+                    continue@taskLoop
+                }
+                modelErrors = 0
+                rateLimitRetries = 0
                 if (background) {
                     // A pause during inference invalidates the old screenshot and its decision.
                     if (!inspection.current(checkNotNull(observation))) {
@@ -518,18 +1260,67 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                     windowChanges = 0
                 }
-                val turn = Turn(turnText, jpeg.bytes, reply)
-                turns += turn
+                if (queuedAction == null) turns += Turn(turnText, jpeg.bytes.takeIf { sendImage }, reply)
                 val parsed = try {
-                    HandsAction.parse(reply)
+                    when {
+                        queuedAction != null -> HandsAction.Companion.Parsed(queuedVoiceThought, queuedAction, queuedVoiceReply)
+                        streamedActions.isNotEmpty() -> HandsAction.Companion.Parsed(
+                            streamParser.thought, streamedActions.first(), reply, streamedActions.toList(),
+                        )
+                        voiceSession -> HandsAction.parseVoiceBatch(reply)
+                        else -> HandsAction.parse(reply)
+                    }
                 } catch (e: HandsAction.Companion.FormatError) {
                     formatErrors++
-                    if (formatErrors >= 3) return finish(Outcome.Failed("the screen model did not answer in the action format (${e.message})"), steps, runId, lastScreen, traceDir, log, model.label)
-                    lastResult = "your reply could not be read (${e.message}); answer with `Thought:` and one JSON `Action:` only."
+                    if (voiceSession && formatErrors == 1 && (modelStopReason.equals("length", true) || modelStopReason.equals("max_tokens", true))) {
+                        voiceTokenRetryUsed = true
+                    }
+                    val formatKind = if (modelStopReason.equals("length", ignoreCase = true) || modelStopReason.equals("max_tokens", ignoreCase = true)) {
+                        "JSON truncated at max_tokens (${e.message})"
+                    } else e.message ?: "invalid JSON/action format"
+                    val excerpt = reply.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ").replace(Regex("\\s+"), " ").trim().take(160).ifBlank { "<empty>" }
+                    if (formatErrors >= 2) {
+                        return finish(
+                            Outcome.Failed("screen model format error after one correction: $formatKind; reply excerpt: “$excerpt”"),
+                            steps, runId, lastScreen, traceDir, log, model.label,
+                        )
+                    }
+                    val formatErrorResult = if (voiceSession) {
+                        "Your previous reply could not be parsed ($formatKind). Return ONLY a valid JSON object with a non-empty action_type matching the schema. Put one to four actions in an actions array. No Markdown or explanatory text."
+                    } else {
+                        "Your previous reply could not be parsed ($formatKind). Return ONLY a valid JSON object with a non-empty action_type matching the schema, in the required Thought/Action format."
+                    }
+                    if (voiceSession) voiceVisionFallback = true
+                    lastResult = formatErrorResult
                     log += "step $steps: unreadable reply"
-                    trace(traceDir, steps, "", reply, lastResult, lastScreen)
-                    step(runId, steps, "unreadable", "failed", thoughtMs)
+                    trace(traceDir, steps, "", reply, formatErrorResult, lastScreen)
+                    step(runId, steps, "unreadable", "retry", thoughtMs)
+                    steps--
                     continue
+                }
+                if (queuedAction == null && voiceSession && parsed.needVision) {
+                    // nanoMuse: do not execute actions planned without the requested visual evidence.
+                    if (turns.isNotEmpty()) turns.removeAt(turns.lastIndex)
+                    queuedVoiceActions.clear()
+                    queuedVoiceReply = ""
+                    queuedVoiceThought = ""
+                    queuedBatchPackage = null
+                    queuedBatchFingerprint = ""
+                    voiceVisionFallback = true
+                    lastResult = "the requested target is not grounded in the accessibility tree; inspect the attached screenshot before acting."
+                    log += "step $steps: model requested Vision; queued actions discarded and the step will be re-read"
+                    steps--
+                    continue@taskLoop
+                }
+                if (queuedAction == null && voiceSession) {
+                    queuedActionRoute = if (sendImage) "llm_vision" else "llm_tree"
+                }
+                if (queuedAction == null && voiceSession && parsed.actions.size > 1) {
+                    queuedBatchPackage = runCatching { foregroundPackage(svc) }.getOrNull()
+                    queuedBatchFingerprint = voiceElements
+                    queuedVoiceActions.addAll(parsed.actions.drop(1))
+                    queuedVoiceReply = reply
+                    queuedVoiceThought = parsed.thought
                 }
                 if (background && !inspection.current(checkNotNull(observation))) {
                     turns.removeAt(turns.lastIndex)
@@ -537,6 +1328,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     continue
                 }
                 formatErrors = 0
+                voiceTokenRetryUsed = false
                 val action = parsed.action
                 if (background) {
                     val prompt = when (action) {
@@ -551,7 +1343,9 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 }
                 val stepSummary = summarizeStep(parsed.thought, action)
                 lastStepSummary = stepSummary
-                capsule.working(steps, stepSummary)
+                if (voiceSession) SkydiveVoiceController.updateLiveStepStatus(
+                    voiceStatusLine(steps, if (sendImage) "Vision" else "UI", thoughtMs, null) + " · " + stepSummary.take(36),
+                ) else capsule.working(steps, stepSummary)
                 progress(
                     HandsRunProgress.Phase.ACTING,
                     step = steps,
@@ -572,12 +1366,19 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                     }
                     HandsLoopWatch.Verdict.NOTE -> {
                         lastResult = watch.noteReason()
+                        if (voiceSession) voiceVisionFallback = true
                         log += "step $steps: $lastResult"
                         trace(traceDir, steps, parsed.thought, reply, "refused: $lastResult", lastScreen)
                         step(runId, steps, actionWord(action), "blocked", thoughtMs)
                         continue
                     }
                     HandsLoopWatch.Verdict.FINE -> Unit
+                }
+
+                val beforeDispatchPreemption = nextPreemption()
+                if (beforeDispatchPreemption != null) {
+                    applyVoiceCommand(beforeDispatchPreemption)
+                    continue@taskLoop
                 }
 
                 // An approval can arrive after the user paused and resumed the run.
@@ -593,10 +1394,80 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 }
 
                 // ── act ──
+                val actionFrom = System.currentTimeMillis()
+                val actionScreenForTrace = lastScreen
+                fun invalidateScreenAfterAction() {
+                    lastScreen = null
+                    lastScreenFilePath = null
+                    progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary, previewPath = null)
+                }
                 if (action !is HandsAction.KeyboardEnter) lastTypedUserCredential = false
                 when (action) {
                     is HandsAction.Status -> {
+                        if (action.complete) {
+                            val expectedPackage = HandsTaskVerifier.expectedForegroundPackage(currentTask, apps)
+                            val observedPackage = if (background) runCatching { display.foregroundPackage() }.getOrNull()
+                                else runCatching { foregroundPackage(svc) }.getOrNull()
+                            val recentScreenObserved = !lastScreen.isNullOrBlank()
+                            val resultText = lastResult.orEmpty()
+                            val reportsFailure = listOf("rejected", "unavailable", "not available", "could not", "no installed app", "failed")
+                                .any { resultText.contains(it, ignoreCase = true) }
+                            val actionEvidence = resultText.isBlank() || !reportsFailure &&
+                                listOf("not verified", "unverified", "do not report success").none { resultText.contains(it, ignoreCase = true) }
+                            val uiEvidence = compactAccessibilityContext(svc, screenW, screenH)
+                            val needsEffectEvidence = HandsTaskVerifier.requiresVisibleEffectEvidence(currentTask)
+                            val effectVerified = !needsEffectEvidence ||
+                                HandsTaskVerifier.confirmsVisibleEffect(
+                                    currentTask,
+                                    action.evidence,
+                                    uiEvidence,
+                                    visualEvidenceAvailable = sendImage && queuedAction == null,
+                                )
+                            val answerEvidence = HandsTaskVerifier.hasSubstantiveCompletionAnswer(action.answer)
+                            val packageVerified = HandsTaskVerifier.foregroundTargetVerified(currentTask, apps, observedPackage)
+                            // A completion can legitimately arrive with a changed window or a
+                            // direct accessibility effect before a fresh screenshot is stored.
+                            // Do not reject that case solely because lastScreen is blank.
+                            val directEffectEvidence = action.evidence.isNotBlank() &&
+                                (effectVerified || packageVerified)
+                            val verified = (recentScreenObserved || directEffectEvidence) &&
+                                actionEvidence && answerEvidence && packageVerified && effectVerified
+                            if (!verified) {
+                                unverifiedCompletions++
+                                val reason = when {
+                                    HandsTaskVerifier.requiresForegroundPackageVerification(currentTask) && expectedPackage == null ->
+                                        "the requested app could not be resolved to a package for foreground verification"
+                                    expectedPackage != null && !packageVerified ->
+                                        "expected foreground package $expectedPackage, observed ${observedPackage ?: "unknown"}"
+                                    needsEffectEvidence && !effectVerified -> "the requested effect lacks matching visible evidence"
+                                    !answerEvidence -> "the completion answer is empty"
+                                    !actionEvidence -> "the last action reported failure or was not verified"
+                                    else -> "no fresh screen evidence was available"
+                                }
+                                lastResult = "The requested completion is unverified ($reason). Inspect the current screen and continue; do not report success."
+                                trace(traceDir, steps, parsed.thought, reply, "completion withheld: $reason", lastScreen)
+                                if (unverifiedCompletions >= 2) {
+                                    return finish(
+                                        Outcome.Failed("completion could not be verified after one further inspection: $reason"),
+                                        steps, runId, lastScreen, traceDir, log, model.label,
+                                    )
+                                }
+                                step(runId, steps, "status", "retry", thoughtMs)
+                                steps--
+                                continue@taskLoop
+                            }
+                        }
                         trace(traceDir, steps, parsed.thought, reply, "finished", lastScreen)
+                        if (action.complete && voiceSession) {
+                            turns.clear()
+                            lastResult = null
+                            waitingForVoiceCommand = true
+                            lastStepSummary = SkydiveVoiceController.WAITING_STATUS
+                            progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary)
+                            capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
+                            log += "voice session: task completed; keeping the Hands capsule open for the next command"
+                            continue@taskLoop
+                        }
                         return finish(
                             if (action.complete) Outcome.Done(action.answer.ifBlank { parsed.thought }) else Outcome.Infeasible(action.answer.ifBlank { parsed.thought }),
                             steps, runId, lastScreen, traceDir, log, model.label,
@@ -612,6 +1483,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         val cont = waitForUser(action.reason.ifBlank { parsed.thought })
                         step(runId, steps, "take_over", if (cont) "handed_over" else "stopped", thoughtMs)
                         if (!cont) return finish(Outcome.Stopped(stopReason.get() ?: "stopped"), steps, runId, lastScreen, traceDir, log, model.label)
+                        invalidateScreenAfterAction()
                         lastResult = "the user did it themselves and says to continue; look at the screen as it is now."
                     }
                     is HandsAction.Click, is HandsAction.DoubleTap, is HandsAction.LongPress -> {
@@ -628,6 +1500,11 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         val gate = approveTap(
                             svc, opts.sessionId, packageName, target, onScreen, actionWord(action), px, py,
                         )
+                        val approvedTapPreemption = nextPreemption()
+                        if (approvedTapPreemption != null) {
+                            applyVoiceCommand(approvedTapPreemption)
+                            continue@taskLoop
+                        }
                         if (gate.denied != null) {
                             trace(traceDir, steps, parsed.thought, reply, "refused: ${gate.denied}", lastScreen)
                             step(runId, steps, actionWord(action), "refused", thoughtMs)
@@ -643,32 +1520,52 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             action = progressAction(action),
                         )
                         val ok = tapAction(svc, action, px, py, packageName, onScreen)
+                        invalidateScreenAfterAction()
                         lastResult = if (ok) "${action.describe()} at ($px, $py) was performed." else "the gesture at ($px, $py) was rejected by the system; try again or another way."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Swipe -> {
                         val (x1, y1) = action.from.toPixels(screenW, screenH)
                         val (x2, y2) = action.to.toPixels(screenW, screenH)
                         val ok = sweep(svc, x1, y1, x2, y2, SWIPE_MS, fxLabel(action))
+                        invalidateScreenAfterAction()
                         lastResult = if (ok) "swiped from ($x1, $y1) to ($x2, $y2)." else "the swipe was rejected by the system."
-                        Thread.sleep(SWIPE_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Scroll -> {
                         val (from, to) = HandsScroll.gesture(action.direction, action.distance, screenW, screenH)
                         val ok = sweep(svc, from.first, from.second, to.first, to.second, SCROLL_MS, fxLabel(action))
+                        invalidateScreenAfterAction()
                         lastResult = if (ok) "scrolled ${action.direction}." else "the scroll was rejected by the system."
-                        Thread.sleep(SWIPE_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(SWIPE_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.InputText -> {
                         if (!TapWords.looksSecret(action.field)) capsule.stage?.say(fxLabel(action))
                         lastResult = typeText(svc, action)
+                        invalidateScreenAfterAction()
                         if (lastResult == HANDOFF) {
                             if (background) throw ManualStep(context.getString(R.string.nm_hands_background_secret))
                             val cont = waitForUser(context.getString(com.openminis.app.R.string.nm_hands_secret_field))
                             if (!cont) return finish(Outcome.Stopped(stopReason.get() ?: "stopped"), steps, runId, lastScreen, traceDir, log, model.label)
                             lastResult = "that field is a password or code field, which you never type; the user filled it in and says to continue."
                         }
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     HandsAction.KeyboardEnter -> {
                         // Enter in a messenger's field *is* the send button: the same card a tap on “Send” gets.
@@ -683,11 +1580,20 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                                 val cont = waitForUser(context.getString(com.openminis.app.R.string.nm_hands_secret_field))
                                 if (!cont) return finish(Outcome.Stopped(stopReason.get() ?: "stopped"), steps, runId, lastScreen, traceDir, log, model.label)
                                 lastResult = "that field is a password or code field; the user handled it and says to continue."
-                                Thread.sleep(TAP_SETTLE_MS)
-                                continue
+                                val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                                if (preempted != null) {
+                                    applyVoiceCommand(preempted)
+                                    continue@taskLoop
+                                }
+                                continue@taskLoop
                             }
                         }
                         val gate = approveEnter(svc, opts.sessionId, field)
+                        val approvedEnterPreemption = nextPreemption()
+                        if (approvedEnterPreemption != null) {
+                            applyVoiceCommand(approvedEnterPreemption)
+                            continue@taskLoop
+                        }
                         if (gate.denied != null) {
                             trace(traceDir, steps, parsed.thought, reply, "refused: ${gate.denied}", lastScreen)
                             step(runId, steps, "enter", "refused", thoughtMs)
@@ -705,7 +1611,12 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                         lastResult = if (verifyField && focusedField(svc) != field) {
                             "the focused field changed; look at the screen again before submitting."
                         } else pressEnter(if (verifyField) field else focusedField(svc))
-                        Thread.sleep(TAP_SETTLE_MS)
+                        invalidateScreenAfterAction()
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.OpenApp -> {
                         val requested = resolveApp(action.appName)
@@ -720,40 +1631,191 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                             }
                             "the selected app is already open."
                         } else if (requested != null && HandsApps.open(context, requested)) {
+                            invalidateScreenAfterAction()
                             // A note from a multi-app run must not be reused as one app's history.
                             if (requested.packageName != memoryApp) memoryTicket = null
                             capsule.stage?.say(context.getString(com.openminis.app.R.string.nm_hands_fx_open, requested.label))
-                            Thread.sleep(OPEN_APP_SETTLE_MS); "opened ${requested.label}."
+                            val preempted = settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                continue@taskLoop
+                            }
+                            val observedPackage = runCatching { foregroundPackage(svc) }.getOrNull()
+                            if (observedPackage == requested.packageName) {
+                                unverifiedCompletions = 0
+                                "opened ${requested.label}; foreground verified as ${requested.packageName}."
+                            } else {
+                                "the launch request for ${requested.label} did not verify; foreground package is ${observedPackage ?: "unknown"}. Do not report success."
+                            }
                         } else {
                             "no installed app matches “${action.appName}”. Installed: " + apps.take(40).joinToString(", ") { it.label } + ". Open it from the home screen if you must."
                         }
                     }
+                    is HandsAction.OpenSettings -> {
+                        if (background) return finish(
+                            Outcome.Infeasible("System Settings cannot be opened from a single-app background task."),
+                            steps, runId, lastScreen, traceDir, log, model.label,
+                        )
+                        progress(HandsRunProgress.Phase.ACTING, step = steps, action = progressAction(action))
+                        val packageName = action.packageName ?: runCatching { foregroundPackage(svc) }.getOrNull()
+                        val opened = HandsSettingsTarget.open(context, action.target, packageName)
+                        invalidateScreenAfterAction()
+                        if (opened) {
+                            val preempted = settleForVoicePreemption(OPEN_APP_SETTLE_MS.toLong())
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                continue@taskLoop
+                            }
+                            val observedPackage = runCatching { foregroundPackage(svc) }.getOrNull()
+                            lastResult = if (observedPackage == "com.android.settings") {
+                                "opened settings target ${action.target}; foreground verified in com.android.settings."
+                            } else {
+                                "settings launch was requested but not verified; foreground package is ${observedPackage ?: "unknown"}. Do not report success."
+                            }
+                        } else {
+                            lastResult = "could not open settings target ${action.target}; no success is reported."
+                        }
+                    }
+                    is HandsAction.CopyText -> {
+                        progress(HandsRunProgress.Phase.ACTING, step = steps, action = progressAction(action))
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val copied = clipboard != null && action.text.isNotBlank() && runCatching {
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Hands", action.text))
+                        }.isSuccess
+                        if (copied) {
+                            runCatching { Toast.makeText(context, R.string.image_copied_toast, Toast.LENGTH_SHORT).show() }
+                            lastResult = "copied the requested text to the clipboard; clipboard write verified."
+                        } else {
+                            lastResult = "copy to clipboard failed or the requested text was empty; do not report success."
+                        }
+                    }
                     HandsAction.Back -> {
                         capsule.stage?.say(fxLabel(action))
-                        val ok = if (background) display.back() else svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                        val ok = if (background) display.back() else safeAccessibilityCall(false) {
+                            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                        }
+                        invalidateScreenAfterAction()
                         lastResult = if (ok) "pressed Back." else "Back is unavailable here."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     HandsAction.Home -> {
                         if (background) return finish(Outcome.Infeasible("Home is unavailable in a single-app background task."), steps, runId, lastScreen, traceDir, log, model.label)
                         capsule.stage?.say(fxLabel(action))
-                        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-                        lastResult = "went to the home screen."
-                        Thread.sleep(TAP_SETTLE_MS)
+                        val ok = safeAccessibilityCall(false) {
+                            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                        }
+                        invalidateScreenAfterAction()
+                        lastResult = if (ok) "went to the home screen." else "Home is unavailable here."
+                        val preempted = settleForVoicePreemption(TAP_SETTLE_MS.toLong())
+                        if (preempted != null) {
+                            applyVoiceCommand(preempted)
+                            continue@taskLoop
+                        }
                     }
                     is HandsAction.Wait -> {
-                        capsule.stage?.say(fxLabel(action))
-                        if (background) {
-                            phoneDecision.await(action.seconds.toLong(), TimeUnit.SECONDS)
+                        val waitMs = action.milliseconds.coerceIn(0, 600).toLong()
+                        if (voiceSession) {
+                            val preempted = AccessibilityChangeWaiter(svc, includeRecentChanges = false).use { waiter ->
+                                waiter.await(waitMs) { nextPreemption() }
+                            }
+                            if (preempted != null) {
+                                applyVoiceCommand(preempted)
+                                continue@taskLoop
+                            }
+                        } else if (background) {
+                            phoneDecision.await(waitMs, TimeUnit.MILLISECONDS)
                             checkRunning()
                         } else {
-                            stopSignal.await(action.seconds.toLong(), TimeUnit.SECONDS)
+                            stopSignal.await(waitMs, TimeUnit.MILLISECONDS)
                             checkRunning()
                         }
-                        lastResult = "waited ${action.seconds}s."
+                        lastResult = "waited ${waitMs}ms (or until the screen changed)."
                     }
                 }
-                trace(traceDir, steps, parsed.thought, reply, lastResult ?: "", lastScreen)
+                if (voiceSession) {
+                    when (action) {
+                        is HandsAction.Scroll -> lastScrollKey = HandsInstantRouter.ScrollKey(action.direction, action.distance, opts.sessionId, runCatching { foregroundPackage(svc) }.getOrNull())
+                        is HandsAction.Swipe -> {
+                            val direction = if (kotlin.math.abs(action.to.gx - action.from.gx) >= kotlin.math.abs(action.to.gy - action.from.gy)) {
+                                if (action.to.gx < action.from.gx) "left" else "right"
+                            } else if (action.to.gy < action.from.gy) "up" else "down"
+                            lastScrollKey = HandsInstantRouter.ScrollKey(direction, "normal", opts.sessionId, runCatching { foregroundPackage(svc) }.getOrNull())
+                        }
+                        else -> Unit
+                    }
+                    lastScrollKey?.let(instantRouter::rememberScroll)
+                }
+                trace(
+                    traceDir,
+                    steps,
+                    if (action is HandsAction.CopyText) "Copied requested visible text." else parsed.thought,
+                    if (action is HandsAction.CopyText) "[copy_text payload redacted]" else reply,
+                    lastResult ?: "",
+                    actionScreenForTrace,
+                    TraceTimings(
+                        route = queuedActionRoute ?: if (sendImage) "llm_vision" else "llm_tree",
+                        msgCount = messages.size, treeChars = voiceElements.length, imageBytes = if (sendImage) jpeg.bytes.size else 0,
+                        maxTokensUsed = if (queuedActionRoute == "instant") 0 else maxTokensUsed,
+                        treeMs = treeMs, captureMs = captureMs, compressMs = compressMs,
+                        ttftMs = if (queuedActionRoute == "instant") 0 else (firstTextAt?.let { it - thinkingFrom } ?: 0),
+                        firstActionMs = if (queuedActionRoute == "instant") 0 else (firstActionAt?.let { it - thinkingFrom } ?: 0),
+                        inferenceMs = inferenceMs,
+                        actMs = System.currentTimeMillis() - actionFrom, totalMs = android.os.SystemClock.elapsedRealtime() - stepStarted,
+                        modelId = model.label,
+                    ),
+                )
+                if (voiceSession && queuedActionRoute == "instant") {
+                    val failed = lastResult.orEmpty().let { result ->
+                        listOf("rejected", "could not", "did not verify", "unavailable", "no installed app").any { result.contains(it, true) }
+                    }
+                    val verifiedOpen = action is HandsAction.OpenApp || action is HandsAction.OpenSettings
+                    val directDone = !failed && (action is HandsAction.Scroll || action is HandsAction.Swipe || action is HandsAction.Back || action is HandsAction.Home ||
+                        (verifiedOpen && lastResult.orEmpty().contains("foreground verified", true)))
+                    if (directDone) return finish(Outcome.Done(lastResult.orEmpty()), steps, runId, lastScreen, traceDir, log, model.label)
+                }
+                // The trace retains the image used for this action; no later turn or progress card
+                // can accidentally reuse it as the current screen.
+                lastScreen = null
+                lastScreenFilePath = null
+                progress(HandsRunProgress.Phase.LOOKING, step = steps, summary = lastStepSummary, previewPath = null)
+                val actMs = System.currentTimeMillis() - actionFrom
+                if (voiceSession) {
+                    SkydiveVoiceController.updateLiveStepStatus(
+                        voiceStatusLine(steps, if (sendImage) "Vision" else "UI", thoughtMs, actMs),
+                    )
+                    val fp = treeFingerprint(screenW, screenH)
+                    val unchanged = fp.isNotBlank() && fp == lastFingerprint && queuedVoiceActions.isEmpty()
+                    lastFingerprint = fp
+                    unchangedStreak = if (unchanged) unchangedStreak + 1 else 0
+                    // Two identical trees in a row: switch to vision; three: stop with the real reason.
+                    if (unchanged && unchangedStreak >= 1) {
+                        if (visionEscalations < MAX_VOICE_VISION_TRIES) {
+                            visionEscalations++
+                            unchangedStreak = 0
+                            voiceVisionFallback = true
+                            lastResult = lastResult.orEmpty() + " The screen did not change after the last action. Look at the screenshot and pick a different element or a different route."
+                            log += "step $steps: tree unchanged twice — vision fallback ${'$'}visionEscalations"
+                        } else if (unchangedStreak >= 3) {
+                            log += "step $steps: screen stuck after ${visionEscalations} vision tries"
+                            return finish(Outcome.Infeasible("the screen did not change after ${unchangedStreak} actions in a row, even with vision ($visionEscalations tries)"), steps, runId, lastScreen, traceDir, log, model.label)
+                        }
+                    }
+                }
+                if (voiceSession && lastResult?.let { result ->
+                        result.contains("rejected", ignoreCase = true) ||
+                            result.contains("could not", ignoreCase = true) ||
+                            result.contains("changed; look at the screen", ignoreCase = true) ||
+                            result.contains("no text field", ignoreCase = true) ||
+                            result.contains("did not accept", ignoreCase = true) ||
+                            result.contains("not available", ignoreCase = true) ||
+                            result.contains("unavailable", ignoreCase = true) ||
+                            result.contains("no installed app", ignoreCase = true)
+                    } == true
+                ) voiceVisionFallback = true
                 if (action !is HandsAction.TakeOver) step(runId, steps, actionWord(action), if (lastResult?.contains("rejected by the system") == true) "failed" else "ok", thoughtMs)
             }
             return finish(Outcome.Infeasible("the step limit (${opts.maxSteps}) was reached before the task was done"), steps, runId, lastScreen, traceDir, log, model.label, end = "max_steps")
@@ -771,6 +1833,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             AppLogger.warning(TAG, "run failed: ${t.javaClass.simpleName} ${t.message}")
             return finish(Outcome.Failed("${t.javaClass.simpleName}: ${t.message}"), steps, runId, lastScreen, traceDir, log, model?.label)
         } finally {
+            synchronized(voicePreemptionLock) {
+                runStarted = false
+                voiceCommands.clear()
+            }
             progress(HandsRunProgress.Phase.CLEANING)
             try {
                 accessMonitor?.cancel()
@@ -778,9 +1844,14 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
                 runModelJob.cancel()
                 inFlightDecision.get()?.cancel()
                 if (::display.isInitialized) runCatching { display.close() }.onFailure { AppLogger.warning(TAG, "closing background display: ${it.message}") }
-                capsule.hide()
+                capsule.stage?.clear()
+                if (voiceSession && SkydiveVoiceController.active.value) {
+                    capsule.voiceStatus(SkydiveVoiceController.WAITING_STATUS, listening = true)
+                } else {
+                    capsule.hide()
+                }
                 SessionActivityTracker.setCameraSuppressActive(false)
-                if (!background) capsule.bringAppToFront(opts.sessionId)
+                if (!background && !voiceSession) capsule.bringAppToFront(opts.sessionId)
             } finally {
                 progressToken?.let { HandsRunProgress.finish(it, progressEnd, progressStep.get()) }
             }
@@ -846,6 +1917,8 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         is HandsAction.InputText -> "type"
         HandsAction.KeyboardEnter -> "enter"
         is HandsAction.OpenApp -> "open_app"
+        is HandsAction.OpenSettings -> "open_settings"
+        is HandsAction.CopyText -> "copy_text"
         HandsAction.Back -> "back"
         HandsAction.Home -> "home"
         is HandsAction.Wait -> "wait"
@@ -869,6 +1942,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         is HandsAction.InputText -> HandsRunProgress.Action.TYPE
         HandsAction.KeyboardEnter -> HandsRunProgress.Action.ENTER
         is HandsAction.OpenApp -> HandsRunProgress.Action.OPEN_APP
+        is HandsAction.OpenSettings, is HandsAction.CopyText -> HandsRunProgress.Action.OTHER
         HandsAction.Back -> HandsRunProgress.Action.BACK
         HandsAction.Home -> HandsRunProgress.Action.HOME
         is HandsAction.Wait -> HandsRunProgress.Action.WAIT
@@ -889,10 +1963,17 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         userSignal.set(null)
         if (!came) requestStop("nobody continued within ${TAKE_OVER_TIMEOUT_MS / 60_000} minutes")
         if (stop.get()) return false
+        if (voiceSession) {
+            val preempted = voiceCommands.poll(600L, TimeUnit.MILLISECONDS)
+            if (preempted != null) {
+                voiceCommands.restoreIfEmpty(preempted)
+                return true
+            }
+        }
         val resumeDetail = lastStepSummary ?: memoryTitle ?: context.getString(R.string.nm_hands_status_working)
         progress(HandsRunProgress.Phase.LOOKING, summary = resumeDetail)
         capsule.working(progressStep.get(), resumeDetail)
-        Thread.sleep(600)
+        if (!voiceSession) Thread.sleep(600)
         return true
     }
 
@@ -994,47 +2075,140 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     private fun restoreAfterApproval(svc: MinisAccessibilityService, pkg: String?) {
         checkRunning()
         if (!background && pkg != null && pkg != context.packageName && svc.foregroundPackage().first == context.packageName) {
-            HandsApps.launchable(context).firstOrNull { it.packageName == pkg }?.let { HandsApps.open(context, it) }
-            Thread.sleep(OPEN_APP_SETTLE_MS)
+            HandsApps.launchable(context).firstOrNull { it.packageName == pkg }?.let { app ->
+                AccessibilityChangeWaiter(svc).use { waiter ->
+                    HandsApps.open(context, app)
+                    waiter.await(OPEN_APP_SETTLE_MS)
+                }
+            }
         }
     }
 
     // ── the hand ───────────────────────────────────────────────────────────
 
+    private fun semanticClickNode(
+        svc: MinisAccessibilityService,
+        target: String,
+        x: Int,
+        y: Int,
+    ): Pair<AccessibilityNodeInfo?, Rect?> {
+        val query = target.trim()
+        var best: AccessibilityNodeInfo? = null
+        var bestBounds: Rect? = null
+        var bestScore = Long.MAX_VALUE
+        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<AccessibilityNodeInfo, Boolean>())
+        fun visit(node: AccessibilityNodeInfo?, depth: Int): Unit {
+            safeAccessibilityCall(Unit) {
+            if (node == null || depth > 20 || !node.isVisibleToUser || !seen.add(node)) return@safeAccessibilityCall
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            val labels = listOfNotNull(node.contentDescription?.toString(), node.text?.toString())
+            val match = query.isNotBlank() && labels.any { label ->
+                accessibilityLabelMatchesTarget(query, label) ||
+                    normalizeHandsName(label).let { normalized ->
+                        val wanted = normalizeHandsName(query)
+                        normalized == wanted || (wanted.length >= 2 && normalized.contains(wanted)) ||
+                            (normalized.length >= 2 && wanted.contains(normalized))
+                    }
+            }
+            val containsPoint = bounds.contains(x, y)
+            if ((match || containsPoint) && !bounds.isEmpty) {
+                val area = bounds.width().toLong() * bounds.height().toLong()
+                val exact = labels.any { normalizeHandsName(it) == normalizeHandsName(query) }
+                val score = (if (exact) 0L else if (match) 100_000L else 1_000_000_000L) + area
+                if (score < bestScore) { best = node; bestBounds = Rect(bounds); bestScore = score }
+            }
+            for (i in 0 until node.childCount) visit(safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }, depth + 1)
+            }
+        }
+        roots(svc).forEach { visit(it, 0) }
+        return best to bestBounds
+    }
+
     private fun tapAction(svc: MinisAccessibilityService, action: HandsAction, px: Int, py: Int, approvedPackage: String?, approvedWords: String?): Boolean {
         fun tapTarget(durationMs: Long): Boolean {
             if (SafetyLevels.autoApprovesLocal && foregroundPackage(svc) != approvedPackage) return false
-            if ((background || SafetyLevels.autoApprovesLocal) && ScreenWords.at(roots(svc), px, py) != approvedWords) return false
+            if ((voiceSession || background || SafetyLevels.autoApprovesLocal) && ScreenWords.at(roots(svc), px, py) != approvedWords) return false
+            if (action is HandsAction.Click && durationMs <= 60L) {
+                checkRunning()
+                if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
+                val (matched, bounds) = semanticClickNode(svc, action.target, px, py)
+                if (matched != null) {
+                    val chain = ArrayList<AccessibilityNodeInfo>(8)
+                    var cursor: AccessibilityNodeInfo? = matched
+                    var depth = 0
+                    while (cursor != null && depth++ < 16) {
+                        val node = cursor ?: break
+                        chain += node
+                        if (safeAccessibilityCall(false) { node.isClickable }) break
+                        cursor = safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.parent }
+                    }
+                    val clickableIndex = firstClickableAncestorIndex(chain.map { node ->
+                        safeAccessibilityCall(false) { node.isClickable }
+                    })
+                    val actionNode = clickableIndex?.let(chain::get)
+                    if (actionNode != null && safeAccessibilityCall(false) {
+                            actionNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        }) return true
+                    val rect = if (actionNode != null) safeAccessibilityCall<Rect?>(null) {
+                        Rect().also(actionNode::getBoundsInScreen)
+                    } else bounds
+                    val fx = rect?.takeIf { !it.isEmpty }?.centerX()?.coerceIn(0, (svc.resources.displayMetrics.widthPixels - 1).coerceAtLeast(0)) ?: px
+                    val fy = rect?.takeIf { !it.isEmpty }?.centerY()?.coerceIn(0, (svc.resources.displayMetrics.heightPixels - 1).coerceAtLeast(0)) ?: py
+                    val gestureWorked = tap(svc, fx, fy, durationMs)
+                    if (gestureWorked) return true
+                    // One bounded semantic retry is safer than replaying the same
+                    // coordinate through several model turns when an overlay moved.
+                    if (actionNode != null && safeAccessibilityCall(false) {
+                            actionNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        }) return true
+                    return false
+                }
+            }
             return tap(svc, px, py, durationMs)
         }
-        fun perform(): Boolean = when (action) {
-            is HandsAction.LongPress -> {
-                capsule.stage?.hold(LONG_PRESS_MS)
-                tapTarget(LONG_PRESS_MS)
+        fun perform(): Boolean {
+            return when (action) {
+                is HandsAction.LongPress -> {
+                    capsule.stage?.hold(LONG_PRESS_MS)
+                    tapTarget(LONG_PRESS_MS)
+                }
+                is HandsAction.DoubleTap -> {
+                    val first = tapTarget(50)
+                    capsule.stage?.ripple(px, py)
+                    if (voiceSession) {
+                        if (voiceCommands.waitAndRestore(90L, TimeUnit.MILLISECONDS)) return false
+                    } else Thread.sleep(90)
+                    first && tapTarget(50)
+                }
+                else -> tapTarget(60)
             }
-            is HandsAction.DoubleTap -> {
-                val first = tapTarget(50)
-                capsule.stage?.ripple(px, py)
-                Thread.sleep(90)
-                first && tapTarget(50)
-            }
-            else -> tapTarget(60)
         }
         if (background) return perform()
         capsule.dodge(px, py)
         capsule.stage?.aim(px, py, fxLabel(action))
-        Thread.sleep(AIM_MS)
-        return capsule.passThrough { perform() }.also { capsule.stage?.ripple(px, py) }
+        return try {
+            if (voiceSession) {
+                if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
+            } else Thread.sleep(AIM_MS)
+            capsule.passThrough { perform() }.also { capsule.stage?.ripple(px, py) }
+        } finally {
+            // Never leave the previous target label/ripple over the next screen.
+            capsule.stage?.clear()
+            capsule.restoreAfterDodge()
+        }
     }
 
     private fun tap(svc: MinisAccessibilityService, x: Int, y: Int, durationMs: Long): Boolean {
         checkRunning()
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.tap(x, y, durationMs)
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()); lineTo(x + 0.5f, y + 0.5f) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
 
     private fun swipe(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Boolean {
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         val path = Path().apply { moveTo(x1.toFloat(), y1.toFloat()); lineTo(x2.toFloat(), y2.toFloat()) }
         return svc.dispatchSimpleGesture(path, 0L, durationMs)
     }
@@ -1042,10 +2216,13 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     /** A swipe with its picture: the ring waits [AIM_MS] at the start, then travels with the finger. */
     private fun sweep(svc: MinisAccessibilityService, x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long, label: String): Boolean {
         checkRunning()
+        if (voiceSession && voiceCommands.waitAndRestore(0L, TimeUnit.MILLISECONDS)) return false
         if (background) return display.swipe(x1, y1, x2, y2, durationMs)
         capsule.dodge(x1, y1)
         capsule.stage?.sweep(x1, y1, x2, y2, AIM_MS, durationMs, label)
-        Thread.sleep(AIM_MS)
+        if (voiceSession) {
+            if (voiceCommands.waitAndRestore(AIM_MS.toLong(), TimeUnit.MILLISECONDS)) return false
+        } else Thread.sleep(AIM_MS)
         return capsule.passThrough { swipe(svc, x1, y1, x2, y2, durationMs) }
     }
 
@@ -1071,7 +2248,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
             HandsAction.Back -> context.getString(R.string.nm_hands_fx_back)
             HandsAction.Home -> context.getString(R.string.nm_hands_fx_home)
             is HandsAction.OpenApp -> context.getString(R.string.nm_hands_fx_open, action.appName)
-            is HandsAction.Wait -> context.getString(R.string.nm_hands_fx_wait, action.seconds)
+            is HandsAction.Wait -> "انتظر ${action.milliseconds} ملّي ثانية"
             else -> ""
         }
     }
@@ -1132,7 +2309,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
 
     private fun screenshot(svc: MinisAccessibilityService): Bitmap? {
         if (background) return display.screenshot()
-        capsule.hideForCapture()
+        if (!capsule.hideForCapture()) return null
         try {
             repeat(2) { attempt ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -1151,14 +2328,18 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
     /** [print]: the grey level of each sampled cell, the fingerprint [HandsLoopWatch] compares. */
     private class Jpeg(val bytes: ByteArray, val black: Boolean, val print: IntArray)
 
-    /** Down to [SHOT_WIDTH] px wide (the grid is relative, so nothing is lost for tapping) and JPEG. */
-    private fun encode(shot: Bitmap): Jpeg {
-        val scale = SHOT_WIDTH.toFloat() / shot.width
-        val scaled = if (scale < 1f) Bitmap.createScaledBitmap(shot, SHOT_WIDTH, (shot.height * scale).toInt().coerceAtLeast(1), true) else shot
+    /** nanoMuse: bound both image axes before JPEG encoding; coordinates remain on the source grid. */
+    private fun encode(shot: Bitmap, voiceImage: Boolean = false): Jpeg {
+        val maxEdge = if (voiceImage) HandsVisionImage.VOICE_MAX_EDGE else HandsVisionImage.MAX_EDGE
+        val quality = if (voiceImage) HandsVisionImage.VOICE_JPEG_QUALITY else HandsVisionImage.JPEG_QUALITY
+        val (targetWidth, targetHeight) = HandsVisionImage.scaledSize(shot.width, shot.height, maxEdge)
+        val scaled = if (targetWidth != shot.width || targetHeight != shot.height) {
+            Bitmap.createScaledBitmap(shot, targetWidth, targetHeight, true)
+        } else shot
         val print = sample(scaled)
         val black = looksBlack(print)
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+        scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
         if (scaled !== shot) scaled.recycle()
         return Jpeg(out.toByteArray(), black, print)
     }
@@ -1188,10 +2369,25 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         return dark * 100 / print.size >= 98
     }
 
-    private fun buildMessages(turns: List<Turn>, currentText: String, current: ByteArray): List<LLMMessage> {
+    private fun buildMessages(
+        turns: List<Turn>,
+        currentText: String,
+        current: ByteArray?,
+        includeHistoryImages: Boolean = true,
+        olderSummaries: List<String> = emptyList(),
+    ): List<LLMMessage> {
         val out = mutableListOf<LLMMessage>()
-        val withImage = turns.size - HISTORY_IMAGES
-        turns.forEachIndexed { i, t ->
+        val sourceTurns = if (voiceSession && turns.size > 2) {
+            val old = turns.dropLast(2).takeLast(6)
+            val compact = old.mapIndexed { index, _ ->
+                val summary = olderSummaries.getOrNull((olderSummaries.size - old.size + index).coerceAtLeast(0))
+                    ?.replace(Regex("\\s+"), " ")?.take(120) ?: "completed previous step"
+                Turn("Previous step: $summary", null, "acknowledged")
+            }
+            compact + turns.takeLast(2)
+        } else turns
+        val withImage = if (includeHistoryImages) sourceTurns.size - HISTORY_IMAGES else sourceTurns.size
+        sourceTurns.forEachIndexed { i, t ->
             val parts = mutableListOf<AgentContentPart>(AgentContentPart.Text(t.userText))
             if (i >= withImage && t.image != null) parts += AgentContentPart.ImageData(t.image, "image/jpeg")
             else parts += AgentContentPart.Text(HandsPrompt.OLDER_SCREEN)
@@ -1201,7 +2397,10 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         out += LLMMessage(
             LLMMessage.Role.USER,
             content = currentText,
-            contentParts = listOf(AgentContentPart.Text(currentText), AgentContentPart.ImageData(current, "image/jpeg")),
+            contentParts = buildList {
+                add(AgentContentPart.Text(currentText))
+                current?.let { add(AgentContentPart.ImageData(it, "image/jpeg")) }
+            },
         )
         return out
     }
@@ -1245,6 +2444,7 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         if (action is HandsAction.InputText && TapWords.looksSecret(action.field)) {
             return context.getString(R.string.nm_hands_replay_type)
         }
+        if (action is HandsAction.CopyText) return "Copy requested visible text"
         val clean = thought
             .replace(Regex("[\\p{Cc}\\p{Cf}]"), " ")
             .replace(Regex("\\s+"), " ")
@@ -1253,30 +2453,40 @@ internal class HandsOperator(private val context: Context) : HandsStopTarget {
         return action.describe().take(120)
     }
 
-    private fun trace(dir: File?, step: Int, thought: String, reply: String, result: String, screen: String?) {
+    private fun trace(dir: File?, step: Int, thought: String, reply: String, result: String, screen: String?, timings: TraceTimings? = null) {
         dir ?: return
         runCatching {
             val line = JSONObject()
                 .put("step", step).put("at", System.currentTimeMillis())
                 .put("thought", thought).put("reply", reply).put("result", result).put("screen", screen ?: JSONObject.NULL)
+            timings?.let { t -> line.put("timings", JSONObject().put("model.id", t.modelId ?: JSONObject.NULL).put("route", t.route).put("msgCount", t.msgCount).put("treeChars", t.treeChars).put("imageBytes", t.imageBytes).put("maxTokensUsed", t.maxTokensUsed).put("treeMs", t.treeMs).put("captureMs", t.captureMs).put("compressMs", t.compressMs).put("ttftMs", t.ttftMs).put("firstActionMs", t.firstActionMs).put("inferenceMs", t.inferenceMs).put("actMs", t.actMs).put("settleMs", t.settleMs).put("verifyMs", t.verifyMs).put("totalMs", t.totalMs).put("reasoning_tokens", JSONObject.NULL)) }
             File(dir, "trace.jsonl").appendText(line.toString() + "\n")
         }
     }
 
     companion object {
+        const val MAX_VOICE_VISION_TRIES = 2
+
         private const val TAG = "Hands"
         /** No step cap: a task takes as many steps as it takes (the time limit and the Stop button remain). */
         const val DEFAULT_MAX_STEPS = 0
         private const val MAX_APPS_IN_PROMPT = 120
-        private const val SHOT_WIDTH = 720
-        private const val JPEG_QUALITY = 78
+        // nanoMuse: keep the live voice tree useful for loop checks, but bound what reaches the model.
+        private const val MAX_VOICE_TREE_CHARS = 3_200
         private const val HISTORY_IMAGES = 1
-        private const val MODEL_TIMEOUT_MS = 90_000L
+        private const val MODEL_TEXT_TIMEOUT_MS = 15_000L
+        private const val MODEL_VISION_TIMEOUT_MS = 18_000L
+        private const val MODEL_TIMEOUT_GRACE_MS = 1_000L
+        private const val MODEL_TIMEOUT_RETRIES = 1
+        private const val ACTION_RESPONSE_MAX_TOKENS = 1_536
+        private const val VOICE_ACTION_RESPONSE_MAX_TOKENS = 768
+        private const val ACTION_RESPONSE_RETRY_MAX_TOKENS = 1_536
         private const val TAKE_OVER_TIMEOUT_MS = 5 * 60_000L
         private const val MAX_RUN_MS = 30 * 60_000L
+        private const val ACCESSIBILITY_QUIET_MS = 120L
         private const val TAP_SETTLE_MS = 900L
-        private const val SWIPE_SETTLE_MS = 1100L
-        private const val OPEN_APP_SETTLE_MS = 1800L
+        private const val SWIPE_SETTLE_MS = 1_000L
+        private const val OPEN_APP_SETTLE_MS = 1_000L
         /** The ring shows this long before the finger lands, so the eye gets there first. */
         private const val AIM_MS = 260L
         private const val LONG_PRESS_MS = 900L

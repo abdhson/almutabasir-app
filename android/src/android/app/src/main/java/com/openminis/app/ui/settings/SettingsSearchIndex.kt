@@ -21,7 +21,7 @@ object SettingsSearchIndex {
             "XS", "صغير جدا", "small", "صغير", "default", "الافتراضي", "medium", "متوسط",
             "large", "كبير", "XL", "كبير جدا", "عربي", "arabic", "english", "العربية",
         )),
-        Page(listOf("Providers", "Manage providers", "المزوّدون", "إدارة المزوّدين"), listOf(
+        Page(listOf("Providers", "Manage providers", "الموفّرون", "إدارة الموفّرين"), listOf(
             "provider", "providers", "مزوّد", "مزود", "API key", "مفتاح", "credential", "credentials", "مفتاح API",
         )),
         Page(listOf("Models", "Model groups", "النماذج", "المجموعات"), listOf(

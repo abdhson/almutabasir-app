@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -69,6 +70,7 @@ import com.openminis.app.agent.SoulFile
 import com.openminis.app.agent.SoulMDParser
 import com.openminis.app.agent.SoulMetadata
 import com.openminis.app.agent.SoulStore
+import io.github.nanomuse.identity.NanoMuseIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -93,8 +95,10 @@ import kotlinx.coroutines.withContext
 fun SoulSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appDisplayName = stringResource(R.string.app_name)
+    val appLanguage = LocalConfiguration.current.locales.get(0)?.language ?: ""
 
-    var name by remember { mutableStateOf(SoulMetadata.DEFAULT.name) }
+    var name by remember { mutableStateOf(appDisplayName) }
     var style by remember { mutableStateOf(SoulMetadata.DEFAULT.style) }
     var lang by remember { mutableStateOf(SoulMetadata.DEFAULT.lang) }
     var body by remember { mutableStateOf("") }
@@ -164,12 +168,14 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
             SoulStore.ensureExists(context)
             SoulStore.load(context) ?: SoulMDParser.parse(SoulStore.DEFAULT_CONTENT)
         }
-        name = parsed.metadata.name
+        val normalizedName = NanoMuseIdentity.displayName(parsed.metadata.name, appDisplayName)
+        val normalizedBody = NanoMuseIdentity.localizeDefaultBody(parsed.body, appLanguage)
+        name = normalizedName
         preservedEmoji = parsed.metadata.emoji
         icon = parsed.metadata.icon
         style = parsed.metadata.style
         lang = parsed.metadata.lang
-        body = parsed.body
+        body = normalizedBody
         // [T-android-soul-save-in-appbar] Snapshot what disk holds, so the
         // dirty check starts from the loaded state rather than from the
         // pre-load defaults (which would read as "changed" immediately).
@@ -180,13 +186,13 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
         // it loaded, and the screen would open already dirty.
         baseline = SoulFile(
             metadata = SoulMetadata(
-                name = parsed.metadata.name.ifBlank { SoulMetadata.DEFAULT.name },
+                name = normalizedName.ifBlank { SoulMetadata.DEFAULT.name },
                 emoji = parsed.metadata.emoji.ifBlank { SoulMetadata.DEFAULT.emoji },
                 icon = parsed.metadata.icon,
                 style = parsed.metadata.style,
                 lang = parsed.metadata.lang.ifBlank { SoulMetadata.DEFAULT.lang },
             ),
-            body = parsed.body,
+            body = normalizedBody,
         )
         loaded = true
     }
@@ -304,7 +310,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                 }
                 Column(modifier = Modifier.padding(start = 4.dp)) {
                     Text(
-                        text = name.ifBlank { "ALMUTABASIR" },
+                        text = name.ifBlank { appDisplayName },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -437,12 +443,12 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
             confirmButton = {
                 MinisButton(onClick = {
                     val parsed = SoulMDParser.parse(SoulStore.DEFAULT_CONTENT)
-                    name = parsed.metadata.name
+                    name = NanoMuseIdentity.displayName(parsed.metadata.name, appDisplayName)
                     preservedEmoji = parsed.metadata.emoji
                     icon = parsed.metadata.icon
                     style = parsed.metadata.style
                     lang = parsed.metadata.lang
-                    body = parsed.body
+                    body = NanoMuseIdentity.localizeDefaultBody(parsed.body, appLanguage)
                     showRestoreDialog = false
                 }) { Text(stringResource(R.string.soul_restore_default)) }
             },
@@ -707,15 +713,12 @@ private fun soulBodyCountTextAndroid(body: String): String {
 private fun LangPicker(lang: String, onLangChange: (String) -> Unit) {
     val options = listOf(
         "auto" to stringResource(R.string.soul_lang_auto),
-        "zh" to stringResource(R.string.soul_lang_zh),
+        "ar" to stringResource(R.string.soul_lang_ar),
         "en" to stringResource(R.string.soul_lang_en),
+        "zh" to stringResource(R.string.soul_lang_zh),
     )
     val current = options.firstOrNull { it.first == lang } ?: options.first()
     var expanded by remember { mutableStateOf(false) }
-    // Render the picker as a simple labeled row of buttons. Three options
-    // (auto / Chinese / English) fit comfortably without a dropdown — avoids
-    // depending on material3 ExposedDropdownMenu, which has a fragile
-    // alignment story across compose versions.
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.soul_field_lang),
@@ -723,18 +726,25 @@ private fun LangPicker(lang: String, onLangChange: (String) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (key, label) ->
-                if (key == current.first) {
-                    MinisButton(
-                        onClick = { onLangChange(key) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(label) }
-                } else {
-                    MinisOutlinedButton(
-                        onClick = { onLangChange(key) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(label) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    pair.forEach { (key, label) ->
+                        if (key == current.first) {
+                            MinisButton(
+                                onClick = { onLangChange(key) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text(label) }
+                        } else {
+                            MinisOutlinedButton(
+                                onClick = { onLangChange(key) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text(label) }
+                        }
+                    }
                 }
             }
         }

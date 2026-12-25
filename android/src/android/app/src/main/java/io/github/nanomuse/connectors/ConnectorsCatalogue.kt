@@ -26,8 +26,11 @@ data class Connector(
     val color: String,
 ) {
     /** One line about the service, in the phone's language. */
-    fun about(locale: Locale = Locale.getDefault()): String =
-        if (locale.language == "zh" && aboutZh.isNotBlank()) aboutZh else aboutEn
+    fun about(locale: Locale = Locale.getDefault()): String = when {
+        locale.language == "ar" -> ConnectorArabicDescriptions.forId(id) ?: aboutEn
+        locale.language == "zh" && aboutZh.isNotBlank() -> aboutZh
+        else -> aboutEn
+    }
 
     /** The MCP server id this connector adds — the catalogue id, so the two stay paired. */
     val serverId: String get() = id

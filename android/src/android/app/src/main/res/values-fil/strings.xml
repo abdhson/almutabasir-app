@@ -284,7 +284,6 @@
     <string name="settings_section_about">Tungkol Dito</string>
     <string name="settings_about_minis">Tungkol sa ALMUTABASIR</string>
     <string name="settings_about_subtitle">Bersyon at impormasyon ng proyekto</string>
-    <string name="settings_privacy_policy">Patakaran sa Privacy</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Magsumite ng GitHub Issue</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>

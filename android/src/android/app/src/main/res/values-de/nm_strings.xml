@@ -488,7 +488,7 @@
     <string name="nm_avatar_share_subtitle">Wähle eine Karte. Sie geht über das Teilen-Menü des Systems hinaus.</string>
     <string name="nm_avatar_share_system">Teilen</string>
     <string name="nm_avatar_share_bubble">Hallo, ich bin %1$s, ein persönlicher KI-Agent. Das ist ALMUTABASIR: quelloffen, läuft auf deinem Telefon.</string>
-    <string name="nm_avatar_share_tagline">Dein persönlicher KI-Agent, quelloffen · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Dein persönlicher KI-Agent, quelloffen · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Bild- und Videomodelle</string>
@@ -895,7 +895,6 @@
     <string name="nm_data_delete_confirm">Die Aufzeichnung deiner Chats und die behaltenen Trainingsrunden werden vom Server entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="nm_data_deleted">Gelöscht: %1$d Runden der Aufzeichnung, %2$d Dateien, %3$d Trainingsrunden.</string>
     <string name="nm_data_sign_in">Melde dich bei ALMUTABASIR Cloud an, um das zu nutzen.</string>
-    <string name="nm_data_privacy">Datenschutzerklärung</string>
     <string name="nm_data_status_on">An</string>
     <string name="nm_data_status_off">Aus</string>
     <string name="nm_data_turns">%1$d Runden</string>
@@ -1538,4 +1537,37 @@
     <string name="nm_backup_local_exporting">Lokales Backup wird erstellt…</string>
     <string name="nm_backup_local_export_saved">Lokales Backup gespeichert</string>
     <string name="nm_backup_local_export_failed">Lokales Backup konnte nicht gespeichert werden: %1$s</string>
+    <string name="nm_accessibility_disconnected">Der Bedienungshilfedienst ist getrennt. Aktiviere ihn erneut, um den Bildschirm zu steuern.</string>
+    <string name="nm_accessibility_battery_hint">Für die Nutzung im Hintergrund kannst du die App ohne Akku-Einschränkungen ausführen lassen.</string>
+    <string name="nm_accessibility_open_settings">Bedienungshilfen öffnen</string>
+    <string name="nm_accessibility_battery_settings">Akku-Einstellungen</string>
+    <string name="nm_accessibility_diag_grant_off">Android führt den Bedienungshilfedienst nicht mehr als aktiviert. Aktiviere ihn erneut in den Bedienungshilfen.</string>
+    <string name="nm_accessibility_diag_manager_off">Android meldet, dass Bedienungshilfen ausgeschaltet sind. Prüfe die entsprechenden Einstellungen.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android hat die Verbindung des Dienstes noch nicht bestätigt. Warte kurz oder prüfe die Bedienungshilfen.</string>
+    <string name="nm_accessibility_diag_unbound">Android hat den Bedienungshilfedienst getrennt. Möglicherweise wird die Verbindung wiederhergestellt.</string>
+    <string name="nm_accessibility_diag_destroyed">Android hat den Bedienungshilfedienst beendet. Vielleicht verbindet er sich erneut; andernfalls öffne die App neu oder prüfe die Einstellungen.</string>
+    <string name="nm_accessibility_diag_exception">Der Dienst wurde durch einen internen Fehler beendet. Bildschirminhalte und Fehlermeldungen wurden nicht gespeichert.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">%1$d of %2$d models match</string>
+    <string name="nm_models_total_count">%1$d models</string>
+    <string name="nm_models_filter_all">All</string>
+    <string name="nm_models_filter_favorites">Favorites</string>
+    <string name="nm_models_filter_vision">Vision</string>
+    <string name="nm_models_filter_audio">Audio</string>
+    <string name="nm_models_filter_free">Free</string>
+    <string name="nm_models_filter_all_providers">All providers</string>
+    <string name="nm_models_favorites_section">Favorites and pinned</string>
+    <string name="nm_models_favorites_empty">Tap the star beside any model to pin it here.</string>
+    <string name="nm_models_pin">Pin to favorites</string>
+    <string name="nm_models_unpin">Remove from favorites</string>
+    <string name="nm_models_badge_free">Free</string>
+    <string name="settings_root_intro">Manage models, screen control, identity, privacy, and advanced tools from one place.</string>
+    <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
+    <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
+    <string name="soul_lang_ar">Arabic</string>
 </resources>

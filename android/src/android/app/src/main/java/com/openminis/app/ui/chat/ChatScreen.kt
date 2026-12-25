@@ -41,6 +41,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -240,6 +241,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -295,6 +297,7 @@ import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.browser.BrowserSheet
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.components.MinisTextButton
+import com.openminis.app.multiagent.ui.LtrHandleText
 
 // iOS ChatColors equivalent
 internal val ToolCheckColor = Color(0xFF34C759) // iOS .green
@@ -530,6 +533,9 @@ fun ChatScreen(
      *  management screen — wired to the "Edit" button on the model picker's
      *  Model Groups section header. */
     onModelGroupsClick: () -> Unit = {},
+    /** Opens bot/team management without leaving the unified chat experience. */
+    onOpenBotManager: () -> Unit = {},
+    onOpenTeamManager: () -> Unit = {},
     // nanoMuse: non-null when this chat is a tab of the home shell — hamburger
     // instead of back, round kebab, big-face header on the main chat.
     nmHome: io.github.nanomuse.ui.chat.NmHomeChrome? = null,
@@ -542,6 +548,26 @@ fun ChatScreen(
     // nanoMuse: every entry route authenticates before reading conversation content.
     if (!io.github.nanomuse.ui.guard.SessionAccessGate(sessionId, nmConversationVisible)) return
     val context = LocalContext.current
+    val botRepository = remember {
+        com.openminis.app.data.repository.BotRepository(
+            com.openminis.app.data.db.AppDatabase.getInstance(context),
+        )
+    }
+    val agentTeamRepository = remember {
+        com.openminis.app.multiagent.repository.AgentTeamRepository(
+            com.openminis.app.data.db.AppDatabase.getInstance(context),
+        )
+    }
+    val availableAgentTeams by agentTeamRepository.observeTeams().collectAsState(initial = emptyList())
+    val unifiedTeamBridge = remember(sessionId) {
+        UnifiedChatTeamBridge(
+            context = context.applicationContext,
+            database = com.openminis.app.data.db.AppDatabase.getInstance(context),
+            chatSessionId = sessionId,
+        )
+    }
+    val unifiedTeamState by unifiedTeamBridge.state.collectAsState()
+    DisposableEffect(unifiedTeamBridge) { onDispose { unifiedTeamBridge.close() } }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     // Scoped to a process-level per-session ViewModelStore (ChatViewModelStore)
@@ -560,6 +586,7 @@ fun ChatScreen(
             memoryRepository = memoryRepository,
             skillRepository = skillRepository,
             mcpRepository = mcpRepository,
+            botRepository = botRepository,
         ),
     )
     // nanoMuse: one lifecycle-aware presence hook for Muse and classic, including draft promotion.
@@ -578,8 +605,12 @@ fun ChatScreen(
     // Callers needing the full history (compact / fork / regenerate / send)
     // continue to read viewModel.messages directly inside the VM.
     val messages by viewModel.uiMessages.collectAsState()
+    val unifiedTeamMessages by unifiedTeamBridge.messages.collectAsState()
     val hasOlderMessages by viewModel.hasOlderMessages.collectAsState()
     val isStreaming by viewModel.isStreaming.collectAsState()
+    LaunchedEffect(unifiedTeamMessages) {
+        unifiedTeamMessages.forEach(viewModel::appendUnifiedTeamMessage)
+    }
     val autoRetryAttempt by viewModel.autoRetryAttempt.collectAsState()
     val autoRetryCountdown by viewModel.autoRetryCountdown.collectAsState()
     // nanoMuse: the screen stays on while the agent drives the browser or another app's screen.
@@ -607,6 +638,7 @@ fun ChatScreen(
     val nmReadReplies = nmTtsEnabled && !nmTtsMuted
     val nmTtsFinalOnly by io.github.nanomuse.speech.rememberFinalReplyOnly()
     val nmShowVoiceInput by io.github.nanomuse.speech.rememberShowVoiceInputButton() // nanoMuse: off by default so keyboard dictation is preferred
+    var skydiveEnabled by remember { mutableStateOf(SkydiveFeaturePrefs.isEnabled(context)) }
     val nmReplyTts = remember { com.openminis.app.speech.ReadAloudPlayer(context) }
     DisposableEffect(nmReplyTts) { onDispose { nmReplyTts.shutdown() } }
     val nmLastAssistantId = messages.lastOrNull { it.role == "assistant" }?.id
@@ -738,6 +770,8 @@ fun ChatScreen(
     val error by viewModel.error.collectAsState()
     val modelName by viewModel.modelName.collectAsState()
     val sessionTitle by viewModel.sessionTitle.collectAsState()
+    val botDisplayName by viewModel.botDisplayName.collectAsState()
+    val botIconKey by viewModel.botIconKey.collectAsState()
     val sessionCategory by viewModel.sessionCategory.collectAsState()
     val attachments by viewModel.attachments.collectAsState()
     // [T-android-paste-placeholder] Folded pastes, rendered as chips above the
@@ -1041,6 +1075,8 @@ fun ChatScreen(
     var showThinkingLevelSheet by remember { mutableStateOf(false) }
     var showAttachMenu by remember { mutableStateOf(false) }
     var showChatMenu by remember { mutableStateOf(false) }
+    var showUnifiedChatModeSheet by remember { mutableStateOf(false) }
+    var unifiedChatTarget by remember { mutableStateOf<String?>(null) }
     var showSkillsSheet by remember { mutableStateOf(false) }
     // [T-mcp-integration-android] MCPs-in-Session sheet visibility.
     var showMcpsSheet by remember { mutableStateOf(false) }
@@ -1826,6 +1862,24 @@ fun ChatScreen(
 
     val performSendOrEnqueue: (String) -> Unit = handler@{ rawText ->
         if (!viewModel.nmSessionReady) return@handler // nanoMuse: keep the draft while its history loads.
+        val selectedUnifiedTarget = unifiedChatTarget
+        if (selectedUnifiedTarget != null && rawText.isNotBlank()) {
+            val pendingAttachments = viewModel.attachments.value
+            viewModel.endSlashSessionForSend()
+            viewModel.setInputText("")
+            viewModel.clearAttachments()
+            unifiedTeamBridge.start(
+                target = selectedUnifiedTarget,
+                prompt = rawText,
+                attachments = pendingAttachments,
+                teams = availableAgentTeams,
+                botRepository = botRepository,
+                providerRepository = providerRepository,
+            )
+            unifiedChatTarget = null
+            releaseComposerAfterSend()
+            return@handler
+        }
         if (viewModel.tryExecuteInputAsSlashCommand(rawText)) {
             viewModel.setInputText("")
             releaseComposerAfterSend()
@@ -2602,7 +2656,12 @@ fun ChatScreen(
                             // stays recognizable under the same Muse face.
                             val topBarSoul by com.openminis.app.agent.SoulStore
                                 .cachedMetadata.collectAsState()
-                            val displayTitle = topBarSoul.name.trim().ifEmpty { stringResource(R.string.app_name) }
+                            val appDisplayName = stringResource(R.string.app_name)
+                            val defaultDisplayTitle = io.github.nanomuse.identity.NanoMuseIdentity.displayName(
+                                topBarSoul.name,
+                                appDisplayName,
+                            )
+                            val displayTitle = botDisplayName?.takeIf { it.isNotBlank() } ?: defaultDisplayTitle
                             val nmPillTitle = if (nmSideChat) {
                                 sessionTitle?.trim()?.ifEmpty { null }
                                     ?: stringResource(R.string.nm_drawer_untitled)
@@ -2637,25 +2696,33 @@ fun ChatScreen(
                                         onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
                                     )
                                 }
-                            } else Text(
-                                text = displayTitle,
-                                fontSize = 16.sp,
-                                lineHeight = 19.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ChatColors.primaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = noFontPad,
+                            } else Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 modifier = Modifier
-                                    // nanoMuse: the name sits in a capsule under the face (Muse's name pill).
                                     .clip(CircleShape)
-                                    // nanoMuse: not userBubble, which is now the
-                                    // white message pill; the capsule keeps a
-                                    // neutral wash.
                                     .background(ChatColors.secondaryBg)
                                     .clickable { io.github.nanomuse.ui.header.openSoulSettings(context) }
                                     .padding(horizontal = 12.dp, vertical = 3.dp),
-                            )
+                            ) {
+                                if (botDisplayName != null) {
+                                    val botIcon = when (botIconKey) {
+                                        "smart_toy" -> Icons.Outlined.SmartToy
+                                        else -> Icons.Default.AutoAwesome
+                                    }
+                                    Icon(botIcon, contentDescription = botIconKey, tint = ChatColors.secondaryText, modifier = Modifier.size(16.dp))
+                                }
+                                Text(
+                                    text = displayTitle,
+                                    fontSize = 16.sp,
+                                    lineHeight = 19.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChatColors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = noFontPad,
+                                )
+                            }
                             // nanoMuse: outside the home shell the status line
                             // takes the model rows' slot; inside the home shell it
                             // is inside the name tag, so the rows stay put.
@@ -2683,7 +2750,10 @@ fun ChatScreen(
                                     .clickable(
                                         interactionSource = modelPickerInteraction,
                                         indication = ripple(),
-                                    ) { showModelPicker = true }
+                                    ) {
+                                        showChatMenu = false
+                                        showModelPicker = true
+                                    }
                                     .padding(horizontal = 4.dp, vertical = 1.dp),
                             ) {
                                 // Line 1: green dot + group name + dropdown arrow (iOS: "● Default ⌄")
@@ -2956,7 +3026,7 @@ fun ChatScreen(
                             )
                         } else
                         IconButton(onClick = { showChatMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.nm_more))
                         }
                         MinisMenu(
                             expanded = showChatMenu,
@@ -2987,6 +3057,16 @@ fun ChatScreen(
                                 },
                                 leadingIcon = {
                                     Icon(Icons.Outlined.Forum, contentDescription = null)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("البوتات والفرق داخل الدردشة") },
+                                onClick = {
+                                    showChatMenu = false
+                                    showUnifiedChatModeSheet = true
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.AccountTree, contentDescription = null)
                                 },
                             )
                             // nanoMuse: the top-bar pill now carries the agent's
@@ -3149,6 +3229,42 @@ fun ChatScreen(
                                             } else {
                                                 s.setEnabled(false)
                                                 nmReplyTts.stop()
+                                            }
+                                        },
+                                    )
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Skydive") },
+                                onClick = {
+                                    val enabled = !skydiveEnabled
+                                    skydiveEnabled = enabled
+                                    SkydiveFeaturePrefs.setEnabled(context, enabled)
+                                    if (!enabled) {
+                                        io.github.nanomuse.hands.SkydiveVoiceController.clearError()
+                                        if (io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                            io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                            com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                            com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                            ComposerInputModePrefs.save(context, voice = false)
+                                        }
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Filled.Mic, contentDescription = null) },
+                                trailingIcon = {
+                                    SettingsSwitch(
+                                        checked = skydiveEnabled,
+                                        onCheckedChange = { enabled ->
+                                            skydiveEnabled = enabled
+                                            SkydiveFeaturePrefs.setEnabled(context, enabled)
+                                            if (!enabled) {
+                                                io.github.nanomuse.hands.SkydiveVoiceController.clearError()
+                                                if (io.github.nanomuse.hands.SkydiveVoiceController.active.value) {
+                                                    io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                                    com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                                    ComposerInputModePrefs.save(context, voice = false)
+                                                }
                                             }
                                         },
                                     )
@@ -4285,7 +4401,7 @@ fun ChatScreen(
                             // in the header says who is talking); a small gap keeps the
                             // turns apart.
                             is FlatChatItem.AssistantHeader -> Column {
-                                if (nmHome != null) Spacer(Modifier.height(6.dp)) else AssistantHeader()
+                                if (nmHome != null) Spacer(Modifier.height(6.dp)) else AssistantHeader(botDisplayName)
                                 // nanoMuse: "From Pixel 8" when the reply was written on another device (C8)
                                 io.github.nanomuse.ui.chat.NmSyncCaption(item.messageId.substringBefore('#'), end = false)
                             }
@@ -4489,25 +4605,30 @@ fun ChatScreen(
                             }
                             // nanoMuse: a provider that could not be reached (or refused the
                             // region, or whose sign-in ran out) is a card, not the socket's text
-                            is FlatChatItem.AssistantError -> io.github.nanomuse.ui.chat.NmProviderErrorOrBanner(
-                                error = item.error,
-                                onRetry = {
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
-                                    safeMutate { viewModel.retryLast() }
-                                },
-                                // nanoMuse: one turn on nanoMuse Cloud after a model of the person's own failed; nothing is switched
-                                onRetryOnCloud = if (viewModel.nmOffersCloudRetry()) ({
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
-                                    safeMutate { viewModel.nmRetryLastOnCloud() }
-                                }) else null,
+                            is FlatChatItem.AssistantError -> CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
                             ) {
-                                InlineErrorBanner(
+                                io.github.nanomuse.ui.chat.NmProviderErrorOrBanner(
                                     error = item.error,
                                     onRetry = {
                                         coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
                                         safeMutate { viewModel.retryLast() }
                                     },
-                                )
+                                    // nanoMuse: one turn on nanoMuse Cloud after a model of the person's own failed; nothing is switched
+                                    onRetryOnCloud = if (viewModel.nmOffersCloudRetry()) ({
+                                        coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                        safeMutate { viewModel.nmRetryLastOnCloud() }
+                                    }) else null,
+                                ) {
+                                    InlineErrorBanner(
+                                        error = item.error,
+                                        onRetry = {
+                                            coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                            safeMutate { viewModel.retryLast() }
+                                        },
+                                        onDismiss = { viewModel.dismissLastInlineError() },
+                                    )
+                                }
                             }
                             is FlatChatItem.AssistantLegacyContent -> BoundsTrackedBlock(
                                 messageId = item.messageId,
@@ -6256,17 +6377,44 @@ fun ChatScreen(
                                             animationSpec = tween(durationMillis = fadeMs),
                                             label = "composerPlaceholder",
                                         ) { idx ->
-                                            Text(
-                                                if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
-                                                // nanoMuse: Muse's pill says just "Message".
-                                                else if (nmPill) stringResource(R.string.nm_composer_placeholder)
-                                                else composerPlaceholderText(idx, soulName.name),
-                                                color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                                                fontSize = 16.5.sp * chatInputFontScale,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
+                                            // [MULTI-AGENT HOOK] Prefer the persisted bot identity for bot chats.
+                                            if (!nmChoosingName && !nmPill && !botDisplayName.isNullOrBlank()) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        "رسالة إلى ",
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+                                                        fontSize = 16.sp * chatInputFontScale,
+                                                        maxLines = 1,
+                                                    )
+                                                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                                                        Text(
+                                                            botDisplayName.orEmpty(),
+                                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                            style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
+                                                            fontSize = 16.sp * chatInputFontScale,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                Text(
+                                                    if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
+                                                    else if (nmPill) stringResource(R.string.nm_composer_placeholder)
+                                                    else composerPlaceholderText(idx, soulName.name),
+                                                    color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                                    style = LocalTextStyle.current.copy(textDirection = TextDirection.ContentOrLtr),
+                                                    fontSize = 16.sp * chatInputFontScale,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
                                     },
                                     colors = OutlinedTextFieldDefaults.colors(
@@ -6341,7 +6489,268 @@ fun ChatScreen(
                             onSend = { performSendOrEnqueue(inputText) },
                         )
                     }
-                    if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
+                    val skydiveActive by io.github.nanomuse.hands.SkydiveVoiceController.active.collectAsState()
+                    LaunchedEffect(skydiveEnabled, skydiveActive) {
+                        if (!skydiveEnabled && skydiveActive) {
+                            io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                            com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                            com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                            ComposerInputModePrefs.save(context, voice = false)
+                        }
+                    }
+                    // nanoMuse: expose framework connection state to Skydive's recovery UI.
+                    val accessibilityConnection by com.openminis.app.accessibility.MinisAccessibilityService.connection.collectAsState()
+                    // nanoMuse: combine the Settings grant, AccessibilityManager and live Flow state.
+                    val accessibilityLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    var accessibilityDiagnosticSnapshot by remember(accessibilityConnection) {
+                        mutableStateOf(
+                            io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                                context,
+                                accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                            ),
+                        )
+                    }
+                    DisposableEffect(accessibilityLifecycleOwner, accessibilityConnection, skydiveActive) {
+                        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME || event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                                accessibilityDiagnosticSnapshot = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                                    context,
+                                    accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                                )
+                            }
+                        }
+                        accessibilityLifecycleOwner.lifecycle.addObserver(observer)
+                        accessibilityDiagnosticSnapshot = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.snapshot(
+                            context,
+                            accessibilityConnection == com.openminis.app.accessibility.AccessibilityConnection.CONNECTED,
+                        )
+                        onDispose { accessibilityLifecycleOwner.lifecycle.removeObserver(observer) }
+                    }
+                    val accessibilityDiagnosticMessage = io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics.userMessage(
+                        context,
+                        accessibilityDiagnosticSnapshot,
+                    )
+                    val skydiveStatus by io.github.nanomuse.hands.SkydiveVoiceController.status.collectAsState()
+                    val skydiveMicStatus by io.github.nanomuse.hands.SkydiveVoiceController.microphoneStatus.collectAsState()
+                    val skydiveTranscript by io.github.nanomuse.hands.SkydiveVoiceController.transcript.collectAsState()
+                    val skydiveStepStatus by io.github.nanomuse.hands.SkydiveVoiceController.stepStatus.collectAsState()
+                    val skydiveError by io.github.nanomuse.hands.SkydiveVoiceController.error.collectAsState()
+                    val skydiveScreenModel by io.github.nanomuse.hands.SkydiveVoiceController.screenModelName.collectAsState()
+                    val skydiveTts by io.github.nanomuse.hands.SkydiveVoiceController.ttsEnabled.collectAsState()
+                    val activeModelEntryId by viewModel.activeEntryId.collectAsState()
+                    val skydiveScope = androidx.compose.runtime.rememberCoroutineScope()
+                    // nanoMuse: keep Skydive controls and terminal readable in either app theme.
+                    val skydiveNavy = Color(0xFF0D1B2A)
+                    val skydiveGold = Color(0xFFD4AF37)
+                    val skydiveWhite = Color(0xFFFFFFFF)
+                    val skydiveSecondary = Color(0xFFCBD5E1)
+                    val skydiveListening = skydiveActive && skydiveMicStatus == "جاري الاستماع…"
+                    if (SkydiveFeaturePrefs.shouldShowEntry(skydiveEnabled)) Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (skydiveActive) "إيقاف · S2" else "Skydive · S2",
+                            // nanoMuse: expose the Skydive revision on its entry control.
+                            color = if (skydiveActive) skydiveNavy else skydiveWhite,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                .background(if (skydiveActive) skydiveGold else skydiveNavy)
+                                .border(1.dp, skydiveGold, RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (skydiveActive) {
+                                        io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                    } else {
+                                        skydiveScope.launch {
+                                            if (ensureMicPermissionFlow()) {
+                                                if (com.openminis.app.speech.SpeechRecognitionManager.state.value != com.openminis.app.speech.RecognitionState.IDLE) {
+                                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                                }
+                                                com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                                ComposerInputModePrefs.save(context, voice = false)
+                                                io.github.nanomuse.hands.SkydiveVoiceController.start(
+                                                    context,
+                                                    viewModel.activeSessionId,
+                                                    activeModelEntryId,
+                                                )
+                                            } else {
+                                                io.github.nanomuse.hands.SkydiveVoiceController.reportStartupError(
+                                                    "لم يُمنح إذن الميكروفون؛ اسمح به لتشغيل Skydive.",
+                                                )
+                                            }
+                                        }
+                                    }
+                                }.padding(horizontal = 5.dp, vertical = 10.dp),
+                        )
+                        if (skydiveActive) {
+                            IconButton(
+                                onClick = {
+                                    io.github.nanomuse.hands.SkydiveVoiceController.stop(context)
+                                    com.openminis.app.speech.SpeechRecognitionManager.cancelRecording()
+                                    com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive = false
+                                    ComposerInputModePrefs.save(context, voice = false)
+                                },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(skydiveGold)
+                                    .border(1.dp, skydiveGold, CircleShape),
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = "إغلاق Skydive والعودة للكتابة", tint = skydiveNavy)
+                            }
+                            Text(
+                                text = if (skydiveTts) "الرد: نطق" else "الرد: صامت",
+                                color = if (skydiveTts) skydiveNavy else skydiveWhite,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(0.78f).clip(RoundedCornerShape(10.dp))
+                                    .background(if (skydiveTts) skydiveGold else skydiveNavy)
+                                    .border(1.dp, skydiveGold, RoundedCornerShape(10.dp))
+                                    .clickable { io.github.nanomuse.hands.SkydiveVoiceController.setTtsEnabled(context, !skydiveTts) }
+                                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
+                    if (skydiveActive && accessibilityDiagnosticSnapshot.phase != io.github.nanomuse.accessibility.AccessibilityServicePhase.CONNECTED) {
+                        // nanoMuse: provide direct recovery routes when Android disconnects Accessibility.
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                                .border(1.dp, skydiveGold.copy(alpha = 0.85f), RoundedCornerShape(12.dp)),
+                            shape = RoundedCornerShape(12.dp),
+                            color = skydiveNavy,
+                            contentColor = skydiveWhite,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(context.getString(com.openminis.app.R.string.nm_accessibility_disconnected), color = skydiveWhite, fontSize = 13.sp)
+                                accessibilityDiagnosticMessage?.let {
+                                    Text(it, color = skydiveWhite, fontSize = 12.sp)
+                                }
+                                Text(context.getString(com.openminis.app.R.string.nm_accessibility_battery_hint), color = skydiveSecondary, fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Text(
+                                        context.getString(com.openminis.app.R.string.nm_accessibility_open_settings),
+                                        color = skydiveGold,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                                        }.padding(vertical = 4.dp),
+                                    )
+                                    Text(
+                                        context.getString(com.openminis.app.R.string.nm_accessibility_battery_settings),
+                                        color = skydiveGold,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.clickable {
+                                            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                                        }.padding(vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // nanoMuse: terminal palette is explicit so status colors never invert with the theme.
+                    if (SkydiveFeaturePrefs.shouldShowCard(skydiveEnabled, skydiveActive, skydiveError.isNotBlank())) {
+                        // nanoMuse: sanitize internal placeholder values before showing Skydive text.
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                                .border(1.dp, skydiveGold.copy(alpha = 0.8f), RoundedCornerShape(14.dp)),
+                            shape = RoundedCornerShape(14.dp),
+                            color = skydiveNavy,
+                            contentColor = skydiveWhite,
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(
+                                        modifier = Modifier.size(9.dp)
+                                            .background(if (skydiveListening) Color(0xFF4ADE80) else skydiveSecondary.copy(alpha = 0.55f), CircleShape),
+                                    )
+                                    Text("الميكروفون", color = skydiveGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(skydiveMicStatus, color = if (skydiveListening) Color(0xFF4ADE80) else skydiveSecondary, fontSize = 13.sp, maxLines = 1)
+                                }
+                                Text("النص المسموع", color = skydiveGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                // nanoMuse: strip internal model placeholders from visible transcript data.
+                                Text(
+                                    text = io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveTranscript).ifBlank { "بانتظار الكلام…" },
+                                    color = skydiveWhite,
+                                    fontSize = 18.sp,
+                                    lineHeight = 25.sp,
+                                    maxLines = 3,
+                                )
+                                Text("الحالة: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveStatus)}", color = skydiveSecondary, fontSize = 12.sp, maxLines = 2)
+                                if (skydiveStepStatus.isNotBlank()) {
+                                    Text("الخطوة الحالية: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveStepStatus)}", color = skydiveSecondary, fontSize = 13.sp, maxLines = 2)
+                                }
+                                if (skydiveError.isNotBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFF4A1B1F),
+                                        contentColor = Color(0xFFFFC4C0),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(start = 9.dp, end = 3.dp, top = 3.dp, bottom = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                "الخطأ: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveError)}",
+                                                color = Color(0xFFFFC4C0),
+                                                fontSize = 13.sp,
+                                                maxLines = 4,
+                                                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                                            )
+                                            IconButton(
+                                                onClick = { io.github.nanomuse.hands.SkydiveVoiceController.clearError() },
+                                                modifier = Modifier.size(30.dp),
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Close,
+                                                    contentDescription = "إغلاق خطأ Skydive",
+                                                    tint = Color(0xFFFFC4C0),
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    // nanoMuse: expose the screen-model cause and a direct route to its picker.
+                                    if (skydiveScreenModel.isNotBlank()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                "نموذج الشاشة: ${io.github.nanomuse.hands.sanitizeHandsDisplayText(skydiveScreenModel)}",
+                                                color = skydiveSecondary,
+                                                fontSize = 12.sp,
+                                                maxLines = 2,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                "تغيير النموذج",
+                                                color = skydiveNavy,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                                    .background(skydiveGold)
+                                                    .clickable {
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_VIEW, Uri.parse(io.github.nanomuse.hands.Hands.DEEP_LINK)),
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive) {
                         com.openminis.app.ui.chat.voice.InlineVoiceInputPanel(
                             providerRepository = providerRepository,
                             inputText = inputText,
@@ -6713,7 +7122,26 @@ fun ChatScreen(
                         // to send/stop whenever hidden or when there is something to send.
                         val nmVoiceToggleAllowed = io.github.nanomuse.speech.NanoMuseSpeechPrefs
                             .shouldShowComposerMic(nmShowVoiceInput, com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive)
-                        val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || !nmVoiceToggleAllowed)
+                        val unifiedRunning = unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.RUNNING ||
+                            unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.CANCELLING
+                        val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || unifiedRunning || !nmVoiceToggleAllowed)
+                        if (unifiedRunning) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    if (unifiedTeamState.lifecycle == com.openminis.app.multiagent.orchestration.RunLifecycleState.CANCELLING) "جارٍ إلغاء التشغيل" else "قيد التشغيل",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                unifiedTeamState.activeHandles.forEach { handle ->
+                                    LtrHandleText(handle, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+                                }
+                                unifiedTeamState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, maxLines = 1) }
+                            }
+                        }
                         if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed && !nmPillBusy) {
                             MicButton(
                                 isRecording = !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
@@ -6745,7 +7173,7 @@ fun ChatScreen(
                         // image-only "look at this" send is impossible.
                         val hasText = inputText.isNotBlank()
                         val hasContent = hasText || attachments.isNotEmpty()
-                        val showStop = isStreaming && !hasContent
+                        val showStop = unifiedRunning || (isStreaming && !hasContent)
                         if (showStop) {
                             // nanoMuse: match the monochrome send button (black disc with
                             // white square in light theme, inverted in dark, matching iOS).
@@ -6754,7 +7182,7 @@ fun ChatScreen(
                                     .size(38.dp)
                                     .background(ChatColors.sendButton, CircleShape)
                                     .clip(CircleShape)
-                                    .clickable { viewModel.cancelStream() },
+                                    .clickable { if (unifiedRunning) unifiedTeamBridge.cancel() else viewModel.cancelStream() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -6767,7 +7195,7 @@ fun ChatScreen(
                         } else {
                             // Streaming with content → Send-into-queue; Idle with content → Send.
                             // Idle without text or attachments → disabled.
-                            val canActivate = hasContent
+                            val canActivate = hasContent && !unifiedRunning
                             // nanoMuse: monochrome send. The palette's sendButton is
                             // white in the dark theme and black in the light one, the
                             // arrow takes the canvas colour; no blue accent.
@@ -7285,6 +7713,27 @@ fun ChatScreen(
             onDismiss = { webAppSheetTarget = null },
         )
     }
+        if (showUnifiedChatModeSheet) {
+            UnifiedChatModeSheet(
+                botRepository = botRepository,
+                teams = availableAgentTeams,
+                onDismiss = { showUnifiedChatModeSheet = false },
+                onSelectTarget = { target ->
+                    unifiedChatTarget = target.trim()
+                    val separator = if (inputText.isBlank() || inputText.endsWith(" ")) "" else "\n"
+                    viewModel.setInputText(inputText + separator + target)
+                    showUnifiedChatModeSheet = false
+                },
+                onManageBots = {
+                    showUnifiedChatModeSheet = false
+                    onOpenBotManager()
+                },
+                onManageTeams = {
+                    showUnifiedChatModeSheet = false
+                    onOpenTeamManager()
+                },
+            )
+        }
     } // CompositionLocalProvider
 }
 
@@ -7463,5 +7912,3 @@ private fun ThinkingLevelSheet(
         }
     }
 }
-
-

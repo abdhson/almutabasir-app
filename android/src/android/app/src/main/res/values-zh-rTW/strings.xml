@@ -290,7 +290,6 @@
     <string name="settings_section_about">關於</string>
     <string name="settings_about_minis">關於 ALMUTABASIR</string>
     <string name="settings_about_subtitle">版本與專案資訊</string>
-    <string name="settings_privacy_policy">隱私權政策</string>
     <string name="settings_feedback">意見回饋</string>
     <string name="settings_submit_github_issues">回報 GitHub Issues</string>
     <string name="settings_feedback_telegram">意見回饋（Telegram）</string>

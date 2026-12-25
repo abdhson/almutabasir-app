@@ -143,6 +143,8 @@ class HandsLoopWatch(private val noteAt: Int = NOTE_AT, private val stopAt: Int 
             is HandsAction.Scroll -> b is HandsAction.Scroll && a.direction == b.direction
             is HandsAction.InputText -> b is HandsAction.InputText && a.text == b.text
             is HandsAction.OpenApp -> b is HandsAction.OpenApp && a.appName.equals(b.appName, ignoreCase = true)
+            is HandsAction.OpenSettings -> b is HandsAction.OpenSettings && a.target == b.target && a.packageName == b.packageName
+            is HandsAction.CopyText -> b is HandsAction.CopyText && a.text == b.text
             is HandsAction.Wait -> b is HandsAction.Wait
             HandsAction.KeyboardEnter, HandsAction.Back, HandsAction.Home -> a === b
             is HandsAction.TakeOver, is HandsAction.AskUser, is HandsAction.Status -> false

@@ -57,13 +57,19 @@ data class SessionTailRow(
 @Dao
 interface ChatDao {
     // Sessions
-    @Query("SELECT * FROM sessions ORDER BY updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY updated_at DESC")
     fun observeSessions(): Flow<List<ChatSessionEntity>>
 
-    @Query("SELECT * FROM sessions ORDER BY updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY updated_at DESC")
     suspend fun listSessions(): List<ChatSessionEntity>
 
-    @Query("SELECT * FROM sessions WHERE id = :id")
+    // Internal ID lookup intentionally does not apply the navigation list filter.
+    // Lab sessions stay hidden from lists but remain readable by ChatViewModel.
+    @Query("SELECT * FROM sessions WHERE id = :id LIMIT 1")
+    suspend fun getSessionById(id: String): ChatSessionEntity?
+
+    /** Legacy DAO callers retain the same unrestricted ID semantics. */
+    @Query("SELECT * FROM sessions WHERE id = :id LIMIT 1")
     suspend fun getSession(id: String): ChatSessionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -90,11 +96,22 @@ interface ChatDao {
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: String)
 
+    @Query("SELECT * FROM sessions WHERE bot_id = :botId ORDER BY updated_at DESC")
+    suspend fun listSessionsForBot(botId: String): List<ChatSessionEntity>
+
+    @Query("DELETE FROM messages WHERE session_id IN (SELECT id FROM sessions WHERE bot_id = :botId)")
+    suspend fun deleteMessagesForBot(botId: String)
+
+    @Query("DELETE FROM sessions WHERE bot_id = :botId")
+    suspend fun deleteSessionsForBot(botId: String)
+
     // Full-text search across session titles and message content
     @Query("""
         SELECT DISTINCT s.* FROM sessions s
         LEFT JOIN messages m ON m.session_id = s.id
-        WHERE s.title LIKE :pattern OR m.parts_json LIKE :pattern
+        WHERE (s.source IS NULL OR s.source != 'bot_lab')
+          AND s.id NOT GLOB '__lab__*'
+          AND (s.title LIKE :pattern OR m.parts_json LIKE :pattern)
         ORDER BY s.updated_at DESC
     """)
     suspend fun searchSessions(pattern: String): List<ChatSessionEntity>
@@ -356,7 +373,7 @@ interface ChatDao {
     suspend fun updateLastAssistantError(sessionId: String, errorInfo: String?)
 
     // Pinned sessions first, then by updated_at
-    @Query("SELECT * FROM sessions ORDER BY CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END, pinned_at DESC, updated_at DESC")
+    @Query("SELECT * FROM sessions WHERE (source IS NULL OR source != 'bot_lab') AND id NOT GLOB '__lab__*' ORDER BY CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END, pinned_at DESC, updated_at DESC")
     fun observeSessionsSorted(): Flow<List<ChatSessionEntity>>
 
     // Compact markers — session-scoped archival summaries. "Append-only": rows

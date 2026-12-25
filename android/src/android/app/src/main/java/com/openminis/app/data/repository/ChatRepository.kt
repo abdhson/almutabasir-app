@@ -42,7 +42,7 @@ class ChatRepository(internal val dao: ChatDao) {
         return session
     }
 
-    suspend fun getSession(id: String): ChatSessionEntity? = dao.getSession(id)
+    suspend fun getSession(id: String): ChatSessionEntity? = dao.getSessionById(id)
 
     /** All persisted token_usage JSON strings for a session (one per LLM call). */
     suspend fun sessionTokenUsages(sessionId: String): List<String> = dao.tokenUsages(sessionId)
@@ -476,7 +476,10 @@ class ChatRepository(internal val dao: ChatDao) {
         startMs: Long?,
         endMs: Long?,
     ): List<SessionMeta> {
-        val conditions = mutableListOf<String>()
+        val conditions = mutableListOf(
+            "(s.source IS NULL OR s.source != 'bot_lab')",
+            "s.id NOT GLOB '__lab__*'",
+        )
         val args = mutableListOf<Any>()
 
         if (!sessionIds.isNullOrEmpty()) {
@@ -552,7 +555,10 @@ class ChatRepository(internal val dao: ChatDao) {
         endMs: Long?,
     ): List<MessageSearchMatch> {
         if (keywords.isEmpty()) return emptyList()
-        val conditions = mutableListOf<String>()
+        val conditions = mutableListOf(
+            "EXISTS (SELECT 1 FROM sessions s WHERE s.id = m.session_id " +
+                "AND (s.source IS NULL OR s.source != 'bot_lab') AND s.id NOT GLOB '__lab__*')",
+        )
         val args = mutableListOf<Any>()
 
         for (kw in keywords) {

@@ -284,7 +284,6 @@
     <string name="settings_section_about">À propos</string>
     <string name="settings_about_minis">À propos de ALMUTABASIR</string>
     <string name="settings_about_subtitle">Version et informations sur le projet</string>
-    <string name="settings_privacy_policy">Politique de confidentialité</string>
     <string name="settings_feedback">Commentaires</string>
     <string name="settings_submit_github_issues">Soumettre un GitHub Issue</string>
     <string name="settings_feedback_telegram">Retour (Telegram)</string>

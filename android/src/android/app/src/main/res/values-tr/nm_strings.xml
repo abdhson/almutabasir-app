@@ -488,7 +488,7 @@
     <string name="nm_avatar_share_subtitle">Bir kart seç. Sistemin paylaşım sayfasıyla gönderilir.</string>
     <string name="nm_avatar_share_system">Paylaş</string>
     <string name="nm_avatar_share_bubble">Merhaba, ben %1$s, kişisel bir yapay zekâ ajanıyım. ALMUTABASIR ile tanış: açık kaynak, telefonunda çalışır.</string>
-    <string name="nm_avatar_share_tagline">Kişisel yapay zekâ ajanın, açık kaynak · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Kişisel yapay zekâ ajanın, açık kaynak · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Görsel ve video modelleri</string>
@@ -895,7 +895,6 @@
     <string name="nm_data_delete_confirm">Sohbetlerinin kaydı ve saklanan eğitim turları sunucudan kaldırılır. Bu geri alınamaz.</string>
     <string name="nm_data_deleted">Silindi: kayıttan %1$d tur, %2$d dosya, %3$d eğitim turu.</string>
     <string name="nm_data_sign_in">Kullanmak için ALMUTABASIR Cloud’da oturum aç.</string>
-    <string name="nm_data_privacy">Gizlilik politikası</string>
     <string name="nm_data_status_on">Açık</string>
     <string name="nm_data_status_off">Kapalı</string>
     <string name="nm_data_turns">%1$d tur</string>
@@ -1538,4 +1537,37 @@
     <string name="nm_backup_local_exporting">Yerel yedek oluşturuluyor…</string>
     <string name="nm_backup_local_export_saved">Yerel yedek kaydedildi</string>
     <string name="nm_backup_local_export_failed">Yerel yedek kaydedilemedi: %1$s</string>
+    <string name="nm_accessibility_disconnected">Erişilebilirlik hizmeti bağlantısı kesildi. Ekranı kontrol etmek için yeniden etkinleştirin.</string>
+    <string name="nm_accessibility_battery_hint">Arka planda kullanım için uygulamanın pil kısıtlaması olmadan çalışmasına izin verin.</string>
+    <string name="nm_accessibility_open_settings">Erişilebilirlik ayarlarını aç</string>
+    <string name="nm_accessibility_battery_settings">Pil ayarları</string>
+    <string name="nm_accessibility_diag_grant_off">Android artık erişilebilirlik hizmetini etkin olarak listelemiyor. Erişilebilirlik ayarlarından yeniden etkinleştirin.</string>
+    <string name="nm_accessibility_diag_manager_off">Android, erişilebilirliğin kapalı olduğunu bildiriyor. Ayarları kontrol edin.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android hizmet bağlantısını henüz doğrulamadı. Biraz bekleyin veya erişilebilirlik ayarlarını kontrol edin.</string>
+    <string name="nm_accessibility_diag_unbound">Android erişilebilirlik hizmetinin bağlantısını kesti. Yeniden bağlanmaya çalışıyor olabilir.</string>
+    <string name="nm_accessibility_diag_destroyed">Android erişilebilirlik hizmetini durdurdu. Yeniden bağlanabilir; bağlanmazsa uygulamayı yeniden açın veya ayarları kontrol edin.</string>
+    <string name="nm_accessibility_diag_exception">Hizmet dahili bir hata nedeniyle durdu. Ekran içeriği ve hata metni kaydedilmedi.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">%1$d of %2$d models match</string>
+    <string name="nm_models_total_count">%1$d models</string>
+    <string name="nm_models_filter_all">All</string>
+    <string name="nm_models_filter_favorites">Favorites</string>
+    <string name="nm_models_filter_vision">Vision</string>
+    <string name="nm_models_filter_audio">Audio</string>
+    <string name="nm_models_filter_free">Free</string>
+    <string name="nm_models_filter_all_providers">All providers</string>
+    <string name="nm_models_favorites_section">Favorites and pinned</string>
+    <string name="nm_models_favorites_empty">Tap the star beside any model to pin it here.</string>
+    <string name="nm_models_pin">Pin to favorites</string>
+    <string name="nm_models_unpin">Remove from favorites</string>
+    <string name="nm_models_badge_free">Free</string>
+    <string name="settings_root_intro">Manage models, screen control, identity, privacy, and advanced tools from one place.</string>
+    <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
+    <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
+    <string name="soul_lang_ar">Arabic</string>
 </resources>

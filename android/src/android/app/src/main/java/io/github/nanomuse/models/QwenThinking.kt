@@ -14,8 +14,12 @@ object QwenThinking {
         "qwen3.8-max-2026-09-02",
     )
 
+    private fun isOmniFlash(modelId: String): Boolean =
+        modelId.lowercase(Locale.ROOT).substringBefore(':') == "qwen/qwen3.8-omni-flash"
+
     fun applyOff(modelId: String, body: JSONObject) {
-        if (modelId.lowercase(Locale.ROOT) !in hybridMaxModels) return
+        val normalized = modelId.lowercase(Locale.ROOT)
+        if (normalized !in hybridMaxModels && !isOmniFlash(modelId)) return
         body.put("enable_thinking", false)
         val extra = body.optJSONObject("extra_body") ?: JSONObject()
         extra.put("enable_thinking", false)

@@ -261,6 +261,7 @@ class ToolOverlayController(private val context: Context) {
                 y = metrics.heightPixels - approxOverlayHeight - approxNavBar - padding
             }
         }
+        clampOverlayPosition(params)
         layoutParams = params
         attachTouchListener(container, params)
         windowManager.addView(container, params)
@@ -616,6 +617,7 @@ class ToolOverlayController(private val context: Context) {
                     if (dragging) {
                         params.x = startParamX + dx
                         params.y = startParamY + dy
+                        clampOverlayPosition(params)
                         try {
                             windowManager.updateViewLayout(target, params)
                         } catch (e: Throwable) {
@@ -626,6 +628,7 @@ class ToolOverlayController(private val context: Context) {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (dragging) {
+                        clampOverlayPosition(params)
                         backgroundRepo.setOverlayPosition(params.x, params.y)
                     } else {
                         onTap()
@@ -702,6 +705,14 @@ class ToolOverlayController(private val context: Context) {
         return (dm.widthPixels * CAPSULE_WIDTH_FRACTION).toInt()
             .coerceAtMost(cap)
             .coerceAtLeast(dpToPx(CAPSULE_WIDTH_FLOOR_DP))
+    }
+
+    private fun clampOverlayPosition(params: WindowManager.LayoutParams) {
+        val metrics = context.resources.displayMetrics
+        val width = if (params.width > 0) params.width else fixedCapsuleWidthPx()
+        val height = if (params.height > 0) params.height else dpToPx(CAPSULE_HEIGHT_DP)
+        params.x = params.x.coerceIn(0, (metrics.widthPixels - width).coerceAtLeast(0))
+        params.y = params.y.coerceIn(0, (metrics.heightPixels - height).coerceAtLeast(0))
     }
 
     /**

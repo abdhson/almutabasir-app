@@ -289,7 +289,6 @@
     <string name="settings_section_about">Tentang</string>
     <string name="settings_about_minis">Tentang ALMUTABASIR</string>
     <string name="settings_about_subtitle">Versi dan info proyek</string>
-    <string name="settings_privacy_policy">Kebijakan Privasi</string>
     <string name="settings_feedback">Masukan</string>
     <string name="settings_submit_github_issues">Kirim GitHub Issue</string>
     <string name="settings_feedback_telegram">Masukan (Telegram)</string>

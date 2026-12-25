@@ -72,8 +72,6 @@ import kotlinx.coroutines.launch
 const val ROUTE_CLOUD_SIGN_IN = "nanomuse/cloud/sign-in"
 const val ROUTE_CLOUD_ACCOUNT = "nanomuse/cloud/account"
 
-private const val CLOUD_DOC_URL = "https://github.com/nano-muse/nanoMuse/blob/main/docs/cloud.md"
-
 /**
  * Sign in to nanoMuse Cloud: a mainland phone number (the code comes by SMS) or an e-mail
  * address, then the code it receives — or the account's password. The code box is marked as a
@@ -107,6 +105,19 @@ fun CloudSignInScreen(
     var serverOpen by remember { mutableStateOf(!RelayAddress.isDefault(NanoMuseCloud.baseUrl(context))) }
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MuseTones.surface,
+        unfocusedContainerColor = MuseTones.surface,
+        disabledContainerColor = MuseTones.surface,
+        focusedBorderColor = MuseTones.action,
+        unfocusedBorderColor = MuseTones.hairline,
+        disabledBorderColor = MuseTones.hairline.copy(alpha = 0.55f),
+        cursorColor = MuseTones.action,
+        focusedLabelColor = MuseTones.action,
+        unfocusedLabelColor = muted,
+        focusedTextColor = onSurface,
+        unfocusedTextColor = onSurface,
+    )
     // a number the relay cannot text: said here, before the code is asked for (item 8)
     val phoneAbroad = SignInIdentifier.phoneOutsideMainland(identifier)
 
@@ -181,7 +192,7 @@ fun CloudSignInScreen(
     }
 
     Scaffold(
-        containerColor = MuseTones.surface,
+        containerColor = MuseTones.canvas,
         topBar = {
             MuseTopAppBar(
                 title = {},
@@ -269,11 +280,7 @@ fun CloudSignInScreen(
                 ),
                 keyboardActions = KeyboardActions(onSend = { sendCode() }),
                 shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MuseTones.action,
-                    cursorColor = MuseTones.action,
-                    focusedLabelColor = MuseTones.action,
-                ),
+                colors = fieldColors,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentType = ContentType.Username + ContentType.PhoneNumber + ContentType.EmailAddress },
@@ -309,11 +316,7 @@ fun CloudSignInScreen(
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MuseTones.action,
-                        cursorColor = MuseTones.action,
-                        focusedLabelColor = MuseTones.action,
-                    ),
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))
@@ -330,11 +333,7 @@ fun CloudSignInScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { verify() }),
                     shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MuseTones.action,
-                        cursorColor = MuseTones.action,
-                        focusedLabelColor = MuseTones.action,
-                    ),
+                    colors = fieldColors,
                     modifier = Modifier
                         .weight(1f)
                         .semantics { contentType = ContentType.SmsOtpCode },
@@ -375,11 +374,7 @@ fun CloudSignInScreen(
                         enabled = !verifying,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                         shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MuseTones.action,
-                            cursorColor = MuseTones.action,
-                            focusedLabelColor = MuseTones.action,
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -411,7 +406,12 @@ fun CloudSignInScreen(
                 onClick = { submit() },
                 enabled = canSubmit,
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = MuseTones.action, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MuseTones.action,
+                    contentColor = MuseTones.canvas,
+                    disabledContainerColor = MuseTones.canvas,
+                    disabledContentColor = muted,
+                ),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) {
                 if (verifying) {
@@ -432,12 +432,6 @@ fun CloudSignInScreen(
                 color = muted,
                 textAlign = TextAlign.Center,
             )
-            TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CLOUD_DOC_URL))) } }) {
-                Text(stringResource(R.string.nm_setup_learn_more), color = MuseTones.action, fontSize = 12.sp)
-            }
-            // What signing in is, and is not: free, community, non-profit — said where the
-            // decision is made, not only on the account page afterwards.
-            CommunityNoticeCard(inset = 0.dp)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -554,13 +548,13 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit) {
     }
 }
 
-/** One half of the code / password switch: a pill that is white when chosen. */
+/** One half of the code / password switch: a navy pill with a quiet gold active state. */
 @Composable
 private fun ModeTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) MuseTones.surface else Color.Transparent)
+            .background(if (selected) MuseTones.action.copy(alpha = 0.18f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -569,7 +563,7 @@ private fun ModeTab(label: String, selected: Boolean, modifier: Modifier = Modif
             text = label,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MuseTones.action else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

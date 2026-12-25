@@ -1,6 +1,5 @@
 package io.github.nanomuse.ui.cloud
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
-import com.openminis.app.ui.components.openExternalUrl
 import io.github.nanomuse.cloud.NanoMuseCloud
 import io.github.nanomuse.ui.home.MuseTones
 import io.github.nanomuse.ui.muse.MuseCaption
@@ -89,18 +87,8 @@ fun DataControlsScreen(
         ) {
             Spacer(Modifier.height(8.dp))
             val a = account
-            val privacy = a?.privacyUrl?.takeIf { it.isNotBlank() } ?: NanoMuseCloud.PRIVACY_URL
             val record = a?.record?.takeIf { signedIn && it.on }
             MuseCaption(text = stringResource(R.string.nm_sync_local_only))
-            Text(
-                text = stringResource(R.string.nm_data_privacy),
-                style = MaterialTheme.typography.bodySmall,
-                color = MuseTones.action,
-                modifier = Modifier
-                    .padding(horizontal = 32.dp)
-                    .clickable { openExternalUrl(context, privacy) }
-                    .padding(vertical = 4.dp),
-            )
 
             val held = maxOf(a?.samples ?: 0, record?.turns ?: 0)
             if (signedIn && held > 0) {

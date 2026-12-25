@@ -136,12 +136,12 @@ fun MuseDisc(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     }
 }
 
-/** A white card of rows on Muse's grey canvas. */
+/** A compact themed card of rows on Muse's canvas. */
 @Composable
 fun MuseCard(modifier: Modifier = Modifier, inset: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         color = MuseTones.surface,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(12.dp),
         tonalElevation = 0.dp,
         shadowElevation = if (MuseTones.isDark) 0.dp else 3.dp,
         border = BorderStroke(1.dp, MuseTones.hairline.copy(alpha = 0.8f)),

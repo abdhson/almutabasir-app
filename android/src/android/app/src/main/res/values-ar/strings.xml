@@ -44,7 +44,10 @@
     <string name="abc_shareactionprovider_share_with">مشاركة مع</string>
     <string name="abc_shareactionprovider_share_with_application">مشاركة مع %s</string>
     <string name="abc_toolbar_collapse_description">تصغير</string>
-    <string name="about_github_repository">مستودع GitHub</string>
+    <string name="about_github_repository">روابط المالك</string>
+    <string name="about_telegram">تيليجرام</string>
+    <string name="about_tiktok">تيك توك</string>
+    <string name="about_facebook">فيسبوك</string>
     <string name="about_links">الروابط</string>
     <string name="about_minis_tagline">مساعد ذكاء اصطناعي شخصي قيد التطوير النشط لأجهزتك. استخدم مفاتيح API الخاصة بك؛ لا يتضمن ملف APK هذا أي نموذج ذكاء اصطناعي.</string>
     <string name="about_title">حول التطبيق</string>
@@ -1286,7 +1289,7 @@
     <string name="nm_cloud_ev_sign_out">تم تسجيل الخروج</string>
     <string name="nm_cloud_ev_sign_out_all">تم تسجيل الخروج من جميع الأجهزة</string>
     <string name="nm_cloud_ev_upstream_error">أعاد موفّر النموذج خطأً</string>
-    <string name="nm_cloud_fine_print">يحفظ الخادم معرّف الحساب ومعرّفًا مقنّعًا وإحصاءات الاستخدام واسم وكيلك ومظهره. توضّح سياسة الخصوصية بقية التفاصيل وما يمكنك تعطيله.</string>
+    <string name="nm_cloud_fine_print">يحفظ الخادم معرّف الحساب ومعرّفًا مقنّعًا وإحصاءات الاستخدام واسم وكيلك ومظهره لتشغيل الخدمة.</string>
     <string name="nm_cloud_forgot_password">نسيت كلمة المرور؟ سجّل الدخول بالرمز</string>
     <string name="nm_cloud_how_it_works">تعمل سحابة المُتَبَصِّر كموفّر عادي في التطبيق. تظهر نماذجها ضمن الموفّرين ويمكن دمجها مع موفّراتك في مجموعة نماذج.</string>
     <string name="nm_cloud_identifier">أدخل بريدك الإلكتروني</string>
@@ -1449,7 +1452,7 @@
     <string name="nm_connectors_how_key">يتطلب مفتاحًا من الخدمة: %1$s. يُحفظ المفتاح في مدخل MCP على هذا الهاتف فقط.</string>
     <string name="nm_connectors_how_none">متاح للجميع؛ لا يلزم تسجيل الدخول.</string>
     <string name="nm_connectors_how_oauth">سجّل الدخول باستخدام حساب %1$s في المتصفح؛ ويسجّل ALMUTABASIR نفسه لدى الخدمة، فلا حاجة إلى إدخال أي شيء. يبقى الرمز المميز على هذا الهاتف.</string>
-    <string name="nm_connectors_intro">أتح للوكيل الوصول إلى الخدمات التي تستخدمها. كل موصل هو خادم MCP بعيد خاص بمزوّد الخدمة؛ ويتطلب معظمها تسجيل الدخول باستخدام حسابك الحالي، بينما يتطلب بعضها مفتاحًا. الخدمة المتصلة هي مدخل خادم MCP يمكن للوكيل استخدامه في أي محادثة.</string>
+    <string name="nm_connectors_intro">اربط المُتَبَصِّر بخدماتك المفضلة ليقرأ البيانات أو ينفذ المهام فيها مباشرةً داخل المحادثة. معظم الموصلات تعمل بتسجيل الدخول المعتاد أو بمفتاح وصول يُحفظ محليًا على هاتفك.</string>
     <string name="nm_connectors_key_placeholder">ألصق المفتاح</string>
     <string name="nm_connectors_manage">الإدارة في MCP</string>
     <string name="nm_connectors_needs_sign_in">يلزم تسجيل الدخول</string>
@@ -1480,7 +1483,6 @@
     <string name="nm_data_kept">حُفظ %1$d دورًا حتى الآن.</string>
     <string name="nm_data_off_toast">متوقف. لن تُضاف أي بيانات أخرى إلى مجموعة التدريب.</string>
     <string name="nm_data_on_toast">مفعّل. يمكنك إيقافه هنا في أي وقت.</string>
-    <string name="nm_data_privacy">سياسة الخصوصية</string>
     <string name="nm_data_record_empty">لا يحتوي السجل على أي بيانات لهذا الحساب حتى الآن.</string>
     <string name="nm_data_record_held">يحتوي السجل على %1$d دورًا لهذا الحساب (%2$d منها نُفّذ باستخدام مفاتيحك الخاصة)، و%3$d صورة.</string>
     <string name="nm_data_record_keep_days">يحتفظ هذا المرحّل بالدور لمدة %1$d يومًا.</string>
@@ -2782,6 +2784,14 @@
     <string name="settings_hub_memory_data">الذاكرة والبيانات</string>
     <string name="settings_hub_models_services">النماذج والخدمات</string>
     <string name="settings_hub_personalization">التخصيص</string>
+    <string name="settings_hub_intelligence">الذكاء والمزوّدات</string>
+    <string name="settings_hub_control_voice">التحكم والصوت</string>
+    <string name="settings_hub_identity_appearance">الهوية والمظهر</string>
+    <string name="settings_hub_privacy_memory">الخصوصية والذاكرة</string>
+    <string name="settings_hub_intelligence_subtitle">الموفّرون والنماذج واستخدام السحابة</string>
+    <string name="settings_hub_control_voice_subtitle">اللمس والصوت والوصول إلى الجهاز</string>
+    <string name="settings_hub_identity_appearance_subtitle">الهوية والصورة والمظهر واللغة</string>
+    <string name="settings_hub_privacy_memory_subtitle">الذاكرة والأمان وبياناتك</string>
     <string name="settings_hub_privacy_security">الخصوصية والأمان</string>
     <string name="settings_hub_results">نتائج البحث</string>
     <string name="settings_hub_search_hint">ابحث داخل الإعدادات</string>
@@ -2804,7 +2814,6 @@
     <string name="settings_mount_external_folders">إرفاق مجلدات خارجية</string>
     <string name="settings_mount_external_folders_subtitle">ربط المجلدات المحددة ضمن /var/almutabasir/mounts/</string>
     <string name="settings_permissions_subtitle">التحكم في وصول Agent إلى الميزات الحساسة للخصوصية</string>
-    <string name="settings_privacy_policy">سياسة الخصوصية</string>
     <string name="settings_section_about">حول</string>
     <string name="settings_section_agent_runtime">بيئة تشغيل الوكيل</string>
     <string name="settings_section_appearance">المظهر</string>
@@ -3279,7 +3288,7 @@
     <string name="webpreview_stop">إيقاف التحميل</string>
     <string name="nm_sync_local_only">لا يزامن التطبيق سجل المحادثات ولا يرفعه كنسخة حساب؛ تُرسل الرسائل إلى خدمة النموذج المختارة فقط لمعالجة الطلب والرد.</string>
 
-    <!-- nanoMuse: Ideas card text restored from the supplied Almutabasir APK reference. -->
+    <!-- ALMUTABASIR: Ideas card text restored from the supplied reference. -->
     <string name="nm_ideas_section_travel_title" formatted="false">السفر والتنقّل</string>
     <string name="nm_ideas_item_palestine_free_title" formatted="false">فلسطين عربية، وستبقى عربية وحرّة</string>
     <string name="nm_ideas_item_palestine_free_body" formatted="false">أصوغ لك رسالة قصيرة تعبّر عن محبة فلسطين والتطلع إلى الحرية والكرامة بلغة إنسانية.</string>
@@ -3344,4 +3353,33 @@
     <string name="nm_ideas_item_event_plan_body" formatted="false">بعد معرفة الموعد وعدد الحضور والميزانية، أعد لك تسلسلًا زمنيًا وقائمة مشتريات ودعوة جاهزة للمراجعة والإرسال.</string>
     <string name="nm_ideas_item_phone_cleanup_title" formatted="false">أساعدك في مراجعة الملفات الكبيرة والمكررة وتنظيم مساحة العمل بأمان.</string>
     <string name="nm_ideas_item_phone_cleanup_body" formatted="false">أعرض الملفات الكبيرة والمكررة والقديمة أولًا في قائمة واضحة؛ لا أحذف شيئًا قبل موافقتك، ويمكن نقل ما تريد الاحتفاظ به إلى المكتبة.</string>
+    <string name="nm_accessibility_diag_grant_off">لم يعد Android يعرض خدمة إمكانية الوصول كخدمة مفعّلة. أعد تفعيلها من إعدادات إمكانية الوصول.</string>
+    <string name="nm_accessibility_diag_manager_off">يعرض Android أن إمكانية الوصول متوقفة. تحقّق من إعداداتها.</string>
+    <string name="nm_accessibility_diag_reconnecting">لم يؤكد Android اتصال الخدمة بعد. انتظر قليلاً أو تحقّق من إعدادات إمكانية الوصول.</string>
+    <string name="nm_accessibility_diag_unbound">فصل Android خدمة إمكانية الوصول. قد يحاول إعادة الاتصال.</string>
+    <string name="nm_accessibility_diag_destroyed">أوقف Android خدمة إمكانية الوصول. قد يعيد تشغيلها؛ إن لم تفعل، أعد فتح التطبيق أو راجع الإعدادات.</string>
+    <string name="nm_accessibility_diag_exception">توقفت الخدمة بسبب خطأ داخلي. لم يُحفظ محتوى الشاشة أو نص الخطأ.</string>
+    <string name="nm_library_quick_access_title">وصول سريع</string>
+    <string name="nm_library_quick_access_intro">الأفكار والخلاصة والأهداف موجودة هنا للوصول السريع، من دون ازدحام الشريط السفلي.</string>
+    <string name="nm_ideas_intro">استكشف اقتراحات عملية يمكنك إرسالها إلى المحادثة أو تحويلها إلى روتين أو هدف.</string>
+    <string name="nm_feed_quick_intro">خلاصة قصيرة تجمع ما يستحق انتباهك من ذاكرتك ومحادثاتك وأهدافك.</string>
+    <string name="nm_goals_intro">أنشئ أهدافك وتابع تقدمك وروتيناتك في مكان واحد.</string>
+    <string name="nm_back_to_library">العودة إلى المكتبة</string>
+    <string name="nm_models_results_count">%1$d من %2$d نموذج مطابق</string>
+    <string name="nm_models_total_count">%1$d نموذج</string>
+    <string name="nm_models_filter_all">الكل</string>
+    <string name="nm_models_filter_favorites">المفضلة</string>
+    <string name="nm_models_filter_vision">نماذج الرؤية</string>
+    <string name="nm_models_filter_audio">نماذج الصوت</string>
+    <string name="nm_models_filter_free">مجانية</string>
+    <string name="nm_models_filter_all_providers">كل المزوّدين</string>
+    <string name="nm_models_favorites_section">المفضلة والمثبتة</string>
+    <string name="nm_models_favorites_empty">اضغط على أيقونة النجمة بجانب أي نموذج لتثبيته هنا.</string>
+    <string name="nm_models_pin">تثبيت في المفضلة</string>
+    <string name="nm_models_unpin">إزالة من المفضلة</string>
+    <string name="nm_models_badge_free">مجاني</string>
+    <string name="settings_root_intro">تحكّم في النماذج والتحكم بالشاشة والهوية والخصوصية والأدوات المتقدمة من مكان واحد.</string>
+    <string name="settings_hub_intelligence_intro">أضف مزوّدي الذكاء الاصطناعي، ونظّم مجموعات النماذج، واختر النموذج المناسب لكل مهمة.</string>
+    <string name="settings_hub_control_voice_intro">اضبط التحكم باللمس والصوت والعمل في الخلفية وأذونات الجهاز للوصول السلس.</string>
+    <string name="soul_lang_ar">العربية</string>
 </resources>

@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal fun interface HandsStopTarget {
     fun requestStop(reason: String)
+
+    /** Replace the current voice goal without ending the run or dismissing its capsule. */
+    fun requestVoicePreemption(command: String): Boolean = false
 }
 
 /**
@@ -30,9 +33,9 @@ internal fun interface HandsStopTarget {
  * prerequisites hold, the agent gets `nanomuse-hands` — a screenshot-driven operator that taps,
  * types and swipes in the apps that have no API — as the last rung of the ladder.
  *
- * The eyes are the screenshot alone: no accessibility tree is read for perception. The
- * accessibility service is the hand (gestures, the screenshot itself, the focused field to
- * type into) and nothing more.
+ * Normal Hands grounds actions in screenshots. Skydive voice additionally sends a compact list
+ * of visible interactive labels, never editable field values; the current screenshot remains
+ * authoritative. The accessibility service performs gestures and supplies the focused field.
  */
 object Hands {
     private const val PREFS = "nanomuse"
@@ -169,6 +172,14 @@ object Hands {
 
     /** Usable right now: switched on and every prerequisite in place. */
     fun usable(context: Context): Boolean = enabled(context) && readiness(context).canStart
+
+    /** One line saying why the screen cannot be operated now, or null when it can. */
+    fun unavailableReason(context: Context): String? {
+        if (!enabled(context)) return "تشغيل الشاشة (Hands) مغلق؛ فعّله من الإعدادات ← Hands"
+        val r = readiness(context)
+        if (r.canStart) return null
+        return "Hands غير جاهز: " + r.missing().joinToString("، ")
+    }
 
     // ── the screen model ───────────────────────────────────────────────────
 
@@ -317,6 +328,13 @@ object Hands {
         return true
     }
 
+    /** Send a new spoken goal to the same session's live operator, preserving its capsule. */
+    fun preemptCurrentForSession(sessionId: String, command: String): Boolean {
+        if (command.isBlank()) return false
+        val run = current?.takeIf { it.sessionId == sessionId } ?: return false
+        return run.target.requestVoicePreemption(command.trim().take(700))
+    }
+
     // ── what the agent is told ─────────────────────────────────────────────
 
     /**
@@ -334,7 +352,7 @@ object Hands {
             append("A task is rarely all screen. Find the number with a command and the button with the screen. The app checks permission before acting.\n")
             if (on && r.canStart) {
                 val appArgument = if (r.backgroundScreen) "--app \"<app name or package>\"" else "[--app \"<app name>\"]"
-                append("Use `hands_run` when it is available. Give it one clear task and the app name or package for a background screen run. ")
+                append("Use `hands_run` when it is available. For an explicit request to control Android, open settings, manage an app, or act on visible screen content, call it directly in the same response instead of claiming the task cannot be done in chat. Preserve the app and exact goal named by the user. Give it one clear task and the app name or package for a background screen run. ")
                 append("The equivalent CLI is `nanomuse-hands run --task \"<one clear task>\" $appArgument` ")
                 append("(screen model: ${r.model?.label}). It looks at screenshots, never the accessibility tree, and taps, types and swipes. ")
                 if (r.backgroundScreen) {

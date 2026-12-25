@@ -471,7 +471,7 @@
     <string name="nm_avatar_share_subtitle">選一張卡片，用系統分享送出。</string>
     <string name="nm_avatar_share_system">分享</string>
     <string name="nm_avatar_share_bubble">你好，我是你的個人 AI 智慧體%1$s。ALMUTABASIR：開源、在手機上本地執行。</string>
-    <string name="nm_avatar_share_tagline">你的個人 AI 智慧體，開源 · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">你的個人 AI 智慧體，開源 · t.me/master_abdo</string>
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">圖像與影片模型</string>
     <string name="nm_media_intro">三個模型，各自單獨選擇：和你對話的對話模型、畫形象和圖片的圖像模型、讓形象動起來的影片模型。一把阿里雲百煉的 key 三個全包。</string>
@@ -869,7 +869,6 @@
     <string name="nm_data_delete_confirm">你的對話記錄和已保存的訓練輪次會從伺服器上刪除，無法復原。</string>
     <string name="nm_data_deleted">已刪除：記錄 %1$d 輪、檔案 %2$d 個、訓練輪次 %3$d 輪。</string>
     <string name="nm_data_sign_in">登入 ALMUTABASIR Cloud 後可用。</string>
-    <string name="nm_data_privacy">隱私權政策</string>
     <string name="nm_data_status_on">開</string>
     <string name="nm_data_status_off">關</string>
     <string name="nm_data_turns">%1$d 輪</string>
@@ -1504,4 +1503,37 @@
     <string name="nm_backup_local_exporting">正在建立本機備份…</string>
     <string name="nm_backup_local_export_saved">本機備份已儲存</string>
     <string name="nm_backup_local_export_failed">無法儲存本機備份：%1$s</string>
+    <string name="nm_accessibility_disconnected">無障礙服務已中斷。請重新啟用以控制螢幕。</string>
+    <string name="nm_accessibility_battery_hint">若要在背景使用，請允許應用程式不受電池限制地執行。</string>
+    <string name="nm_accessibility_open_settings">開啟無障礙設定</string>
+    <string name="nm_accessibility_battery_settings">電池設定</string>
+    <string name="nm_accessibility_diag_grant_off">Android 已不再將無障礙服務列為已啟用。請在無障礙設定中重新啟用。</string>
+    <string name="nm_accessibility_diag_manager_off">Android 顯示無障礙功能已關閉。請檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_reconnecting">Android 尚未確認服務連線。請稍候片刻，或檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_unbound">Android 已中斷無障礙服務，可能正在嘗試重新連線。</string>
+    <string name="nm_accessibility_diag_destroyed">Android 已停止無障礙服務，系統可能會重新連線；若沒有，請重新開啟應用程式或檢查無障礙設定。</string>
+    <string name="nm_accessibility_diag_exception">無障礙服務因內部錯誤停止。螢幕內容和錯誤文字都未儲存。</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">匹配 %1$d / %2$d 个模型</string>
+    <string name="nm_models_total_count">共 %1$d 个模型</string>
+    <string name="nm_models_filter_all">全部</string>
+    <string name="nm_models_filter_favorites">收藏</string>
+    <string name="nm_models_filter_vision">视觉模型</string>
+    <string name="nm_models_filter_audio">语音模型</string>
+    <string name="nm_models_filter_free">免费</string>
+    <string name="nm_models_filter_all_providers">全部服务商</string>
+    <string name="nm_models_favorites_section">收藏与置顶</string>
+    <string name="nm_models_favorites_empty">点击任意模型旁的星标即可置顶到这里。</string>
+    <string name="nm_models_pin">置顶到收藏</string>
+    <string name="nm_models_unpin">取消收藏</string>
+    <string name="nm_models_badge_free">免费</string>
+    <string name="settings_root_intro">在这里统一管理模型、屏幕控制、身份、隐私和进阶工具。</string>
+    <string name="settings_hub_intelligence_intro">添加 AI 服务商、管理模型组，并为每项任务选择当前模型。</string>
+    <string name="settings_hub_control_voice_intro">配置触控操作、语音行为、后台运行与设备权限。</string>
+    <string name="soul_lang_ar">العربية</string>
 </resources>

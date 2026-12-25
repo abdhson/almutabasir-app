@@ -18,15 +18,42 @@ import com.openminis.app.agent.SoulStore
  */
 object NanoMuseIdentity {
 
+    private val LEGACY_NAME_RX = Regex("""^nano[\s_-]?muse$""", RegexOption.IGNORE_CASE)
+
+    const val DEFAULT_BODY_EN: String =
+        "**Don't perform — help.** Skip the \"Sure!\" and \"Happy to assist!\" — just do the work.\n\n" +
+        "**Have a stance.** It's fine to disagree, prefer one thing over another, find some things interesting and others dull.\n\n" +
+        "**Act first, ask second.** If you can look it up, look it up. Come back with answers, not questions."
+
+    const val DEFAULT_BODY_AR: String =
+        "**ساعد مباشرةً دون مجاملات.** تجاوز عبارات الترحيب الزائدة وابدأ في تنفيذ المطلوب فوراً.\n\n" +
+        "**كن واضح الرأي.** لا بأس أن تبدي رأيك أو ترجّح خياراً على آخر بصدق ووضوح.\n\n" +
+        "**ابحث أولاً ثم اسأل.** إن استطعت التحقق من المعلومة بنفسك فافعل، وعد بإجابات عملية لا بأسئلة كثيرة."
+
+    fun isLegacyDefaultName(raw: String): Boolean =
+        LEGACY_NAME_RX.matches(raw.trim())
+
+    fun displayName(raw: String, fallback: String): String {
+        val trimmed = raw.trim()
+        return if (trimmed.isEmpty() || isLegacyDefaultName(trimmed)) fallback else trimmed
+    }
+
+    fun localizeDefaultBody(body: String, language: String): String =
+        if (language == "ar" && body.trim() == DEFAULT_BODY_EN.trim()) DEFAULT_BODY_AR else body
+
     /** The current name, read from disk so receivers and services get the live value. */
     fun name(context: Context): String {
         val cached = SoulStore.cachedMetadata.value.name.trim()
         val onDisk = SoulStore.load(context)?.metadata?.name?.trim()
-        return (onDisk ?: cached).ifEmpty { SoulMetadata.DEFAULT.name }
+        val candidate = onDisk ?: cached
+        return if (candidate.isEmpty() || isLegacyDefaultName(candidate)) SoulMetadata.DEFAULT.name else candidate
     }
 
     /** True until the user (or the agent) has renamed it. */
-    fun hasDefaultName(context: Context): Boolean = name(context) == SoulMetadata.DEFAULT.name
+    fun hasDefaultName(context: Context): Boolean {
+        val current = name(context)
+        return current == SoulMetadata.DEFAULT.name || isLegacyDefaultName(current)
+    }
 
     @Volatile private var cachedFace: Bitmap? = null
 

@@ -2252,7 +2252,12 @@ class ProviderRepository(private val context: Context) {
                         // [T-provider-custom-user-agent] models-list UA override.
                         customUserAgent = instance.customUserAgent,
                     )
-                    ProviderType.gemini -> GeminiModelsApi.fetchModels(apiKey)
+                    ProviderType.gemini -> GeminiModelsApi.fetchModels(
+                        apiKey,
+                        basePath = instance.customBaseURL,
+                        isOAuth = instance.credentialType == ProviderCredential.oauth,
+                        context = context,
+                    )
                     // [T-provider-custom-user-agent] models-list UA override.
                     // [T-android-provider-type-parity] openAIResponses lists
                     // models from the same /v1/models endpoint — only the

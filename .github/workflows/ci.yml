@@ -2,7 +2,7 @@ name: Test Suite
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/skydive-voice]
     tags: ["v*"]
   pull_request:
 

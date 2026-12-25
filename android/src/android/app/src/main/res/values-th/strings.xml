@@ -284,7 +284,6 @@
     <string name="settings_section_about">เกี่ยวกับ</string>
     <string name="settings_about_minis">เกี่ยวกับ ALMUTABASIR</string>
     <string name="settings_about_subtitle">เวอร์ชันและข้อมูลโครงการ</string>
-    <string name="settings_privacy_policy">นโยบายความเป็นส่วนตัว</string>
     <string name="settings_feedback">ข้อเสนอแนะ</string>
     <string name="settings_submit_github_issues">ส่ง GitHub Issue</string>
     <string name="settings_feedback_telegram">ข้อเสนอแนะ (Telegram)</string>

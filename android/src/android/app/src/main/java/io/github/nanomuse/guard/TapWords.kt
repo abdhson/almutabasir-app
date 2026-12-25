@@ -19,7 +19,7 @@ object TapWords {
         RegexOption.IGNORE_CASE,
     )
     private val destructiveTap = Regex(
-        "删除|移除|清空|注销|解绑|退订|取消订单|退款|\\bdelete\\b|\\bremove\\b|clear all|unsubscribe|deactivate|cancel order|\\brefund\\b|\\bdiscard\\b|\\berase\\b",
+        "删除|移除|清空|注销|解绑|退订|取消订单|退款|清除数据|清除所有数据|清除全部数据|删除数据|مسح البيانات|مسح جميع البيانات|مسح كل البيانات|حذف البيانات|حذف جميع البيانات|\\bdelete\\b|\\bremove\\b|clear all|clear data|clear storage|wipe data|erase data|unsubscribe|deactivate|cancel order|\\brefund\\b|\\bdiscard\\b|\\berase\\b",
         RegexOption.IGNORE_CASE,
     )
     private val outboundTap = Regex(

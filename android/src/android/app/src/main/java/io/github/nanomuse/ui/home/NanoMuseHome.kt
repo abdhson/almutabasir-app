@@ -113,6 +113,7 @@ fun NanoMuseHome(
     memoryRepository: MemoryRepository?,
     skillRepository: SkillRepository?,
     mcpRepository: MCPRepository?,
+    botRepository: com.openminis.app.data.repository.BotRepository,
 ) {
     val context = LocalContext.current
     val chatBackground = io.github.nanomuse.ui.chat.rememberChatBackgroundColor()
@@ -289,7 +290,8 @@ fun NanoMuseHome(
     val requestBrief = remember(homeMessages) { io.github.nanomuse.ui.header.requestBrief(homeMessages.lastOrNull { it.role == "user" }?.content) }
     val statusLine = rememberNanoMuseStatusLine(streaming, mood, replying = replying, request = requestBrief)
     val soul by SoulStore.cachedMetadata.collectAsState()
-    val agentName = soul.name.trim().ifEmpty { stringResource(R.string.app_name) }
+    val appDisplayName = stringResource(R.string.app_name)
+    val agentName = io.github.nanomuse.identity.NanoMuseIdentity.displayName(soul.name, appDisplayName)
 
     fun readyMainChat(): com.openminis.app.ui.chat.ChatViewModel? {
         val vm = mainVm
@@ -363,7 +365,7 @@ fun NanoMuseHome(
     // Back: close the drawer → leave a non-chat tab → leave a side chat → (system) leave the app.
     val homeShown = phase == HomePhase.HOME
     BackHandler(enabled = homeShown && drawerState.isOpen) { closeDrawer() }
-    BackHandler(enabled = homeShown && !drawerState.isOpen && tab != HomeTab.CHAT) { tab = HomeTab.CHAT }
+    BackHandler(enabled = homeShown && !drawerState.isOpen && tab != HomeTab.CHAT) { tab = parentTabForBack(tab) }
     BackHandler(enabled = homeShown && !drawerState.isOpen && tab == HomeTab.CHAT && deviceChatId != null) { deviceChatId = null }
     BackHandler(enabled = homeShown && !drawerState.isOpen && tab == HomeTab.CHAT && deviceChatId == null && !isMainChat && mainSessionId != null) { showMain() }
 
@@ -426,7 +428,11 @@ fun NanoMuseHome(
                         showMain()
                     } else {
                         focusManager.clearFocus(force = true)
-                        tab = picked
+                        if (picked == HomeTab.SETTINGS) {
+                            navController.safeNavigate(com.openminis.app.ui.navigation.Routes.SETTINGS)
+                        } else {
+                            tab = picked
+                        }
                     }
                 })
             },
@@ -488,6 +494,8 @@ fun NanoMuseHome(
                                     navController.safeNavigate(Routes.FILE_PREVIEW)
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                                onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
+                                onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
@@ -543,6 +551,7 @@ fun NanoMuseHome(
                             when (page) {
                                 HomeTab.FEED -> FeedTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onDiscuss = { discussPost(it) },
                                     onOpenGoal = { goal -> goal.sessionId?.let { showSession(it) } ?: run { tab = HomeTab.GOALS } },
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
@@ -550,6 +559,7 @@ fun NanoMuseHome(
                                 )
                                 HomeTab.IDEAS -> IdeasTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onSendToChat = { sendToMainChat(it) },
                                     onCreateRoutine = { createRoutine(it) },
                                     onStartGoal = { category, seed -> startGoal(category, seed) },
@@ -557,6 +567,7 @@ fun NanoMuseHome(
                                 )
                                 HomeTab.GOALS -> GoalsTab(
                                     header = header,
+                                    onBack = { tab = HomeTab.LIBRARY },
                                     onStartGoal = { startGoal(it) },
                                     onOpenSession = { showSession(it) },
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
@@ -572,9 +583,12 @@ fun NanoMuseHome(
                                         navController.safeNavigate(Routes.FILE_PREVIEW)
                                     },
                                     onOpenSession = { showSession(it) },
+                                    onOpenTab = { tab = it },
+                                    onOpenBots = { navController.safeNavigate(com.openminis.app.ui.navigation.Routes.BOTS) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit
+                                HomeTab.SETTINGS -> Unit
                             }
                         }
                         }
@@ -638,6 +652,11 @@ fun NanoMuseHome(
 }
 
 private enum class HomePhase { LOADING, SETUP, HOME }
+
+internal fun parentTabForBack(tab: HomeTab): HomeTab = when (tab) {
+    HomeTab.IDEAS, HomeTab.FEED, HomeTab.GOALS -> HomeTab.LIBRARY
+    else -> HomeTab.CHAT
+}
 
 /** The big-face header on the four pages, with Muse's round hamburger and "•••" (sliders on the feed). */
 @Composable

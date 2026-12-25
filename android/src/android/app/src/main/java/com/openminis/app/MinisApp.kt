@@ -454,6 +454,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
         subsystemsInitialized = true
+        runCatching { io.github.nanomuse.cloud.NanoMuseCloud.clearLegacySessionCredentials(this) }
+            .onFailure { Log.w("MinisApp", "Cloud session credential reset deferred: ${it.message}") }
         } catch (t: Throwable) {
             // subsystemsInitialized stays false — MainActivity will show the
             // crash-share dialog rather than composing against unassigned
@@ -763,11 +765,14 @@ class MinisApp : Application(), ImageLoaderFactory {
         // Initialize speech-recognition adapter layer (system + provider engines).
         com.openminis.app.speech.SpeechRecognitionManager.init(this)
 
-        // Refresh model lists once per calendar day (mirrors iOS MinisApp.swift).
-        // Runs per-instance in parallel; `autoRefreshModels` skips instances with custom models.
-        providerRepository.refreshAllModelsIfNeeded(
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-        )
+        // Finish the local Cloud-session reset before any saved Cloud provider is refreshed.
+        val cloudStartupScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        cloudStartupScope.launch {
+            providerRepository.awaitConfigLoaded()
+            io.github.nanomuse.cloud.NanoMuseCloud.finishVpsRestoreMigration(this@MinisApp)
+            // Refresh model lists once per calendar day (mirrors iOS MinisApp.swift).
+            providerRepository.refreshAllModelsIfNeeded(cloudStartupScope)
+        }
 
         // Propagate system timezone and HTTP-proxy changes into the sandbox.
         // iOS recomputes TZ for every command (ISHShellExecutor.m:335-353);

@@ -6,12 +6,14 @@ name: Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: android-${{ github.ref }}
+  # Share the concurrency group between a branch push and its same-repository PR,
+  # so the newer run cancels a duplicate instead of building the same commit twice.
+  group: android-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -60,6 +62,9 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: ALMUTABASIR branding guard
+        run: python3 scripts/check-almutabasir-branding.py
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # gomobile@latest wants the current Go; GOTOOLCHAIN=auto below lets `go` fetch a
@@ -90,20 +95,37 @@ jobs:
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:assembleDebug --console=plain --no-daemon
+          ./gradlew :app:clean :app:assembleDebug --console=plain --no-daemon --rerun-tasks
 
-      # Our unit tests (io.github.nanomuse.*: the guards, the hub client, the sandbox paths, the
-      # strings' parity), plus the upstream provider and sandbox tests, the two OpenMinis packages
-      # our edits touch (#333, #334, #335). Same Gradle invocation as AGENTS.md; the compiled
-      # classes are warm.
+      # Run the complete JVM unit-test suite without package filters so all Android module tests
+      # participate in the same required check.
       - name: Unit tests
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
-            --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
-            --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
-            --console=plain --no-daemon
+          ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
+
+      - name: Print unit-test totals
+        if: always()
+        working-directory: android/src/android
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
+          files = glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except (ET.ParseError, OSError) as error:
+                  print(f"Could not parse {path}: {error}")
+                  continue
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, 0))
+          print("JVM unit-test totals: " + ", ".join(f"{key}={value}" for key, value in totals.items()))
+          print(f"JUnit XML files: {len(files)}")
+          PY
 
       # The on-device tests cannot run here (no emulator), but the source set must keep
       # compiling or io.github.nanomuse.reach.ReachHubInstrumentedTest never runs anywhere (#332).
@@ -115,12 +137,24 @@ jobs:
 
       - name: Badging
         run: |
+          set -euo pipefail
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/aapt" dump badging android/src/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package:|application-label:|native-code"
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          badging="$($bt/aapt dump badging "$apk")"
+          printf '%s\n' "$badging" | grep -E "^package:|application-label:|native-code"
+          expected_sha="${GITHUB_SHA::7}"
+          expected_version="v2.11 (${expected_sha})"
+          printf '%s\n' "$badging" | grep -F "versionCode='70'" >/dev/null
+          printf '%s\n' "$badging" | grep -F "versionName='${expected_version}'" >/dev/null
+          echo "Verified APK metadata: versionCode=70 versionName=${expected_version}"
+
+      - name: Resolve short commit
+        id: build_meta
+        run: echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nanoMuse-debug-apk
+          name: ALMUTABASIR-v2.11-${{ steps.build_meta.outputs.short_sha }}-debug-apk
           path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error

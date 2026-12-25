@@ -285,7 +285,6 @@
     <string name="settings_section_about">Despre</string>
     <string name="settings_about_minis">Despre ALMUTABASIR</string>
     <string name="settings_about_subtitle">Versiune și informații despre proiect</string>
-    <string name="settings_privacy_policy">Politica de confidențialitate</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Trimite o problemă pe GitHub</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>

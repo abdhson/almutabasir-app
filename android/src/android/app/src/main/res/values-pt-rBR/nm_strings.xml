@@ -489,7 +489,7 @@
     <string name="nm_avatar_share_subtitle">Escolha um cartão. Ele sai pela tela de compartilhamento do sistema.</string>
     <string name="nm_avatar_share_system">Compartilhar</string>
     <string name="nm_avatar_share_bubble">Oi, eu sou %1$s, um agente pessoal de IA. Conheça o ALMUTABASIR: código aberto, roda no seu celular.</string>
-    <string name="nm_avatar_share_tagline">Seu agente pessoal de IA, código aberto · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Seu agente pessoal de IA, código aberto · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Modelos de imagem e vídeo</string>
@@ -896,7 +896,6 @@
     <string name="nm_data_delete_confirm">O registro das suas conversas e os turnos de treino guardados são removidos do servidor. Isto não pode ser desfeito.</string>
     <string name="nm_data_deleted">Excluído: %1$d turnos do registro, %2$d arquivos, %3$d turnos de treino.</string>
     <string name="nm_data_sign_in">Entre no ALMUTABASIR Cloud para usar isto.</string>
-    <string name="nm_data_privacy">Política de privacidade</string>
     <string name="nm_data_status_on">Ligado</string>
     <string name="nm_data_status_off">Desligado</string>
     <string name="nm_data_turns">%1$d turnos</string>
@@ -1539,4 +1538,37 @@
     <string name="nm_backup_local_exporting">Criando cópia de segurança local…</string>
     <string name="nm_backup_local_export_saved">Cópia local salva</string>
     <string name="nm_backup_local_export_failed">Não foi possível salvar a cópia local: %1$s</string>
+    <string name="nm_accessibility_disconnected">O serviço de acessibilidade está desconectado. Ative-o novamente para controlar a tela.</string>
+    <string name="nm_accessibility_battery_hint">Para usar em segundo plano, permita que o app funcione sem restrições de bateria.</string>
+    <string name="nm_accessibility_open_settings">Abrir configurações de acessibilidade</string>
+    <string name="nm_accessibility_battery_settings">Configurações de bateria</string>
+    <string name="nm_accessibility_diag_grant_off">O Android não lista mais o serviço de acessibilidade como ativado. Ative-o novamente nas configurações de acessibilidade.</string>
+    <string name="nm_accessibility_diag_manager_off">O Android informa que a acessibilidade está desativada. Confira as configurações.</string>
+    <string name="nm_accessibility_diag_reconnecting">O Android ainda não confirmou a conexão do serviço. Aguarde um momento ou confira as configurações de acessibilidade.</string>
+    <string name="nm_accessibility_diag_unbound">O Android desconectou o serviço de acessibilidade. Ele pode estar tentando se reconectar.</string>
+    <string name="nm_accessibility_diag_destroyed">O Android interrompeu o serviço de acessibilidade. Ele pode se reconectar; caso contrário, abra o app novamente ou confira as configurações.</string>
+    <string name="nm_accessibility_diag_exception">O serviço parou após um erro interno. O conteúdo da tela e o texto do erro não foram salvos.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">%1$d of %2$d models match</string>
+    <string name="nm_models_total_count">%1$d models</string>
+    <string name="nm_models_filter_all">All</string>
+    <string name="nm_models_filter_favorites">Favorites</string>
+    <string name="nm_models_filter_vision">Vision</string>
+    <string name="nm_models_filter_audio">Audio</string>
+    <string name="nm_models_filter_free">Free</string>
+    <string name="nm_models_filter_all_providers">All providers</string>
+    <string name="nm_models_favorites_section">Favorites and pinned</string>
+    <string name="nm_models_favorites_empty">Tap the star beside any model to pin it here.</string>
+    <string name="nm_models_pin">Pin to favorites</string>
+    <string name="nm_models_unpin">Remove from favorites</string>
+    <string name="nm_models_badge_free">Free</string>
+    <string name="settings_root_intro">Manage models, screen control, identity, privacy, and advanced tools from one place.</string>
+    <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
+    <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
+    <string name="soul_lang_ar">Arabic</string>
 </resources>

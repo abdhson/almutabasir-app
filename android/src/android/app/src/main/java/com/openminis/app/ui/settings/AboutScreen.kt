@@ -27,10 +27,10 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.openminis.app.BuildConfig
+import com.openminis.app.OwnerLinks
 import com.openminis.app.R
 import com.openminis.app.ui.components.openExternalUrl
 
@@ -78,14 +78,10 @@ fun AboutScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
-            // nanoMuse: the installed build and the latest release (tap: check again / get it).
-            io.github.nanomuse.ui.settings.VersionLines()
             Text(
-                stringResource(R.string.about_minis_tagline),
+                stringResource(R.string.nm_settings_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp),
             )
         }
 
@@ -93,53 +89,31 @@ fun AboutScreen(onBack: () -> Unit) {
             SettingsRow(
                 icon = Icons.Outlined.Code,
                 iconColor = tileBlue,
-                title = stringResource(R.string.about_github_repository),
+                title = stringResource(R.string.about_telegram),
                 // Settings → ABOUT siblings (Privacy Policy / Submit GitHub
                 // Issues) all use openExternalUrl directly. The
                 // LocalInAppBrowserLauncher ambient defaults to a no-op when
                 // no InAppBrowserHost is in the tree above this screen — and
                 // nothing wraps Settings, so the row used to be a dead tap.
-                onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse") },
+                onClick = { openExternalUrl(context, OwnerLinks.TELEGRAM) },
+                trailing = { ExternalLinkIcon() },
+            )
+            SettingsRow(
+                icon = Icons.Outlined.Code,
+                iconColor = tileBlue,
+                title = stringResource(R.string.about_tiktok),
+                onClick = { openExternalUrl(context, OwnerLinks.TIKTOK) },
+                trailing = { ExternalLinkIcon() },
+            )
+            SettingsRow(
+                icon = Icons.Outlined.Code,
+                iconColor = tileBlue,
+                title = stringResource(R.string.about_facebook),
+                onClick = { openExternalUrl(context, OwnerLinks.FACEBOOK) },
                 trailing = { ExternalLinkIcon() },
                 showDivider = false,
             )
         }
-
-        // nanoMuse: licence, upstream and trademark lines (GPL-3.0 attribution
-        // to OpenMinis; see NOTICE in the repository).
-        SettingsSection(header = stringResource(R.string.nm_about_build)) {
-            SettingsRow(
-                icon = Icons.Outlined.Code,
-                iconColor = tileBlue,
-                title = stringResource(R.string.nm_about_license),
-                subtitle = "GPL-3.0-or-later",
-                onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse/blob/main/LICENSE") },
-                trailing = { ExternalLinkIcon() },
-                minHeight = 72.dp,
-            )
-            SettingsRow(
-                icon = Icons.Outlined.Code,
-                iconColor = tileBlue,
-                title = stringResource(R.string.nm_about_upstream),
-                subtitle = stringResource(R.string.nm_about_upstream_detail),
-                onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse") },
-                trailing = { ExternalLinkIcon() },
-                minHeight = 72.dp,
-            )
-            SettingsRow(
-                icon = Icons.Outlined.Code,
-                iconColor = tileBlue,
-                title = stringResource(R.string.nm_about_trademark),
-                subtitle = stringResource(R.string.nm_about_trademark_detail),
-                showDivider = false,
-                minHeight = 72.dp,
-            )
-        }
-
-        // T122: surface the existing UpdateChecker entry on the About screen.
-        // The composable was already implemented but never wired anywhere, so
-        // users had no way to trigger a check.
-        CheckUpdateSection()
 
         Spacer(Modifier.height(24.dp))
     }

@@ -33,6 +33,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.ui.graphics.asAndroidBitmap
+import com.openminis.app.BuildConfig
 import com.openminis.app.R
 import com.openminis.app.logging.AppLogger
 import io.github.nanomuse.avatar.AvatarStore
@@ -58,10 +59,16 @@ import java.util.concurrent.TimeUnit
  * The [stage] — the glow along the edges and the ring at the point about to be tapped — is a
  * second, full-screen window that never takes a touch, added first so the capsule stays on top.
  */
+internal fun sanitizeHandsDisplayText(raw: String): String = raw
+    .replace(Regex("[<‹⟨]\\s*value#[0-9a-f]{6,}\\s*[>›⟩]", RegexOption.IGNORE_CASE), "")
+    .replace(Regex("value#[0-9a-f]{6,}", RegexOption.IGNORE_CASE), "")
+    .trim()
+
 class HandsCapsule(
     private val context: Context,
     showStage: Boolean = true,
     private val overlayMode: Hands.BackgroundOverlayMode = Hands.BackgroundOverlayMode.CHAT_ONLY,
+    private val persistentVoiceSession: Boolean = false,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -277,7 +284,7 @@ class HandsCapsule(
     fun working(step: Int, detail: String) = onMain {
         workingTitle = if (step > 0) context.getString(R.string.nm_hands_step, step)
         else context.getString(R.string.nm_hands_background_screen)
-        if (backgroundPreview && overlayMode == Hands.BackgroundOverlayMode.CHAT_ONLY) {
+        if (!persistentVoiceSession && backgroundPreview && overlayMode == Hands.BackgroundOverlayMode.CHAT_ONLY) {
             detachWindowOnly()
             return@onMain
         }
@@ -291,7 +298,7 @@ class HandsCapsule(
         ring?.turning(!paused)
         bars?.visibility = if (paused) View.GONE else View.VISIBLE
         titleView?.text = if (paused) context.getString(R.string.nm_goal_status_paused) else workingTitle
-        detailView?.text = detail
+        detailView?.text = sanitizeHandsDisplayText(detail)
         continueBtn?.visibility = View.GONE
         openBtn?.visibility = View.GONE
         allowBtn?.visibility = View.GONE
@@ -299,6 +306,34 @@ class HandsCapsule(
         offerPhoneBtn?.visibility = View.GONE
         if (backgroundPreview) {
             applyBackgroundLayout(cardMode = false)
+        }
+    }
+
+    /** Keeps the voice-session capsule visible between screen tasks and while listening. */
+    fun voiceStatus(detail: String, listening: Boolean) = onMain {
+        if (ended) return@onMain
+        ensure()
+        if (root?.parent == null) return@onMain
+        collapsePreview()
+        stage?.mood(if (listening) HandsStage.Mood.WORKING else HandsStage.Mood.WAITING)
+        titleView?.text = "Skydive · ${BuildConfig.GIT_COMMIT_SHORT}"
+        detailView?.text = sanitizeHandsDisplayText(detail).take(180)
+        continueBtn?.visibility = View.GONE
+        openBtn?.visibility = View.GONE
+        allowBtn?.visibility = View.GONE
+        denyBtn?.visibility = View.GONE
+        offerPhoneBtn?.visibility = View.GONE
+        pauseBtn?.visibility = View.GONE
+        phoneBtn?.visibility = View.GONE
+        ring?.turning(listening)
+        bars?.let { barsView ->
+            if (listening) {
+                barsView.visibility = View.VISIBLE
+                barsView.start()
+            } else {
+                barsView.stop()
+                barsView.visibility = View.GONE
+            }
         }
     }
 
@@ -311,7 +346,7 @@ class HandsCapsule(
         ring?.turning(false)
         bars?.visibility = View.GONE
         titleView?.text = context.getString(R.string.nm_hands_your_turn)
-        detailView?.text = reason.ifBlank { context.getString(R.string.nm_hands_your_turn_detail) }
+        detailView?.text = sanitizeHandsDisplayText(reason.ifBlank { context.getString(R.string.nm_hands_your_turn_detail) })
         continueBtn?.visibility = View.VISIBLE
         openBtn?.visibility = View.GONE
         allowBtn?.visibility = View.GONE
@@ -343,7 +378,7 @@ class HandsCapsule(
         ring?.turning(false)
         bars?.visibility = View.GONE
         titleView?.text = context.getString(R.string.nm_hands_approval_title)
-        detailView?.text = what
+        detailView?.text = sanitizeHandsDisplayText(what)
         continueBtn?.visibility = View.GONE
         openBtn?.visibility = if (decidable) View.GONE else View.VISIBLE
         allowBtn?.visibility = if (decidable) View.VISIBLE else View.GONE
@@ -353,6 +388,7 @@ class HandsCapsule(
 
     fun hide() = onMain {
         ended = true
+        stage?.clear()
         main.removeCallbacks(hideOverlayMenu)
         windowAnimator?.cancel()
         windowAnimator = null
@@ -375,16 +411,19 @@ class HandsCapsule(
     }
 
     /** Hides the capsule and the stage for a screenshot and waits until the frame is gone; [restore] brings them back. */
-    fun hideForCapture() {
+    fun hideForCapture(): Boolean {
         val latch = CountDownLatch(1)
+        var applied = false
         main.post {
-            root?.visibility = View.INVISIBLE
-            stage?.setVisible(false)
-            latch.countDown()
+            try {
+                root?.visibility = View.INVISIBLE
+                applied = (root == null || root?.visibility == View.INVISIBLE) &&
+                    (stage?.setVisibleAndWait(false) != false)
+            } finally {
+                latch.countDown()
+            }
         }
-        latch.await(300, TimeUnit.MILLISECONDS)
-        // One more frame so the compositor has dropped it.
-        Thread.sleep(80)
+        return latch.await(300, TimeUnit.MILLISECONDS) && applied
     }
 
     fun restore() = onMain {
@@ -397,8 +436,8 @@ class HandsCapsule(
      * crosses it reaches the app underneath instead of Stop. Waits for the window manager to
      * apply the flag before the gesture and puts it back after.
      */
-    fun <T> passThrough(gesture: () -> T): T {
-        setPassThrough(true)
+    fun passThrough(gesture: () -> Boolean): Boolean {
+        if (!setPassThrough(true)) return false
         try {
             return gesture()
         } finally {
@@ -406,27 +445,27 @@ class HandsCapsule(
         }
     }
 
-    private fun setPassThrough(on: Boolean) {
+    private fun setPassThrough(on: Boolean): Boolean {
         val latch = CountDownLatch(1)
+        var applied = false
         main.post {
             try {
-                val v = root ?: return@post
-                val p = params ?: return@post
+                val v = root ?: run { applied = true; return@post }
+                val p = params ?: run { applied = false; return@post }
                 val flags = if (on) p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 else p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
                 if (flags != p.flags) {
                     p.flags = flags
                     wm.updateViewLayout(v, p)
                 }
+                applied = (((p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0) == on)
             } catch (t: Throwable) {
                 AppLogger.warning(TAG, "pass-through: ${t.message}")
             } finally {
                 latch.countDown()
             }
         }
-        latch.await(300, TimeUnit.MILLISECONDS)
-        // The touchable region follows the next relayout.
-        if (on) Thread.sleep(60)
+        return latch.await(300, TimeUnit.MILLISECONDS) && applied
     }
 
     /**
@@ -435,23 +474,35 @@ class HandsCapsule(
      * would pass through anyway ([passThrough]).
      */
     fun dodge(x: Int, y: Int) {
+        // Keep the upper third clear; the old top-edge fallback still covered contact controls.
+        if (backgroundPreview || userPositionedCapsule) return
         val latch = CountDownLatch(1)
         var moved = false
         main.post {
             try {
                 val v = root ?: return@post
                 val p = params ?: return@post
+                if (userPositionedCapsule) return@post
                 val loc = IntArray(2)
                 v.getLocationOnScreen(loc)
                 val margin = dp(8)
                 val inside = x >= loc[0] - margin && x <= loc[0] + v.width + margin &&
                     y >= loc[1] - margin && y <= loc[1] + v.height + margin
-                if (!inside) return@post
-                val atTop = p.gravity and Gravity.BOTTOM != Gravity.BOTTOM
-                p.gravity = (if (atTop) Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
-                p.y = (if (atTop) navigationBarHeight() else statusBarHeight()) + dp(6)
-                wm.updateViewLayout(v, p)
-                moved = true
+                val dm = context.resources.displayMetrics
+                val upperTarget = y <= (dm.heightPixels * 0.34f).toInt()
+                if (!inside && !upperTarget) return@post
+                if (duckedGravity == null) {
+                    duckedGravity = p.gravity
+                    duckedY = p.y
+                }
+                val bottomGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                val bottomY = navigationBarHeight() + dp(12)
+                if (p.gravity != bottomGravity || p.y != bottomY) {
+                    p.gravity = bottomGravity
+                    p.y = bottomY
+                    wm.updateViewLayout(v, p)
+                    moved = true
+                }
             } catch (t: Throwable) {
                 AppLogger.warning(TAG, "dodge: ${t.message}")
             } finally {
@@ -462,6 +513,29 @@ class HandsCapsule(
         if (moved) Thread.sleep(120)
     }
 
+    /** Restores the capsule's pre-duck position after the injected gesture finishes. */
+    fun restoreAfterDodge() {
+        if (backgroundPreview || userPositionedCapsule) return
+        val latch = CountDownLatch(1)
+        main.post {
+            try {
+                val v = root ?: return@post
+                val p = params ?: return@post
+                val gravity = duckedGravity ?: return@post
+                p.gravity = gravity
+                p.y = duckedY ?: statusBarHeight() + dp(6)
+                wm.updateViewLayout(v, p)
+                duckedGravity = null
+                duckedY = null
+            } catch (t: Throwable) {
+                AppLogger.warning(TAG, "restore dodge: ${t.message}")
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await(300, TimeUnit.MILLISECONDS)
+    }
+
     // ── building ───────────────────────────────────────────────────────────
 
     private fun onMain(block: () -> Unit) {
@@ -470,6 +544,9 @@ class HandsCapsule(
     }
 
     @Volatile private var ended = false
+    @Volatile private var userPositionedCapsule = false
+    private var duckedGravity: Int? = null
+    private var duckedY: Int? = null
 
     private fun ensure() {
         if (root != null || ended) return
@@ -819,7 +896,8 @@ class HandsCapsule(
         params: WindowManager.LayoutParams,
         onTapPreview: () -> Unit,
     ) {
-        var corner = HandsPipPhysics.Corner.BOTTOM_END
+        // nanoMuse: begin at the top; only a manual drag may select a lower corner.
+        var corner = HandsPipPhysics.DEFAULT_CORNER
         var downX = 0f
         var downY = 0f
         var startX = 0
@@ -933,6 +1011,7 @@ class HandsCapsule(
                     velocity?.recycle()
                     velocity = null
                     if (dragging) {
+                        userPositionedCapsule = true
                         val safe = bounds()
                         corner = HandsPipPhysics.snapCorner(
                             params.x.toFloat(),

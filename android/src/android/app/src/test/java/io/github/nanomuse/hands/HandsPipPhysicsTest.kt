@@ -18,6 +18,12 @@ class HandsPipPhysicsTest {
     )
 
     @Test
+    fun defaultCornerStartsAboveTheNavigationBar() {
+        assertEquals(HandsPipPhysics.Corner.TOP_END, HandsPipPhysics.DEFAULT_CORNER)
+        assertEquals(690f to 90f, bounds.position(HandsPipPhysics.DEFAULT_CORNER))
+    }
+
+    @Test
     fun previewCornersStayInsideSystemBars() {
         assertEquals(30f to 90f, bounds.position(HandsPipPhysics.Corner.TOP_START))
         assertEquals(690f to 1690f, bounds.position(HandsPipPhysics.Corner.BOTTOM_END))

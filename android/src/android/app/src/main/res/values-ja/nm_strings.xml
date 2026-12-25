@@ -485,7 +485,7 @@
     <string name="nm_avatar_share_subtitle">カードを選んでください。システムの共有シートから送られます。</string>
     <string name="nm_avatar_share_system">共有</string>
     <string name="nm_avatar_share_bubble">こんにちは、%1$s です。パーソナル AI エージェントです。ALMUTABASIR をどうぞ：オープンソースで、スマートフォンの上で動きます。</string>
-    <string name="nm_avatar_share_tagline">あなたのパーソナル AI エージェント、オープンソース · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">あなたのパーソナル AI エージェント、オープンソース · t.me/master_abdo</string>
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">画像・動画モデル</string>
@@ -892,7 +892,6 @@
     <string name="nm_data_delete_confirm">チャットの記録と保持している学習ターンがサーバーから削除されます。元に戻せません。</string>
     <string name="nm_data_deleted">削除しました：記録 %1$d ターン、ファイル %2$d 件、学習ターン %3$d ターン。</string>
     <string name="nm_data_sign_in">使うには ALMUTABASIR Cloud にサインインしてください。</string>
-    <string name="nm_data_privacy">プライバシーポリシー</string>
     <string name="nm_data_status_on">オン</string>
     <string name="nm_data_status_off">オフ</string>
     <string name="nm_data_turns">%1$d ターン</string>
@@ -1534,4 +1533,37 @@
     <string name="nm_backup_local_exporting">ローカルバックアップを作成中…</string>
     <string name="nm_backup_local_export_saved">ローカルバックアップを保存しました</string>
     <string name="nm_backup_local_export_failed">ローカルバックアップを保存できませんでした: %1$s</string>
+    <string name="nm_accessibility_disconnected">ユーザー補助サービスが切断されています。画面を操作するには再度有効にしてください。</string>
+    <string name="nm_accessibility_battery_hint">バックグラウンドで使うには、電池の制限なしでアプリを実行できるようにしてください。</string>
+    <string name="nm_accessibility_open_settings">ユーザー補助の設定を開く</string>
+    <string name="nm_accessibility_battery_settings">電池の設定</string>
+    <string name="nm_accessibility_diag_grant_off">Android でユーザー補助サービスが有効として表示されなくなりました。ユーザー補助の設定から再度有効にしてください。</string>
+    <string name="nm_accessibility_diag_manager_off">Android ではユーザー補助機能がオフになっています。設定を確認してください。</string>
+    <string name="nm_accessibility_diag_reconnecting">Android でサービスの接続がまだ確認されていません。少し待つか、ユーザー補助の設定を確認してください。</string>
+    <string name="nm_accessibility_diag_unbound">Android がユーザー補助サービスを切断しました。再接続を試みている可能性があります。</string>
+    <string name="nm_accessibility_diag_destroyed">Android がユーザー補助サービスを停止しました。再接続される場合があります。戻らない場合はアプリを開き直すか設定を確認してください。</string>
+    <string name="nm_accessibility_diag_exception">内部エラーによりサービスが停止しました。画面の内容やエラー文は保存していません。</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">%1$d of %2$d models match</string>
+    <string name="nm_models_total_count">%1$d models</string>
+    <string name="nm_models_filter_all">All</string>
+    <string name="nm_models_filter_favorites">Favorites</string>
+    <string name="nm_models_filter_vision">Vision</string>
+    <string name="nm_models_filter_audio">Audio</string>
+    <string name="nm_models_filter_free">Free</string>
+    <string name="nm_models_filter_all_providers">All providers</string>
+    <string name="nm_models_favorites_section">Favorites and pinned</string>
+    <string name="nm_models_favorites_empty">Tap the star beside any model to pin it here.</string>
+    <string name="nm_models_pin">Pin to favorites</string>
+    <string name="nm_models_unpin">Remove from favorites</string>
+    <string name="nm_models_badge_free">Free</string>
+    <string name="settings_root_intro">Manage models, screen control, identity, privacy, and advanced tools from one place.</string>
+    <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
+    <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
+    <string name="soul_lang_ar">Arabic</string>
 </resources>

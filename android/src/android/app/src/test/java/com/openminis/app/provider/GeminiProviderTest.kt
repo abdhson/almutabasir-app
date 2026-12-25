@@ -412,6 +412,38 @@ class GeminiProviderTest {
     // -- Provider metadata --
 
     @Test
+    fun `gemini base URL normalization covers empty versioned and openai forms`() {
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl(""),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl("   "),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl("https://generativelanguage.googleapis.com/"),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl("https://generativelanguage.googleapis.com/v1beta/"),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl("https://generativelanguage.googleapis.com/v1/"),
+        )
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl("https://generativelanguage.googleapis.com/v1beta/openai/"),
+        )
+        assertEquals(
+            "https://proxy.example/v1beta",
+            GeminiProvider.normalizeGeminiBaseUrl(" https://proxy.example/ "),
+        )
+    }
+
+    @Test
     fun `provider name is Google`() {
         assertEquals("Google", provider.name)
     }

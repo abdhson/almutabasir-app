@@ -280,13 +280,13 @@ object SpeechRecognitionManager {
             if (cb != null) {
                 currentEngine()?.cancel()
                 setState(RecognitionState.IDLE)
-                startRecording(cb.first, cb.second)
+                startRecording(cb.first, cb.second, cb.third)
             }
         }
     }
 
     /** Callbacks from the most recent [startRecording] so [selectLocale] can restart with them. */
-    private var activeCallbacks: Pair<(String, Boolean) -> Unit, (RecognitionError, String?) -> Unit>? = null
+    private var activeCallbacks: Triple<(String, Boolean) -> Unit, (RecognitionError, String?) -> Unit, ((String) -> Unit)?>? = null
 
     fun availableEngines(): List<SpeechRecognitionEngine> = engines.toList()
 
@@ -315,6 +315,7 @@ object SpeechRecognitionManager {
     fun startRecording(
         onPartialOrFinal: (text: String, isFinal: Boolean) -> Unit,
         onError: (RecognitionError, String?) -> Unit,
+        onPartial: ((text: String) -> Unit)? = null,
     ) {
         if (_state.value != RecognitionState.IDLE) {
             Log.d(TAG, "startRecording ignored; state=${_state.value}")
@@ -341,7 +342,7 @@ object SpeechRecognitionManager {
         _recognizedText.value = ""
         _lastError.value = null
         resetLevels()
-        activeCallbacks = onPartialOrFinal to onError
+        activeCallbacks = Triple(onPartialOrFinal, onError, onPartial)
 
         val listener = object : SpeechRecognitionEngine.Listener {
             override fun onReadyForSpeech() {
@@ -351,6 +352,7 @@ object SpeechRecognitionManager {
             override fun onPartial(text: String) {
                 _recognizedText.value = text
                 onPartialOrFinal(text, false)
+                onPartial?.invoke(text)
             }
 
             override fun onFinal(text: String) {

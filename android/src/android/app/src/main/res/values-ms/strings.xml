@@ -284,7 +284,6 @@
     <string name="settings_section_about">Perihal</string>
     <string name="settings_about_minis">Perihal ALMUTABASIR</string>
     <string name="settings_about_subtitle">Versi dan maklumat projek</string>
-    <string name="settings_privacy_policy">Dasar Privasi</string>
     <string name="settings_feedback">Maklum Balas</string>
     <string name="settings_submit_github_issues">Hantar GitHub Issue</string>
     <string name="settings_feedback_telegram">Maklum Balas (Telegram)</string>

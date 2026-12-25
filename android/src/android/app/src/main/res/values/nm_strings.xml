@@ -480,7 +480,7 @@
     <string name="nm_avatar_share_subtitle">Pick a card. It goes out through the system share sheet.</string>
     <string name="nm_avatar_share_system">Share</string>
     <string name="nm_avatar_share_bubble">Hi, I\'m %1$s, a personal AI agent. Meet ALMUTABASIR: open source, runs on your phone.</string>
-    <string name="nm_avatar_share_tagline">Your personal AI agent, open source · github.com/nano-muse/ALMUTABASIR</string>
+    <string name="nm_avatar_share_tagline">Your personal AI agent, open source · t.me/master_abdo</string>
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Image &amp; video models</string>
     <string name="nm_media_intro">Three models, each chosen on its own: the chat model you talk to, an image model for the avatar and pictures, a video model that makes the avatar move. One Alibaba Cloud Model Studio key covers all three.</string>
@@ -724,7 +724,7 @@
     <string name="nm_cloud_server_change_confirm">This phone\'s key belongs to the current server. Sign out here first, then sign in to the other server from the sign-in screen.</string>
     <!-- Text-message codes: said on the sign-in screen before asking, and for the relay's phone_region answer -->
     <string name="nm_cloud_sms_region">Text-message codes reach mainland-China numbers only. Use an e-mail address instead.</string>
-    <string name="nm_cloud_fine_print">The relay keeps an account id, a masked identifier, usage counts and your agent\'s name and look; what else, and what is yours to switch off, is in the privacy policy.</string>
+    <string name="nm_cloud_fine_print">The relay keeps an account id, a masked identifier, usage counts and your agent\'s name and look to run the service.</string>
     <string name="nm_cloud_not_signed_in">Not signed in</string>
     <string name="nm_cloud_not_signed_in_sub">Sign in with a phone number or an e-mail for a free allowance. Your own providers stay as they are.</string>
     <string name="nm_cloud_sign_in">Sign in</string>
@@ -885,7 +885,6 @@
     <string name="nm_data_deleted">Deleted: %1$d turns of the record, %2$d files, %3$d training turns.</string>
     <string name="nm_data_deleted_simple">Saved records deleted.</string>
     <string name="nm_data_sign_in">Sign in to ALMUTABASIR Cloud to use it.</string>
-    <string name="nm_data_privacy">Privacy policy</string>
     <string name="nm_data_status_on">On</string>
     <string name="nm_data_status_off">Off</string>
     <string name="nm_data_turns">%1$d turns</string>
@@ -1517,4 +1516,37 @@
     <string name="nm_backup_local_exporting">Saving local backup…</string>
     <string name="nm_backup_local_export_saved">Local backup saved</string>
     <string name="nm_backup_local_export_failed">Could not save local backup: %1$s</string>
+    <string name="nm_accessibility_disconnected">Accessibility service is disconnected. Re-enable it to control the screen.</string>
+    <string name="nm_accessibility_battery_hint">For background use, allow the app to run without battery restrictions.</string>
+    <string name="nm_accessibility_open_settings">Open accessibility settings</string>
+    <string name="nm_accessibility_battery_settings">Battery settings</string>
+    <string name="nm_accessibility_diag_grant_off">Android no longer lists the accessibility service as enabled. Re-enable it in Accessibility settings.</string>
+    <string name="nm_accessibility_diag_manager_off">Android reports that accessibility is turned off. Check the Accessibility settings.</string>
+    <string name="nm_accessibility_diag_reconnecting">Android has not confirmed the service connection yet. Wait a moment or check Accessibility settings.</string>
+    <string name="nm_accessibility_diag_unbound">Android disconnected the accessibility service. It may be trying to reconnect.</string>
+    <string name="nm_accessibility_diag_destroyed">Android stopped the accessibility service. It may reconnect; if not, reopen the app or check Accessibility settings.</string>
+    <string name="nm_accessibility_diag_exception">The service stopped after an internal error. Screen content and error text were not saved.</string>
+    <string name="nm_library_quick_access_title">Quick access</string>
+    <string name="nm_library_quick_access_intro">Ideas, Feed and Goals live here for quick access without crowding the bottom bar.</string>
+    <string name="nm_ideas_intro">Explore practical suggestions you can send to chat or turn into a routine or goal.</string>
+    <string name="nm_feed_quick_intro">A short feed of what deserves your attention from memory, chats and goals.</string>
+    <string name="nm_goals_intro">Create goals and follow their progress and routines in one place.</string>
+    <string name="nm_back_to_library">Back to Library</string>
+    <string name="nm_models_results_count">%1$d of %2$d models match</string>
+    <string name="nm_models_total_count">%1$d models</string>
+    <string name="nm_models_filter_all">All</string>
+    <string name="nm_models_filter_favorites">Favorites</string>
+    <string name="nm_models_filter_vision">Vision</string>
+    <string name="nm_models_filter_audio">Audio</string>
+    <string name="nm_models_filter_free">Free</string>
+    <string name="nm_models_filter_all_providers">All providers</string>
+    <string name="nm_models_favorites_section">Favorites and pinned</string>
+    <string name="nm_models_favorites_empty">Tap the star beside any model to pin it here.</string>
+    <string name="nm_models_pin">Pin to favorites</string>
+    <string name="nm_models_unpin">Remove from favorites</string>
+    <string name="nm_models_badge_free">Free</string>
+    <string name="settings_root_intro">Manage models, screen control, identity, privacy, and advanced tools from one place.</string>
+    <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
+    <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
+    <string name="soul_lang_ar">Arabic</string>
 </resources>
