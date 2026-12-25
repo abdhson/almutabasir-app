@@ -183,6 +183,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.boundsInWindow
@@ -530,10 +533,32 @@ internal fun ModelPickerSheet(
                 },
             )
 
+            // Keep downward overscroll/fling inside the model list. Without this
+            // connection, a fast downward gesture at the list's top is offered to
+            // ModalBottomSheet and can dismiss the sheet instead of scrolling the
+            // list. The connection is attached only to the list, so the drag handle,
+            // scrim and Done button retain their normal dismiss behavior.
+            val modelListScrollGuard = remember {
+                object : NestedScrollConnection {
+                    override fun onPostScroll(
+                        consumed: Offset,
+                        available: Offset,
+                        source: NestedScrollSource,
+                    ): Offset = if (available.y > 0f) Offset(0f, available.y) else Offset.Zero
+
+                    override suspend fun onPostFling(
+                        consumed: androidx.compose.ui.unit.Velocity,
+                        available: androidx.compose.ui.unit.Velocity,
+                    ): androidx.compose.ui.unit.Velocity =
+                        if (available.y > 0f) androidx.compose.ui.unit.Velocity(0f, available.y)
+                        else androidx.compose.ui.unit.Velocity.Zero
+                }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = true),
+                    .weight(1f, fill = true)
+                    .nestedScroll(modelListScrollGuard),
             ) {
                 // ── Model Groups (each expanded member is its own lazy item) ──
                 if (filteredGroups.isNotEmpty()) {

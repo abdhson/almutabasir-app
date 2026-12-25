@@ -6,7 +6,7 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/unified-team-reliability]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/unified-team-reliability, fix/unified-team-reliability-on-main]
   pull_request:
   workflow_dispatch:
 
