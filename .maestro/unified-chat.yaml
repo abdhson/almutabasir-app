@@ -36,9 +36,13 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
-- tapOn: "Message|رسالة"
+# The prior hierarchy showed the composer EditText still focused after mention selection.
+# Verify that state; do not tap the placeholder, which disappears once the mention is inserted.
+- assertVisible:
+    text: ".*@captain.*"
+    focused: true
 - inputText: "أجب أنت وحدك بالكلمة التالية حرفياً، دون أي إضافة: CAPTAIN-ONLY-OK"
-- assertVisible: "CAPTAIN-ONLY-OK"
+- assertVisible: ".*CAPTAIN-ONLY-OK.*"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -76,9 +80,11 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
-- tapOn: "Message|رسالة"
+- assertVisible:
+    text: ".*@coder.*"
+    focused: true
 - inputText: "اكتب في إجابتك حرفياً CHANNEL=WhatsApp، مع سبب قصير لاختيار القناة."
-- assertVisible: "CHANNEL=WhatsApp"
+- assertVisible: ".*CHANNEL=WhatsApp.*"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -91,8 +97,8 @@ appId: io.github.almutabasir.app
     visible: "Message|رسالة"
     timeout: 20000
 - assertVisible:
-    text: "CHANNEL=WhatsApp"
-    index: 0
+    text: ".*CHANNEL=WhatsApp.*"
+    index: 1
 - takeScreenshot: 07-coder-completed
 
 # Scenario 3b: critic follows immediately in a separate targeted turn.
@@ -113,9 +119,11 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@critic"
 - tapOn: "@critic.*"
-- tapOn: "Message|رسالة"
+- assertVisible:
+    text: ".*@critic.*"
+    focused: true
 - inputText: "أجب بالكلمة التالية حرفياً ولا تضف غيرها: CRITIC_OFFLINE_WEAKNESS_OK"
-- assertVisible: "CRITIC_OFFLINE_WEAKNESS_OK"
+- assertVisible: ".*CRITIC_OFFLINE_WEAKNESS_OK.*"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -136,7 +144,6 @@ appId: io.github.almutabasir.app
     index: 1
 - takeScreenshot: 08-critic-completed
 
-
 # Scenario 5: ask writer to reuse the concrete project detail established by @coder.
 - waitForAnimationToEnd:
     timeout: 1500
@@ -155,9 +162,11 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@writer"
 - tapOn: "@writer.*"
-- tapOn: "Message|رسالة"
+- assertVisible:
+    text: ".*@writer.*"
+    focused: true
 - inputText: "اعتماداً على قرار @coder السابق، اذكر قناة الطلبات التي اختارها دون أن أعيد ذكر اسمها، وأضف حرفياً CONTEXT_REUSED_OK."
-- assertVisible: "CONTEXT_REUSED_OK"
+- assertVisible: ".*CONTEXT_REUSED_OK.*"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 09-context-after-send
@@ -167,8 +176,12 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
-- assertVisible: "CONTEXT_REUSED_OK"
-- assertVisible: "WhatsApp|واتساب"
+- assertVisible:
+    text: ".*CONTEXT_REUSED_OK.*"
+    index: 1
+- assertVisible:
+    text: ".*WhatsApp.*"
+    index: 2
 - takeScreenshot: 09-context-completed
 
 # Scenario 6: rapid double-send to @coder; the second one-sentence prompt is sent immediately after the first.
@@ -189,14 +202,16 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
-- tapOn: "Message|رسالة"
+- assertVisible:
+    text: ".*@coder.*"
+    focused: true
 - inputText: "بجملة واحدة: اقترح طريقة بسيطة لتسجيل طلب جديد."
-- assertVisible: "تسجيل طلب جديد"
+- assertVisible: ".*تسجيل طلب جديد.*"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - tapOn: "Message|رسالة"
 - inputText: "@coder بجملة واحدة: اقترح كيف نزامن الطلب عند عودة الإنترنت."
-- assertVisible: "نزامن الطلب"
+- assertVisible: ".*نزامن الطلب.*"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 10-double-send-after-send
@@ -221,7 +236,7 @@ appId: io.github.almutabasir.app
     timeout: 1500
 - tapOn: "Message|رسالة"
 - inputText: "@ghost_bot مرحبا، هذه رسالة اختبار لمنشن غير موجود."
-- assertVisible: "@ghost_bot"
+- assertVisible: ".*@ghost_bot.*"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 11-unknown-mention-after-send

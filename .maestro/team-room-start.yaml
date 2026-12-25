@@ -18,22 +18,22 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - takeScreenshot: 12-team-room-open
 
-# Confirm the direct captain turn by its final response token, not a transient
-# RUNNING badge. The user's prompt is occurrence 0; the bot reply is occurrence 1.
+# The artifact hierarchy showed two full text nodes containing the marker:
+# the user's prompt first (index 0), then the captain reply (index 1).
 - tapOn: "رسالتك"
 - inputText: "@captain أجب بجملة قصيرة، وأدرج الرمز ROOM_CAPTAIN_CHECK حرفياً مرة واحدة."
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
     visible:
-      text: "ROOM_CAPTAIN_CHECK"
+      text: ".*ROOM_CAPTAIN_CHECK.*"
       index: 1
     timeout: 180000
 - assertVisible:
-    text: "ROOM_CAPTAIN_CHECK"
+    text: ".*ROOM_CAPTAIN_CHECK.*"
     index: 1
 - assertNotVisible:
-    text: "ROOM_CAPTAIN_CHECK"
+    text: ".*ROOM_CAPTAIN_CHECK.*"
     index: 2
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 13-team-captain-reply
@@ -51,14 +51,15 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: "ROOM_CAPTAIN_CHECK"
+      text: ".*ROOM_CAPTAIN_CHECK.*"
+      index: 1
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    text: "ROOM_CAPTAIN_CHECK"
+    text: ".*ROOM_CAPTAIN_CHECK.*"
     index: 1
 - assertNotVisible:
-    text: "ROOM_CAPTAIN_CHECK"
+    text: ".*ROOM_CAPTAIN_CHECK.*"
     index: 2
 - takeScreenshot: 14-team-captain-session-restored
 
@@ -70,43 +71,43 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - extendedWaitUntil:
     visible:
-      text: "ROOM_ALL_CAPTAIN_OK"
+      text: ".*ROOM_ALL_CAPTAIN_OK.*"
       index: 1
     timeout: 240000
 - extendedWaitUntil:
     visible:
-      text: "ROOM_ALL_RESEARCHER_OK"
+      text: ".*ROOM_ALL_RESEARCHER_OK.*"
       index: 1
     timeout: 240000
 - extendedWaitUntil:
     visible:
-      text: "ROOM_ALL_CODER_OK"
+      text: ".*ROOM_ALL_CODER_OK.*"
       index: 1
     timeout: 240000
 - extendedWaitUntil:
     visible:
-      text: "ROOM_ALL_CRITIC_OK"
+      text: ".*ROOM_ALL_CRITIC_OK.*"
       index: 1
     timeout: 240000
 - extendedWaitUntil:
     visible:
-      text: "ROOM_ALL_WRITER_OK"
+      text: ".*ROOM_ALL_WRITER_OK.*"
       index: 1
     timeout: 240000
 - assertVisible:
-    text: "ROOM_ALL_CAPTAIN_OK"
+    text: ".*ROOM_ALL_CAPTAIN_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_RESEARCHER_OK"
+    text: ".*ROOM_ALL_RESEARCHER_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_CODER_OK"
+    text: ".*ROOM_ALL_CODER_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_CRITIC_OK"
+    text: ".*ROOM_ALL_CRITIC_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_WRITER_OK"
+    text: ".*ROOM_ALL_WRITER_OK.*"
     index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 15-team-all-replies
@@ -124,22 +125,23 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: "ROOM_ALL_WRITER_OK"
+      text: ".*ROOM_ALL_WRITER_OK.*"
+      index: 1
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    text: "ROOM_ALL_CAPTAIN_OK"
+    text: ".*ROOM_ALL_CAPTAIN_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_RESEARCHER_OK"
+    text: ".*ROOM_ALL_RESEARCHER_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_CODER_OK"
+    text: ".*ROOM_ALL_CODER_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_CRITIC_OK"
+    text: ".*ROOM_ALL_CRITIC_OK.*"
     index: 1
 - assertVisible:
-    text: "ROOM_ALL_WRITER_OK"
+    text: ".*ROOM_ALL_WRITER_OK.*"
     index: 1
 - takeScreenshot: 16-team-all-session-restored

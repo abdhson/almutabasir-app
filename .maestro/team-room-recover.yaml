@@ -13,29 +13,32 @@ appId: io.github.almutabasir.app
     text: "فتح الغرفة"
     index: 0
 - extendedWaitUntil:
-    visible: "انقطع التشغيل"
+    visible: ".*انقطع التشغيل.*"
     timeout: 30000
 - assertVisible: "إعادة المحاولة"
 - takeScreenshot: 18-interrupted-retry-visible
 - scrollUntilVisible:
     element:
-      text: "INTERRUPT_MARKER_20261225"
+      text: ".*INTERRUPT_MARKER_20261225.*"
+      index: 0
     direction: DOWN
     timeout: 20000
-- assertVisible: "INTERRUPT_MARKER_20261225"
+- assertVisible:
+    text: ".*INTERRUPT_MARKER_20261225.*"
+    index: 0
 
-# Tap the real UI retry control, then verify the persisted prompt remains.
+# Tap the real UI retry control, then verify the persisted prompt and final reply.
 - tapOn: "إعادة المحاولة"
 - extendedWaitUntil:
     visible:
-      text: "INTERRUPT_RETRY_FINAL_20261225"
+      text: ".*INTERRUPT_RETRY_FINAL_20261225.*"
       index: 1
     timeout: 240000
 - assertVisible:
-    text: "INTERRUPT_MARKER_20261225"
+    text: ".*INTERRUPT_MARKER_20261225.*"
     index: 0
 - assertVisible:
-    text: "INTERRUPT_RETRY_FINAL_20261225"
+    text: ".*INTERRUPT_RETRY_FINAL_20261225.*"
     index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 20-interrupted-retried

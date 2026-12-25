@@ -38,6 +38,6 @@ appId: io.github.almutabasir.app
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "قيد التشغيل"
+    visible: ".*قيد التشغيل.*"
     timeout: 30000
 - takeScreenshot: 17-running-before-force-stop
