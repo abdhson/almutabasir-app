@@ -64,21 +64,27 @@ run_flow() {
   echo "::endgroup::"
 }
 
-# Prepare the application/provider/team fixture, then run the high-priority room
-# and interruption scenarios before the separate general-chat checks.
+# Prepare the application/provider/team fixture. Room and general-chat checks
+# use final response markers; interruption is a separate terminal-phase test.
 run_flow app-setup "$GITHUB_WORKSPACE/.maestro/app-setup.yaml"
 setup_rc=$FLOW_RC
 
-# Intentionally independent of unified-chat's result: this flow is always
-# attempted so a chat assertion cannot suppress the team-room evidence.
 run_flow team-room-start "$GITHUB_WORKSPACE/.maestro/team-room-start.yaml"
-team_start_rc=$FLOW_RC
-if [[ $team_start_rc -eq 0 ]]; then
+
+# Run independent chat checks before the force-stop test, so process death
+# cannot suppress them or make their results depend on a transient badge.
+run_flow unified-chat "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml"
+
+# Interruption/recovery is isolated at the end. The YAML exits successfully
+# only after it actually observes RUNNING; otherwise we never force-stop.
+run_flow team-room-interrupt-start "$GITHUB_WORKSPACE/.maestro/team-room-interrupt-start.yaml"
+interrupt_start_rc=$FLOW_RC
+if [[ $interrupt_start_rc -eq 0 ]]; then
   adb shell am force-stop "$PACKAGE_NAME" > "$ARTIFACTS/force-stop.log" 2>&1
   stop_rc=$?
   if [[ $stop_rc -eq 0 ]]; then
-    echo "Force-stopped after team-room-start observed RUNNING." > "$ARTIFACTS/interruption-procedure.txt"
-    sleep 55
+    echo "Force-stopped only after team-room-interrupt-start observed RUNNING." > "$ARTIFACTS/interruption-procedure.txt"
+    sleep 5
     adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$ARTIFACTS/relaunch-after-force-stop.log" 2>&1
     sleep 3
     run_flow team-room-recover "$GITHUB_WORKSPACE/.maestro/team-room-recover.yaml"
@@ -87,11 +93,9 @@ if [[ $team_start_rc -eq 0 ]]; then
     [[ $status -eq 0 ]] && status=$stop_rc
   fi
 else
-  echo "Recovery not attempted: team-room-start did not confirm RUNNING (exit $team_start_rc)." > "$ARTIFACTS/interruption-procedure.txt"
+  echo "Recovery/force-stop not attempted: isolated interruption flow did not confirm RUNNING (exit $interrupt_start_rc)." > "$ARTIFACTS/interruption-procedure.txt"
 fi
 
-# Keep general-chat checks separate and later so they cannot block the room test.
-run_flow unified-chat "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml"
 [[ $setup_rc -ne 0 && $status -eq 0 ]] && status=$setup_rc
 
 printf '%s\n' "$status" > "$ARTIFACTS/maestro-exit-code.txt"

@@ -1,0 +1,43 @@
+appId: io.github.almutabasir.app
+
+---
+- launchApp:
+    clearState: false
+- runFlow:
+    when:
+      visible: "رسالتك"
+    commands:
+      - back
+      - back
+- runFlow:
+    when:
+      visible: "فرق الوكلاء"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Message|رسالة"
+    timeout: 20000
+- tapOn: "More|المزيد"
+- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "إدارة الفرق"
+- extendedWaitUntil:
+    visible: "فرق الوكلاء"
+    timeout: 20000
+- tapOn:
+    text: "فتح الغرفة"
+    index: 0
+- extendedWaitUntil:
+    visible: "رسالتك"
+    timeout: 30000
+
+# Deliberately isolated from the completed @all/session flow. Eight detailed
+# sections make the request long enough to give the harness a chance to capture
+# RUNNING. The runner force-stops only if this exact RUNNING assertion succeeds.
+- tapOn: "رسالتك"
+- inputText: "@all INTERRUPT_MARKER_20261225 أعدّ تحليلاً منظماً من ثمانية أقسام، وفي كل قسم قدّم خطوات عملية وأمثلة قصيرة، ولا تختصر. (1) صمّم بنية نظام طلبات متجر يعمل بلا اتصال مع طبقات واضحة. (2) حدّد مخطط البيانات المحلي ومعرّفات الطلبات ومفاتيح idempotency. (3) اشرح طابور المزامنة وإعادة المحاولة بتأخير أسي وحدود للمحاولات. (4) عالج تعارض تعديل الطلب على جهازين مع سياسة حسم صريحة. (5) وضّح المصادقة والتفويض وحماية البيانات الحساسة. (6) اشرح تصدير CSV آمن عند وجود بيانات غير مكتملة أو تالفة. (7) ضع خطة اختبار للحالات الطبيعية والضغط وانقطاع الشبكة. (8) اذكر مقاييس المراقبة وخطة التراجع عند فشل الإصدار. في الرد النهائي بعد إعادة المحاولة أدرج الرمز INTERRUPT_RETRY_FINAL_20261225 حرفياً."
+- tapOn: "إرسال"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 30000
+- takeScreenshot: 17-running-before-force-stop

@@ -18,25 +18,27 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - takeScreenshot: 12-team-room-open
 
-# A direct mention should be answered by the selected member without requiring
-# a brittle exact full-response match.
+# Confirm the direct captain turn by its final response token, not a transient
+# RUNNING badge. The user's prompt is occurrence 0; the bot reply is occurrence 1.
 - tapOn: "رسالتك"
-- inputText: "@captain أجب بإيجاز وضمّن الرمز ROOM_CAPTAIN_CHECK."
+- inputText: "@captain أجب بجملة قصيرة، وأدرج الرمز ROOM_CAPTAIN_CHECK حرفياً مرة واحدة."
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "قيد التشغيل"
-    timeout: 30000
-- extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    visible:
+      text: "ROOM_CAPTAIN_CHECK"
+      index: 1
     timeout: 180000
 - assertVisible:
     text: "ROOM_CAPTAIN_CHECK"
     index: 1
+- assertNotVisible:
+    text: "ROOM_CAPTAIN_CHECK"
+    index: 2
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 13-team-captain-reply
 
-# Leave and reopen the same team. The saved room session must retain the prompt.
+# Leave and reopen the same team; verify the final response is still persisted.
 - tapOn: "رجوع"
 - extendedWaitUntil:
     visible: "فرق الوكلاء"
@@ -52,26 +54,64 @@ appId: io.github.almutabasir.app
       text: "ROOM_CAPTAIN_CHECK"
     direction: DOWN
     timeout: 20000
-- assertVisible: "ROOM_CAPTAIN_CHECK"
-- takeScreenshot: 14-team-session-restored
+- assertVisible:
+    text: "ROOM_CAPTAIN_CHECK"
+    index: 1
+- assertNotVisible:
+    text: "ROOM_CAPTAIN_CHECK"
+    index: 2
+- takeScreenshot: 14-team-captain-session-restored
 
-# Exercise team-wide mention; screenshots and window hierarchy preserve the
-# actual response text for inspection without assuming exact model wording.
+# Require a separate final reply from each of the five seeded members.
+# No step in this @all/session test depends on observing the transient RUNNING badge.
 - tapOn: "رسالتك"
-- inputText: "@all ليكتب كل عضو سطراً قصيراً يعرّف بدوره. ضمّن الرمز ROOM_ALL_CHECK في كل رد إن أمكن."
+- inputText: "@all أجب كل عضو من أعضاء الفريق الخمسة برسالة مستقلة قصيرة، وأدرج الرمز الخاص بدورك حرفياً: captain: ROOM_ALL_CAPTAIN_OK؛ researcher: ROOM_ALL_RESEARCHER_OK؛ coder: ROOM_ALL_CODER_OK؛ critic: ROOM_ALL_CRITIC_OK؛ writer: ROOM_ALL_WRITER_OK."
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "قيد التشغيل"
-    timeout: 30000
+    visible:
+      text: "ROOM_ALL_CAPTAIN_OK"
+      index: 1
+    timeout: 240000
 - extendedWaitUntil:
-    notVisible: "قيد التشغيل|جارٍ إيقاف التشغيل"
+    visible:
+      text: "ROOM_ALL_RESEARCHER_OK"
+      index: 1
+    timeout: 240000
+- extendedWaitUntil:
+    visible:
+      text: "ROOM_ALL_CODER_OK"
+      index: 1
+    timeout: 240000
+- extendedWaitUntil:
+    visible:
+      text: "ROOM_ALL_CRITIC_OK"
+      index: 1
+    timeout: 240000
+- extendedWaitUntil:
+    visible:
+      text: "ROOM_ALL_WRITER_OK"
+      index: 1
     timeout: 240000
 - assertVisible:
-    text: "ROOM_ALL_CHECK"
+    text: "ROOM_ALL_CAPTAIN_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_RESEARCHER_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_CODER_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_CRITIC_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_WRITER_OK"
     index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
 - takeScreenshot: 15-team-all-replies
+
+# Reopen after the full team run and verify all final member replies persist.
 - tapOn: "رجوع"
 - extendedWaitUntil:
     visible: "فرق الوكلاء"
@@ -84,20 +124,22 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: "ROOM_ALL_CHECK"
+      text: "ROOM_ALL_WRITER_OK"
     direction: DOWN
     timeout: 20000
 - assertVisible:
-    text: "ROOM_ALL_CHECK"
+    text: "ROOM_ALL_CAPTAIN_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_RESEARCHER_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_CODER_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_CRITIC_OK"
+    index: 1
+- assertVisible:
+    text: "ROOM_ALL_WRITER_OK"
     index: 1
 - takeScreenshot: 16-team-all-session-restored
-
-# Leave a genuinely running task for the workflow's force-stop/recovery phase.
-- tapOn: "رسالتك"
-- inputText: "@all INTERRUPT_MARKER_20261224 حلّل هذه المهمة المطوّلة على مراحل، واكتب شرحاً منظماً لا يقل عن 3000 كلمة عن تصميم نظام طلبات يعمل دون اتصال، المزامنة، فضّ التعارض، الأمان، وخطة الاختبار."
-- tapOn: "إرسال"
-- hideKeyboard
-- extendedWaitUntil:
-    visible: "قيد التشغيل"
-    timeout: 30000
-- takeScreenshot: 17-running-before-force-stop

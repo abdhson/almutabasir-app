@@ -36,7 +36,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@captain"
 - tapOn: "@captain.*"
+- tapOn: "Message|رسالة"
 - inputText: "أجب أنت وحدك بالكلمة التالية حرفياً، دون أي إضافة: CAPTAIN-ONLY-OK"
+- assertVisible: "CAPTAIN-ONLY-OK"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -74,7 +76,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
+- tapOn: "Message|رسالة"
 - inputText: "اكتب في إجابتك حرفياً CHANNEL=WhatsApp، مع سبب قصير لاختيار القناة."
+- assertVisible: "CHANNEL=WhatsApp"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -109,7 +113,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@critic"
 - tapOn: "@critic.*"
+- tapOn: "Message|رسالة"
 - inputText: "أجب بالكلمة التالية حرفياً ولا تضف غيرها: CRITIC_OFFLINE_WEAKNESS_OK"
+- assertVisible: "CRITIC_OFFLINE_WEAKNESS_OK"
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Send"
@@ -149,7 +155,9 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@writer"
 - tapOn: "@writer.*"
+- tapOn: "Message|رسالة"
 - inputText: "اعتماداً على قرار @coder السابق، اذكر قناة الطلبات التي اختارها دون أن أعيد ذكر اسمها، وأضف حرفياً CONTEXT_REUSED_OK."
+- assertVisible: "CONTEXT_REUSED_OK"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 09-context-after-send
@@ -181,11 +189,14 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@coder"
 - tapOn: "@coder.*"
+- tapOn: "Message|رسالة"
 - inputText: "بجملة واحدة: اقترح طريقة بسيطة لتسجيل طلب جديد."
+- assertVisible: "تسجيل طلب جديد"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - tapOn: "Message|رسالة"
 - inputText: "@coder بجملة واحدة: اقترح كيف نزامن الطلب عند عودة الإنترنت."
+- assertVisible: "نزامن الطلب"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 10-double-send-after-send
@@ -210,6 +221,7 @@ appId: io.github.almutabasir.app
     timeout: 1500
 - tapOn: "Message|رسالة"
 - inputText: "@ghost_bot مرحبا، هذه رسالة اختبار لمنشن غير موجود."
+- assertVisible: "@ghost_bot"
 - tapOn: "Send|إرسال"
 - hideKeyboard
 - takeScreenshot: 11-unknown-mention-after-send
