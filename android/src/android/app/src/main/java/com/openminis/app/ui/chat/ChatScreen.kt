@@ -609,6 +609,7 @@ fun ChatScreen(
     val hasOlderMessages by viewModel.hasOlderMessages.collectAsState()
     val isStreaming by viewModel.isStreaming.collectAsState()
     LaunchedEffect(unifiedTeamMessages) {
+        viewModel.reconcileUnifiedTeamMessages(unifiedTeamMessages)
         unifiedTeamMessages.forEach(viewModel::appendUnifiedTeamMessage)
     }
     val autoRetryAttempt by viewModel.autoRetryAttempt.collectAsState()
@@ -7140,6 +7141,9 @@ fun ChatScreen(
                                     LtrHandleText(handle, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
                                 }
                                 unifiedTeamState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, maxLines = 1) }
+                                IconButton(onClick = { unifiedTeamBridge.cancelActive() }) {
+                                    Icon(Icons.Default.Stop, contentDescription = "إيقاف تشغيل الفريق")
+                                }
                             }
                         }
                         if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed && !nmPillBusy) {
@@ -7173,7 +7177,8 @@ fun ChatScreen(
                         // image-only "look at this" send is impossible.
                         val hasText = inputText.isNotBlank()
                         val hasContent = hasText || attachments.isNotEmpty()
-                        val showStop = unifiedRunning || (isStreaming && !hasContent)
+                        // Unified runs keep the composer available; new requests are queued.
+                        val showStop = isStreaming && !hasContent
                         if (showStop) {
                             // nanoMuse: match the monochrome send button (black disc with
                             // white square in light theme, inverted in dark, matching iOS).
@@ -7182,7 +7187,7 @@ fun ChatScreen(
                                     .size(38.dp)
                                     .background(ChatColors.sendButton, CircleShape)
                                     .clip(CircleShape)
-                                    .clickable { if (unifiedRunning) unifiedTeamBridge.cancel() else viewModel.cancelStream() },
+                                    .clickable { viewModel.cancelStream() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -7195,7 +7200,7 @@ fun ChatScreen(
                         } else {
                             // Streaming with content → Send-into-queue; Idle with content → Send.
                             // Idle without text or attachments → disabled.
-                            val canActivate = hasContent && !unifiedRunning
+                            val canActivate = hasContent
                             // nanoMuse: monochrome send. The palette's sendButton is
                             // white in the dark theme and black in the light one, the
                             // arrow takes the canvas colour; no blue accent.

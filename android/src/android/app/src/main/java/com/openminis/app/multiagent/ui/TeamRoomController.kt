@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.atomic.AtomicBoolean
@@ -53,7 +54,13 @@ class TeamRoomController(
     val sessionId: String,
 ) : ViewModel() {
     private val dao = database.agentTeamDao()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
+            if (error !is kotlinx.coroutines.CancellationException) {
+                failRun("${error.javaClass.simpleName}: ${error.message ?: "فشل تشغيل الفريق"}")
+            }
+        },
+    )
     private var runJob: Job? = null
     private val runLock = Any()
     private var lastRun: RunRequest? = null
@@ -214,7 +221,7 @@ class TeamRoomController(
             detectInterruptedRun()
             val bots = config.memberBotIds.mapNotNull { botRepository.getBot(it) }
             if (bots.size != config.memberBotIds.distinct().size) {
-                _runError.value = "أحد بوتات الفريق غير موجود"
+                failRun("أحد بوتات الفريق غير موجود")
                 return@launch
             }
             // Read exactly one config snapshot; validate and construct providers from these same objects.
@@ -222,7 +229,7 @@ class TeamRoomController(
             val bindings = linkedMapOf<String, ValidTeamProviderBinding>()
             for (bot in bots) {
                 val binding = resolveTeamProviderBinding(bot, providerConfig).getOrElse { error ->
-                    _runError.value = error.message ?: "إعداد النموذج أو المزوّد غير صالح"
+                    failRun(error.message ?: "إعداد النموذج أو المزوّد غير صالح")
                     return@launch
                 }
                 bindings[bot.id] = binding
@@ -231,7 +238,7 @@ class TeamRoomController(
             for (binding in bindings.values.distinctBy { it.modelEntry.id }) {
                 val apiKey = providerRepository.usableApiKey(binding.providerInstance)
                 if (apiKey == null) {
-                    _runError.value = "تعذر العثور على بيانات اعتماد صالحة للمزوّد ${binding.providerInstance.label}"
+                    failRun("تعذر العثور على بيانات اعتماد صالحة للمزوّد ${binding.providerInstance.label}")
                     return@launch
                 }
                 providers[binding.modelEntry.id] = ProviderFactory.create(
@@ -255,12 +262,17 @@ class TeamRoomController(
             }
             val defaultModel = config.memberBotIds.asSequence().mapNotNull { modelIds[it] }.firstOrNull()
             if (defaultModel == null || providers.isEmpty()) {
-                _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
+                failRun("لا يوجد نموذج أو موصل صالح للفريق")
                 return@launch
             }
             val invoker = LlmAgentInvoker(providers, defaultModel)
             start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities, resumeFromTurnId = resumeFromTurnId)
         }
+    }
+    private fun failRun(message: String) {
+        _runError.value = sanitizeTeamExportText(message)
+        _lifecycle.value = RunLifecycleState.FAILED
+        _isRunning.value = false
     }
     fun pause() { if (!closed.get() && runActive.get()) { orchestrator.pause(sessionId); if (longRunActive) startForeground("الفريق متوقف مؤقتاً") } }
     fun resume() { if (!closed.get() && runActive.get()) { orchestrator.resume(sessionId); if (longRunActive) startForeground("استئناف الفريق") } }

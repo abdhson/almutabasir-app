@@ -425,6 +425,8 @@ class TeamOrchestrator internal constructor(
                 if (explicitTargets != null) {
                     if (explicitTargets.size == 1) {
                         runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, explicitTargets.single())
+                    } else if (containsAllMention(userPrompt)) {
+                        runAllTargets(safeConfig, mailbox, userPrompt, sessionId, state, explicitTargets)
                     } else if (explicitTargets.isNotEmpty()) {
                         explicitTargets.map { botId ->
                             dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
@@ -504,6 +506,28 @@ class TeamOrchestrator internal constructor(
                 }
         }.distinct()
         return targets.ifEmpty { listOf(config.captainBotId) }
+    }
+
+    private fun containsAllMention(prompt: String): Boolean =
+        Regex("(?i)(^|\\s)@all(?:\\b|$)").containsMatchIn(prompt)
+
+    /** @all is deterministic: every remaining bot gets a step even if no mention is emitted. */
+    private suspend fun runAllTargets(
+        c: AgentTeamConfig,
+        m: Map<String, Channel<ActorMessage>>,
+        prompt: String,
+        sid: String,
+        state: ControlState,
+        targets: List<String>,
+    ): List<ActorResult> {
+        val output = mutableListOf<ActorResult>()
+        for (botId in targets.distinct()) {
+            checkpoint(state)
+            if (!state.hasBudget()) break
+            val response = dispatch(m.getValue(botId), botId, prompt, sid, state)
+            output += response
+        }
+        return output
     }
 
     private suspend fun runDebate(c: AgentTeamConfig, m: Map<String, Channel<ActorMessage>>, prompt: String, safety: TeamSafety, sid: String, state: ControlState): List<ActorResult> {
@@ -619,11 +643,11 @@ class TeamOrchestrator internal constructor(
         try {
             val reply = CompletableDeferred<ActorResult>()
             channel.send(ActorMessage(prompt, reply, progress.first, progress.second))
-            // LlmAgentInvoker owns all three bounded attempts. This watchdog only
-            // protects a broken/custom AgentInvoker; it never retries the request.
-            // Reserve the bounded delay for each of the two possible inter-attempt waits.
-            val retryWindowMs = state.stepTimeoutMs * 3 + MAX_TEAM_RETRY_DELAY_MS * 2 + 1_000L
-            return withTimeout(retryWindowMs) { reply.await() }
+            // The actor step has one visible deadline. LlmAgentInvoker still owns
+            // its bounded retry policy, but a broken/custom invoker can never leave
+            // @all waiting indefinitely between captain and researcher.
+            val stepDeadlineMs = state.stepTimeoutMs.coerceIn(60_000L, 90_000L)
+            return withTimeout(stepDeadlineMs) { reply.await() }
         } finally {
             state.activeHandles.value = emptyList()
             activeHandlesBySession[sessionId]?.let { flow ->
