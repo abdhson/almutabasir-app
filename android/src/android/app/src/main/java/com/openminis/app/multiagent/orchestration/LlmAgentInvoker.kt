@@ -149,7 +149,7 @@ internal class ProviderConcurrencyLimiter(private val permitsPerProvider: Int) {
         gates.getOrPut(provider) { Semaphore(permitsPerProvider) }
     }
 
-    suspend fun <T> withPermit(provider: Any, block: suspend () -> T): T = gate(provider).withPermit(block)
+    suspend fun <T> withPermit(provider: Any, block: suspend () -> T): T = gate(provider).withPermit { block() }
 }
 
 internal const val MAX_TEAM_RETRY_DELAY_MS = 30_000L
