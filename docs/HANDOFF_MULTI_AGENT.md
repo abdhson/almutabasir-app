@@ -3,7 +3,7 @@
 ## الحالة الحالية
 
 - المستودع: `abdhson/almutabasir-app`
-- فرع العمل: `fix/reliability-batch2`
+- الحالة النهائية: batch2 مدموجة في `main`؛ فرع العمل السابق كان `fix/reliability-batch2`.
 - نقطة البداية: `main` عند merge SHA `656ddb5014c5d28138de00752345584342ad8b47`
 - commits تنفيذ batch2 الحالية: `d568f294`، `caf746d5`، `fd04089b`؛ وآخر commit كود هو `fd04089b`.
 - لا يوجد بناء محلي أو emulator أو Maestro؛ بيئة التنفيذ `aarch64`، والتحقق المطلوب عبر Android CI فقط.
@@ -23,13 +23,16 @@
 3. **OkHttp والأسرار:** أضيف `awaitClose { call.cancel() }` إلى Gemini وAnthropic. ينقح `LLMRequestLog` headers وURL query وbody، مع اختبار `credentials are masked in url headers and body`؛ لا توجد قيم اعتماد حقيقية في diff.
 4. **Semaphore المشترك:** أضيف `LLMProvider.concurrencyKey` وأصبح القفل keyed حسب endpoint المطبّع، بحيث تتشارك نماذج/نسخ المزود نفسه سقف `2`. أضيف اختبار `different model provider instances share the same endpoint gate`.
 
-## التحقق المتبقي
+## الدمج والتحقق النهائي
 
 - PR #19: https://github.com/abdhson/almutabasir-app/pull/19
 - Android CI الناجح على آخر commit كود: https://github.com/abdhson/almutabasir-app/actions/runs/51821824096
 - النتيجة: `tests=2576, failures=0, errors=0, skipped=1`; نجحت assembleDebug وandroidTest compiles.
 - أُصلح فشل compile صغير وفرعي اختبار فقط عبر `caf746d5` و`fd04089b`، وكلاهما موقّع؛ لم يُجرَ بناء محلي.
-- بعد نجاح CI: تحويل PR إلى Ready، الدمج في `main` بــ merge commit، متابعة Android CI على `main`، ثم حذف `fix/reliability-batch2` فقط بعد الخضرة.
+- PR #19 مدموج بــ merge commit `28e12b84e5c533d5c35e99aa5cb0bda2f1a67348`: https://github.com/abdhson/almutabasir-app/pull/19
+- Android CI على `main`: https://github.com/abdhson/almutabasir-app/actions/runs/51824464725
+- النتيجة على `main`: `tests=2576, failures=0, errors=0, skipped=1`.
+- بعد نجاح CI سيُحذف `fix/reliability-batch2`، مع إبقاء `feature/e2e-maestro`.
 - يجب إبقاء `feature/e2e-maestro` دون لمس.
 
 ## السجل السابق المهم
