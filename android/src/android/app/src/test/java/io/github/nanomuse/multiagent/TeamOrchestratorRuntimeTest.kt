@@ -374,6 +374,31 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `resume all skips completed final agents and preserves all five replies`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val roles = listOf("captain", "researcher", "coder", "critic", "writer")
+        val team = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(memberBotIds = roles, captainBotId = "captain")
+        val oldTurn = "interrupted-turn"
+        assertEquals(1, store.dao.claimSessionTurn("session", oldTurn, 1L))
+        store.messages += TeamMessageEntity("old-prompt", "session", oldTurn, "USER", null, "[]", "USER_PROMPT", "@all أكمل المهمة", null, false, 0, 0, null, 0, 0, null, null, "SENT", 1L)
+        roles.take(3).forEachIndexed { index, botId ->
+            store.messages += TeamMessageEntity("old-$botId", "session", oldTurn, "AGENT", botId, "[]", "FINAL", "OLD-$botId", null, false, 1, index + 1, null, 0, 0, null, null, "SENT", 2L + index)
+        }
+        assertEquals(1, store.dao.markSessionInterrupted("session", oldTurn, Long.MAX_VALUE, 3L))
+        val calls = CopyOnWriteArrayList<String>()
+        try {
+            orchestrator.runTurn(team, "session", "@all أكمل المهمة", emptyMap(), AgentInvoker {
+                calls += it.botId
+                answer("NEW-${it.botId}")
+            }, identitiesByBot = roles.associateWith { TeamAgentIdentity(it, "@$it", "عضو") }, resumeFromTurnId = oldTurn).toList()
+            assertEquals(listOf("critic", "writer"), calls.toList())
+            assertEquals(roles, store.messages.filter { it.senderType == "AGENT" && it.messageKind == "FINAL" }.map { it.senderBotId })
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertTrue(store.traces.any { it.event == "run_started" && it.metadataJson?.contains("restart_of") == true })
+        } finally { orchestrator.close() }
+    }
+
     @Test fun `mention hop limit preserves partial replies and fails instead of inventing completion`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)

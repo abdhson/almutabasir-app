@@ -73,6 +73,21 @@ class LLMRequestLogTest {
         assertFalse(json.has("X-API-Key"))
     }
 
+    @Test fun `credentials are masked in url headers and body`() {
+        val marker = "TEST_API_KEY_MARKER"
+        LLMRequestLog.add(
+            entry(
+                mapOf("Authorization" to "Bearer $marker", "X-Trace" to "safe"),
+                "{\"api_key\":\"$marker\",\"nested_token\":\"$marker\"}",
+            ).copy(requestURL = "https://api.example.com/v1?key=$marker&token=$marker&safe=yes"),
+        )
+        val recorded = LLMRequestLog.getAll().single()
+        assertFalse(recorded.requestURL.contains(marker))
+        assertFalse(recorded.requestBody.contains(marker))
+        assertEquals("[REDACTED]", recorded.requestHeaders["Authorization"])
+        assertTrue(recorded.requestURL.contains("safe=yes"))
+    }
+
     @Test fun `a long body is still truncated and the headers still masked`() {
         val body = "x".repeat(64 * 1024 + 100)
         LLMRequestLog.add(entry(mapOf("Authorization" to "Bearer secret", "Content-Type" to "application/json"), body))

@@ -208,6 +208,7 @@ class TeamOrchestrator internal constructor(
         modelIdsByBot: Map<String, String> = emptyMap(),
         identitiesByBot: Map<String, TeamAgentIdentity>,
         memorySummaryByBot: Map<String, String> = emptyMap(),
+        resumeFromTurnId: String? = null,
     ): Flow<AgentRunTrace> = channelFlow {
         val currentRun = currentCoroutineContext()[Job]
         runLocks.getOrPut(sessionId) { Mutex() }.withLock {
@@ -219,6 +220,12 @@ class TeamOrchestrator internal constructor(
         val safety = TeamSafety(safeConfig)
         val contextBuilder = TeamContextBuilder()
         val turnId = UUID.randomUUID().toString()
+        val resumedFinalBots = resumeFromTurnId?.let { oldTurn ->
+            dao.messages(sessionId).asSequence()
+                .filter { it.turnId == oldTurn && it.senderType == SenderType.AGENT.name && it.messageKind == MessageKind.FINAL.name && it.status == TeamMessageStatus.SENT.name }
+                .mapNotNull { it.senderBotId }
+                .toSet()
+        }.orEmpty()
         if (dao.claimSessionTurn(sessionId, turnId, System.currentTimeMillis()) != 1) {
             if (currentRun != null) activeRuns.remove(sessionId, currentRun)
             throw IllegalStateException("الجلسة قيد التشغيل أو لم تعد متاحة؛ أعد فتحها ثم حاول مجدداً")
@@ -404,20 +411,25 @@ class TeamOrchestrator internal constructor(
         } }
         try {
             updateStatus(sessionId, state)
-            persistTrace(AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), "run_started", System.currentTimeMillis(), 0))
+            persistTrace(AgentRunTrace(sessionId, turnId, "orchestrator", emptyList(), "run_started", System.currentTimeMillis(), 0,
+                metadataJson = JSONObject().apply {
+                    if (resumeFromTurnId != null) put("restart_of", resumeFromTurnId)
+                    if (resumedFinalBots.isNotEmpty()) put("resumed_final_bots", JSONArray(resumedFinalBots.toList()))
+                }.toString()))
             persistUserPrompt(sessionId, turnId, userPrompt)
             val results = if (simpleRequest) {
                 listOf(dispatch(mailbox.getValue(safeConfig.captainBotId), safeConfig.captainBotId, userPrompt, sessionId, state))
             } else {
                 val explicitTargets = explicitUserMentionTargets(userPrompt, safeConfig, identitiesByBot)
+                    ?.filterNot { it in resumedFinalBots }
                 if (explicitTargets != null) {
                     if (explicitTargets.size == 1) {
                         runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, explicitTargets.single())
-                    } else {
+                    } else if (explicitTargets.isNotEmpty()) {
                         explicitTargets.map { botId ->
                             dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
                         }
-                    }
+                    } else emptyList()
                 } else when (safeConfig.orchestrationMode) {
                     OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
                     OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, safeConfig.captainBotId)

@@ -129,6 +129,33 @@ class LlmAgentInvokerRetryTest {
         assertEquals(2, maximum.get())
     }
 
+    @Test fun `different model provider instances share the same endpoint gate`() = runBlocking {
+        val active = AtomicInteger()
+        val maximum = AtomicInteger()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        fun provider() = FakeProvider(concurrencyKey = "https://relay.example/v1") {
+            val now = active.incrementAndGet()
+            maximum.updateAndGet { old -> maxOf(old, now) }
+            if (now == 2) started.complete(Unit)
+            release.await()
+            active.decrementAndGet()
+            response("ok")
+        }
+        val invoker = LlmAgentInvoker(
+            mapOf("model-a" to provider(), "model-b" to provider()), "model-a",
+            runPolicy = RunPolicy(maxAttempts = 1),
+        )
+        val jobs = (1..4).map { index -> async {
+            invoker.invoke(request().copy(botId = "bot-$index", modelId = if (index % 2 == 0) "model-b" else "model-a"))
+        } }
+        withTimeout(5_000) { started.await() }
+        assertEquals(2, active.get())
+        release.complete(Unit)
+        jobs.forEach { it.await() }
+        assertEquals(2, maximum.get())
+    }
+
     @Test fun `extreme Retry-After is capped even after positive jitter`() {
         repeat(100) {
             assertEquals(MAX_TEAM_RETRY_DELAY_MS, defaultRetryDelayMs(2, 999_999))
@@ -183,7 +210,10 @@ class LlmAgentInvokerRetryTest {
 
     private fun response(text: String) = LLMResponse(text, null, null)
 
-    private class FakeProvider(private val action: suspend () -> LLMResponse) : LLMProvider {
+    private class FakeProvider(
+        override val concurrencyKey: String = "fake",
+        private val action: suspend () -> LLMResponse,
+    ) : LLMProvider {
         override val name: String = "fake"
         override var model: LLMModel = LLMModel("fake", "Fake", "fake")
         override suspend fun sendMessageClamped(
