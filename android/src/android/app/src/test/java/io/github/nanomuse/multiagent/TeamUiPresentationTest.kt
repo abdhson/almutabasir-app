@@ -38,8 +38,8 @@ class TeamUiPresentationTest {
         assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 9, previousItemCount = 10))
         assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 7, previousItemCount = 10))
         assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 0, previousItemCount = 0))
-        assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 4, previousItemCount = 5, threshold = 0))
-        assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 3, previousItemCount = 5, threshold = 0))
+        assertTrue(wasNearBottomBeforeAppend(firstVisibleItemIndex = 5, previousItemCount = 5, threshold = 0))
+        assertFalse(wasNearBottomBeforeAppend(firstVisibleItemIndex = 4, previousItemCount = 5, threshold = 0))
     }
 
     @Test fun idleAllowsNewPromptAndClearButNotRetry() {
