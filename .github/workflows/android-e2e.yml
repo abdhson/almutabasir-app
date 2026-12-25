@@ -208,10 +208,16 @@ jobs:
                           for encoded in (value, html.escape(value), json.dumps(value)[1:-1]):
                               text = text.replace(encoded, '[REDACTED]')
                   path.write_text(text)
-          # Intermediate provider-detail screenshots may still expose a masked
-          # credential fragment. Keep only known-safe checkpoints until chat is
-          # actually ready; a provider-configured screenshot alone is not enough.
-          if not any(root.rglob('03-chat-ready.png')):
+          # Remember whether chat was reached before removing setup screenshots.
+          # The app-setup flow necessarily visits the API-key field, so never
+          # retain any image produced by that flow, even after successful setup.
+          chat_ready = any(root.rglob('03-chat-ready.png'))
+          image_suffixes = {'.png', '.jpg', '.jpeg', '.webp'}
+          for path in root.rglob('*'):
+              if path.is_file() and 'app-setup' in path.parts and path.suffix.lower() in image_suffixes:
+                  path.unlink()
+          # Before chat is ready, keep only known-safe top-level checkpoints.
+          if not chat_ready:
               allowed = {'pre-maestro-screen.png', '01-launch.png', '01-password-sign-in.png', '02-authenticated.png', '02-provider-configured.png'}
               for path in root.rglob('*.png'):
                   if path.name not in allowed:
