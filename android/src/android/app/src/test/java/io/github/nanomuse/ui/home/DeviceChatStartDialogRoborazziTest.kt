@@ -1,9 +1,8 @@
 package io.github.nanomuse.ui.home
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.openminis.app.MainActivity
 import com.openminis.app.ui.theme.MinisTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.nanomuse.hub.Device
@@ -16,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DeviceChatStartDialogRoborazziTest {
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createComposeRule()
 
     @Test
     fun deviceChatStartDialog() {
