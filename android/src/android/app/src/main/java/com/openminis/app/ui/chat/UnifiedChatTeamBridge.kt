@@ -2,6 +2,7 @@ package com.openminis.app.ui.chat
 
 import android.content.Context
 import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.data.db.MessageEntity
 import com.openminis.app.data.repository.BotRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.multiagent.db.AgentTeamEntity
@@ -16,12 +17,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import org.json.JSONObject
+import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicLong
 
 internal data class UnifiedTeamRunState(
@@ -36,6 +40,7 @@ internal data class UnifiedTeamChatMessage(
     val content: String,
     val isStreaming: Boolean,
     val error: String? = null,
+    val isQueued: Boolean = false,
 )
 
 internal fun buildUnifiedAttachmentContext(attachments: List<InputAttachment>): String =
@@ -43,11 +48,10 @@ internal fun buildUnifiedAttachmentContext(attachments: List<InputAttachment>): 
         "- ${attachment.fileName} (${attachment.mimeType}) — ${attachment.uri}"
     }
 
-/**
- * Keeps the unified chat surface independent from the legacy team-room route.
- * The room controller remains the lifecycle owner; this bridge only adapts the
- * chat target and attachment metadata into a team run.
- */
+internal fun unifiedTeamMessageId(turnId: String, senderBotId: String?, kind: String, round: Int, hop: Int): String =
+    "unified-team-${turnId}-${senderBotId ?: "user"}-$kind-$round-$hop"
+
+/** Adapts unified-chat requests to a persisted team-room run. */
 internal class UnifiedChatTeamBridge(
     private val context: Context,
     private val database: AppDatabase,
@@ -63,6 +67,18 @@ internal class UnifiedChatTeamBridge(
     private var monitor: Job? = null
     private var runJob: Job? = null
     private val startGeneration = AtomicLong(0)
+    private val queueIds = AtomicLong(0)
+    private val queuedRuns = ArrayDeque<PendingRun>()
+
+    private data class PendingRun(
+        val id: Long,
+        val target: String,
+        val prompt: String,
+        val attachments: List<InputAttachment>,
+        val teams: List<AgentTeamEntity>,
+        val botRepository: BotRepository,
+        val providerRepository: ProviderRepository,
+    )
 
     fun start(
         target: String,
@@ -72,68 +88,97 @@ internal class UnifiedChatTeamBridge(
         botRepository: BotRepository,
         providerRepository: ProviderRepository,
     ) {
+        val pending = PendingRun(queueIds.incrementAndGet(), target, prompt, attachments, teams, botRepository, providerRepository)
+        if (runJob?.isActive == true) {
+            queuedRuns.addLast(pending)
+            _messages.value = _messages.value + UnifiedTeamChatMessage(
+                id = queuedMessageId(pending.id), role = "user", content = pending.prompt,
+                isStreaming = false, isQueued = true,
+            )
+            return
+        }
         val generation = startGeneration.incrementAndGet()
-        val previousRun = runJob
-        controller?.cancel()
         runJob = scope.launch {
-            previousRun?.join()
-            if (startGeneration.get() != generation) return@launch
-            val previousController = controller
-            if (previousController != null) {
-                previousController.cancelAndJoin()
-                previousController.close()
-                if (startGeneration.get() != generation) return@launch
-                if (controller === previousController) controller = null
+            executeRun(pending, generation)
+            while (startGeneration.get() == generation) {
+                if (queuedRuns.isEmpty()) break
+                val next = queuedRuns.removeFirst()
+                _messages.value = _messages.value.filterNot { it.id == queuedMessageId(next.id) }
+                executeRun(next, generation)
             }
-            monitor?.cancel()
-            monitor = null
-            val bots = botRepository.observeBots().first()
-            if (startGeneration.get() != generation) return@launch
-            val botNames = bots.map { it.id to it.name }.toMap()
-            val team = chooseTeam(target, teams, botNames)
-            val baseConfig = team?.let(teamRepository::config)
-            val requestedBot = team?.let { resolveBotTarget(target, it, botNames) }
-            val config = when {
-                baseConfig == null -> null
-                requestedBot == null -> baseConfig
-                else -> baseConfig.copy(captainBotId = requestedBot, memberBotIds = listOf(requestedBot))
-            }
-            if (team == null || config == null) {
-                _state.value = UnifiedTeamRunState(RunLifecycleState.FAILED, error = "لا يوجد فريق صالح لهذا الهدف")
-                return@launch
-            }
-            val session = teamRepository.getOrCreateChatSession(team, "دردشة موحدة · $chatSessionId")
-            if (startGeneration.get() != generation) return@launch
-            val teamController = TeamRoomController(context, database, com.openminis.app.multiagent.orchestration.TeamOrchestrator(database), session.id)
-            controller = teamController
-            monitor = launch {
-                launch { teamController.lifecycle.collect { lifecycle -> _state.value = _state.value.copy(lifecycle = lifecycle) } }
-                launch { teamController.activeHandles.collect { handles -> _state.value = _state.value.copy(activeHandles = handles) } }
-                launch { teamController.runError.collect { error -> _state.value = _state.value.copy(error = error) } }
-                launch {
-                    teamController.messages.collect { entities ->
-                        _messages.value = entities.asSequence()
-                            .filterNot { it.isInternalDeliberation }
-                            .map(::toChatMessage)
-                            .toList()
-                    }
+        }.also { job ->
+            job.invokeOnCompletion { if (runJob === job) runJob = null }
+        }
+    }
+
+    private suspend fun executeRun(pending: PendingRun, generation: Long) {
+        if (startGeneration.get() != generation) return
+        val previousController = controller
+        if (previousController != null) {
+            previousController.close()
+            controller = null
+        }
+        monitor?.cancel()
+        monitor = null
+
+        val bots = pending.botRepository.observeBots().first()
+        if (startGeneration.get() != generation) return
+        val botNames = bots.associate { it.id to it.name }
+        val team = chooseTeam(pending.target, pending.teams, botNames)
+        val baseConfig = team?.let(teamRepository::config)
+        val requestedBot = team?.let { resolveBotTarget(pending.target, it, botNames) }
+        val config = when {
+            baseConfig == null -> null
+            requestedBot == null -> baseConfig
+            else -> baseConfig.copy(captainBotId = requestedBot, memberBotIds = listOf(requestedBot))
+        }
+        if (team == null || config == null) {
+            _state.value = UnifiedTeamRunState(RunLifecycleState.FAILED, error = "لا يوجد فريق صالح لهذا الهدف")
+            return
+        }
+        val session = teamRepository.getOrCreateChatSession(team, "دردشة موحدة · $chatSessionId")
+        if (startGeneration.get() != generation) return
+        val teamController = TeamRoomController(
+            context, database,
+            com.openminis.app.multiagent.orchestration.TeamOrchestrator(database), session.id,
+        )
+        controller = teamController
+        monitor = launch {
+            launch { teamController.lifecycle.collect { lifecycle -> _state.value = _state.value.copy(lifecycle = lifecycle) } }
+            launch { teamController.activeHandles.collect { handles -> _state.value = _state.value.copy(activeHandles = handles) } }
+            launch { teamController.runError.collect { error -> _state.value = _state.value.copy(error = error) } }
+            launch {
+                teamController.messages.collect { entities ->
+                    val visibleEntities = entities.filterNot { it.isInternalDeliberation }
+                    val visible = visibleEntities.map(::toChatMessage)
+                    persistVisibleMessages(visible, visibleEntities)
+                    _messages.value = visible
                 }
             }
-            val attachmentContext = buildUnifiedAttachmentContext(attachments)
-            val enrichedPrompt = buildString {
-                append(prompt.trim())
-                if (attachmentContext.isNotBlank()) {
-                    append("\n\n<user-attached-files>\n")
-                    append(attachmentContext)
-                    append("\n</user-attached-files>")
-                }
+        }
+        val attachmentContext = buildUnifiedAttachmentContext(pending.attachments)
+        val enrichedPrompt = buildString {
+            append(pending.prompt.trim())
+            if (attachmentContext.isNotBlank()) {
+                append("\n\n<user-attached-files>\n")
+                append(attachmentContext)
+                append("\n</user-attached-files>")
             }
-            teamController.startUsingRepositories(config, enrichedPrompt, botRepository, providerRepository)
+        }
+        teamController.startUsingRepositories(config, enrichedPrompt, pending.botRepository, pending.providerRepository)
+        // Keep the bridge job alive for the whole controller run. Without this
+        // await, a queued message could start while the first room is still
+        // writing its turn and both runs would race on active_turn_id.
+        teamController.lifecycle.first { lifecycle ->
+            lifecycle == RunLifecycleState.COMPLETED ||
+                lifecycle == RunLifecycleState.FAILED ||
+                lifecycle == RunLifecycleState.CANCELLED
         }
     }
 
     fun cancel() {
         startGeneration.incrementAndGet()
+        queuedRuns.clear()
         val pendingRun = runJob
         val activeController = controller
         pendingRun?.cancel()
@@ -146,7 +191,13 @@ internal class UnifiedChatTeamBridge(
             monitor = null
             if (controller === activeController) controller = null
             if (runJob === pendingRun) runJob = null
+            _state.value = _state.value.copy(lifecycle = RunLifecycleState.CANCELLED, activeHandles = emptyList())
         }
+    }
+
+    /** Stops only the active run; queued requests remain serialized. */
+    fun cancelActive() {
+        controller?.cancel()
     }
 
     fun close() {
@@ -164,8 +215,7 @@ internal class UnifiedChatTeamBridge(
                 teams.firstOrNull { team ->
                     JSONArray(team.memberBotIdsJson).let { ids ->
                         (0 until ids.length()).any { index ->
-                            val botId = ids.getString(index)
-                            botNames[botId].orEmpty().trim().removePrefix("@").equals(normalized, ignoreCase = true)
+                            botNames[ids.getString(index)].orEmpty().trim().removePrefix("@").equals(normalized, ignoreCase = true)
                         }
                     }
                 }
@@ -187,11 +237,43 @@ internal class UnifiedChatTeamBridge(
     private fun toChatMessage(message: TeamMessageEntity): UnifiedTeamChatMessage {
         val isError = message.messageKind == MessageKind.ERROR.name || message.status == "FAILED"
         return UnifiedTeamChatMessage(
-            id = "unified-team-${message.id}",
+            id = stableMessageId(message),
             role = if (message.senderType == SenderType.USER.name) "user" else "assistant",
             content = message.content,
             isStreaming = message.status == "STREAMING" && !isError,
             error = if (isError) message.content else null,
         )
+    }
+
+    private fun stableMessageId(message: TeamMessageEntity): String {
+        return unifiedTeamMessageId(message.turnId, message.senderBotId, message.messageKind, message.roundIndex, message.hopIndex)
+    }
+
+    private fun queuedMessageId(id: Long): String = "unified-queued-$id"
+
+    private suspend fun persistVisibleMessages(
+        visible: List<UnifiedTeamChatMessage>,
+        entities: List<TeamMessageEntity>,
+    ) {
+        val dao = database.chatDao()
+        val existing = dao.messageIdsForSession(chatSessionId).toHashSet()
+        entities.forEach { entity ->
+            val id = stableMessageId(entity)
+            if (!existing.add(id)) return@forEach
+            val message = visible.firstOrNull { it.id == id } ?: return@forEach
+            val parts = JSONArray().put(JSONObject().put("type", "text").put("value", message.content)).toString()
+            dao.appendWithPreview(
+                MessageEntity(
+                    id = id,
+                    sessionId = chatSessionId,
+                    role = message.role,
+                    partsJson = parts,
+                    createdAt = entity.createdAt,
+                    sortOrder = 0,
+                    errorInfo = message.error,
+                ),
+                message.content.takeIf { it.isNotBlank() },
+            )
+        }
     }
 }

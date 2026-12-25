@@ -5979,7 +5979,7 @@ class ChatViewModel(
         Log.i(TAG, "Withdrew queued message, queue=${_promptQueue.value.size}")
     }
 
-    /** Adds a transient message produced by the unified team bridge to this chat surface. */
+    /** Adds a persisted or queued message produced by the unified team bridge. */
     internal fun appendUnifiedTeamMessage(message: UnifiedTeamChatMessage) {
         val chatMessage = ChatMessage(
             id = message.id,
@@ -5987,11 +5987,20 @@ class ChatViewModel(
             content = message.content,
             isStreaming = message.isStreaming,
             error = message.error,
+            isQueued = message.isQueued,
         )
         _messages.value = if (_messages.value.any { it.id == chatMessage.id }) {
             _messages.value.map { if (it.id == chatMessage.id) chatMessage else it }
         } else {
             _messages.value + chatMessage
+        }
+    }
+
+    /** Removes optimistic unified queue rows once their persisted team turn appears. */
+    internal fun reconcileUnifiedTeamMessages(messages: List<UnifiedTeamChatMessage>) {
+        val liveIds = messages.mapTo(HashSet()) { it.id }
+        _messages.value = _messages.value.filterNot {
+            it.id.startsWith("unified-queued-") && it.id !in liveIds
         }
     }
 

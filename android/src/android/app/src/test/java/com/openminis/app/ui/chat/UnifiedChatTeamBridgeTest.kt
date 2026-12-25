@@ -42,6 +42,25 @@ class UnifiedChatTeamBridgeTest {
         assertEquals("الو", draft)
     }
 
+    @Test fun queuedRunKeepsComposerMessageMarkedAsWaiting() {
+        val queued = UnifiedTeamChatMessage(
+            id = "unified-queued-7",
+            role = "user",
+            content = "رسالة لاحقة",
+            isStreaming = false,
+            isQueued = true,
+        )
+        assertTrue(queued.isQueued)
+        assertEquals("رسالة لاحقة", queued.content)
+    }
+
+    @Test fun persistedMessageIdIsStableAndSeparatedByBotAndStep() {
+        val captain = unifiedTeamMessageId("turn-1", "captain", "DRAFT", 1, 1)
+        val researcher = unifiedTeamMessageId("turn-1", "researcher", "DRAFT", 1, 2)
+        assertEquals(captain, unifiedTeamMessageId("turn-1", "captain", "DRAFT", 1, 1))
+        assertTrue(captain != researcher)
+    }
+
     private fun mockUri(value: String): Uri = Mockito.mock(Uri::class.java).also { uri ->
         Mockito.`when`(uri.toString()).thenReturn(value)
     }

@@ -400,6 +400,9 @@ internal fun ModelPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // The picker owns vertical scrolling; disabling the sheet drag prevents
+        // a list fling from being interpreted as a request to collapse the sheet.
+        sheetGesturesEnabled = false,
         // Match the slim drag handle used by StandardChatSheet (6dp top / 4dp
         // bottom) so the title sits flush with the indicator instead of the
         // Material default's ~44dp whitespace gap above it.
@@ -533,385 +536,151 @@ internal fun ModelPickerSheet(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
+                    .weight(1f, fill = true),
             ) {
-                // ── Model Groups (grouped section card with embedded header) ──
+                // ── Model Groups (each expanded member is its own lazy item) ──
                 if (filteredGroups.isNotEmpty()) {
-                    // Section card: header + rows live in the same surface so
-                    // the visual unit is unambiguous. Header uses the
-                    // titleSmall + onSurfaceVariant pair so it reads as a
-                    // section label rather than another row.
-                    item {
-                        Column(
+                    item(key = "groups_header", contentType = "groups-header") {
+                        Row(
                             modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    RoundedCornerShape(14.dp),
-                                ),
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // [T-android-modelpicker-group-edit] Section header
-                            // row: label on the left, an "Edit" button on the
-                            // right that jumps to the Model Groups management
-                            // screen (mirrors the iOS picker's group-section edit
-                            // affordance). Button hidden when no route is wired.
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    stringResource(R.string.model_picker_groups_section),
-                                    // [T-android-model-picker-polish] Section
-                                    // headers outrank the rows beneath them.
-                                    // titleSmall is 14sp Medium while the group
-                                    // and model names are bodyMedium SemiBold —
-                                    // same size, HEAVIER weight — so the header
-                                    // read as the weaker of the two and the
-                                    // hierarchy inverted. titleMedium (16sp) +
-                                    // SemiBold puts it a step above.
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
-                                )
-                                if (onEditGroups != null) {
-                                    // Text button (not a pencil icon) matching the
-                                    // sheet's other text actions like "Done".
-                                    MinisTextButton(
-                                        onClick = onEditGroups,
-                                        modifier = Modifier.padding(end = 8.dp),
-                                    ) {
-                                        Text(stringResource(R.string.model_picker_groups_edit))
-                                    }
-                                }
-                            }
-                            filteredGroups.forEachIndexed { index, group ->
-                                val isSelected = group.id == selectedGroupId
-                                val isDefault = group.id == defaultPrimaryGroupId
-                                val isExpanded = expandedGroupIds.contains(group.id)
-                                val strategyLabel = when (group.strategy) {
-                                    RoutingStrategy.fallback -> "FB"
-                                    RoutingStrategy.loadBalance -> "LB"
-                                }
-                                // Resolve entry: try memberEntryIds first, fallback to activeEntryId ONLY if this group is selected
-                                // SystemVoiceEntries fallback: voice groups are
-                                // seeded with "__builtin_system_speech__/…"
-                                // members that are synthesized on demand and
-                                // never stored in config.modelEntries, so
-                                // matching modelEntries alone counts them as 0.
-                                val resolvedEntry = group.memberEntryIds.firstNotNullOfOrNull { entryId ->
-                                    config.modelEntries.find { it.id == entryId }
-                                        ?: com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId)
-                                } ?: if (isSelected && activeEntryId != null) config.modelEntries.find { it.id == activeEntryId } else null
-                                // Count of resolved members for display
-                                val resolvedCount = group.memberEntryIds.count { entryId ->
-                                    config.modelEntries.any { it.id == entryId } ||
-                                        com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId) != null
-                                }
-
-                                // Header sits above the first row, so the
-                                // first-row corners are no longer rounded
-                                // (only the bottom row of the last group is).
-                                val groupShape = when {
-                                    index == filteredGroups.size - 1 -> RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
-                                    else -> RoundedCornerShape(0.dp)
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(groupShape)
-                                        .clickable { onSelectGroup(group.id) }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = null,
-                                        tint = if (isSelected) Color(0xFF34C759)
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    // [T-android-model-picker-polish] Group
-                                    // glyph, matching iOS's blue "layers" mark
-                                    // (SessionModelPicker). Without it a group
-                                    // row and a provider row differ only by
-                                    // their subtitle, which is easy to miss
-                                    // when scrolling — and the two mean very
-                                    // different things (a group can fail over
-                                    // or load-balance; a model cannot).
-                                    Icon(
-                                        Icons.Default.Layers,
-                                        contentDescription = null,
-                                        tint = Color(0xFF015CFB),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                group.name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            // iOS: ⊕ FB / ⊕ LB badge with icon
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier
-                                                    .background(
-                                                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                        RoundedCornerShape(8.dp),
-                                                    )
-                                                    .padding(horizontal = 5.dp, vertical = 1.dp),
-                                            ) {
-                                                Icon(
-                                                    if (group.strategy == RoutingStrategy.fallback)
-                                                        Icons.Default.ArrowCircleDown
-                                                    else Icons.Default.AccountTree,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(9.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                )
-                                                Spacer(Modifier.width(2.dp))
-                                                Text(
-                                                    strategyLabel,
-                                                    fontSize = 9.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                )
-                                            }
-                                        }
-                                        // iOS: "→ ModelName" resolved entry
-                                        if (resolvedEntry != null) {
-                                            Text(
-                                                "→ ${resolvedEntry.model.displayName}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                            )
-                                        } else if (resolvedCount > 0) {
-                                            Text(
-                                                pluralStringResource(R.plurals.model_picker_models_count, resolvedCount, resolvedCount),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                            )
-                                        } else {
-                                            Text(
-                                                stringResource(R.string.model_picker_models_count_unlinked, group.memberEntryIds.size),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                            )
-                                        }
-                                    }
-
-                                    // [T-android-model-picker-polish] "Default"
-                                    // badge, matched to iOS
-                                    // (UnifiedModelPicker.swift:669-674):
-                                    // caption2 medium on a 10%-blue capsule with
-                                    // 5/1 padding. Android was running 6/2 —
-                                    // double the vertical inset — which made the
-                                    // capsule noticeably taller than the group
-                                    // name beside it and pulled the eye away from
-                                    // the group's own label. Font drops 10sp -> 9sp
-                                    // to match caption2's optical weight at this
-                                    // density, and lineHeight is pinned so Compose
-                                    // does not re-add the font's ascent/descent
-                                    // slack on top of the 1.dp padding.
-                                    if (isDefault) {
-                                        Text(
-                                            stringResource(R.string.model_picker_default_badge),
-                                            fontSize = 9.sp,
-                                            lineHeight = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = Color(0xFF015CFB),
-                                            modifier = Modifier
-                                                .background(
-                                                    Color(0xFF015CFB).copy(alpha = 0.1f),
-                                                    RoundedCornerShape(50),
-                                                )
-                                                .padding(horizontal = 5.dp, vertical = 1.dp),
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                    }
-
-                                    // [T-android-model-picker-polish]
-                                    // Expand/collapse chevron, matched to iOS
-                                    // (UnifiedModelPicker.swift:688-691): a
-                                    // NEUTRAL tertiarySystemFill circle with a
-                                    // .secondary glyph.
-                                    //
-                                    // T295 had pushed this to secondaryContainer
-                                    // to escape surfaceContainerHigh, which on
-                                    // the light theme is #F7F7FA and vanished
-                                    // against the white card. That fixed the
-                                    // visibility but overshot: a tinted
-                                    // container reads as an accented ACTION,
-                                    // competing with the group name beside it,
-                                    // where this is only a disclosure control.
-                                    // onSurface at low alpha separates from the
-                                    // card without claiming that emphasis.
-                                    //
-                                    // 28dp -> 24dp: at 28 the circle stood
-                                    // taller than the row's own text and drew
-                                    // the eye first.
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                                                CircleShape,
-                                            )
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                expandedGroupIds = if (isExpanded) {
-                                                    expandedGroupIds - group.id
-                                                } else {
-                                                    expandedGroupIds + group.id
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-
-                                // Expanded group member entries
-                                if (isExpanded) {
-                                    // Resolve actual entries from memberEntryIds
-                                    val resolvedMembers = group.memberEntryIds.mapNotNull { entryId ->
-                                        config.modelEntries.find { it.id == entryId }
-                                            ?: com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId)
-                                    }
-                                    // Fallback: show active entry ONLY if this group is selected
-                                    val displayMembers = resolvedMembers.ifEmpty {
-                                        if (isSelected && activeEntryId != null)
-                                            listOfNotNull(config.modelEntries.find { it.id == activeEntryId })
-                                        else emptyList()
-                                    }
-                                    if (displayMembers.isEmpty()) {
-                                        Text(
-                                            stringResource(R.string.model_picker_no_linked_models),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                            modifier = Modifier.padding(start = 48.dp, top = 4.dp, bottom = 8.dp),
-                                        )
-                                    }
-                                    displayMembers.forEachIndexed { memberIndex, entry ->
-                                            // [T-android-model-picker-polish]
-                                            // Hairline between members. The group
-                                            // CARDS had one and the provider rows
-                                            // had one, but the members inside an
-                                            // expanded group did not — so a group
-                                            // with several models read as one
-                                            // undifferentiated block, which is
-                                            // exactly where separation matters
-                                            // most (these rows are indented and
-                                            // visually similar). Drawn BEFORE each
-                                            // row except the first, so it never
-                                            // collides with the divider that
-                                            // follows the group card itself.
-                                            if (memberIndex > 0) {
-                                                HorizontalDivider(
-                                                    modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                                                    thickness = 0.5.dp,
-                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                                )
-                                            }
-                                            val isActive = activeEntryId == entry.id
-                                            val instance = config.instances.find { it.id == entry.providerInstanceId }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable { onSelectGroupEntry(group.id, entry.id) }
-                                                    .padding(start = 48.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    if (isActive) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                                    contentDescription = null,
-                                                    tint = if (isActive) Color(0xFF015CFB)
-                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
-                                                    modifier = Modifier.size(17.dp),
-                                                )
-                                                Spacer(Modifier.width(10.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(6.dp)
-                                                        .background(providerDotColor(instance?.providerType), CircleShape),
-                                                )
-                                                Spacer(Modifier.width(8.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(entry.model.displayName, style = MaterialTheme.typography.bodyMedium)
-                                                    Row {
-                                                        if (instance != null) {
-                                                            Text(
-                                                                instance.label.ifEmpty { instance.providerType.displayName },
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                fontWeight = FontWeight.Medium,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                            )
-                                                            Text(
-                                                                " · ",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                            )
-                                                        }
-                                                        Text(
-                                                            entry.model.id,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                                        )
-                                                    }
-                                                }
-                                                if (isActive) {
-                                                    Text(
-                                                        stringResource(R.string.model_picker_active_badge),
-                                                        fontSize = 9.sp,
-                                                        lineHeight = 11.sp,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = Color(0xFF34C759),
-                                                        modifier = Modifier
-                                                            .background(
-                                                                Color(0xFF34C759).copy(alpha = 0.1f),
-                                                                RoundedCornerShape(50),
-                                                            )
-                                                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                                                    )
-                                                }
-                                                QuickTestButton(onClick = { quickTestEntry = entry })
-                                            }
-                                    }
-                                }
-
-                                // Inset hairline between groups, matches MinisMenuDivider rhythm.
-                                if (index < filteredGroups.size - 1) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(start = 48.dp, end = 16.dp),
-                                        thickness = 0.5.dp,
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                    )
+                            Text(
+                                stringResource(R.string.model_picker_groups_section),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (onEditGroups != null) {
+                                MinisTextButton(onClick = onEditGroups) {
+                                    Text(stringResource(R.string.model_picker_groups_edit))
                                 }
                             }
                         }
                     }
-
+                    items(
+                        filteredGroups,
+                        key = { group -> "group_${group.id}" },
+                        contentType = { "model-group" },
+                    ) { group ->
+                        val isSelected = group.id == selectedGroupId
+                        val isDefault = group.id == defaultPrimaryGroupId
+                        val isExpanded = expandedGroupIds.contains(group.id)
+                        val resolvedEntry = group.memberEntryIds.firstNotNullOfOrNull { entryId ->
+                            config.modelEntries.find { it.id == entryId }
+                                ?: com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId)
+                        } ?: if (isSelected && activeEntryId != null) config.modelEntries.find { it.id == activeEntryId } else null
+                        val resolvedCount = group.memberEntryIds.count { entryId ->
+                            config.modelEntries.any { it.id == entryId } ||
+                                com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId) != null
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectGroup(group.id) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (isSelected) Color(0xFF34C759) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Icon(Icons.Default.Layers, contentDescription = null, tint = Color(0xFF015CFB), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(group.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (group.strategy == RoutingStrategy.fallback) "FB" else "LB",
+                                        fontSize = 9.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    )
+                                }
+                                when {
+                                    resolvedEntry != null -> Text("→ ${resolvedEntry.model.displayName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                    resolvedCount > 0 -> Text(pluralStringResource(R.plurals.model_picker_models_count, resolvedCount, resolvedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                                    else -> Text(stringResource(R.string.model_picker_models_count_unlinked, group.memberEntryIds.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                                }
+                            }
+                            if (isDefault) {
+                                Text(
+                                    stringResource(R.string.model_picker_default_badge),
+                                    fontSize = 9.sp,
+                                    color = Color(0xFF015CFB),
+                                    modifier = Modifier.background(Color(0xFF015CFB).copy(alpha = 0.1f), RoundedCornerShape(50)).padding(horizontal = 5.dp, vertical = 1.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), CircleShape)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        expandedGroupIds = if (isExpanded) expandedGroupIds - group.id else expandedGroupIds + group.id
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                    val expandedMembers = filteredGroups.flatMap { group ->
+                        if (!expandedGroupIds.contains(group.id)) emptyList()
+                        else {
+                            val resolved = group.memberEntryIds.mapNotNull { entryId ->
+                                config.modelEntries.find { it.id == entryId }
+                                    ?: com.openminis.app.data.model.SystemVoiceEntries.resolve(entryId)
+                            }
+                            val display = resolved.ifEmpty {
+                                if (group.id == selectedGroupId && activeEntryId != null) listOfNotNull(config.modelEntries.find { it.id == activeEntryId }) else emptyList()
+                            }
+                            display.mapIndexed { index, entry -> Triple(group, entry, index) }
+                        }
+                    }
+                    items(
+                        expandedMembers,
+                        key = { (group, entry, index) -> "group-model-${group.id}-${entry.providerInstanceId}-${entry.model.id}-$index" },
+                        contentType = { "group-model" },
+                    ) { (group, entry, _) ->
+                        val isActive = activeEntryId == entry.id
+                        val instance = config.instances.find { it.id == entry.providerInstanceId }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectGroupEntry(group.id, entry.id) }
+                                .padding(start = 48.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(if (isActive) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = if (isActive) Color(0xFF015CFB) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f), modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Box(Modifier.size(6.dp).background(providerDotColor(instance?.providerType), CircleShape))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.model.displayName, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    listOfNotNull(instance?.label?.ifEmpty { instance.providerType.displayName }, entry.model.id).joinToString(" · "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                )
+                            }
+                            if (isActive) Text(stringResource(R.string.model_picker_active_badge), fontSize = 9.sp, color = Color(0xFF34C759), modifier = Modifier.background(Color(0xFF34C759).copy(alpha = 0.1f), RoundedCornerShape(50)).padding(horizontal = 5.dp, vertical = 1.dp))
+                            QuickTestButton(onClick = { quickTestEntry = entry })
+                        }
+                    }
                     if (searchText.isEmpty()) {
-                        item {
+                        item(key = "groups_footer", contentType = "groups-footer") {
                             Text(
                                 stringResource(R.string.model_picker_groups_footer),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                // T236: hint sits between Model Groups card and
-                                // first Provider card — top 8 hugs the group
-                                // card, bottom 12 separates from the next card.
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
                             )
                         }
