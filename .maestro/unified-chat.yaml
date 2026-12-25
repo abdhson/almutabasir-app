@@ -10,9 +10,9 @@ appId: io.github.almutabasir.app
 # them to a file or displaying them in an assertion.
 - runFlow:
     when:
-      visible: "تسجيل الدخول مجانًا|Sign in \(free\)"
+      visible: 'تسجيل الدخول مجانًا|Sign in \(free\)'
     commands:
-      - tapOn: "تسجيل الدخول مجانًا|Sign in \(free\)"
+      - tapOn: 'تسجيل الدخول مجانًا|Sign in \(free\)'
       - extendedWaitUntil:
           visible: "باستخدام كلمة المرور|using your password|password"
           timeout: 20000
@@ -54,7 +54,7 @@ appId: io.github.almutabasir.app
           timeout: 20000
       - tapOn: "Gemini API Key..."
       - inputText: ${TEST_API_KEY}
-      - tapOn: "عنوان API أساسي مخصص \(اختياري\)|Custom API Base URL \(optional\)|Custom API Base URL"
+      - tapOn: 'عنوان API أساسي مخصص \(اختياري\)|Custom API Base URL \(optional\)|Custom API Base URL'
       - inputText: ${TEST_API_BASE_URL}
       - tapOn: "حفظ المزوّد|Save Provider|Save API Key"
       - extendedWaitUntil:
