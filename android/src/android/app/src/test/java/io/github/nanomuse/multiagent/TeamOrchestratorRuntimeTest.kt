@@ -567,7 +567,7 @@ class TeamOrchestratorRuntimeTest {
             val teamReplies = teamStore.messages.filter { it.senderType == "AGENT" }
             assertEquals("different bots retain identical answers", 2, teamReplies.size)
             assertTrue(teamReplies.all { it.messageKind == "FINAL" })
-            assertTrue(teamStore.traces.any { it.event == "duplicate_similarity_warning" })
+            assertTrue(teamStore.traces.none { it.event == "duplicate_similarity_warning" })
             assertTrue(teamStore.messages.none { it.messageKind == "STATUS" && it.content.contains("تم تجاهل رد مكرر") })
         } finally { team.close() }
 
