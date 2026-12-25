@@ -118,6 +118,7 @@ jobs:
             adb shell getprop persist.sys.locale >> "$GITHUB_WORKSPACE/e2e-artifacts/locale.log" 2>&1
             sleep 2
             adb install -r "$GITHUB_WORKSPACE/android/src/android/app/build/outputs/apk/debug/app-debug.apk" > "$GITHUB_WORKSPACE/e2e-artifacts/adb-install.log" 2>&1
+            adb shell am force-stop io.github.almutabasir.app
             adb shell am start -W -n "$PACKAGE_NAME/$MAIN_ACTIVITY" > "$GITHUB_WORKSPACE/e2e-artifacts/am-start.log" 2>&1
             sleep 5
             adb logcat -d -b crash > "$GITHUB_WORKSPACE/e2e-artifacts/app-crash-buffer.log"
@@ -125,6 +126,10 @@ jobs:
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/e2e-artifacts/pre-maestro-screen.png"
             adb shell uiautomator dump /sdcard/window-before.xml >/dev/null 2>&1
             adb pull /sdcard/window-before.xml "$GITHUB_WORKSPACE/e2e-artifacts/window-before.xml" >/dev/null 2>&1
+            adb wait-for-device
+            adb reconnect offline || true
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
             maestro test "$GITHUB_WORKSPACE/.maestro/unified-chat.yaml" --format junit --output "$GITHUB_WORKSPACE/e2e-artifacts/maestro-results.xml"
             status=$?
             adb logcat -d > "$GITHUB_WORKSPACE/e2e-artifacts/logcat.txt"

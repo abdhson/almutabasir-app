@@ -10,24 +10,24 @@ appId: io.github.almutabasir.app
 # them to a file or displaying them in an assertion.
 - runFlow:
     when:
-      visible: "تسجيل الدخول مجانًا"
+      visible: "تسجيل الدخول مجانًا|Sign in \(free\)"
     commands:
-      - tapOn: "تسجيل الدخول مجانًا"
+      - tapOn: "تسجيل الدخول مجانًا|Sign in \(free\)"
       - extendedWaitUntil:
-          visible: "باستخدام كلمة المرور"
+          visible: "باستخدام كلمة المرور|using your password|password"
           timeout: 20000
 - runFlow:
     when:
-      visible: "باستخدام كلمة المرور"
+      visible: "باستخدام كلمة المرور|using your password|password"
     commands:
-      - tapOn: "باستخدام كلمة المرور"
-      - tapOn: "أدخل بريدك الإلكتروني"
+      - tapOn: "باستخدام كلمة المرور|using your password|password"
+      - tapOn: "أدخل بريدك الإلكتروني|Email|email address"
       - inputText: ${TEST_EMAIL}
-      - tapOn: "كلمة المرور"
+      - tapOn: "كلمة المرور|Password|password"
       - inputText: ${TEST_PASSWORD}
-      - tapOn: "تسجيل الدخول"
+      - tapOn: "تسجيل الدخول|Sign in|Log in"
       - extendedWaitUntil:
-          visible: "أي نموذج يجيب؟"
+          visible: "أي نموذج يجيب؟|Which model|model"
           timeout: 30000
 - takeScreenshot: 02-authenticated
 
@@ -35,81 +35,81 @@ appId: io.github.almutabasir.app
 # offline-friendly route for a real provider-backed chat test.
 - runFlow:
     when:
-      visible: "استخدم مفتاح API الخاص بك بدلًا من ذلك"
+      visible: "استخدم مفتاح API الخاص بك بدلًا من ذلك|Use your own API key instead"
     commands:
-      - tapOn: "استخدم مفتاح API الخاص بك بدلًا من ذلك"
+      - tapOn: "استخدم مفتاح API الخاص بك بدلًا من ذلك|Use your own API key instead"
       - extendedWaitUntil:
-          visible: "إضافة موفّر خدمة"
+          visible: "إضافة موفّر خدمة|Add Provider"
           timeout: 20000
       - extendedWaitUntil:
           visible: "Google Gemini"
           timeout: 20000
       - tapOn: "Google Gemini"
       - extendedWaitUntil:
-          visible: "مفتاح API"
+          visible: "مفتاح API|API Key"
           timeout: 20000
-      - tapOn: "مفتاح API"
+      - tapOn: "مفتاح API|API Key"
       - extendedWaitUntil:
           visible: "Gemini API Key..."
           timeout: 20000
       - tapOn: "Gemini API Key..."
       - inputText: ${TEST_API_KEY}
-      - tapOn: "عنوان API أساسي مخصص (اختياري)"
+      - tapOn: "عنوان API أساسي مخصص \(اختياري\)|Custom API Base URL \(optional\)|Custom API Base URL"
       - inputText: ${TEST_API_BASE_URL}
-      - tapOn: "حفظ المزوّد"
+      - tapOn: "حفظ المزوّد|Save Provider|Save API Key"
       - extendedWaitUntil:
-          visible: "النماذج"
+          visible: "النماذج|Models|Select Models"
           timeout: 30000
-      - tapOn: "تخطّ الآن"
+      - tapOn: "تخطّ الآن|Skip for now|Skip"
 - runFlow:
     when:
-      visible: "تخطّ الآن"
+      visible: "تخطّ الآن|Skip for now|Skip"
     commands:
-      - tapOn: "تخطّ الآن"
+      - tapOn: "تخطّ الآن|Skip for now|Skip"
 - runFlow:
     when:
-      visible: "بدء"
+      visible: "بدء|Start"
     commands:
-      - tapOn: "بدء"
+      - tapOn: "بدء|Start"
 - takeScreenshot: 03-chat-ready
 
 # Pin the primary Gemini test model before team runs.
-- tapOn: "المزيد"
+- tapOn: "المزيد|More"
 - extendedWaitUntil:
-    visible: "النموذج"
+    visible: "النموذج|Model"
     timeout: 10000
-- tapOn: "النموذج"
+- tapOn: "النموذج|Model"
 - extendedWaitUntil:
-    visible: "اختيار النموذج"
+    visible: "اختيار النموذج|Choose Model"
     timeout: 15000
-- tapOn: "البحث في النماذج"
+- tapOn: "البحث في النماذج|Search models"
 - inputText: "gemini-3.1-flash-lite"
 - extendedWaitUntil:
     visible: "gemini-3.1-flash-lite"
     timeout: 20000
 - tapOn: "gemini-3.1-flash-lite"
-- assertVisible: "اختيار النموذج"
-- tapOn: "تم"
+- assertVisible: "اختيار النموذج|Choose Model"
+- tapOn: "تم|Done"
 - takeScreenshot: 04-gemini-model-selected
 
 # Open the unified bot/team chooser from the chat menu.
-- tapOn: "المزيد"
+- tapOn: "المزيد|More"
 - extendedWaitUntil:
-    visible: "البوتات والفرق داخل الدردشة"
+    visible: "البوتات والفرق داخل الدردشة|Bots and teams in chat"
     timeout: 10000
-- tapOn: "البوتات والفرق داخل الدردشة"
+- tapOn: "البوتات والفرق داخل الدردشة|Bots and teams in chat"
 - extendedWaitUntil:
     visible: "@all"
     timeout: 20000
 - tapOn: "@all"
-- tapOn: "رسالة"
+- tapOn: "رسالة|Message"
 - inputText: "اختبار الاستمرارية @all"
 - tapOn: "Send"
 
 # The composer must return to its empty state immediately after send. The
 # placeholder is the stable visible contract for an empty composer.
 - extendedWaitUntil:
-    visible: "رسالة"
+    visible: "رسالة|Message"
     timeout: 5000
 - stopApp
 - launchApp
@@ -119,17 +119,17 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 05-persisted-after-restart
 
 # A second @all run must terminate with real responses or visible FAILED state.
-- tapOn: "رسالة"
+- tapOn: "رسالة|Message"
 - inputText: "اختبار الفريق الجديد @all"
 - tapOn: "Send"
 - extendedWaitUntil:
-    visible: "رسالة"
+    visible: "رسالة|Message"
     timeout: 5000
 - extendedWaitUntil:
     visible: "قيد التشغيل"
     timeout: 10000
 - extendedWaitUntil:
-    visible: "رسالة"
+    visible: "رسالة|Message"
     timeout: 90000
 - runFlow:
     when:
@@ -145,12 +145,12 @@ appId: io.github.almutabasir.app
 - takeScreenshot: 06-all-terminal
 
 # Picker regression: fast scroll at both ends must not dismiss or crash the sheet.
-- tapOn: "المزيد"
-- tapOn: "النموذج"
+- tapOn: "المزيد|More"
+- tapOn: "النموذج|Model"
 - extendedWaitUntil:
-    visible: "اختيار النموذج"
+    visible: "اختيار النموذج|Choose Model"
     timeout: 15000
-- assertVisible: "البحث في النماذج"
+- assertVisible: "البحث في النماذج|Search models"
 - swipe:
     direction: UP
     duration: 250
@@ -163,15 +163,15 @@ appId: io.github.almutabasir.app
 - swipe:
     direction: DOWN
     duration: 250
-- assertVisible: "اختيار النموذج"
-- assertVisible: "البحث في النماذج"
-- tapOn: "تم"
+- assertVisible: "اختيار النموذج|Choose Model"
+- assertVisible: "البحث في النماذج|Search models"
+- tapOn: "تم|Done"
 
 # Queue and targeted stop: the composer remains available for the second request.
-- tapOn: "رسالة"
+- tapOn: "رسالة|Message"
 - inputText: "الجولة الأولى @all"
 - tapOn: "Send"
-- tapOn: "رسالة"
+- tapOn: "رسالة|Message"
 - inputText: "الجولة الثانية في الانتظار"
 - tapOn: "Send"
 - takeScreenshot: 07-queued-run
@@ -189,7 +189,7 @@ appId: io.github.almutabasir.app
 # A real response, an explicit error, or a timeout is acceptable; an indefinite
 # running state is not. The flow first waits for the visible terminal evidence.
 - extendedWaitUntil:
-    visible: "رسالة"
+    visible: "رسالة|Message"
     timeout: 90000
 - assertNotVisible: "قيد التشغيل"
 - takeScreenshot: 09-terminal
@@ -203,6 +203,6 @@ appId: io.github.almutabasir.app
     commands:
       - tapOn: "إلغاء التشغيل"
       - extendedWaitUntil:
-          visible: "رسالة"
+          visible: "رسالة|Message"
           timeout: 20000
       - takeScreenshot: 10-after-cancel
