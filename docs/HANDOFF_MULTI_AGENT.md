@@ -35,3 +35,34 @@
 ## الأسرار والخصوصية
 
 لا يحتوي هذا الملف على مفتاح API أو بيانات اعتماد. لم يظهر المفتاح المرفق في ملفات شجرة العمل أثناء فحصها؛ أُلغي فحص كائنات Git الشامل لأنه كان بطيئاً. يجب ألا يُنسخ أي سر إلى المستودع أو سجلات الاختبار أو التقارير.
+
+
+## التحقق النهائي — 2026-12-25
+
+### Android CI
+
+- التشغيل: [51802065378](https://github.com/abdhson/almutabasir-app/actions/runs/51802065378)
+- الفرع/SHA: `feature/multi-agent` / `e1975dd031fcd40f96a233f2aeb06f0758b3db47`.
+- الحالة: **success**. البناء و`assembleDebug` و`androidTest compiles` نجحت؛ لم يُشغّل محاكي أو Maestro.
+- إجمالي JUnit: `tests=2570, failures=0, errors=0, skipped=1`.
+- سبب اختلاف العدد عن النتيجة السابقة هو إضافة الاختبار المصحح؛ لم يُعد تعديل `auto-scroll`.
+
+### live-jvm-check
+
+- التشغيل الأول [51801822175](https://github.com/abdhson/almutabasir-app/actions/runs/51801822175) على `b9b92de2e052de3d3ca29596ee3598bb095c7cdc` فشل في تجميع harness المؤقت فقط (`launch` خارج coroutine). نجحت native dependencies وبدأ Gradle، ولم يكن العطل في كود التطبيق.
+- أُصلح نطاق coroutine فقط على `tmp/live-jvm-verify`، بالـcommit الموقّع `1598256a1ae895aad40829668b9a48d9bde4bf5c`، وبقي الفرع موجوداً.
+- إعادة التشغيل [51803277311](https://github.com/abdhson/almutabasir-app/actions/runs/51803277311) على `1598256a1ae895aad40829668b9a48d9bde4bf5c` نجحت في التجميع والتنفيذ حتى assertions، ثم انتهت **failure** لأن حالة `@all` لم تحقق markers النصية المطلوبة.
+- سجل XML يثبت اختباراً واحداً: `tests=1, failures=1, errors=0, skipped=0`. لم تُطبع أسرار؛ الـArtifact احتوى stdout/XML وexit code فقط.
+
+| الحالة | النتيجة | HTTP 200 | مقتطف الرد الفعلي / الملاحظة |
+|---|---:|---:|---|
+| `@all` بخمسة أعضاء | **FAIL** | 5 (العداد التراكمي بعد الحالة: 5) | `ROOM_ALL_WRITER_OK` ثم أربع رسائل `تم تجاهل رد مكرر من هذا الوكيل.`؛ لم تظهر markers الأربعة الأخرى. التوجيه استدعى الأعضاء الخمسة، ومنع التكرار سياسة مقصودة في `TeamOrchestrator`، لذلك لم يُعدّل كود التطبيق.
+| `unified-chat`: `@captain` ثم `@coder` | **FAIL assertion نصي / routing PASS** | 2 (التراكمي: 7) | `captain=Understood. Proceeding as captain-only.` و`coder=Understood. Proceeding with WhatsApp channel.` و`routed=true`. النموذج لم يكرر `CAPTAIN-ONLY-OK` أو `CHANNEL=WhatsApp` حرفياً رغم ثبوت التوجيه إلى `coder`.
+| `INTERRUPTED` → `restart_of` | **PASS** | 2 (التراكمي: 9) | بقيت الرسالة القديمة `INTERRUPT_MARKER_20261225`، ثم ظهر `restart_of=f737dc95-b7f6-4e6f-9418-e4d4cdac6847` ووصل الطلب النهائي `INTERRUPT_RETRY_FINAL_20261225` في مسار الاستعادة.
+
+### Commits والقرار
+
+- `e1975dd031fcd40f96a233f2aeb06f0758b3db47` — تصحيح assertion الحدّي لاختبار `auto-scroll` على `feature/multi-agent`.
+- `b9b92de2e052de3d3ca29596ee3598bb095c7cdc` — harness وWorkflow مؤقتان على `tmp/live-jvm-verify`.
+- `1598256a1ae895aad40829668b9a48d9bde4bf5c` — إصلاح نطاق coroutine في harness المؤقت فقط.
+- **القرار: غير جاهز للدمج في `main` الآن**؛ Android CI أخضر، لكن التحقق الحي لم يحقق assertions النصية لـ`@all` و`unified-chat`. لا يوجد عطل كود مثبت في `TeamOrchestrator` أو `LlmAgentInvoker`؛ الاختلاف الظاهر في الردود هو التزام النموذج بصياغة marker، ويحتاج جولة تحقق/صياغة اختبار مستقلة قبل قرار الدمج.
