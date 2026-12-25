@@ -70,46 +70,59 @@ appId: io.github.almutabasir.app
 - tapOn: "إرسال"
 - hideKeyboard
 - extendedWaitUntil:
-    visible:
+    visible: ".*مكتمل.*"
+    timeout: 240000
+- scrollUntilVisible:
+    element:
       text: ".*ROOM_ALL_CAPTAIN_OK.*"
       index: 1
-    timeout: 240000
-- extendedWaitUntil:
-    visible:
-      text: ".*ROOM_ALL_RESEARCHER_OK.*"
-      index: 1
-    timeout: 240000
-- extendedWaitUntil:
-    visible:
-      text: ".*ROOM_ALL_CODER_OK.*"
-      index: 1
-    timeout: 240000
-- extendedWaitUntil:
-    visible:
-      text: ".*ROOM_ALL_CRITIC_OK.*"
-      index: 1
-    timeout: 240000
-- extendedWaitUntil:
-    visible:
-      text: ".*ROOM_ALL_WRITER_OK.*"
-      index: 1
-    timeout: 240000
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CAPTAIN_OK.*"
     index: 1
+- takeScreenshot: 15a-team-all-captain-reply
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_RESEARCHER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_RESEARCHER_OK.*"
     index: 1
+- takeScreenshot: 15b-team-all-researcher-reply
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_CODER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CODER_OK.*"
     index: 1
+- takeScreenshot: 15c-team-all-coder-reply
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_CRITIC_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CRITIC_OK.*"
     index: 1
+- takeScreenshot: 15d-team-all-critic-reply
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_WRITER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_WRITER_OK.*"
     index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
+- takeScreenshot: 15e-team-all-writer-reply
 - takeScreenshot: 15-team-all-replies
 
 # Reopen after the full team run and verify all final member replies persist.
@@ -125,22 +138,46 @@ appId: io.github.almutabasir.app
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: ".*ROOM_ALL_WRITER_OK.*"
+      text: ".*ROOM_ALL_CAPTAIN_OK.*"
       index: 1
     direction: DOWN
-    timeout: 20000
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CAPTAIN_OK.*"
     index: 1
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_RESEARCHER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_RESEARCHER_OK.*"
     index: 1
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_CODER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CODER_OK.*"
     index: 1
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_CRITIC_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_CRITIC_OK.*"
     index: 1
+- scrollUntilVisible:
+    element:
+      text: ".*ROOM_ALL_WRITER_OK.*"
+      index: 1
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*ROOM_ALL_WRITER_OK.*"
     index: 1

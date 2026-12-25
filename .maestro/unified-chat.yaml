@@ -62,7 +62,26 @@ appId: io.github.almutabasir.app
     index: 1
 - takeScreenshot: 06-captain-isolated-completed
 
-# Scenario 3a: coder targeted turn.
+# Reopen the persisted session created by UnifiedChatTeamBridge explicitly.
+# A generic Message composer also exists on the home/welcome chat, so never
+# assume that launchApp or the previous turn left this route selected.
+- tapOn: "Chats"
+- extendedWaitUntil:
+    visible: ".*دردشة موحدة.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*دردشة موحدة.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*دردشة موحدة.*"
+- extendedWaitUntil:
+    visible: "^CAPTAIN-ONLY-OK$"
+    timeout: 20000
+- assertVisible: "^CAPTAIN-ONLY-OK$"
+- takeScreenshot: 06b-unified-session-reopened
+
+# Scenario 3a: coder targeted turn in the reopened unified session.
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn: "Message|رسالة"
@@ -89,6 +108,15 @@ appId: io.github.almutabasir.app
     timeout: 1500
 - tapOn: "Send"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: ".*CHANNEL=WhatsApp.*"
+      index: 0
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    text: ".*CHANNEL=WhatsApp.*"
+    index: 0
 - takeScreenshot: 07-coder-after-send
 - extendedWaitUntil:
     notVisible: ".*(قيد التشغيل|جارٍ إلغاء التشغيل).*"
@@ -96,6 +124,12 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "Message|رسالة"
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*CHANNEL=WhatsApp.*"
+      index: 1
+    direction: DOWN
+    timeout: 180000
 - assertVisible:
     text: ".*CHANNEL=WhatsApp.*"
     index: 1

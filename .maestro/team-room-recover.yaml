@@ -30,15 +30,26 @@ appId: io.github.almutabasir.app
 # Tap the real UI retry control, then verify the persisted prompt and final reply.
 - tapOn: "إعادة المحاولة"
 - extendedWaitUntil:
-    visible:
+    visible: ".*مكتمل.*"
+    timeout: 240000
+- scrollUntilVisible:
+    element:
       text: ".*INTERRUPT_RETRY_FINAL_20261225.*"
       index: 1
-    timeout: 240000
-- assertVisible:
-    text: ".*INTERRUPT_MARKER_20261225.*"
-    index: 0
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: ".*INTERRUPT_RETRY_FINAL_20261225.*"
     index: 1
 - assertNotVisible: "فشل تشغيل الفريق"
-- takeScreenshot: 20-interrupted-retried
+- takeScreenshot: 20-interrupted-retried-final-reply
+- scrollUntilVisible:
+    element:
+      text: ".*INTERRUPT_MARKER_20261225.*"
+      index: 0
+    direction: UP
+    timeout: 30000
+- assertVisible:
+    text: ".*INTERRUPT_MARKER_20261225.*"
+    index: 0
+- takeScreenshot: 21-interrupted-prompt-preserved-after-retry
