@@ -5,7 +5,7 @@
 - المستودع: `abdhson/almutabasir-app`
 - فرع العمل: `fix/reliability-batch2`
 - نقطة البداية: `main` عند merge SHA `656ddb5014c5d28138de00752345584342ad8b47`
-- commit تنفيذ batch2 الحالي: `d568f294` — `fix: implement reliability recovery batch2`
+- commits تنفيذ batch2 الحالية: `d568f294`، `caf746d5`، `fd04089b`؛ وآخر commit كود هو `fd04089b`.
 - لا يوجد بناء محلي أو emulator أو Maestro؛ بيئة التنفيذ `aarch64`، والتحقق المطلوب عبر Android CI فقط.
 
 ## الدفعة 1 — مدموجة
@@ -25,7 +25,10 @@
 
 ## التحقق المتبقي
 
-- يجب دفع `d568f294` وفتح PR مسودة لتشغيل Android CI، ثم متابعة النتيجة وإصلاح أي فشل بأصغر diff موقّع.
+- PR #19: https://github.com/abdhson/almutabasir-app/pull/19
+- Android CI الناجح على آخر commit كود: https://github.com/abdhson/almutabasir-app/actions/runs/51821824096
+- النتيجة: `tests=2576, failures=0, errors=0, skipped=1`; نجحت assembleDebug وandroidTest compiles.
+- أُصلح فشل compile صغير وفرعي اختبار فقط عبر `caf746d5` و`fd04089b`، وكلاهما موقّع؛ لم يُجرَ بناء محلي.
 - بعد نجاح CI: تحويل PR إلى Ready، الدمج في `main` بــ merge commit، متابعة Android CI على `main`، ثم حذف `fix/reliability-batch2` فقط بعد الخضرة.
 - يجب إبقاء `feature/e2e-maestro` دون لمس.
 
