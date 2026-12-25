@@ -3,7 +3,7 @@ name: Android · Roborazzi visual PoC
 on:
   push:
     branches:
-      - fix/unified-team-reliability-on-main
+      - poc/roborazzi-device-dialog
   workflow_dispatch:
 
 permissions:
