@@ -429,7 +429,7 @@ class TeamOrchestrator internal constructor(
                         explicitTargets.map { botId ->
                             dispatch(mailbox.getValue(botId), botId, userPrompt, sessionId, state)
                         }
-                    }
+                    } else emptyList()
                 } else when (safeConfig.orchestrationMode) {
                     OrchestrationMode.PIPELINE_SEQUENTIAL -> runPipeline(safeConfig, mailbox, userPrompt, sessionId, state)
                     OrchestrationMode.GROUP_CHAT_MENTION -> runMentionChat(safeConfig, mailbox, userPrompt, safety, sessionId, state, safeConfig.captainBotId)
