@@ -14,14 +14,14 @@ appId: io.github.almutabasir.app
     commands:
       - tapOn: 'تسجيل الدخول مجانًا|Sign in \(free\)'
       - extendedWaitUntil:
-          visible: "باستخدام كلمة المرور|using your password|password"
+          visible: "باستخدام كلمة المرور|using your password|With a password|password"
           timeout: 20000
 - runFlow:
     when:
-      visible: "باستخدام كلمة المرور|using your password|password"
+      visible: "باستخدام كلمة المرور|using your password|With a password|password"
     commands:
-      - tapOn: "باستخدام كلمة المرور|using your password|password"
-      - tapOn: "أدخل بريدك الإلكتروني|Email|email address"
+      - tapOn: "باستخدام كلمة المرور|using your password|With a password|password"
+      - tapOn: "أدخل بريدك الإلكتروني|Email|email address|Mainland China phone number or e-mail"
       - inputText: ${TEST_EMAIL}
       - tapOn: "كلمة المرور|Password|password"
       - inputText: ${TEST_PASSWORD}
