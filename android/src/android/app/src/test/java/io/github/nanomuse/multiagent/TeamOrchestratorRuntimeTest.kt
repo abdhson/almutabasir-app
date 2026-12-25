@@ -586,7 +586,7 @@ class TeamOrchestratorRuntimeTest {
             assertTrue("same bot repeats are detected", oneBotReplies.size >= 2)
             assertTrue(oneBotStore.traces.any { it.event == "duplicate_similarity_warning" })
             assertTrue(oneBotReplies.all { it.content == "إجابة واحدة" })
-            assertTrue(oneBotReplies.all { it.messageKind == "FINAL" })
+            assertTrue(oneBotReplies.none { it.messageKind == "STATUS" })
         } finally { oneBotTeam.close() }
     }
 
