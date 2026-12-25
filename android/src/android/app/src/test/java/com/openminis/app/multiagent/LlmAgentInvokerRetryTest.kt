@@ -134,14 +134,14 @@ class LlmAgentInvokerRetryTest {
         val maximum = AtomicInteger()
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        fun provider() = FakeProvider({
+        fun provider() = FakeProvider(concurrencyKey = "https://relay.example/v1") {
             val now = active.incrementAndGet()
             maximum.updateAndGet { old -> maxOf(old, now) }
             if (now == 2) started.complete(Unit)
             release.await()
             active.decrementAndGet()
             response("ok")
-        }, "https://relay.example/v1")
+        }
         val invoker = LlmAgentInvoker(
             mapOf("model-a" to provider(), "model-b" to provider()), "model-a",
             runPolicy = RunPolicy(maxAttempts = 1),
@@ -211,8 +211,8 @@ class LlmAgentInvokerRetryTest {
     private fun response(text: String) = LLMResponse(text, null, null)
 
     private class FakeProvider(
-        private val action: suspend () -> LLMResponse,
         override val concurrencyKey: String = "fake",
+        private val action: suspend () -> LLMResponse,
     ) : LLMProvider {
         override val name: String = "fake"
         override var model: LLMModel = LLMModel("fake", "Fake", "fake")
