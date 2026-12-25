@@ -6,12 +6,14 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice, fix/multi-agent-reliability]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: android-${{ github.ref }}
+  # Share the concurrency group between a branch push and its same-repository PR,
+  # so the newer run cancels a duplicate instead of building the same commit twice.
+  group: android-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
