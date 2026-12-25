@@ -104,6 +104,11 @@ appId: io.github.almutabasir.app
     direction: DOWN
 - tapOn: "Leave blank for default|اتركه فارغًا لاستخدام القيمة الافتراضية"
 - inputText: ${TEST_USER_AGENT}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Save URL Settings|حفظ إعدادات URL"
+    direction: DOWN
 - tapOn: "Save URL Settings|حفظ إعدادات URL"
 - scrollUntilVisible:
     element:
