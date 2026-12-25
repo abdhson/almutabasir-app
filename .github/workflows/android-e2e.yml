@@ -208,9 +208,10 @@ jobs:
                           for encoded in (value, html.escape(value), json.dumps(value)[1:-1]):
                               text = text.replace(encoded, '[REDACTED]')
                   path.write_text(text)
-          # Failure screenshots during credential entry can contain an address
-          # or endpoint. Keep only known credential-free checkpoints until chat.
-          if not any(root.rglob('03-chat-ready.png')) and not any(root.rglob('02-provider-configured.png')):
+          # Intermediate provider-detail screenshots may still expose a masked
+          # credential fragment. Keep only known-safe checkpoints until chat is
+          # actually ready; a provider-configured screenshot alone is not enough.
+          if not any(root.rglob('03-chat-ready.png')):
               allowed = {'pre-maestro-screen.png', '01-launch.png', '01-password-sign-in.png', '02-authenticated.png', '02-provider-configured.png'}
               for path in root.rglob('*.png'):
                   if path.name not in allowed:
