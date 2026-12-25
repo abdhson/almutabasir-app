@@ -49,7 +49,7 @@ class TeamUiPresentationTest {
     }
 
     @Test fun failedAndCancelledAllowRetryOrNewPrompt() {
-        listOf("FAILED", "CANCELLED").forEach { status ->
+        listOf("FAILED", "CANCELLED", "INTERRUPTED").forEach { status ->
             assertEquals(TeamRoomActions(canSend = true, canRetry = true, canClear = true), teamRoomActions(status))
         }
     }

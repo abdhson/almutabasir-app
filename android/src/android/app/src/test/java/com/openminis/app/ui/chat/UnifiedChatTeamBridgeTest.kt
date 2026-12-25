@@ -5,6 +5,7 @@ import com.openminis.app.multiagent.orchestration.RunLifecycleState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito
 
 class UnifiedChatTeamBridgeTest {
     @Test fun attachmentContextKeepsFileNameMimeAndUri() {
@@ -12,13 +13,13 @@ class UnifiedChatTeamBridgeTest {
             listOf(
                 InputAttachment(
                     fileName = "صورة.png",
-                    uri = Uri.parse("content://uploads/photo"),
+                    uri = mockUri("content://uploads/photo"),
                     mimeType = "image/png",
                     kind = InputAttachment.Kind.IMAGE,
                 ),
                 InputAttachment(
                     fileName = "ملاحظات.txt",
-                    uri = Uri.parse("content://uploads/notes"),
+                    uri = mockUri("content://uploads/notes"),
                     mimeType = "text/plain",
                     kind = InputAttachment.Kind.DOCUMENT,
                 ),
@@ -39,5 +40,9 @@ class UnifiedChatTeamBridgeTest {
         assertEquals(RunLifecycleState.CANCELLED, cancelled.lifecycle)
         assertTrue(cancelled.activeHandles.isEmpty())
         assertEquals("الو", draft)
+    }
+
+    private fun mockUri(value: String): Uri = Mockito.mock(Uri::class.java).also { uri ->
+        Mockito.`when`(uri.toString()).thenReturn(value)
     }
 }

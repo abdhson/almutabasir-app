@@ -51,7 +51,6 @@ class TeamRoomController(
     private val orchestrator: TeamOrchestrator,
     val sessionId: String,
 ) : ViewModel() {
-    init { activeControllers[sessionId] = this }
     private val dao = database.agentTeamDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runJob: Job? = null
@@ -80,6 +79,11 @@ class TeamRoomController(
     val pendingActions: StateFlow<List<PendingToolAction>> = _pendingActions.asStateFlow()
     private val _runError = MutableStateFlow<String?>(null)
     val runError: StateFlow<String?> = _runError.asStateFlow()
+
+    init {
+        activeControllers[sessionId] = this
+        scope.launch { detectInterruptedRun() }
+    }
 
     fun start(
         config: AgentTeamConfig,
@@ -153,6 +157,44 @@ class TeamRoomController(
         lastRun?.let { start(it.config, it.prompt, it.botPrompts, it.invoker, it.allowedToolsByBot, it.subTasks, it.fallbackModelId, it.modelIdsByBot, it.identitiesByBot) }
     }
 
+    /** Replays only the last persisted user prompt of an interrupted turn; prior effects remain intact. */
+    fun restartInterrupted(config: AgentTeamConfig, botRepository: BotRepository, providerRepository: ProviderRepository) {
+        scope.launch {
+            detectInterruptedRun()
+            val oldTurn = dao.getSession(sessionId)?.takeIf { it.status == TeamSessionStatus.INTERRUPTED.name }?.activeTurnId
+            if (oldTurn == null) {
+                _runError.value = "لا توجد جولة منقطعة قابلة لإعادة التشغيل"
+                return@launch
+            }
+            val prompt = dao.messages(sessionId).lastOrNull {
+                it.turnId == oldTurn && it.senderType == "USER" && it.messageKind == "USER_PROMPT"
+            }?.content
+            if (prompt.isNullOrBlank()) {
+                _runError.value = "تعذر العثور على طلب الجولة المنقطعة"
+                return@launch
+            }
+            startUsingRepositories(config, prompt, botRepository, providerRepository)
+        }
+    }
+
+    private suspend fun detectInterruptedRun() {
+        if (runActive.get()) return
+        val current = dao.getSession(sessionId) ?: return
+        val oldTurn = current.activeTurnId ?: return
+        val now = System.currentTimeMillis()
+        val staleBefore = now - STALE_TURN_MS
+        if (current.status !in setOf(TeamSessionStatus.RUNNING.name, TeamSessionStatus.PAUSED.name, TeamSessionStatus.AWAITING_APPROVAL.name) || current.updatedAt > staleBefore) return
+        if (dao.markSessionInterrupted(sessionId, oldTurn, staleBefore, now) != 1) return
+        val startedAt = dao.runTraces(sessionId).firstOrNull { it.turnId == oldTurn && it.event == "run_started" }?.startedAt ?: current.updatedAt
+        dao.insertRunTraceForTurn(sessionId, oldTurn, RunTraceEntity(
+            id = java.util.UUID.randomUUID().toString(), sessionId = sessionId, turnId = oldTurn,
+            actorBotId = "orchestrator", targetBotIdsJson = "[]", event = "run_interrupted",
+            startedAt = startedAt, durationMs = (now - startedAt).coerceAtLeast(0), inputTokens = 0, outputTokens = 0,
+            error = "انقطع التشغيل قبل حفظ حالة نهائية؛ لم تُستأنف الجولة تلقائياً",
+            metadataJson = org.json.JSONObject().put("restart_of", oldTurn).put("reason", "stale heartbeat").toString(),
+        ))
+    }
+
     /** Builds the same provider path used by the app without copying credentials into team data. */
     fun startUsingRepositories(
         config: AgentTeamConfig,
@@ -161,22 +203,36 @@ class TeamRoomController(
         providerRepository: ProviderRepository,
     ) {
         scope.launch {
+            detectInterruptedRun()
             val bots = config.memberBotIds.mapNotNull { botRepository.getBot(it) }
             if (bots.size != config.memberBotIds.distinct().size) {
                 _runError.value = "أحد بوتات الفريق غير موجود"
                 return@launch
             }
-            val entries = providerRepository.config.value.modelEntries
-            val providers = entries.mapNotNull { entry ->
-                val instance = providerRepository.instance(entry.providerInstanceId) ?: return@mapNotNull null
-                val apiKey = providerRepository.usableApiKey(instance) ?: return@mapNotNull null
-                entry.id to ProviderFactory.create(
-                    instance = instance,
+            // Read exactly one config snapshot; validate and construct providers from these same objects.
+            val providerConfig = providerRepository.config.value
+            val bindings = linkedMapOf<String, ValidTeamProviderBinding>()
+            for (bot in bots) {
+                val binding = resolveTeamProviderBinding(bot, providerConfig).getOrElse { error ->
+                    _runError.value = error.message ?: "إعداد النموذج أو المزوّد غير صالح"
+                    return@launch
+                }
+                bindings[bot.id] = binding
+            }
+            val providers = linkedMapOf<String, com.openminis.app.provider.LLMProvider>()
+            for (binding in bindings.values.distinctBy { it.modelEntry.id }) {
+                val apiKey = providerRepository.usableApiKey(binding.providerInstance)
+                if (apiKey == null) {
+                    _runError.value = "تعذر العثور على بيانات اعتماد صالحة للمزوّد ${binding.providerInstance.label}"
+                    return@launch
+                }
+                providers[binding.modelEntry.id] = ProviderFactory.create(
+                    instance = binding.providerInstance,
                     apiKey = apiKey,
-                    model = entry.model,
+                    model = binding.modelEntry.model,
                     context = appContext,
                 )
-            }.toMap()
+            }
             val modelIds = bots.associate { it.id to it.modelEntryId }
             val prompts = bots.associate { it.id to it.systemPrompt }
             val identities = bots.associate { bot ->
@@ -189,17 +245,12 @@ class TeamRoomController(
                     TeamToolAllowList.resolve(requestedIds, AgentTools.makeAgentTools().map { it.name }.toSet()).localToolIds
                 }.getOrDefault(emptySet())
             }
-            val missingProvider = bots.firstOrNull { modelIds[it.id].isNullOrBlank() || modelIds[it.id] !in providers }
             val defaultModel = config.memberBotIds.asSequence().mapNotNull { modelIds[it] }.firstOrNull()
-            if (defaultModel == null || providers.isEmpty() || missingProvider != null) {
+            if (defaultModel == null || providers.isEmpty()) {
                 _runError.value = "لا يوجد نموذج أو موصل صالح للفريق"
                 return@launch
             }
-            val invoker = LlmAgentInvoker(providers, defaultModel, onChunk = { botId, chunk ->
-                if (chunk is com.openminis.app.data.model.LLMStreamChunk.Usage) {
-                    orchestrator.recordStreamingUsage(sessionId, botId, chunk.usage.inputTokens, chunk.usage.outputTokens)
-                }
-            })
+            val invoker = LlmAgentInvoker(providers, defaultModel)
             start(config, prompt, prompts, invoker, allowed, fallbackModelId = defaultModel, modelIdsByBot = modelIds, identitiesByBot = identities)
         }
     }
@@ -320,6 +371,7 @@ class TeamRoomController(
     )
 
     companion object {
+        private const val STALE_TURN_MS = 45_000L
         private val activeControllers = ConcurrentHashMap<String, TeamRoomController>()
 
         fun cancelSessions(sessionIds: Collection<String>) {

@@ -57,23 +57,35 @@ class AgentTeamRepository(private val database: AppDatabase) {
     }
 
     fun config(entity: AgentTeamEntity): AgentTeamConfig? = runCatching {
-        val memberBotIds = JSONArray(entity.memberBotIdsJson).let { ids ->
-            List(ids.length()) { ids.getString(it) }.distinct()
+        val parsedMembers = runCatching {
+            JSONArray(entity.memberBotIdsJson).let { ids ->
+                List(ids.length()) { index -> (ids.opt(index) as? String)?.trim().orEmpty() }
+                    .filter { it.isNotEmpty() }.distinct()
+            }
+        }.getOrDefault(emptyList())
+        val captain = entity.captainBotId.trim().takeIf { it.isNotEmpty() }
+            ?: parsedMembers.firstOrNull()
+            ?: error("Legacy team has no usable captain or member")
+        val membersWithCaptain = (parsedMembers + captain).distinct()
+        val memberBotIds = when {
+            membersWithCaptain.size <= 6 -> membersWithCaptain
+            captain in membersWithCaptain.take(6) -> membersWithCaptain.take(6)
+            else -> listOf(captain) + membersWithCaptain.filterNot { it == captain }.take(5)
         }
         AgentTeamConfig(
         id = entity.id,
         name = entity.name,
         description = entity.description,
         orchestrationMode = runCatching { OrchestrationMode.valueOf(entity.orchestrationMode) }.getOrDefault(OrchestrationMode.DEBATE_4PHASE),
-        captainBotId = entity.captainBotId,
+        captainBotId = captain,
         memberBotIds = memberBotIds,
         autoSendEnabled = entity.autoSendEnabled,
         requireApprovalForDestructiveTools = entity.requireApprovalForDestructiveTools,
-        maxRounds = entity.maxRounds,
-        maxHopsPerTurn = entity.maxHopsPerTurn,
-        maxTokensPerRun = entity.maxTokensPerRun,
-        maxCostUsdPerRun = entity.maxCostUsdPerRun,
-        perAgentTimeoutSec = entity.perAgentTimeoutSec,
+        maxRounds = entity.maxRounds.coerceIn(1, 10),
+        maxHopsPerTurn = entity.maxHopsPerTurn.coerceIn(1, 20),
+        maxTokensPerRun = entity.maxTokensPerRun.coerceAtLeast(1),
+        maxCostUsdPerRun = entity.maxCostUsdPerRun?.takeIf { it.isFinite() && it >= 0.0 },
+        perAgentTimeoutSec = entity.perAgentTimeoutSec.coerceAtLeast(1),
         showInternalDeliberationByDefault = entity.showInternalDeliberationByDefault,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,

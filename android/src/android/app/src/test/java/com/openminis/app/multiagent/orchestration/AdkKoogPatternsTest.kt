@@ -14,7 +14,7 @@ class AdkKoogPatternsTest {
         assertEquals(25L, retry.delayFor(2))
     }
 
-    @Test fun cancellationIsNeverRetried() = runBlocking {
+    @Test fun cancellationIsNeverRetried() {
         assertThrows(CancellationException::class.java) {
             runBlocking { runAdkNode(AdkNodeConfig(timeoutMs = 100, retry = AdkRetryConfig(3))) { throw CancellationException("stop") } }
         }

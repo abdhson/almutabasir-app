@@ -147,4 +147,38 @@ class RelayRefusalTest {
         assertNull(RelayRefusal.fromCanonical("Rate limited"))
         assertNull(RelayRefusal.fromCanonical("nm_relay:nonsense:1:2:3:0|x"))
     }
+
+    @Test fun `body Retry-After with a huge numeric value is capped at thirty seconds`() {
+        val refusal = RelayRefusal.parse(429, """{"error":{"type":"nanomuse_cloud","code":"provider_busy","retry_after":999999}}""")!!
+        assertEquals(30, refusal.retryAfterS)
+    }
+
+    @Test fun `body Retry-After negative and non-finite values are ignored`() {
+        val negative = RelayRefusal.parse(429, """{"error":{"type":"nanomuse_cloud","code":"provider_busy","retry_after":-4}}""")!!
+        val nonFinite = RelayRefusal.parse(429, """{"error":{"type":"nanomuse_cloud","code":"provider_busy","retry_after":"Infinity"}}""")!!
+        assertNull(negative.retryAfterS)
+        assertNull(nonFinite.retryAfterS)
+    }
+
+    @Test fun `fractional body Retry-After rounds up to whole seconds`() {
+        val refusal = RelayRefusal.parse(429, """{"error":{"type":"nanomuse_cloud","code":"provider_busy","retry_after":2.01}}""")!!
+        assertEquals(3, refusal.retryAfterS)
+    }
+
+    @Test fun `HTTP date Retry-After is parsed against an injectable clock`() {
+        val now = java.time.Instant.parse("2026-12-25T00:00:00Z").toEpochMilli()
+        val result = RelayRefusal.parseRetryAfterSeconds(org.json.JSONObject(), "Fri, 25 Dec 2026 00:00:12 GMT", nowMillis = now)
+        assertEquals(12, result)
+    }
+
+    @Test fun `past HTTP date and malformed header do not produce a wait`() {
+        val now = java.time.Instant.parse("2026-12-25T00:00:12Z").toEpochMilli()
+        assertNull(RelayRefusal.parseRetryAfterSeconds(org.json.JSONObject(), "Fri, 25 Dec 2026 00:00:00 GMT", nowMillis = now))
+        assertNull(RelayRefusal.parseRetryAfterSeconds(org.json.JSONObject(), "not-a-date", nowMillis = now))
+    }
+
+    @Test fun `HTTP date farther than cap is bounded`() {
+        val now = java.time.Instant.parse("2026-12-25T00:00:00Z").toEpochMilli()
+        assertEquals(30, RelayRefusal.parseRetryAfterSeconds(org.json.JSONObject(), "Fri, 25 Dec 2026 01:00:00 GMT", nowMillis = now))
+    }
 }

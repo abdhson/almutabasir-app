@@ -27,7 +27,7 @@ internal fun teamRoomActions(status: String?): TeamRoomActions = when (status) {
     "CANCELLING" -> TeamRoomActions()
     "PAUSED" -> TeamRoomActions(canResume = true, canCancel = true)
     "AWAITING_APPROVAL" -> TeamRoomActions(canCancel = true, canApprove = true)
-    "FAILED", "CANCELLED" -> TeamRoomActions(canSend = true, canRetry = true, canClear = true)
+    "FAILED", "CANCELLED", "INTERRUPTED" -> TeamRoomActions(canSend = true, canRetry = true, canClear = true)
     else -> TeamRoomActions()
 }
 
@@ -48,6 +48,7 @@ internal fun teamSessionStatusLabel(status: String?): String = when (status) {
     "COMPLETED" -> "مكتمل"
     "FAILED" -> "تعذر التشغيل"
     "CANCELLED" -> "ملغى"
+    "INTERRUPTED" -> "انقطع التشغيل — يمكن إعادة المحاولة"
     null -> "جارٍ تحميل الجلسة"
     else -> "حالة غير معروفة"
 }

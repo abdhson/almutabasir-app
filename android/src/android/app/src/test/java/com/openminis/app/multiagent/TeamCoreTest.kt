@@ -4,8 +4,11 @@ import com.openminis.app.multiagent.model.AgentTeamConfig
 import com.openminis.app.multiagent.model.MessageKind
 import com.openminis.app.multiagent.model.OrchestrationMode
 import com.openminis.app.multiagent.model.TeamEnvelope
+import com.openminis.app.multiagent.model.clamped
 import com.openminis.app.multiagent.orchestration.TeamOutputParser
 import com.openminis.app.multiagent.orchestration.TeamSafety
+import com.openminis.app.multiagent.orchestration.defaultRetryDelayMs
+import com.openminis.app.data.model.LLMError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,21 +46,24 @@ class TeamCoreTest {
         assertFalse(safety.beforeHop().allowed)
     }
 
-    @Test fun `safety enforces rounds and token budget`() {
+    @Test fun `safety enforces rounds and runtime resource defaults are compatible`() {
         assertTrue(TeamSafety(config).beforeRound(2).allowed)
         assertFalse(TeamSafety(config).beforeRound(3).allowed)
-        val tokenLimited = TeamSafety(config.copy(maxTokensPerRun = 4))
-        assertTrue(tokenLimited.recordTokens(1, 1).allowed)
-        assertFalse(tokenLimited.recordTokens(2, 1).allowed)
+        assertEquals(24, config.maxApiCallsPerRun)
+        assertEquals(12, config.maxRetriesPerRun)
+        assertEquals(900, config.maxDurationSec)
+        assertEquals(1, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxApiCallsPerRun)
+        assertEquals(0, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxRetriesPerRun)
+        assertEquals(1, config.copy(maxApiCallsPerRun = -3, maxRetriesPerRun = -1, maxDurationSec = 0).clamped().maxDurationSec)
     }
 
-    @Test fun `retry policy accepts throttling and uses exponential backoff`() {
-        val safety = TeamSafety(config)
-        assertTrue(safety.shouldRetry(0, IllegalStateException("HTTP 429")))
-        assertTrue(safety.shouldRetry(1, IllegalStateException("HTTP 503")))
-        assertFalse(safety.shouldRetry(3, IllegalStateException("HTTP 503")))
-        assertEquals(250L, safety.retryDelayMs(0))
-        assertEquals(500L, safety.retryDelayMs(1))
+    @Test fun `team retry delay is exponential jittered and honors retry after`() {
+        assertTrue(defaultRetryDelayMs(2, null) in 250L..312L)
+        assertTrue(defaultRetryDelayMs(3, null) in 500L..625L)
+        assertTrue(defaultRetryDelayMs(2, 3) in 3_000L..3_750L)
+        assertTrue(LLMError.NetworkError(java.net.ConnectException()).isSafeToRetryTeamRun)
+        assertFalse(LLMError.NetworkError(java.net.SocketTimeoutException()).isSafeToRetryTeamRun)
+        assertFalse(LLMError.InvalidApiKey().isSafeToRetryTeamRun)
     }
 
     @Test fun `all orchestration modes are represented in the model contract`() {

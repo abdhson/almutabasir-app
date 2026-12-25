@@ -93,7 +93,7 @@ fun AgentTeamRoomScreen(
     val suggestions = teamMentionSuggestions(input, handles)
     val canShowDeliberation = mode == "DEBATE_4PHASE" || mode == "ORCHESTRATOR_WORKER"
     val totalSteps = teamTotalSteps(mode, teamConfig.memberBotIds.size, teamConfig.maxRounds, teamConfig.maxHopsPerTurn)
-    val terminal = session?.status in setOf("COMPLETED", "FAILED", "CANCELLED")
+    val terminal = session?.status in setOf("COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED")
     val visibleMessages = if (!deliberation) teamVisibleMessages(messages, terminal) else messages
     val listState = rememberLazyListState()
     LaunchedEffect(visibleMessages.size, deliberation) {
@@ -125,7 +125,11 @@ fun AgentTeamRoomScreen(
                     if (actions.canResume) Button(onClick = { controller.resume() }) { Text("استئناف", maxLines = 1, softWrap = false) }
                     if (actions.canPause) OutlinedButton(onClick = { controller.pause() }) { Text("إيقاف مؤقت", maxLines = 1, softWrap = false) }
                     if (actions.canCancel) OutlinedButton(onClick = { controller.cancel() }) { Text("إلغاء التشغيل", maxLines = 1, softWrap = false) }
-                    if (actions.canRetry) TextButton(onClick = { controller.retryLastRun() }) { Text("إعادة المحاولة", maxLines = 1, softWrap = false) }
+                    if (actions.canRetry) TextButton(onClick = {
+                        if (session?.status == "INTERRUPTED" && botRepository != null && providerRepository != null) {
+                            controller.restartInterrupted(teamConfig, botRepository, providerRepository)
+                        } else controller.retryLastRun()
+                    }) { Text("إعادة المحاولة", maxLines = 1, softWrap = false) }
                 }
                 Text(
                     "الجولة ${session?.currentRound ?: 0}/${teamConfig.maxRounds} · الخطوة ${(session?.currentHop ?: 0).coerceAtMost(totalSteps)}/$totalSteps",

@@ -15,6 +15,7 @@ import com.openminis.app.multiagent.orchestration.TeamContextBuilder
 import com.openminis.app.multiagent.orchestration.TeamOrchestrator
 import com.openminis.app.multiagent.orchestration.isSimpleTeamGreeting
 import com.openminis.app.multiagent.orchestration.isSimpleTeamRosterQuestion
+import com.openminis.app.data.model.LLMError
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -164,9 +165,10 @@ class TeamOrchestratorRuntimeTest {
         try {
             val run = launch {
                 orchestrator.runTurn(config(), "session", "مرحبا", emptyMap(), AgentInvoker { request ->
-                    orchestrator.recordStreamingUsage("session", request.botId, 10, 1)
-                    orchestrator.recordStreamingUsage("session", request.botId, 10, 3)
-                    orchestrator.recordStreamingUsage("session", request.botId, 10, 3)
+                    request.onAttemptStart(1, false)
+                    request.onUsage(1, 10, 1)
+                    request.onUsage(1, 10, 3)
+                    request.onUsage(1, 10, 3)
                     streamed.complete(Unit)
                     finish.await()
                     answer(input = 10, output = 5)
@@ -314,12 +316,12 @@ class TeamOrchestratorRuntimeTest {
                 when (it.botId) {
                     "captain" -> answer("FACT-CHANNEL-WhatsApp", done = false, mentions = "[\"@coder\"]")
                     "coder" -> {
-                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue("coder user request omitted captain reply", it.userPrompt.contains("FACT-CHANNEL-WhatsApp"))
                         answer("CODER-KEEPS-WhatsApp", done = false, mentions = "[\"@critic\"]")
                     }
                     else -> {
-                        assertTrue(it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
-                        assertTrue(it.systemPrompt.contains("CODER-KEEPS-WhatsApp"))
+                        assertTrue("critic prompt omitted captain reply", it.systemPrompt.contains("FACT-CHANNEL-WhatsApp"))
+                        assertTrue("critic user request omitted coder reply", it.userPrompt.contains("CODER-KEEPS-WhatsApp"))
                         answer("CRITIC-REVIEWED-WhatsApp")
                     }
                 }
@@ -372,6 +374,28 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `mention hop limit preserves partial replies and fails instead of inventing completion`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = CopyOnWriteArrayList<String>()
+        val team = config(OrchestrationMode.GROUP_CHAT_MENTION).copy(
+            memberBotIds = listOf("captain", "coder", "critic"), maxHopsPerTurn = 2,
+        )
+        try {
+            val traces = orchestrator.runTurn(team, "session", "حلل هذه المسألة", emptyMap(), AgentInvoker { request ->
+                calls += request.botId
+                if (request.botId == "captain") answer("خطة أولية محفوظة", done = false, mentions = "[\"@coder\"]")
+                else answer("تصحيح جزئي محفوظ", done = false, mentions = "[\"@critic\"]")
+            }).toList()
+            assertEquals(listOf("captain", "coder"), calls)
+            assertEquals("FAILED", store.session.value!!.status)
+            assertEquals(listOf("خطة أولية محفوظة", "تصحيح جزئي محفوظ"), store.messages.filter { it.senderType == "AGENT" }.map { it.content })
+            assertTrue(store.messages.none { it.senderType == "AGENT" && it.messageKind == "FINAL" })
+            assertTrue(traces.any { it.event == "hop_budget_exhausted" })
+            assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.content.contains("maxHopsPerTurn") })
+        } finally { orchestrator.close() }
+    }
+
     @Test fun `offline-first project workflow routes all roles and carries details into writer and correction`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
@@ -385,21 +409,23 @@ class TeamOrchestratorRuntimeTest {
                 when (calls.size) {
                     1 -> answer("قرار captain: أولوية حفظ الطلب محلياً، ثم مزامنته عند الاتصال؛ الخطران هما تكرار الإرسال وتضارب التعديلات.", false, "[\"@coder\"]")
                     2 -> {
-                        assertTrue(request.systemPrompt.contains("قرار captain"))
+                        assertTrue("coder user request omitted captain decision", request.userPrompt.contains("قرار captain"))
                         answer("NightCart OrderRepository.kt: outbox محلي بحالة PENDING؛ مزامنة WhatsApp عند الاتصال؛ CSV. لكن المفتاح غير ثابت وقد يستبدل تحديث قديم نسخة أحدث.", false, "[\"@critic\"]")
                     }
                     3 -> {
-                        assertTrue(request.systemPrompt.contains("OrderRepository.kt"))
+                        assertTrue("critic prompt omitted earlier captain decision", request.systemPrompt.contains("قرار captain"))
+                        assertTrue("critic user request omitted coder artifact", request.userPrompt.contains("OrderRepository.kt"))
                         answer("نقد critic: ثغرة ١ غياب idempotency ثابت يكرر الطلب عند retry؛ ثغرة ٢ last-write-wins يمحو تعديل الجهاز الأحدث.", false, "[\"@coder\"]")
                     }
                     4 -> {
-                        assertTrue(request.systemPrompt.contains("نقد critic"))
+                        assertTrue("coder revision user request omitted critic review", request.userPrompt.contains("نقد critic"))
                         answer("التعديل النهائي: unique idempotency key لكل order؛ optimistic version/CAS يرفض stale write؛ outbox يبقي التعديل المحلي.", false, "[\"@writer\"]")
                     }
                     5 -> {
-                        assertTrue(request.systemPrompt.contains("قرار captain"))
-                        assertTrue(request.systemPrompt.contains("idempotency"))
-                        assertTrue(request.systemPrompt.contains("optimistic version"))
+                        assertTrue("writer prompt omitted captain decision", request.systemPrompt.contains("قرار captain"))
+                        assertTrue("writer prompt omitted prior critic findings", request.systemPrompt.contains("last-write-wins"))
+                        assertTrue("writer user request omitted idempotency correction", request.userPrompt.contains("idempotency"))
+                        assertTrue("writer user request omitted optimistic-version correction", request.userPrompt.contains("optimistic version"))
                         answer("ملخص NightCart: احفظ محلياً أولاً، ثم زامن WhatsApp عند الاتصال؛ تمنع مفاتيح idempotency التكرار وتمنع CAS الكتابة فوق نسخة أحدث.")
                     }
                     else -> error("unexpected project invocation ${calls.size}")
@@ -413,7 +439,7 @@ class TeamOrchestratorRuntimeTest {
                 when (calls.size) {
                     6 -> answer("سنصلح الآن ثغرتي المزامنة.", false, "[\"@coder\"]")
                     7 -> {
-                        assertTrue(request.systemPrompt.contains("ثغرتي المزامنة"))
+                        assertTrue(request.userPrompt.contains("ثغرتي المزامنة"))
                         answer("تم حفظ مفتاح idempotency ودمج التعديلات الأحدث.", false, "[\"@captain\",\"@captain\"]")
                     }
                     8 -> answer("الخلاصة: تدفق Offline-first كامل مع مزامنة آمنة وتقرير CSV.")
@@ -438,11 +464,11 @@ class TeamOrchestratorRuntimeTest {
             when (calls.size) {
                 1 -> answer("تشخيص critic: race عند flush متزامن؛ leak بسبب listener بلا إزالة؛ تكرار بسبب retry قبل commit.", false, "[\"@coder\"]")
                 2 -> {
-                    assertTrue(request.systemPrompt.contains("race عند flush"))
+                    assertTrue("coder user request omitted critic diagnosis", request.userPrompt.contains("race عند flush"))
                     answer("إصلاح coder: Mutex للـflush، إغلاق listener في finally، ومفتاح idempotency داخل transaction.", false, "[\"@captain\"]")
                 }
                 3 -> {
-                    assertTrue(request.systemPrompt.contains("مفتاح idempotency"))
+                    assertTrue("captain user request omitted coder repair", request.userPrompt.contains("مفتاح idempotency"))
                     answer("اعتمد captain الإصلاح؛ اختبر التزامن والإلغاء وإعادة المحاولة بعد restart.")
                 }
                 else -> error("unexpected debugging invocation ${calls.size}")
@@ -453,9 +479,9 @@ class TeamOrchestratorRuntimeTest {
         val restored = TeamOrchestrator(store.dao)
         try {
             restored.runTurn(config(OrchestrationMode.GROUP_CHAT_MENTION), "debug-room", "أعد خطة التحقق من إصلاح السجل السابق.", emptyMap(), AgentInvoker { request ->
-                assertTrue(request.systemPrompt.contains("race عند flush"))
-                assertTrue(request.systemPrompt.contains("listener في finally"))
-                assertTrue(request.systemPrompt.contains("idempotency"))
+                assertTrue("restored context omitted critic diagnosis", request.systemPrompt.contains("race عند flush"))
+                assertTrue("restored context omitted coder listener repair", request.systemPrompt.contains("listener في finally"))
+                assertTrue("restored context omitted idempotency repair", request.systemPrompt.contains("idempotency"))
                 answer("خطة الاختبار المستعادة: race، listener، idempotency بعد restart.")
             }).toList()
             assertEquals(listOf("critic", "coder", "captain"), calls.toList())
@@ -574,23 +600,27 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
-    @Test fun `provider timeouts become retryable terminal failures rather than cancelled or stuck sessions`() = runBlocking {
+    @Test fun `ambiguous provider timeout fails once rather than being retried or reported as cancellation`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
         val attempts = AtomicInteger()
         try {
-            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain"), perAgentTimeoutSec = 1), "session", "اختبار مهلة المزود", emptyMap(), AgentInvoker {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain"), perAgentTimeoutSec = 1), "session", "اختبار مهلة المزود", emptyMap(), AgentInvoker { request ->
                 attempts.incrementAndGet()
-                awaitCancellation()
+                try {
+                    withTimeout(request.timeoutMs) { awaitCancellation() }
+                } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+                    throw LLMError.AmbiguousTimeout(error)
+                }
             }).toList()
-            assertEquals(3, attempts.get())
+            assertEquals(1, attempts.get())
             assertEquals("FAILED", store.session.value!!.status)
             assertFalse(store.traces.any { it.event == "run_cancelled" })
-            assertTrue(store.messages.any { it.messageKind == "ERROR" && it.content.contains("انتهت مهلة") })
+            assertTrue(store.messages.any { it.messageKind == "ERROR" && it.content.contains("timed out after dispatch") })
         } finally { orchestrator.close() }
     }
 
-    @Test fun `provider 429 and 500 failures exhaust bounded retries and persist a terminal error`() = runBlocking {
+    @Test fun `untyped provider failures are not retried by the orchestrator`() = runBlocking {
         for (code in listOf(429, 500)) {
             val store = RuntimeDao()
             val orchestrator = TeamOrchestrator(store.dao)
@@ -600,7 +630,7 @@ class TeamOrchestratorRuntimeTest {
                     attempts.incrementAndGet()
                     error("HTTP $code simulated")
                 }).toList()
-                assertEquals("HTTP $code", 3, attempts.get())
+                assertEquals("HTTP $code", 1, attempts.get())
                 assertEquals("HTTP $code", "FAILED", store.session.value!!.status)
                 assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.content.contains("HTTP $code") })
             } finally { orchestrator.close() }
@@ -656,7 +686,7 @@ class TeamOrchestratorRuntimeTest {
     }
 
     @Test fun `actor message or trace persistence failures propagate and never claim completion`() = runBlocking {
-        for (failure in listOf("agent_message", "insertRunTrace", "incrementTokenTotals")) {
+        for (failure in listOf("agent_message", "insertRunTrace", "incrementTokenTotalsForTurn")) {
             val store = RuntimeDao().apply { fail = failure }
             val orchestrator = TeamOrchestrator(store.dao)
             try {
@@ -792,6 +822,189 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `session claim is exclusive and stale turn writes cannot overwrite the active turn`() = runBlocking {
+        val store = RuntimeDao()
+        val claimed = store.dao.claimSessionTurn("session", "turn-new", 100L)
+        assertEquals(1, claimed)
+        assertEquals(0, store.dao.claimSessionTurn("session", "turn-racer", 101L))
+        assertEquals(0, store.dao.updateSessionStateForTurn("session", "turn-racer", "FAILED", 9, 9, 102L))
+        assertEquals(0, store.dao.heartbeatSessionTurn("session", "turn-racer", 103L))
+        assertEquals(0, store.dao.incrementTokenTotalsForTurn("session", "turn-racer", 500, 500, 104L))
+        assertEquals(1, store.dao.incrementTokenTotalsForTurn("session", "turn-new", 2, 3, 105L))
+        assertEquals("turn-new", store.session.value!!.activeTurnId)
+        assertEquals("RUNNING", store.session.value!!.status)
+        assertEquals(2, store.session.value!!.totalInputTokens)
+        assertEquals(3, store.session.value!!.totalOutputTokens)
+    }
+
+    @Test fun `stale turn cannot write messages traces blackboard or a partial response event`() = runBlocking {
+        val store = RuntimeDao()
+        assertEquals(1, store.dao.claimSessionTurn("session", "turn-old", 10L))
+        assertEquals(1, store.dao.markSessionInterrupted("session", "turn-old", Long.MAX_VALUE, 20L))
+        assertEquals(1, store.dao.claimSessionTurn("session", "turn-current", 30L))
+        val message = TeamMessageEntity("old-message", "session", "turn-old", "AGENT", "coder", "[]", "FINAL", "stale", null, false, 1, 1, null, 0, 0, null, null, "SENT", 40L)
+        val trace = RunTraceEntity("old-trace", "session", "turn-old", "coder", "[]", "agent_response", 40L, 0, 0, 0, null, null)
+        val update = BlackboardEntryEntity("old-board", "session", "key", "FACT", "\"stale\"", "coder", 1, 40L)
+
+        assertEquals(0, store.dao.insertMessageForTurn("session", "turn-old", message))
+        assertEquals(0, store.dao.insertRunTraceForTurn("session", "turn-old", trace))
+        assertEquals(0, store.dao.persistAgentResponseForTurn("session", "turn-old", trace, message, listOf(update)))
+        assertTrue(store.messages.isEmpty())
+        assertTrue(store.traces.isEmpty())
+        assertTrue(store.blackboard.isEmpty())
+        assertEquals("turn-current", store.session.value!!.activeTurnId)
+    }
+
+    @Test fun `twenty interrupted-and-reclaimed turns reject every stale heartbeat and status write`() = runBlocking {
+        val store = RuntimeDao()
+        repeat(20) { index ->
+            val oldTurn = "old-$index"
+            val newTurn = "new-$index"
+            val base = index * 10L
+            assertEquals(1, store.dao.claimSessionTurn("session", oldTurn, base))
+            assertEquals(1, store.dao.markSessionInterrupted("session", oldTurn, Long.MAX_VALUE, base + 1))
+            assertEquals(1, store.dao.claimSessionTurn("session", newTurn, base + 2))
+            assertEquals(0, store.dao.heartbeatSessionTurn("session", oldTurn, base + 3))
+            assertEquals(0, store.dao.updateSessionStateForTurn("session", oldTurn, "FAILED", 99, 99, base + 4))
+            assertEquals(0, store.dao.incrementTokenTotalsForTurn("session", oldTurn, 900, 900, base + 5))
+            assertEquals(newTurn, store.session.value!!.activeTurnId)
+            assertEquals("RUNNING", store.session.value!!.status)
+            assertEquals(1, store.dao.finishSessionTurn("session", newTurn, "COMPLETED", 1, 1, base + 6))
+        }
+    }
+
+    @Test fun `retry usage snapshots are summed per attempt without double counting final response`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        try {
+            orchestrator.runTurn(config().copy(memberBotIds = listOf("captain")), "session", "اختبر محاولتي المزود", emptyMap(), AgentInvoker { request ->
+                request.onAttemptStart(1, false)
+                request.onUsage(1, 10, 2)
+                request.onUsage(1, 10, 5)
+                request.onAttemptStart(2, true)
+                request.onUsage(2, 8, 1)
+                request.onUsage(2, 9, 3)
+                answer("تم", input = 9, output = 3)
+            }).toList()
+            assertEquals(19, store.session.value!!.totalInputTokens)
+            assertEquals(8, store.session.value!!.totalOutputTokens)
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally { orchestrator.close() }
+    }
+
+    @Test fun `late old provider response cannot persist after a replacement turn claims the session`() = runBlocking {
+        val store = RuntimeDao()
+        val oldOrchestrator = TeamOrchestrator(store.dao)
+        val newOrchestrator = TeamOrchestrator(store.dao)
+        val oldStarted = CompletableDeferred<Unit>()
+        val releaseOld = CompletableDeferred<Unit>()
+        val newStarted = CompletableDeferred<Unit>()
+        val releaseNew = CompletableDeferred<Unit>()
+        val oneBot = config().copy(memberBotIds = listOf("captain"))
+        val oldRun = launch {
+            oldOrchestrator.runTurn(oneBot, "session", "الطلب القديم", emptyMap(), AgentInvoker {
+                oldStarted.complete(Unit)
+                releaseOld.await()
+                answer("OLD-STALE-RESPONSE")
+            }).toList()
+        }
+        try {
+            withTimeout(5_000) { oldStarted.await() }
+            val oldTurn = store.session.value!!.activeTurnId!!
+            assertEquals(1, store.dao.markSessionInterrupted("session", oldTurn, Long.MAX_VALUE, System.currentTimeMillis()))
+            val newRun = launch {
+                newOrchestrator.runTurn(oneBot, "session", "الطلب الجديد", emptyMap(), AgentInvoker {
+                    newStarted.complete(Unit)
+                    releaseNew.await()
+                    answer("NEW-CURRENT-RESPONSE")
+                }).toList()
+            }
+            withTimeout(5_000) { newStarted.await() }
+            val newTurn = store.session.value!!.activeTurnId!!
+            assertTrue(newTurn != oldTurn)
+            releaseOld.complete(Unit)
+            withTimeout(5_000) { oldRun.join() }
+            assertTrue(oldRun.isCancelled)
+            assertEquals(newTurn, store.session.value!!.activeTurnId)
+            assertEquals("RUNNING", store.session.value!!.status)
+            assertFalse(store.messages.any { it.content == "OLD-STALE-RESPONSE" })
+            releaseNew.complete(Unit)
+            withTimeout(5_000) { newRun.join() }
+            assertEquals("COMPLETED", store.session.value!!.status)
+            assertEquals(listOf("NEW-CURRENT-RESPONSE"), store.messages.filter { it.senderType == "AGENT" }.map { it.content })
+        } finally {
+            releaseOld.complete(Unit)
+            releaseNew.complete(Unit)
+            oldOrchestrator.close()
+            newOrchestrator.close()
+        }
+    }
+
+    @Test fun `interrupted detection is conditional and idempotent`() = runBlocking {
+        val store = RuntimeDao()
+        assertEquals(1, store.dao.claimSessionTurn("session", "turn-stale", 10L))
+        assertEquals(1, store.dao.markSessionInterrupted("session", "turn-stale", 20L, 30L))
+        assertEquals(0, store.dao.markSessionInterrupted("session", "turn-stale", 20L, 31L))
+        assertEquals("INTERRUPTED", store.session.value!!.status)
+        assertEquals("turn-stale", store.session.value!!.activeTurnId)
+        assertEquals(0, store.dao.finishSessionTurn("session", "other-turn", "COMPLETED", 1, 1, 40L))
+        assertEquals("INTERRUPTED", store.session.value!!.status)
+
+        val pausedStore = RuntimeDao().also { it.session.value = it.session.value!!.copy(status = "PAUSED", activeTurnId = "paused-turn", updatedAt = 10L) }
+        assertEquals(1, pausedStore.dao.markSessionInterrupted("session", "paused-turn", 20L, 30L))
+        assertEquals("INTERRUPTED", pausedStore.session.value!!.status)
+    }
+
+    @Test fun `separate orchestrators cannot run the same session concurrently`() = runBlocking {
+        val store = RuntimeDao()
+        val first = TeamOrchestrator(store.dao)
+        val second = TeamOrchestrator(store.dao)
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val running = launch {
+            first.runTurn(config(), "session", "الأولى", emptyMap(), AgentInvoker {
+                entered.complete(Unit)
+                release.await()
+                answer("تمت الأولى")
+            }).toList()
+        }
+        try {
+            entered.await()
+            val rejected = runCatching {
+                second.runTurn(config(), "session", "الثانية", emptyMap(), AgentInvoker { answer("لا يجب أن تعمل") }).toList()
+            }
+            assertTrue(rejected.isFailure)
+            assertEquals("RUNNING", store.session.value!!.status)
+            assertEquals(1, store.messages.count { it.messageKind == "USER_PROMPT" })
+            release.complete(Unit)
+            running.join()
+            assertEquals("COMPLETED", store.session.value!!.status)
+        } finally {
+            release.complete(Unit)
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test fun `api call cap stops later agents while preserving earlier response`() = runBlocking {
+        val store = RuntimeDao()
+        val orchestrator = TeamOrchestrator(store.dao)
+        val calls = AtomicInteger()
+        try {
+            orchestrator.runTurn(
+                config().copy(maxApiCallsPerRun = 1), "session", "طلب متعدد الخطوات", emptyMap(), AgentInvoker { request ->
+                    calls.incrementAndGet()
+                    request.onAttemptStart(1, false)
+                    answer("نتيجة محفوظة")
+                },
+            ).toList()
+            assertEquals(2, calls.get()) // second invocation reaches its gate and is stopped there
+            assertEquals(1, store.messages.count { it.senderType == "AGENT" })
+            assertTrue(store.messages.any { it.senderType == "SYSTEM" && it.messageKind == "ERROR" && it.content.contains("سقف استدعاءات API") })
+            assertEquals("FAILED", store.session.value!!.status)
+        } finally { orchestrator.close() }
+    }
+
     private class RuntimeDao(initialInput: Int = 0, initialOutput: Int = 0) {
         val session = MutableStateFlow<TeamSessionEntity?>(TeamSessionEntity("session", "team", "جلسة", "IDLE", null, initialInput, initialOutput, 0.0, 0, 0, 0, 0))
         val messages = CopyOnWriteArrayList<TeamMessageEntity>()
@@ -802,7 +1015,14 @@ class TeamOrchestratorRuntimeTest {
         val dao = Proxy.newProxyInstance(AgentTeamDao::class.java.classLoader, arrayOf(AgentTeamDao::class.java)) { _, method, args ->
             synchronized(this) {
                 val values = args.orEmpty()
-                if (fail == method.name || (fail == "agent_message" && method.name == "insertMessage" && (values[0] as TeamMessageEntity).senderType == "AGENT")) {
+                val agentMessage = when (method.name) {
+                    "insertMessage" -> values.getOrNull(0) as? TeamMessageEntity
+                    "insertMessageForTurn" -> values.getOrNull(2) as? TeamMessageEntity
+                    "persistAgentResponseForTurn" -> values.getOrNull(3) as? TeamMessageEntity
+                    else -> null
+                }
+                val failureAlias = if (method.name == "insertRunTraceForTurn") "insertRunTrace" else method.name
+                if (fail == method.name || fail == failureAlias || (fail == "agent_message" && agentMessage?.senderType == "AGENT")) {
                     throw IllegalStateException("disk failure: ${method.name}")
                 }
                 when (method.name) {
@@ -813,17 +1033,63 @@ class TeamOrchestratorRuntimeTest {
                     "messages", "visibleMessages" -> messages.toList()
                     "blackboard" -> blackboard.toList()
                     "insertMessage" -> { messages += values[0] as TeamMessageEntity; Unit }
-                    "insertRunTrace" -> { traces += values[0] as RunTraceEntity; Unit }
-                    "upsertBlackboard" -> { blackboard += values[0] as BlackboardEntryEntity; Unit }
-                    "updateSessionState" -> {
-                        session.value = session.value!!.copy(status = values[1] as String, currentRound = values[2] as Int, currentHop = values[3] as Int)
-                        states += session.value!!
-                        Unit
+                    "insertMessageForTurn" -> {
+                        if (session.value!!.activeTurnId == values[1]) { messages += values[2] as TeamMessageEntity; 1 } else 0
                     }
-                    "incrementTokenTotals" -> {
+                    "insertRunTrace" -> { traces += values[0] as RunTraceEntity; Unit }
+                    "insertRunTraceForTurn" -> {
+                        if (session.value!!.activeTurnId == values[1]) { traces += values[2] as RunTraceEntity; 1 } else 0
+                    }
+                    "upsertBlackboard" -> { blackboard += values[0] as BlackboardEntryEntity; Unit }
+                    "persistAgentResponseForTurn" -> {
+                        if (session.value!!.activeTurnId == values[1]) {
+                            traces += values[2] as RunTraceEntity
+                            blackboard += values[4] as List<BlackboardEntryEntity>
+                            messages += values[3] as TeamMessageEntity
+                            1
+                        } else 0
+                    }
+                    "claimSessionTurn" -> {
                         val old = session.value!!
-                        session.value = old.copy(totalInputTokens = old.totalInputTokens + values[1] as Int, totalOutputTokens = old.totalOutputTokens + values[2] as Int)
-                        Unit
+                        val id = values[1] as String
+                        if ((old.status in setOf("IDLE", "COMPLETED", "FAILED", "CANCELLED") || (old.status == "INTERRUPTED" && old.activeTurnId != null)) && (old.activeTurnId == null || old.status == "INTERRUPTED")) {
+                            session.value = old.copy(status = "RUNNING", activeTurnId = id, updatedAt = values[2] as Long)
+                            1
+                        } else 0
+                    }
+                    "updateSessionStateForTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(status = values[2] as String, currentRound = values[3] as Int, currentHop = values[4] as Int, updatedAt = values[5] as Long)
+                            states += session.value!!
+                            1
+                        } else 0
+                    }
+                    "heartbeatSessionTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1] && old.status in setOf("RUNNING", "PAUSED", "AWAITING_APPROVAL")) {
+                            session.value = old.copy(updatedAt = values[2] as Long); 1
+                        } else 0
+                    }
+                    "markSessionInterrupted" -> {
+                        val old = session.value!!
+                        if (old.status in setOf("RUNNING", "PAUSED", "AWAITING_APPROVAL") && old.activeTurnId == values[1] && old.updatedAt <= (values[2] as Long)) {
+                            session.value = old.copy(status = "INTERRUPTED", updatedAt = values[3] as Long); 1
+                        } else 0
+                    }
+                    "finishSessionTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(activeTurnId = null, status = values[2] as String, currentRound = values[3] as Int, currentHop = values[4] as Int, updatedAt = values[5] as Long)
+                            1
+                        } else 0
+                    }
+                    "incrementTokenTotalsForTurn" -> {
+                        val old = session.value!!
+                        if (old.activeTurnId == values[1]) {
+                            session.value = old.copy(totalInputTokens = old.totalInputTokens + values[2] as Int, totalOutputTokens = old.totalOutputTokens + values[3] as Int)
+                            1
+                        } else 0
                     }
                     "toString" -> "RuntimeDao"
                     "hashCode" -> System.identityHashCode(this)

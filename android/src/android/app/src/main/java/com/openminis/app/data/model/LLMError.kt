@@ -1,8 +1,13 @@
 package com.openminis.app.data.model
 
+enum class RequestDelivery { DEFINITELY_NOT_SENT, UNKNOWN }
+
 sealed class LLMError(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class InvalidApiKey(val detail: String = "") : LLMError(if (detail.isBlank()) "Invalid API key" else "Invalid API key: $detail")
-    class NetworkError(cause: Throwable) : LLMError("Network error: ${cause.message}", cause)
+    class NetworkError(
+        cause: Throwable,
+        val delivery: RequestDelivery = classifyDelivery(cause),
+    ) : LLMError("Network error: ${cause.message}", cause)
     class ProviderError(val detail: String) : LLMError("Provider error: $detail")
     class DecodingError(cause: Throwable) : LLMError("Decoding error: ${cause.message}", cause)
     class RateLimited(
@@ -14,10 +19,20 @@ sealed class LLMError(message: String, cause: Throwable? = null) : Exception(mes
         val retryAfterS: Int? = null,
     ) : LLMError("Transient error: $detail")
     class Cancelled : LLMError("Request was cancelled")
+    /** The provider call exceeded its deadline after it may have been sent. */
+    class AmbiguousTimeout(cause: Throwable? = null) : LLMError("Provider request timed out after dispatch", cause)
     class Unknown(cause: Throwable?) : LLMError("Unknown error: ${cause?.message}", cause)
 
     /** Pure connectivity failure — the request didn't land at all. */
     val isNetworkError: Boolean get() = this is NetworkError
+
+    /** Team runs retry network failures only when the transport proves no request was sent. */
+    val isSafeToRetryTeamRun: Boolean get() = when (this) {
+        is NetworkError -> delivery == RequestDelivery.DEFINITELY_NOT_SENT
+        is TransientError -> true
+        is RateLimited -> !isPermanentQuota
+        else -> false
+    }
 
     /** Worth retrying on the same provider (bounded backoff). */
     val isRetryable: Boolean get() = this is NetworkError || this is TransientError || (this is RateLimited && !isPermanentQuota)
@@ -35,6 +50,22 @@ sealed class LLMError(message: String, cause: Throwable? = null) : Exception(mes
             is NetworkError -> "Network error"
             is DecodingError -> "Decoding error"
             is Cancelled -> "Cancelled"
+            is AmbiguousTimeout -> "Ambiguous timeout"
             is Unknown -> "Unknown error"
         }
+
+    companion object {
+        private fun classifyDelivery(cause: Throwable): RequestDelivery {
+            var current: Throwable? = cause
+            while (current != null) {
+                if (current is java.net.UnknownHostException ||
+                    current is java.net.ConnectException ||
+                    current is java.net.NoRouteToHostException ||
+                    current is java.nio.channels.UnresolvedAddressException
+                ) return RequestDelivery.DEFINITELY_NOT_SENT
+                current = current.cause
+            }
+            return RequestDelivery.UNKNOWN
+        }
+    }
 }
