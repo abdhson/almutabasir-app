@@ -51,8 +51,14 @@ appId: io.github.almutabasir.app
 - hideKeyboard
 - tapOn: 'https://api[.]openai[.]com'
 - inputText: ${TEST_API_BASE_URL}
-- tapOn: "Auto-append /v1"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Auto Append "/v1"'
+    direction: DOWN
+# The Android resource is exactly `Auto Append "/v1"`; the switch defaults on.
+# NaraRouter's configured base already ends in /v1, so turn suffix appending off.
+- tapOn: 'Auto Append "/v1"'
 - scrollUntilVisible:
     element:
       text: "Add Provider|إضافة موفّر خدمة|Save Provider|حفظ المزوّد"

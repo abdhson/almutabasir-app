@@ -7,7 +7,7 @@ on:
         description: "Application branch or commit SHA to build"
         required: true
         type: string
-        default: "c2060de13f6340e7b1daf7f83ba9a9192adc5a46"
+        default: "feature/multi-agent"
 
 permissions:
   contents: read
