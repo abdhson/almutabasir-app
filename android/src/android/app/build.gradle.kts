@@ -406,9 +406,9 @@ dependencies {
     // Testing — JVM unit tests
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.84.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.84.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.84.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.60.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.60.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.60.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test:runner:1.6.2")
