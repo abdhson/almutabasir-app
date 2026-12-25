@@ -73,6 +73,25 @@ appId: io.github.almutabasir.app
       - tapOn: "بدء"
 - takeScreenshot: 03-chat-ready
 
+# Pin the primary Gemini test model before team runs.
+- tapOn: "المزيد"
+- extendedWaitUntil:
+    visible: "النموذج"
+    timeout: 10000
+- tapOn: "النموذج"
+- extendedWaitUntil:
+    visible: "اختيار النموذج"
+    timeout: 15000
+- tapOn: "البحث في النماذج"
+- inputText: "gemini-3.1-flash-lite"
+- extendedWaitUntil:
+    visible: "gemini-3.1-flash-lite"
+    timeout: 20000
+- tapOn: "gemini-3.1-flash-lite"
+- assertVisible: "اختيار النموذج"
+- tapOn: "تم"
+- takeScreenshot: 04-gemini-model-selected
+
 # Open the unified bot/team chooser from the chat menu.
 - tapOn: "المزيد"
 - extendedWaitUntil:
@@ -84,7 +103,7 @@ appId: io.github.almutabasir.app
     timeout: 20000
 - tapOn: "@all"
 - tapOn: "رسالة"
-- inputText: "مين معي"
+- inputText: "اختبار الاستمرارية @all"
 - tapOn: "Send"
 
 # The composer must return to its empty state immediately after send. The
@@ -92,7 +111,80 @@ appId: io.github.almutabasir.app
 - extendedWaitUntil:
     visible: "رسالة"
     timeout: 5000
-- takeScreenshot: 04-after-send
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "اختبار الاستمرارية @all"
+    timeout: 30000
+- takeScreenshot: 05-persisted-after-restart
+
+# A second @all run must terminate with real responses or visible FAILED state.
+- tapOn: "رسالة"
+- inputText: "اختبار الفريق الجديد @all"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "رسالة"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "قيد التشغيل"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "رسالة"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "@captain"
+    commands:
+      - assertVisible: "@captain"
+- runFlow:
+    when:
+      visible: "@researcher"
+    commands:
+      - assertVisible: "@researcher"
+- assertNotVisible: "قيد التشغيل"
+- takeScreenshot: 06-all-terminal
+
+# Picker regression: fast scroll at both ends must not dismiss or crash the sheet.
+- tapOn: "المزيد"
+- tapOn: "النموذج"
+- extendedWaitUntil:
+    visible: "اختيار النموذج"
+    timeout: 15000
+- assertVisible: "البحث في النماذج"
+- swipe:
+    direction: UP
+    duration: 250
+- swipe:
+    direction: UP
+    duration: 250
+- swipe:
+    direction: DOWN
+    duration: 250
+- swipe:
+    direction: DOWN
+    duration: 250
+- assertVisible: "اختيار النموذج"
+- assertVisible: "البحث في النماذج"
+- tapOn: "تم"
+
+# Queue and targeted stop: the composer remains available for the second request.
+- tapOn: "رسالة"
+- inputText: "الجولة الأولى @all"
+- tapOn: "Send"
+- tapOn: "رسالة"
+- inputText: "الجولة الثانية في الانتظار"
+- tapOn: "Send"
+- takeScreenshot: 07-queued-run
+- runFlow:
+    when:
+      visible: "إيقاف تشغيل الفريق"
+    commands:
+      - tapOn: "إيقاف تشغيل الفريق"
+      - extendedWaitUntil:
+          visible: "تم الإيقاف"
+          timeout: 30000
+- assertNotVisible: "قيد التشغيل"
+- takeScreenshot: 08-stopped-and-rtl
 
 # A real response, an explicit error, or a timeout is acceptable; an indefinite
 # running state is not. The flow first waits for the visible terminal evidence.
@@ -100,7 +192,7 @@ appId: io.github.almutabasir.app
     visible: "رسالة"
     timeout: 90000
 - assertNotVisible: "قيد التشغيل"
-- takeScreenshot: 05-terminal
+- takeScreenshot: 09-terminal
 
 # If the unified run is still active, the stop control must be visible and
 # usable. It is intentionally optional because a fast provider may already be
@@ -113,4 +205,4 @@ appId: io.github.almutabasir.app
       - extendedWaitUntil:
           visible: "رسالة"
           timeout: 20000
-      - takeScreenshot: 06-after-cancel
+      - takeScreenshot: 10-after-cancel

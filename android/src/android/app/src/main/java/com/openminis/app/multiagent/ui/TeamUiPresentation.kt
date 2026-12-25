@@ -58,7 +58,7 @@ internal fun teamSessionStatusLabel(status: String?): String = when (status) {
     "PAUSED" -> "متوقف مؤقتاً"
     "COMPLETED" -> "مكتمل"
     "FAILED" -> "تعذر التشغيل"
-    "CANCELLED" -> "ملغى"
+    "CANCELLED" -> "تم الإيقاف"
     "INTERRUPTED" -> "انقطع التشغيل — يمكن إعادة المحاولة"
     null -> "جارٍ تحميل الجلسة"
     else -> "حالة غير معروفة"
