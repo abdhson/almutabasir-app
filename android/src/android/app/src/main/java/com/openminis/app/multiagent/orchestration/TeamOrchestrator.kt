@@ -712,14 +712,15 @@ class TeamOrchestrator internal constructor(
         }
         @Synchronized fun hasBudget(): Boolean = usedTokens < maxTokens
         @Synchronized fun isOverBudget(): Boolean = usedTokens > maxTokens
-        // Suppress near-duplicates only within this run. Prior turns belong to user history,
-        // and comparing against them can wrongly hide a valid new answer on a later turn.
-        private val seenMessages = mutableSetOf<String>()
+        // Suppress near-duplicates only within this run and for the same bot. Prior turns belong
+        // to user history, and comparing against them can wrongly hide a valid new answer later.
+        private val seenMessages = mutableMapOf<String, MutableSet<String>>()
         @Synchronized fun isDuplicate(botId: String, round: Int, message: String): Boolean {
             if (message.isBlank()) return false
             val normalized = normalizeTeamMessage(message)
-            val duplicate = seenMessages.any { it == normalized || similarity(it, normalized) >= 0.85 }
-            seenMessages.add(normalized)
+            val botMessages = seenMessages.getOrPut(botId) { mutableSetOf() }
+            val duplicate = botMessages.any { it == normalized || similarity(it, normalized) >= 0.85 }
+            botMessages.add(normalized)
             return duplicate
         }
         private fun similarity(a: String, b: String): Double {

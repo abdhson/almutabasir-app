@@ -557,6 +557,36 @@ class TeamOrchestratorRuntimeTest {
         } finally { orchestrator.close() }
     }
 
+    @Test fun `duplicate suppression is isolated per bot but catches repeats from one bot`() = runBlocking {
+        val teamStore = RuntimeDao()
+        val team = TeamOrchestrator(teamStore.dao)
+        try {
+            team.runTurn(config(), "team-session", "@all أعطِ جواباً مختصراً", emptyMap(), AgentInvoker {
+                answer("إجابة مشتركة مقصودة")
+            }).toList()
+            val teamReplies = teamStore.messages.filter { it.senderType == "AGENT" }
+            assertEquals("different bots retain identical answers", 2, teamReplies.size)
+            assertTrue(teamReplies.all { it.messageKind == "FINAL" })
+        } finally { team.close() }
+
+        val oneBotStore = RuntimeDao()
+        val oneBotTeam = TeamOrchestrator(oneBotStore.dao)
+        var calls = 0
+        try {
+            oneBotTeam.runTurn(
+                config(OrchestrationMode.GROUP_CHAT_MENTION).copy(memberBotIds = listOf("captain")),
+                "one-bot-session", "@captain كرر الإجابة مرة واحدة", emptyMap(), AgentInvoker {
+                    calls++
+                    answer("إجابة واحدة", done = calls > 1, mentions = if (calls == 1) "[\"@captain\"]" else "[]")
+                },
+            ).toList()
+            val oneBotReplies = oneBotStore.messages.filter { it.senderType == "AGENT" }
+            assertEquals("same bot repeats are detected", 2, oneBotReplies.size)
+            assertEquals("STATUS", oneBotReplies.last().messageKind)
+            assertTrue(oneBotReplies.last().content.contains("تم تجاهل رد مكرر"))
+        } finally { oneBotTeam.close() }
+    }
+
     @Test fun `sixty mixed prompts including blank long emoji email and code finish without routing leaks`() = runBlocking {
         val store = RuntimeDao()
         val orchestrator = TeamOrchestrator(store.dao)
