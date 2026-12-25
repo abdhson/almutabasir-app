@@ -8,6 +8,7 @@ import com.openminis.app.multiagent.model.TeamSessionStatus
 import com.openminis.app.multiagent.ui.TeamRoomActions
 import com.openminis.app.multiagent.ui.applyTeamModelChoice
 import com.openminis.app.multiagent.ui.isolateTeamHandles
+import com.openminis.app.multiagent.ui.isolateTeamMessageText
 import com.openminis.app.multiagent.ui.teamBotDisplayName
 import com.openminis.app.multiagent.ui.teamHandleInputDisplay
 import com.openminis.app.multiagent.ui.teamMentionHandles
@@ -19,6 +20,7 @@ import com.openminis.app.multiagent.ui.teamModelDisplayName
 import com.openminis.app.multiagent.ui.teamRoomActions
 import com.openminis.app.multiagent.ui.teamRoleDescriptionForDisplay
 import com.openminis.app.multiagent.ui.teamSessionStatusLabel
+import com.openminis.app.multiagent.ui.teamSessionHeaderTitle
 import com.openminis.app.multiagent.ui.teamStageLabel
 import com.openminis.app.multiagent.ui.teamTokenSummary
 import com.openminis.app.multiagent.ui.teamTotalSteps
@@ -117,6 +119,18 @@ class TeamUiPresentationTest {
         val raw = "اسأل @captain أو user@example.com"
         assertEquals(isolateTeamHandles(raw), isolateTeamHandles(isolateTeamHandles(raw)))
         assertTrue(isolateTeamHandles(raw).contains("user@example.com"))
+    }
+
+    @Test fun sessionHeaderUsesRoomTitleAndShortensIdentifierFallback() {
+        assertEquals("غرفة البحث", teamSessionHeaderTitle("غرفة البحث", "new_1234567890"))
+        assertEquals("new_1234", teamSessionHeaderTitle(null, "new_1234567890"))
+        assertEquals("جلسة فريق", teamSessionHeaderTitle(" ", " "))
+    }
+
+    @Test fun mixedArabicMessageIsolatesMachineTokenWithoutReorderingIt() {
+        val text = isolateTeamMessageText("researcher: :ROOM_ALL_CAPTAIN_OK")
+        assertEquals("researcher: \u2066:ROOM_ALL_CAPTAIN_OK\u2069", text)
+        assertTrue(text.contains(":ROOM_ALL_CAPTAIN_OK"))
     }
 
     @Test fun inputHandleIsolationPreservesAllCursorOffsetsAndRawText() {

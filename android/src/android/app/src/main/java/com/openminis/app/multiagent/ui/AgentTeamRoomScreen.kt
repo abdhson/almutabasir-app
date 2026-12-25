@@ -5,8 +5,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.openminis.app.data.repository.BotRepository
@@ -111,7 +114,14 @@ fun AgentTeamRoomScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onBack) { Text("رجوع", maxLines = 1, softWrap = false) }
                     Column(Modifier.weight(1f)) {
-                        Text(isolateTeamHandles(session?.title ?: teamName), color = MaterialTheme.colorScheme.onBackground)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            isolateTeamHandles(teamSessionHeaderTitle(session?.title, teamName)),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        )
                         Text("${teamModeLabel(mode)} · ${teamSessionStatusLabel(lifecycleStatus)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { menuOpen = true }) { Text("⋮") }
@@ -263,7 +273,7 @@ internal const val MAX_SHARE_BYTES = 100_000
 @Composable
 private fun TeamMessageCard(message: TeamMessageEntity, botNames: Map<String, String>, modelLabels: Map<String, String>) {
     val isUser = message.senderType == "USER"
-    val content = isolateTeamHandles(if (isUser) message.content else TeamOutputParser.displayMessage(message.content))
+    val content = isolateTeamMessageText(if (isUser) message.content else TeamOutputParser.displayMessage(message.content))
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val sender = when (message.senderType) {

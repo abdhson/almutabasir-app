@@ -117,11 +117,28 @@ internal fun teamStageLabel(stage: String): String = when (stage.lowercase()) {
 
 private val uuidPattern = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 private val handlePattern = Regex("(?<![\\w@])@[A-Za-z0-9_\\-]{1,40}")
+private val codeTokenPattern = Regex("(?<![\\p{L}\\p{N}_])(:[A-Z][A-Z0-9_]{2,})(?![\\p{L}\\p{N}_])")
+
+/** Keep a persisted title readable; internal/session identifiers never own the header. */
+internal fun teamSessionHeaderTitle(title: String?, fallback: String): String {
+    val candidate = title?.trim().orEmpty().ifBlank { fallback.trim() }
+    if (candidate.isBlank()) return "جلسة فريق"
+    return if (candidate.startsWith("new_", ignoreCase = true) || uuidPattern.matches(candidate)) {
+        candidate.take(8)
+    } else {
+        candidate
+    }
+}
 
 /** Isolate complete handles in Arabic paragraphs so @critic never renders as critic@. */
 internal fun isolateTeamHandles(text: String): String = handlePattern.replace(
     text.replace("\u2066", "").replace("\u2067", "").replace("\u2068", "").replace("\u2069", ""),
 ) { "\u2066${it.value}\u2069" }
+
+/** Isolate machine-like tokens after Arabic labels without changing their visible characters. */
+internal fun isolateTeamMessageText(text: String): String = codeTokenPattern.replace(isolateTeamHandles(text)) {
+    "\u2066${it.value}\u2069"
+}
 
 @Composable
 internal fun LtrHandleText(
