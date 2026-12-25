@@ -143,7 +143,7 @@ internal class UnifiedChatTeamBridge(
             com.openminis.app.multiagent.orchestration.TeamOrchestrator(database), session.id,
         )
         controller = teamController
-        monitor = launch {
+        monitor = scope.launch {
             launch { teamController.lifecycle.collect { lifecycle -> _state.value = _state.value.copy(lifecycle = lifecycle) } }
             launch { teamController.activeHandles.collect { handles -> _state.value = _state.value.copy(activeHandles = handles) } }
             launch { teamController.runError.collect { error -> _state.value = _state.value.copy(error = error) } }

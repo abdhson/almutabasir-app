@@ -400,9 +400,6 @@ internal fun ModelPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // The picker owns vertical scrolling; disabling the sheet drag prevents
-        // a list fling from being interpreted as a request to collapse the sheet.
-        sheetGesturesEnabled = false,
         // Match the slim drag handle used by StandardChatSheet (6dp top / 4dp
         // bottom) so the title sits flush with the indicator instead of the
         // Material default's ~44dp whitespace gap above it.
