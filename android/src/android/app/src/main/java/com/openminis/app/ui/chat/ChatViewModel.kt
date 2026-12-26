@@ -1171,6 +1171,30 @@ class ChatViewModel(
     private var currentProvider: LLMProvider? = null
     private var currentModel: LLMModel? = null
 
+    /** Immutable settings identity used to detect a genuinely stale provider at send time. */
+    private data class ProviderSettingsSnapshot(
+        val apiKey: String,
+        val effectiveBaseURL: String?,
+        val modelId: String,
+        val providerType: String,
+        val useResponsesAPI: Boolean,
+    )
+
+    private var currentProviderSnapshot: ProviderSettingsSnapshot? = null
+
+    private fun providerSettingsSnapshot(): ProviderSettingsSnapshot? {
+        val entryId = _activeEntryId.value ?: return null
+        val entry = providerRepository.config.value.modelEntries.firstOrNull { it.id == entryId } ?: return null
+        val instance = providerRepository.instance(entry.providerInstanceId) ?: return null
+        return ProviderSettingsSnapshot(
+            apiKey = providerRepository.usableApiKey(instance) ?: "",
+            effectiveBaseURL = instance.effectiveBaseURL,
+            modelId = entry.model.id,
+            providerType = instance.providerType.name,
+            useResponsesAPI = instance.useResponsesAPI || instance.providerType == com.openminis.app.data.model.ProviderType.openAIResponses,
+        )
+    }
+
     // nanoMuse: model-scoped calibration survives Continue and process restart. The request
     // budget below is refreshed before each provider call, including model-group fallback.
     private val nmCalibrationStore by lazy { ContextCalibrationStore(context) }
@@ -6920,6 +6944,22 @@ class ChatViewModel(
         // inside the send button's tap closure).
         if (_hasInjectedShareContent.value) _hasInjectedShareContent.value = false
 
+        // Refresh the cached provider only when the repository snapshot actually changed.
+        // The selected provider object below is then captured for this turn, so a settings
+        // update while streaming cannot mutate the request that is already in flight.
+        val settingsSnapshot = providerSettingsSnapshot()
+        if (currentProviderSnapshot == null) {
+            // A provider restored or selected by an earlier path is already valid; establish
+            // its baseline without rebuilding it on the first send.
+            currentProviderSnapshot = settingsSnapshot
+        } else if (settingsSnapshot != null && settingsSnapshot != currentProviderSnapshot) {
+            val entry = providerRepository.config.value.modelEntries.firstOrNull { it.id == _activeEntryId.value }
+            val instance = entry?.let { providerRepository.instance(it.providerInstanceId) }
+            if (entry != null && instance != null) {
+                currentProvider = ProviderFactory.create(instance, settingsSnapshot.apiKey, entry.model, context)
+            }
+            currentProviderSnapshot = settingsSnapshot
+        }
         val initialProvider = currentProvider
         if (initialProvider == null) {
             _error.value = context.getString(R.string.nm_chat_no_model) // nanoMuse: where to fix it, in the person's language
