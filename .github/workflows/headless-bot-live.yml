@@ -1,6 +1,8 @@
 name: Headless Bot Tests · LIVE
 
 on:
+  push:
+    branches: [fix/unified-team-reliability-on-main]
   workflow_dispatch:
     inputs:
       enabled:
@@ -19,7 +21,7 @@ env:
 jobs:
   live:
     name: JVM headless · LIVE
-    if: inputs.enabled == 'true'
+    if: (github.event_name == 'workflow_dispatch' && inputs.enabled == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-live]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment: headless-live
