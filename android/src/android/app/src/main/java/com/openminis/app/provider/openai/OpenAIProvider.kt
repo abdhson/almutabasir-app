@@ -229,6 +229,9 @@ class OpenAIProvider private constructor(
          */
         private const val STREAM_UPLOAD_CAP_MS = 120_000L
 
+        /** Hard upper bound for one HTTP call, including a long but finite SSE stream. */
+        private const val STREAM_CALL_TIMEOUT_MS = 15 * 60 * 1_000L
+
         /**
          * Factory for OAuth-bearer OpenAI-compatible providers that aren't
          * Codex (e.g. xAI Grok). Same dynamic bearer plumbing, but the
@@ -457,6 +460,7 @@ class OpenAIProvider private constructor(
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(600, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(STREAM_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         // [T-android-stale-conn-retry-hang] Shared pool so NetworkMonitor's
         // network-transition eviction reaches THIS client's connections —
         // a per-client pool was never evicted, and a dead h2 tunnel through
@@ -852,6 +856,22 @@ class OpenAIProvider private constructor(
             }
             throw e
         } catch (e: IOException) {
+            if (!coroutineContext.job.isActive && com.openminis.app.BuildConfig.DEBUG) {
+                com.openminis.app.debug.LLMRequestLog.add(
+                    com.openminis.app.debug.LLMRequestLog.Entry(
+                        requestId = requestId,
+                        provider = "openai",
+                        requestURL = request.url.toString(),
+                        requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
+                        requestBody = bodyStr,
+                        durationMs = System.currentTimeMillis() - startTime,
+                        attempt = retryCount + 1,
+                        stream = true,
+                        cancelled = true,
+                        retryReason = "cancellation_during_headers",
+                    ),
+                )
+            }
             coroutineContext.ensureActive() // nanoMuse: a cancelled decision must not be retried as a network error.
             if (ttfbTimedOut.get()) {
                 throw LLMError.TransientError(

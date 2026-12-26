@@ -457,6 +457,8 @@ class ChatViewModel(
         private const val TOOL_INPUT_CHUNK_RING_MAX = 10
         /** Auto-retry backoff schedule (seconds): generous patience before surfacing a failure. */
         val AUTO_RETRY_DELAYS_SEC = intArrayOf(2, 4, 8, 12, 16)
+        /** Backoff and Retry-After may not keep one turn retrying indefinitely. */
+        private const val AUTO_RETRY_TOTAL_CAP_SEC = 90
 
         /**
          * Factory for use with `viewModel(factory = ...)`. Binds the ChatViewModel
@@ -8276,6 +8278,7 @@ class ChatViewModel(
             // so we catch at collect level and unwrap.
             var collectDone = false
             var retryAttempt = 0  // per-turn auto-retry counter (resets on each new turn)
+            val retryBudgetStartedMs = android.os.SystemClock.elapsedRealtime()
             while (!collectDone) {
                 try {
                     // [T-android-enhanced-cache] Stamp the per-turn Enhanced
@@ -8784,14 +8787,21 @@ class ChatViewModel(
                         prepareContext(force = true)
                         recoveredContext = measureRawTokens() < before
                     }
-                    if ((isTransient || recoveredContext) && retryAttempt < AUTO_RETRY_DELAYS_SEC.size) {
+                    val retryElapsedSec = ((android.os.SystemClock.elapsedRealtime() - retryBudgetStartedMs) / 1000L).toInt()
+                    val retryBudgetRemainingSec = (AUTO_RETRY_TOTAL_CAP_SEC - retryElapsedSec).coerceAtLeast(0)
+                    if ((isTransient || recoveredContext) && retryAttempt < AUTO_RETRY_DELAYS_SEC.size &&
+                        (recoveredContext || retryBudgetRemainingSec > 0)
+                    ) {
                         val hintedRetryAfter = when (actual) {
                             is com.openminis.app.data.model.LLMError.TransientError -> actual.retryAfterS
                             is com.openminis.app.data.model.LLMError.RateLimited -> actual.retryAfterS
                             else -> null
                         }
                         val baseDelaySec = if (recoveredContext) 0 else AUTO_RETRY_DELAYS_SEC[retryAttempt]
-                        val delaySec = if (recoveredContext) 0 else maxOf(baseDelaySec, (hintedRetryAfter ?: 0).coerceAtMost(30))
+                        val requestedDelaySec = if (recoveredContext) 0
+                        else maxOf(baseDelaySec, (hintedRetryAfter ?: 0).coerceAtMost(30))
+                        val delaySec = if (recoveredContext) 0
+                        else requestedDelaySec.coerceAtMost(retryBudgetRemainingSec)
                         retryAttempt += 1
                         val errDesc = actual.message ?: actual.javaClass.simpleName
                         Log.w(TAG, "🔁 Transient error on ${currentProvider.model.displayName}, retry $retryAttempt/${AUTO_RETRY_DELAYS_SEC.size} in ${delaySec}s: $errDesc")
