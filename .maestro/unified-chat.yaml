@@ -5,33 +5,12 @@ appId: io.github.almutabasir.app
     clearState: true
 - takeScreenshot: 01-launch
 
-# Stable onboarding route from the previously successful E2E setup.
+# Direct own-key onboarding route. This intentionally avoids the account
+# password screen and uses TEST_API_KEY/TEST_API_BASE_URL supplied by CI.
 - extendedWaitUntil:
-    visible: "Sign in \\(free\\)|تسجيل الدخول مجانًا|Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك"
+    visible: "Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك"
     timeout: 30000
-- runFlow:
-    when:
-      visible: "Sign in \\(free\\)|تسجيل الدخول مجانًا"
-    commands:
-      - tapOn: "Sign in \\(free\\)|تسجيل الدخول مجانًا"
-      - extendedWaitUntil:
-          visible: "With a password|باستخدام كلمة المرور"
-          timeout: 30000
-      - tapOn: "With a password|باستخدام كلمة المرور"
-      - extendedWaitUntil:
-          visible: "Mainland China phone number or e-mail|أدخل بريدك الإلكتروني|Email|email address"
-          timeout: 30000
-      - tapOn: "Mainland China phone number or e-mail|أدخل بريدك الإلكتروني|Email|email address"
-      - inputText: ${TEST_EMAIL}
-      - hideKeyboard
-      - tapOn: "Password|كلمة المرور"
-      - inputText: ${TEST_PASSWORD}
-      - hideKeyboard
-      - tapOn: "Sign in|تسجيل الدخول|Log in"
-      - extendedWaitUntil:
-          visible: "Which model answers|أي نموذج يجيب؟|Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك|Start|بدء"
-          timeout: 60000
-- takeScreenshot: 02-authenticated
+- takeScreenshot: 02-own-key-onboarding
 
 # Configure the supplied provider when the own-key route is shown.
 - runFlow:
