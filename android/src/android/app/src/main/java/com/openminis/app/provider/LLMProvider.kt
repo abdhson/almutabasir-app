@@ -139,27 +139,31 @@ interface LLMProvider {
  * only executes on normal completion).
  */
 fun Flow<LLMStreamChunk>.failOnSilentEmptyCompletion(providerName: String): Flow<LLMStreamChunk> = flow {
-    var sawContent = false
+    var sawAnswerOrTool = false
+    var sawReasoning = false
     var sawFinishReason = false
     collect { chunk ->
         when (chunk) {
-            is LLMStreamChunk.Text -> if (chunk.text.isNotEmpty()) sawContent = true
-            is LLMStreamChunk.ThinkingDelta -> if (chunk.text.isNotEmpty()) sawContent = true
-            is LLMStreamChunk.ReasoningContent -> if (chunk.content.isNotEmpty()) sawContent = true
+            is LLMStreamChunk.Text -> if (chunk.text.isNotEmpty()) sawAnswerOrTool = true
+            // Thinking and opaque reasoning are progress metadata, not a final answer.
+            is LLMStreamChunk.ThinkingDelta -> if (chunk.text.isNotEmpty()) sawReasoning = true
+            // Presence matters even when the provider emitted reasoning_content="";
+            // an empty reasoning field is not a user-visible answer either.
+            is LLMStreamChunk.ReasoningContent -> sawReasoning = true
             is LLMStreamChunk.ToolUseStart,
             is LLMStreamChunk.ToolInputDelta,
             is LLMStreamChunk.ToolCallComplete,
-            is LLMStreamChunk.MediaAttachment -> sawContent = true
+            is LLMStreamChunk.MediaAttachment -> sawAnswerOrTool = true
             is LLMStreamChunk.Finished -> if (chunk.stopReason != null) sawFinishReason = true
             else -> {}
         }
         emit(chunk)
     }
-    if (!sawContent && !sawFinishReason) {
+    if ((!sawAnswerOrTool && !sawFinishReason) || (sawReasoning && !sawAnswerOrTool)) {
         android.util.Log.w(
             "LLMProvider",
-            "$providerName: stream completed with no content and no finish reason — treating as transient upstream failure",
+            "$providerName: stream completed without a final answer (reasoningOnly=$sawReasoning finish=$sawFinishReason) — treating as transient upstream failure",
         )
-        throw LLMError.TransientError("Server returned an empty response (connection dropped or upstream error)")
+        throw LLMError.TransientError("Server returned reasoning/progress without a final answer")
     }
 }
