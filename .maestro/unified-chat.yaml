@@ -29,7 +29,7 @@ appId: io.github.almutabasir.app
       - hideKeyboard
       - tapOn: "Sign in|تسجيل الدخول|Log in"
       - extendedWaitUntil:
-          visible: "Which model answers\\?|أي نموذج يجيب؟|Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك|Start|بدء"
+          visible: "Which model answers|أي نموذج يجيب؟|Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك|Start|بدء"
           timeout: 60000
 - takeScreenshot: 02-authenticated
 
@@ -40,7 +40,7 @@ appId: io.github.almutabasir.app
     commands:
       - tapOn: "Use your own API key instead|استخدم مفتاح API الخاص بك بدلًا من ذلك"
       - extendedWaitUntil:
-          visible: "Add Provider|إضافة موفّر خدمة"
+          visible: "Add a Provider|Add Provider|إضافة موفّر خدمة"
           timeout: 30000
       - tapOn: "Google Gemini"
       - extendedWaitUntil:
