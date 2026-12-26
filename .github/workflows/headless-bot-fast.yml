@@ -1,0 +1,64 @@
+name: Headless Bot Tests · FAST
+
+on:
+  push:
+    branches: [fix/unified-team-reliability-on-main]
+  pull_request:
+    branches: [fix/unified-team-reliability-on-main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  fast:
+    name: JVM headless · FAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache-dependency-path: android/deps/rclone-mobile/go.sum
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build native artifacts required by :app
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+      - name: Run FAST headless tests and existing JVM suite
+        working-directory: android/src/android
+        env:
+          HEADLESS_REPORT_DIR: ${{ github.workspace }}/headless-report
+        run: |
+          ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
+      - name: Validate sanitized report files
+        if: always()
+        run: |
+          set -euo pipefail
+          test -s headless-report/headless-bot-report.json
+          test -s headless-report/headless-bot-report.html
+          ! grep -E -i 'AIza|sk-[A-Za-z0-9_-]+|Bearer [^[]|x-goog-api-key|Authorization:|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' headless-report/headless-bot-report.*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: headless-bot-fast-report-${{ github.run_number }}
+          path: headless-report/
+          retention-days: 14
+          if-no-files-found: warn
