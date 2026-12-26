@@ -24,7 +24,6 @@ jobs:
     if: (github.event_name == 'workflow_dispatch' && inputs.enabled == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-live]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    environment: headless-live
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,36 +50,28 @@ jobs:
           bash scripts/android/build-natives.sh
       - name: Validate secret presence without printing values
         env:
-          GEMINI_KEY: ${{ secrets.HEADLESS_LIVE_GEMINI_KEY }}
-          FALLBACK_KEY: ${{ secrets.HEADLESS_LIVE_FALLBACK_KEY }}
-          FALLBACK_MODEL: ${{ secrets.HEADLESS_LIVE_FALLBACK_MODEL }}
-          TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
-          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
-          NARADEROUTER_API_KEY: ${{ secrets.NARADEROUTER_API_KEY }}
+          NARAROUTER_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in TEST_API_KEY TEST_API_BASE_URL NARADEROUTER_API_KEY GEMINI_KEY FALLBACK_KEY FALLBACK_MODEL; do
+          for name in NARAROUTER_API_KEY TEST_EMAIL TEST_PASSWORD; do
             if [[ -n "${!name:-}" ]]; then
               echo "$name PRESENT"
             else
               echo "$name MISSING"
             fi
           done
-          if [[ -z "$TEST_API_KEY" && -z "$NARADEROUTER_API_KEY" && -z "$GEMINI_KEY" && -z "$FALLBACK_KEY" ]]; then
-            echo 'No API key is available for LIVE provider execution.' >&2
+          if [[ -z "$NARAROUTER_API_KEY" ]]; then
+            echo 'NARAROUTER_API_KEY is MISSING; refusing to run LIVE.' >&2
             exit 1
           fi
-          echo 'LIVE provider credentials are available; values are not printed.'
+          echo 'ByNara LIVE credential is available; values are not printed.'
       - name: Run LIVE headless tests against real providers
         working-directory: android/src/android
         env:
           HEADLESS_LIVE_ENABLED: "true"
-          HEADLESS_LIVE_GEMINI_KEY: ${{ secrets.HEADLESS_LIVE_GEMINI_KEY }}
-          HEADLESS_LIVE_FALLBACK_KEY: ${{ secrets.HEADLESS_LIVE_FALLBACK_KEY }}
-          HEADLESS_LIVE_FALLBACK_MODEL: ${{ secrets.HEADLESS_LIVE_FALLBACK_MODEL }}
-          HEADLESS_LIVE_TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
-          HEADLESS_LIVE_TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
-          HEADLESS_LIVE_NARADEROUTER_API_KEY: ${{ secrets.NARADEROUTER_API_KEY }}
+          HEADLESS_LIVE_NARAROUTER_API_KEY: ${{ secrets.NARAROUTER_API_KEY }}
           HEADLESS_REPORT_DIR: ${{ github.workspace }}/headless-report
         run: |
           ./gradlew :app:testDebugUnitTest --tests io.github.nanomuse.headless.HeadlessBotTestingTest.liveHeadlessTeamUsesRealProviderOnlyWhenExplicitlyEnabled --console=plain --no-daemon

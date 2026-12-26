@@ -65,16 +65,9 @@ class HeadlessBotTestingTest {
     @Test
     fun liveHeadlessTeamUsesRealProviderOnlyWhenExplicitlyEnabled() = runBlocking {
         assumeTrue("LIVE is opt-in", System.getenv("HEADLESS_LIVE_ENABLED") == "true")
-        val primaryKey = System.getenv("HEADLESS_LIVE_GEMINI_KEY").orEmpty()
-        val fallbackKey = System.getenv("HEADLESS_LIVE_FALLBACK_KEY").orEmpty()
-        val testApiKey = System.getenv("HEADLESS_LIVE_TEST_API_KEY").orEmpty()
-        val testApiBaseUrl = System.getenv("HEADLESS_LIVE_TEST_API_BASE_URL").orEmpty()
-        val naraderouterKey = System.getenv("HEADLESS_LIVE_NARADEROUTER_API_KEY").orEmpty()
-        val fallbackModel = System.getenv("HEADLESS_LIVE_FALLBACK_MODEL").orEmpty()
-            .takeIf { it.endsWith("free", ignoreCase = true) }
-            ?: "meta-llama/llama-3.3-8b-instruct:free"
+        val nararouterKey = System.getenv("HEADLESS_LIVE_NARAROUTER_API_KEY").orEmpty()
         val scenarios = mutableListOf<Scenario>()
-        val provider = LiveProvider(primaryKey, fallbackKey, fallbackModel, testApiKey, testApiBaseUrl, naraderouterKey)
+        val provider = LiveProvider(nararouterKey)
         var failure: Throwable? = null
         try {
             provider.discoverModel()
@@ -84,7 +77,7 @@ class HeadlessBotTestingTest {
             failure = error
             scenarios += Scenario("live-runner", "LIVE", provider.lastProvider, provider.lastModel, emptyMap(), emptyList(), emptyList(), 0, 0, emptyList(), 0, false, true, safe(error.message ?: error.javaClass.simpleName))
         } finally {
-            writeReport("LIVE", scenarios, mapOf("modelDiscovery" to provider.discoverySummary()))
+            writeReport("LIVE", scenarios, provider.reportMetadata())
         }
         failure?.let { throw AssertionError(safe(it.message ?: it.javaClass.simpleName), it) }
         assertTrue(scenarios.all { it.bots.values.any { status -> status == "PASS" } })
@@ -188,13 +181,13 @@ class HeadlessBotTestingTest {
                     throw error
                 }
             }
-            orchestrator.runTurn(config(roles), "live-$name", "@all $prompt", emptyMap(), invoker, identitiesByBot = identities(roles), modelIdsByBot = roles.associateWith { "gemini-3.1-flash-lite" }, fallbackModelId = provider.fallbackModel).toList()
+            orchestrator.runTurn(config(roles), "live-$name", "@all $prompt", emptyMap(), invoker, identitiesByBot = identities(roles), modelIdsByBot = roles.associateWith { provider.currentModel() }, fallbackModelId = provider.currentModel()).toList()
             if (store.session.value!!.status != "COMPLETED") failure = failure ?: "initial status ${store.session.value!!.status}"
             val before = store.messages.size
             orchestrator.close()
             val restored = TeamOrchestrator(store.dao)
             try {
-                restored.runTurn(config(listOf("captain")), "live-$name", "استعد الجلسة واكتب نقطة تحقق واحدة", emptyMap(), invoker, identitiesByBot = identities(roles), modelIdsByBot = mapOf("captain" to provider.lastModel), fallbackModelId = provider.fallbackModel).toList()
+                restored.runTurn(config(listOf("captain")), "live-$name", "استعد الجلسة واكتب نقطة تحقق واحدة", emptyMap(), invoker, identitiesByBot = identities(roles), modelIdsByBot = mapOf("captain" to provider.currentModel()), fallbackModelId = provider.currentModel()).toList()
                 val restoredOk = store.session.value!!.status == "COMPLETED"
                 if (!restoredOk) failure = failure ?: "restore status ${store.session.value!!.status}"
                 val statuses = roles.associateWith { role -> steps.firstOrNull { it.bot == role }?.status ?: "NOT_RUN" }
@@ -233,114 +226,189 @@ class HeadlessBotTestingTest {
         .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 }
 
-private class LiveProvider(
-    private val primaryKey: String,
-    private val fallbackKey: String,
-    val fallbackModel: String,
-    private val testApiKey: String,
-    private val testApiBaseUrl: String,
-    private val naraderouterKey: String,
-) {
-    var lastProvider: String = "Google Gemini"
-    var lastModel: String = "gemini-3.1-flash-lite"
-    private var discovery: String = "not-run"
-    private var selectedModel: String = fallbackModel
-    fun discoverySummary(): String = discovery
+private class LiveProvider(private val nararouterKey: String) {
+    private data class ModelCandidate(val id: String, val contextLength: Long)
+    private data class PingResult(val model: String, val status: String, val http: String, val durationMs: Long, val error: String = "")
+
+    companion object {
+        private const val BASE_URL = "https://router.bynara.id/v1"
+        private const val MODELS_PATH = "/v1/models"
+        private const val CHAT_PATH = "/v1/chat/completions"
+        private const val FAILURE_FALLBACK_MODEL = "meta-llama/llama-3.3-8b-instruct:free"
+    }
+
+    var lastProvider: String = "ByNara AI Router"
+    var lastModel: String = FAILURE_FALLBACK_MODEL
+    private var selectedModel: String = FAILURE_FALLBACK_MODEL
+    private var discovery = "not-run"
+    private var modelsCount = 0
+    private var freeModelsCount = 0
+    private var candidates: List<String> = emptyList()
+    private val pings = CopyOnWriteArrayList<PingResult>()
+
+    fun currentModel(): String = selectedModel
+    fun reportMetadata(): Map<String, String> = mapOf(
+        "providerFormat" to "openai-compatible",
+        "secretSource" to "NARAROUTER_API_KEY",
+        "modelsPath" to MODELS_PATH,
+        "chatPath" to CHAT_PATH,
+        "modelsCount" to modelsCount.toString(),
+        "freeModelsCount" to freeModelsCount.toString(),
+        "freeCandidates" to candidates.joinToString(","),
+        "pingResults" to pings.joinToString(" | ") { "${it.model}:${it.status}:http=${it.http}:durationMs=${it.durationMs}${if (it.error.isBlank()) "" else ":${it.error}"}" },
+        "modelDiscovery" to discovery,
+    )
+
     suspend fun discoverModel() = withContext(Dispatchers.IO) {
-        if (primaryKey.isNotBlank()) { selectedModel = "gemini-3.1-flash-lite"; discovery = "primary Gemini key configured; model=gemini-3.1-flash-lite"; return@withContext }
-        if (testApiKey.isBlank() || testApiBaseUrl.isBlank()) { discovery = "models unavailable: missing OpenAI-compatible key or base URL; fallback=$fallbackModel"; return@withContext }
+        require(nararouterKey.isNotBlank()) { "NARAROUTER_API_KEY is missing" }
+        val data = try {
+            JSONObject(httpGet(endpoint(MODELS_PATH))).optJSONArray("data")
+        } catch (error: Throwable) {
+            selectedModel = FAILURE_FALLBACK_MODEL
+            lastModel = selectedModel
+            discovery = "models request failed: ${sanitizeLiveText(error.message ?: error.javaClass.simpleName)}; stack=${stackSummary(error)}; fallback=$FAILURE_FALLBACK_MODEL"
+            return@withContext
+        }
         try {
-            val models = JSONObject(httpGet("${apiBase(testApiBaseUrl)}/models", testApiKey)).optJSONArray("data")
-                ?.let { array -> (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("id")?.takeIf(String::isNotBlank) } }
-                .orEmpty()
-            val preferred = models.firstOrNull { it == "gemini-3.1-flash-lite" || it.endsWith("/gemini-3.1-flash-lite") }
-            val free = models.filter { it.contains("free", ignoreCase = true) }.take(3)
-            val candidates = listOfNotNull(preferred) + free.filterNot { it == preferred }
-            var pingError = "no free model candidate"
-            for (candidate in candidates) {
-                try { pingModel(candidate); selectedModel = candidate; discovery = "models=${models.size}; selected=$candidate"; return@withContext }
-                catch (error: Exception) { pingError = "$candidate: ${sanitizeLiveText(error.message ?: error.javaClass.simpleName)}" }
+            val allModels = (0 until (data?.length() ?: 0)).mapNotNull { index ->
+                data?.optJSONObject(index)?.let { obj ->
+                    val id = obj.optString("id").takeIf(String::isNotBlank) ?: return@let null
+                    ModelCandidate(id, obj.optLong("context_length", 0L))
+                }
             }
-            selectedModel = fallbackModel
-            discovery = "models=${models.size}; no candidate passed ping; last=$pingError; fallback=$fallbackModel"
-        } catch (error: Exception) {
-            selectedModel = fallbackModel
-            discovery = "models request failed: ${sanitizeLiveText(error.message ?: error.javaClass.simpleName)}; fallback=$fallbackModel"
+            modelsCount = allModels.size
+            val freeModels = allModels.filter { it.id.isFreeTextModel() }
+            freeModelsCount = freeModels.size
+            candidates = freeModels.sortedWith(compareByDescending<ModelCandidate> { modelScore(it.id) }.thenByDescending { it.contextLength }.thenBy { it.id }).map { it.id }
+                .distinct().take(5)
+            var selected: String? = null
+            candidates.forEach { candidate ->
+                if (selected == null) {
+                    val ping = pingModel(candidate)
+                    pings += ping
+                    if (ping.status == "PASS") selected = candidate
+                }
+            }
+            selectedModel = selected ?: throw IllegalStateException("No eligible free text model passed ping")
+            lastModel = selectedModel
+            discovery = "models=$modelsCount; freeModels=$freeModelsCount; selected=$selectedModel"
+        } catch (error: Throwable) {
+            discovery = "model selection failed: ${sanitizeLiveText(error.message ?: error.javaClass.simpleName)}; stack=${stackSummary(error)}"
+            throw error
         }
     }
+
     suspend fun invoke(request: AgentInvocation): AgentInvocationResult = withContext(Dispatchers.IO) {
-        var firstFailure: Exception? = null
-        if (primaryKey.isNotBlank()) {
-            try { return@withContext callGemini(request, primaryKey) } catch (error: Exception) { firstFailure = error }
-        }
-        val candidates = buildList {
-            if (naraderouterKey.isNotBlank()) add("OpenRouter fallback" to (naraderouterKey to "https://openrouter.ai/api/v1"))
-            if (fallbackKey.isNotBlank()) add("Configured fallback" to (fallbackKey to "https://openrouter.ai/api/v1"))
-            if (testApiKey.isNotBlank() && testApiBaseUrl.isNotBlank()) add("OpenAI-compatible fallback" to (testApiKey to testApiBaseUrl))
-        }
-        for ((providerName, credentials) in candidates) {
+        var firstFailure: Throwable? = null
+        val modelsToTry = (listOf(selectedModel) + candidates).distinct().take(5)
+        for (model in modelsToTry) {
             try {
-                lastProvider = providerName
-                return@withContext callOpenAiCompatible(request, credentials.first, credentials.second, selectedModel)
-            } catch (error: Exception) {
+                lastProvider = "ByNara AI Router"
+                return@withContext callOpenAiCompatible(request, model)
+            } catch (error: Throwable) {
                 if (firstFailure == null) firstFailure = error
+                if (error !is ProviderHttpException || error.code !in setOf(402, 404, 408, 429, 500, 502, 503, 504)) break
             }
         }
-        throw (firstFailure ?: error("No LIVE API provider is configured"))
+        throw (firstFailure ?: error("No eligible ByNara model is available"))
     }
-    private fun callGemini(r: AgentInvocation, key: String): AgentInvocationResult {
-        lastModel = "gemini-3.1-flash-lite"
-        val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", r.systemPrompt + "\\n\\n" + r.userPrompt))))).put("generationConfig", JSONObject().put("maxOutputTokens", r.maxTokens)).toString()
-        val response = http("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$key", body, null)
-        val text = JSONObject(response).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text").orEmpty()
-        require(text.isNotBlank()) { "Gemini returned no text" }
-        return AgentInvocationResult("{\"kind\":\"FINAL\",\"summary\":${JSONObject.quote(text)},\"message\":${JSONObject.quote(text)},\"done\":true,\"mentions\":[]}", 1, text.length, lastModel, 1)
-    }
-    private fun callOpenAiCompatible(r: AgentInvocation, key: String, baseUrl: String, model: String): AgentInvocationResult {
+
+    private fun callOpenAiCompatible(r: AgentInvocation, model: String): AgentInvocationResult {
         lastModel = model
         val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", r.systemPrompt)).put(JSONObject().put("role", "user").put("content", r.userPrompt))).put("max_tokens", r.maxTokens).toString()
-        val endpoint = "${apiBase(baseUrl)}/chat/completions"
-        val response = http(endpoint, body, key)
+        val response = http(endpoint(CHAT_PATH), body)
         val text = JSONObject(response).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
-        require(text.isNotBlank()) { "Fallback returned no text" }
+        require(text.isNotBlank()) { "ByNara returned no text" }
         return AgentInvocationResult("{\"kind\":\"FINAL\",\"summary\":${JSONObject.quote(text)},\"message\":${JSONObject.quote(text)},\"done\":true,\"mentions\":[]}", 1, text.length, model, 1)
     }
-    private fun http(url: String, body: String, bearer: String?): String {
+
+    private fun pingModel(model: String): PingResult {
+        val started = System.nanoTime()
+        return try {
+            val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "ping"))).put("max_tokens", 8).toString()
+            val response = http(endpoint(CHAT_PATH), body)
+            val text = JSONObject(response).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            if (text.isBlank()) error("empty response")
+            PingResult(model, "PASS", "200", elapsedMs(started))
+        } catch (error: Throwable) {
+            val code = (error as? ProviderHttpException)?.code?.toString() ?: "error"
+            PingResult(model, "FAIL", code, elapsedMs(started), sanitizeLiveText(error.message ?: error.javaClass.simpleName))
+        }
+    }
+
+    private fun http(url: String, body: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "POST"; connection.connectTimeout = 30_000; connection.readTimeout = 90_000; connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
-        if (bearer != null) connection.setRequestProperty("Authorization", "Bearer $bearer")
+        connection.setRequestProperty("Authorization", "Bearer $nararouterKey")
         connection.outputStream.use { it.write(body.toByteArray()) }
-        val code = connection.responseCode
-        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) error("HTTP $code provider response")
-        return text
+        return readResponse(connection)
     }
-    private fun pingModel(model: String) {
-        val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "ping"))).put("max_tokens", 8).toString()
-        val response = http("${apiBase(testApiBaseUrl)}/chat/completions", body, testApiKey)
-        require(JSONObject(response).optJSONArray("choices")?.length() ?: 0 > 0) { "model $model returned no choices" }
-    }
-    private fun httpGet(url: String, bearer: String): String {
+
+    private fun httpGet(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"; connection.connectTimeout = 15_000; connection.readTimeout = 30_000
-        connection.setRequestProperty("Authorization", "Bearer $bearer")
+        connection.setRequestProperty("Authorization", "Bearer $nararouterKey")
+        return readResponse(connection)
+    }
+
+    private fun readResponse(connection: HttpURLConnection): String {
         val code = connection.responseCode
         val stream = if (code in 200..299) connection.inputStream else connection.errorStream
         val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) error("HTTP $code models response")
+        if (code !in 200..299) throw ProviderHttpException(code, extractProviderMessage(text))
         return text
     }
-    private fun apiBase(raw: String): String = raw.trimEnd('/').removeSuffix("/chat/completions").replace(Regex("/v1/v1$"), "/v1")
+
+    private fun extractProviderMessage(body: String): String {
+        val message = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
+        return sanitizeLiveText((message.ifBlank { "provider response" }).take(200))
+    }
+
+    private fun endpoint(path: String): String = "$BASE_URL/${path.removePrefix("/v1/").removePrefix("/")}"
+
+    private fun String.isFreeTextModel(): Boolean {
+        val lower = lowercase()
+        return (lower.endsWith(":free") || lower.endsWith("-free") || lower.endsWith("free")) &&
+            listOf("embedding", "rerank", "tts", "whisper", "audio", "image", "video", "moderation").none(lower::contains)
+    }
+
+    private fun modelScore(id: String): Int {
+        val lower = id.lowercase()
+        val family = when {
+            "deepseek" in lower -> 1000
+            "qwen" in lower -> 950
+            "llama" in lower -> 900
+            "gemma" in lower -> 850
+            "mistral" in lower -> 800
+            "nemotron" in lower -> 780
+            "gpt-oss" in lower -> 760
+            else -> 100
+        }
+        val size = Regex("(\\d{2,4})b").find(lower)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: when {
+            "nano" in lower -> 1
+            "tiny" in lower || "mini" in lower -> 2
+            else -> 10
+        }
+        return family + size
+    }
+
+    private fun elapsedMs(started: Long): Long = (System.nanoTime() - started) / 1_000_000
 }
+
+private class ProviderHttpException(val code: Int, message: String) : Exception("HTTP $code ${sanitizeLiveText(message)}")
 
 private fun sanitizeLiveText(value: String): String = value
     .replace(Regex("(?i)AIza[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
     .replace(Regex("(?i)sk-[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
     .replace(Regex("(?i)Bearer\\s+[^\\s]+"), "Bearer [REDACTED]")
     .replace(Regex("(?i)(authorization|x-goog-api-key|api[_-]?key|password|secret|token)\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
+    .replace(Regex("(?i)https?://[^\\s<>'\"]+"), "[REDACTED_URL]")
     .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
+
+private fun stackSummary(error: Throwable): String = error.stackTrace.take(5).joinToString(" | ") {
+    "${it.className}.${it.methodName}:${it.lineNumber}"
+}
 
 private class HeadlessDao {
     val session = MutableStateFlow<TeamSessionEntity?>(TeamSessionEntity("session", "team", "جلسة", "IDLE", null, 0, 0, 0.0, 0, 0, 0, 0))
