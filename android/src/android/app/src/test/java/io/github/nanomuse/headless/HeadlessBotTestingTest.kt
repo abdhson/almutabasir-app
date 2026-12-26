@@ -223,6 +223,8 @@ class HeadlessBotTestingTest {
         .replace(Regex("(?i)sk-[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
         .replace(Regex("(?i)Bearer\\s+[^\\s]+"), "Bearer [REDACTED]")
         .replace(Regex("(?i)(authorization|x-goog-api-key|api[_-]?key|password|secret|token)\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
+        .replace(Regex("(?i)(authorization|x-goog-api-key)\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
+        .replace(Regex("(?i)https?://[^\\s<>'\"]+"), "[REDACTED_URL]")
         .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 }
 
@@ -403,6 +405,7 @@ private fun sanitizeLiveText(value: String): String = value
     .replace(Regex("(?i)sk-[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
     .replace(Regex("(?i)Bearer\\s+[^\\s]+"), "Bearer [REDACTED]")
     .replace(Regex("(?i)(authorization|x-goog-api-key|api[_-]?key|password|secret|token)\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
+    .replace(Regex("(?i)(authorization|x-goog-api-key)\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
     .replace(Regex("(?i)https?://[^\\s<>'\"]+"), "[REDACTED_URL]")
     .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 
