@@ -213,8 +213,9 @@ class HeadlessBotTestingTest {
         val dir = File(System.getenv("HEADLESS_REPORT_DIR") ?: "build/reports/headless-bot").apply { mkdirs() }
         val json = JSONObject().put("mode", mode).put("generatedBy", "TeamOrchestrator JVM headless runner").put("metadata", JSONObject(metadata)).put("scenarios", JSONArray(scenarios.map { scenarioJson(it) }))
         File(dir, "headless-bot-report.json").writeText(json.toString(2))
+        val metadataSummary = metadata.entries.joinToString("; ") { "${it.key}=${it.value}" }
         val html = buildString {
-            append("<!doctype html><meta charset=\"utf-8\"><title>Headless Bot Report</title><h1>Headless Bot Report — ${safe(mode)}</h1><p>Metadata: ${safe(metadata.entries.joinToString("; ") { \"${it.key}=${it.value}\" })}</p>")
+            append("<!doctype html><meta charset=\"utf-8\"><title>Headless Bot Report</title><h1>Headless Bot Report — ${safe(mode)}</h1><p>Metadata: ${safe(metadataSummary)}</p>")
             scenarios.forEach { s -> append("<section><h2>${safe(s.name)} (${safe(s.mode)})</h2><p>Provider: ${safe(s.provider)} · Model: ${safe(s.model)} · Calls: ${s.calls} · Rounds: ${s.rounds}</p><p>Restore: ${s.restored} · Dedup: ${s.deduplicated}</p><ul>") ; s.steps.forEach { append("<li>${safe(it.bot)} — ${safe(it.status)} — ${it.durationMs}ms — ${safe(it.output)}</li>") }; append("</ul></section>") }
         }
         File(dir, "headless-bot-report.html").writeText(html)
