@@ -1869,14 +1869,33 @@ fun ChatScreen(
             viewModel.endSlashSessionForSend()
             viewModel.setInputText("")
             viewModel.clearAttachments()
-            unifiedTeamBridge.start(
-                target = selectedUnifiedTarget,
-                prompt = rawText,
-                attachments = pendingAttachments,
-                teams = availableAgentTeams,
-                botRepository = botRepository,
-                providerRepository = providerRepository,
-            )
+            coroutineScope.launch {
+                runCatching { viewModel.ensureSessionForProtection() }
+                    .onSuccess { persistedSessionId ->
+                        unifiedTeamBridge.start(
+                            target = selectedUnifiedTarget,
+                            prompt = rawText,
+                            attachments = pendingAttachments,
+                            teams = availableAgentTeams,
+                            botRepository = botRepository,
+                            providerRepository = providerRepository,
+                            persistenceSessionId = persistedSessionId,
+                        )
+                    }
+                    .onFailure {
+                        // The bridge still owns the user-visible failure state; this fallback
+                        // prevents a draft/session race from escaping the UI coroutine.
+                        unifiedTeamBridge.start(
+                            target = selectedUnifiedTarget,
+                            prompt = rawText,
+                            attachments = pendingAttachments,
+                            teams = availableAgentTeams,
+                            botRepository = botRepository,
+                            providerRepository = providerRepository,
+                            persistenceSessionId = viewModel.currentSessionId,
+                        )
+                    }
+            }
             unifiedChatTarget = null
             releaseComposerAfterSend()
             return@handler

@@ -53,6 +53,14 @@ internal fun buildUnifiedAttachmentContext(attachments: List<InputAttachment>): 
 internal fun unifiedTeamMessageId(turnId: String, senderBotId: String?, kind: String, round: Int, hop: Int): String =
     "unified-team-${turnId}-${senderBotId ?: "user"}-$kind-$round-$hop"
 
+/** Preserve the target selected in the unified-chat sheet for the orchestrator. */
+internal fun buildUnifiedTeamPrompt(target: String, prompt: String): String {
+    val cleanPrompt = prompt.trim()
+    val handle = target.trim().removePrefix("@").takeIf { it.isNotBlank() } ?: return cleanPrompt
+    val mention = Regex("(?i)(^|\\s)@${Regex.escape(handle)}(?:\\b|$)")
+    return if (mention.containsMatchIn(cleanPrompt)) cleanPrompt else "@$handle $cleanPrompt"
+}
+
 /** Drop an identical response briefly replayed by a Room/StateFlow refresh. */
 internal fun deduplicateUnifiedTeamMessages(messages: List<UnifiedTeamChatMessage>): List<UnifiedTeamChatMessage> {
     val seen = HashSet<String>(messages.size)
@@ -88,6 +96,7 @@ internal class UnifiedChatTeamBridge(
         val teams: List<AgentTeamEntity>,
         val botRepository: BotRepository,
         val providerRepository: ProviderRepository,
+        val persistenceSessionId: String,
     )
 
     fun start(
@@ -97,8 +106,9 @@ internal class UnifiedChatTeamBridge(
         teams: List<AgentTeamEntity>,
         botRepository: BotRepository,
         providerRepository: ProviderRepository,
+        persistenceSessionId: String = chatSessionId,
     ) {
-        val pending = PendingRun(queueIds.incrementAndGet(), target, prompt, attachments, teams, botRepository, providerRepository)
+        val pending = PendingRun(queueIds.incrementAndGet(), target, prompt, attachments, teams, botRepository, providerRepository, persistenceSessionId)
         if (runJob?.isActive == true) {
             queuedRuns.addLast(pending)
             _messages.value = _messages.value + UnifiedTeamChatMessage(
@@ -171,14 +181,20 @@ internal class UnifiedChatTeamBridge(
                 teamController.messages.collect { entities ->
                     val visibleEntities = entities.filterNot { it.isInternalDeliberation }
                     val visible = deduplicateUnifiedTeamMessages(visibleEntities.map(::toChatMessage))
-                    persistVisibleMessages(visible, visibleEntities)
+                    runCatching { persistVisibleMessages(visible, visibleEntities, pending.persistenceSessionId) }
+                        .onFailure { error ->
+                            _state.value = _state.value.copy(
+                                lifecycle = RunLifecycleState.FAILED,
+                                error = "تعذر حفظ رد الفريق: ${error.message ?: "خطأ في قاعدة البيانات"}",
+                            )
+                        }
                     _messages.value = visible
                 }
             }
         }
         val attachmentContext = buildUnifiedAttachmentContext(pending.attachments)
         val enrichedPrompt = buildString {
-            append(pending.prompt.trim())
+            append(buildUnifiedTeamPrompt(pending.target, pending.prompt))
             if (attachmentContext.isNotBlank()) {
                 append("\n\n<user-attached-files>\n")
                 append(attachmentContext)
@@ -275,9 +291,10 @@ internal class UnifiedChatTeamBridge(
     private suspend fun persistVisibleMessages(
         visible: List<UnifiedTeamChatMessage>,
         entities: List<TeamMessageEntity>,
+        persistenceSessionId: String,
     ) {
         val dao = database.chatDao()
-        val existing = dao.messageIdsForSession(chatSessionId).toHashSet()
+        val existing = dao.messageIdsForSession(persistenceSessionId).toHashSet()
         val persistedFingerprints = HashSet<String>(entities.size)
         entities.forEach { entity ->
             val id = stableMessageId(entity)
@@ -288,7 +305,7 @@ internal class UnifiedChatTeamBridge(
             dao.appendWithPreview(
                 MessageEntity(
                     id = id,
-                    sessionId = chatSessionId,
+                    sessionId = persistenceSessionId,
                     role = message.role,
                     partsJson = parts,
                     createdAt = entity.createdAt,

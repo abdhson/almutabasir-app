@@ -354,6 +354,8 @@ class TeamOrchestratorRuntimeTest {
             }, identitiesByBot = identities).toList()
             assertEquals(roles, calls.toList())
             assertEquals(6, store.messages.count { it.senderType == "AGENT" })
+            assertEquals(1, calls.count { it == "writer" })
+            assertEquals(1, store.messages.count { it.senderType == "AGENT" && it.senderBotId == "writer" })
             assertEquals("COMPLETED", store.session.value!!.status)
         } finally { orchestrator.close() }
     }

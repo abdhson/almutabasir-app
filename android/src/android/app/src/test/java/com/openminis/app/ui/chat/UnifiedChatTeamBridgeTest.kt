@@ -69,6 +69,16 @@ class UnifiedChatTeamBridgeTest {
         assertEquals("النص النهائي", result.single().content)
     }
 
+    @Test fun selectedAllTargetIsPreservedForOrchestratorDispatch() {
+        assertEquals("@all مرحباً", buildUnifiedTeamPrompt("@all", "مرحباً"))
+        assertEquals("@all مرحباً", buildUnifiedTeamPrompt("all", "@all مرحباً"))
+    }
+
+    @Test fun selectedSingleTargetIsNotDuplicated() {
+        assertEquals("@writer اكتب خلاصة", buildUnifiedTeamPrompt("@writer", "اكتب خلاصة"))
+        assertEquals("@writer اكتب خلاصة", buildUnifiedTeamPrompt("writer", "@writer اكتب خلاصة"))
+    }
+
     private fun mockUri(value: String): Uri = Mockito.mock(Uri::class.java).also { uri ->
         Mockito.`when`(uri.toString()).thenReturn(value)
     }
