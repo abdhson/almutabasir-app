@@ -110,7 +110,7 @@ class HeadlessBotTestingTest {
                 }, identitiesByBot = identities(roles)).toList()
                 val after = store.messages.count { it.senderType == "AGENT" }
                 assertTrue(after > before)
-                assertEquals(after, store.messages.map { it.id }.toSet().size)
+                assertEquals(store.messages.size, store.messages.map { it.id }.toSet().size)
                 return Scenario("fast-all-and-restore", "FAST", "FakeProvider", "fake-deterministic", roles.associateWith { "PASS" }, store.messages.map { it.content }, calls.zipWithNext().map { "${it.first.botId}->${it.second.botId}" }, store.session.value!!.currentRound, calls.size, steps.toList(), store.messages.size, true, true)
             } finally { restored.close() }
         } finally { orchestrator.close() }
