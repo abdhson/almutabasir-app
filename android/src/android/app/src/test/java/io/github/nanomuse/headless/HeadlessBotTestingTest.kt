@@ -31,6 +31,8 @@ class HeadlessBotTestingTest {
         val output: String,
         val durationMs: Long,
         val model: String?,
+        val stopReason: String? = null,
+        val estimatedTokensUsed: Int = 0,
     )
 
     private data class Scenario(
@@ -48,6 +50,10 @@ class HeadlessBotTestingTest {
         val restored: Boolean,
         val deduplicated: Boolean,
         val error: String? = null,
+        val sessionStatus: String = "UNKNOWN",
+        val stopReason: String? = null,
+        val estimatedTokensUsed: Int = 0,
+        val maxTokensPerRun: Int = 120_000,
     )
 
     @Test
@@ -80,8 +86,14 @@ class HeadlessBotTestingTest {
             writeReport("LIVE", scenarios, provider.reportMetadata())
         }
         failure?.let { throw AssertionError(safe(it.message ?: it.javaClass.simpleName), it) }
-        assertTrue(scenarios.all { it.bots.values.any { status -> status == "PASS" } })
-        assertTrue(scenarios.last().restored)
+        val expectedBots = setOf("captain", "researcher", "coder", "critic", "writer")
+        scenarios.forEach { scenario ->
+            assertEquals("${scenario.name} session status", "COMPLETED", scenario.sessionStatus)
+            assertEquals("${scenario.name} bot set", expectedBots, scenario.bots.keys)
+            assertTrue("${scenario.name} must complete every bot", scenario.bots.values.all { it == "PASS" })
+            assertTrue("${scenario.name} restoration", scenario.restored)
+            assertTrue("${scenario.name} deduplication", scenario.deduplicated)
+        }
     }
 
     private suspend fun runFastAll(): Scenario {
@@ -172,17 +184,20 @@ class HeadlessBotTestingTest {
                 val started = System.nanoTime()
                 try {
                     val result = provider.invoke(request)
-                    steps += Step(request.botId, "PASS", request.userPrompt, result.rawText, (System.nanoTime() - started) / 1_000_000, result.modelUsed)
+                    steps += Step(request.botId, "PASS", request.userPrompt, result.rawText, (System.nanoTime() - started) / 1_000_000, result.modelUsed, estimatedTokensUsed = result.inputTokens + result.outputTokens)
                     result
                 } catch (error: Exception) {
                     val message = safe(error.message ?: error.javaClass.simpleName)
                     failure = message
-                    steps += Step(request.botId, "FAILED", request.userPrompt, message, (System.nanoTime() - started) / 1_000_000, provider.lastModel)
+                    steps += Step(request.botId, "FAILED", request.userPrompt, message, (System.nanoTime() - started) / 1_000_000, provider.lastModel, stopReason = message)
                     throw error
                 }
             }
             orchestrator.runTurn(config(roles), "live-$name", "@all $prompt", emptyMap(), invoker, identitiesByBot = identities(roles), modelIdsByBot = roles.associateWith { provider.currentModel() }, fallbackModelId = provider.currentModel()).toList()
-            if (store.session.value!!.status != "COMPLETED") failure = failure ?: "initial status ${store.session.value!!.status}"
+            val initialStatus = store.session.value!!.status
+            val scenarioStopReason = store.traces.asSequence().mapNotNull { it.error }.firstOrNull()
+                ?: failure
+            if (initialStatus != "COMPLETED") failure = failure ?: "initial status $initialStatus"
             val before = store.messages.size
             orchestrator.close()
             val restored = TeamOrchestrator(store.dao)
@@ -191,16 +206,16 @@ class HeadlessBotTestingTest {
                 val restoredOk = store.session.value!!.status == "COMPLETED"
                 if (!restoredOk) failure = failure ?: "restore status ${store.session.value!!.status}"
                 val statuses = roles.associateWith { role -> steps.firstOrNull { it.bot == role }?.status ?: "NOT_RUN" }
-                return Scenario(name, "LIVE", provider.lastProvider, provider.lastModel, statuses, store.messages.map { it.content }, calls.zipWithNext().map { "${it.first.botId}->${it.second.botId}" }, store.session.value!!.currentRound, calls.size, steps.toList(), store.messages.size, restoredOk && store.messages.size > before, store.messages.map { it.id }.distinct().size == store.messages.size, failure)
+                return Scenario(name, "LIVE", provider.lastProvider, provider.lastModel, statuses, store.messages.map { it.content }, calls.zipWithNext().map { "${it.first.botId}->${it.second.botId}" }, store.session.value!!.currentRound, calls.size, steps.toList(), store.messages.size, restoredOk && store.messages.size > before, store.messages.map { it.id }.distinct().size == store.messages.size, failure, initialStatus, scenarioStopReason, steps.sumOf { it.estimatedTokensUsed }, 120_000)
             } finally { restored.close() }
         } catch (error: Throwable) {
             failure = failure ?: safe(error.message ?: error.javaClass.simpleName)
             val statuses = roles.associateWith { role -> steps.firstOrNull { it.bot == role }?.status ?: "NOT_RUN" }
-            return Scenario(name, "LIVE", provider.lastProvider, provider.lastModel, statuses, store.messages.map { it.content }, calls.zipWithNext().map { "${it.first.botId}->${it.second.botId}" }, store.session.value?.currentRound ?: 0, calls.size, steps.toList(), store.messages.size, false, store.messages.map { it.id }.distinct().size == store.messages.size, failure)
+            return Scenario(name, "LIVE", provider.lastProvider, provider.lastModel, statuses, store.messages.map { it.content }, calls.zipWithNext().map { "${it.first.botId}->${it.second.botId}" }, store.session.value?.currentRound ?: 0, calls.size, steps.toList(), store.messages.size, false, store.messages.map { it.id }.distinct().size == store.messages.size, failure, store.session.value?.status ?: "UNKNOWN", failure, steps.sumOf { it.estimatedTokensUsed }, 120_000)
         } finally { orchestrator.close() }
     }
 
-    private fun config(roles: List<String>) = AgentTeamConfig("headless", "Headless", orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION, captainBotId = roles.first(), memberBotIds = roles, maxRounds = 1, maxHopsPerTurn = 6, maxDurationSec = 300)
+    private fun config(roles: List<String>) = AgentTeamConfig("headless", "Headless", orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION, captainBotId = roles.first(), memberBotIds = roles, maxRounds = 1, maxHopsPerTurn = 6, maxTokensPerRun = 120_000, maxDurationSec = 300)
     private fun identities(roles: List<String>) = roles.associateWith { TeamAgentIdentity(it, "@$it", "دور $it") }
     private fun writeReport(mode: String, scenarios: List<Scenario>, metadata: Map<String, String> = emptyMap()) {
         val dir = File(System.getenv("HEADLESS_REPORT_DIR") ?: "build/reports/headless-bot").apply { mkdirs() }
@@ -209,13 +224,13 @@ class HeadlessBotTestingTest {
         val metadataSummary = metadata.entries.joinToString("; ") { "${it.key}=${it.value}" }
         val html = buildString {
             append("<!doctype html><meta charset=\"utf-8\"><title>Headless Bot Report</title><h1>Headless Bot Report — ${safe(mode)}</h1><p>Metadata: ${safe(metadataSummary)}</p>")
-            scenarios.forEach { s -> append("<section><h2>${safe(s.name)} (${safe(s.mode)})</h2><p>Provider: ${safe(s.provider)} · Model: ${safe(s.model)} · Calls: ${s.calls} · Rounds: ${s.rounds}</p><p>Restore: ${s.restored} · Dedup: ${s.deduplicated}</p><ul>") ; s.steps.forEach { append("<li>${safe(it.bot)} — ${safe(it.status)} — ${it.durationMs}ms — ${safe(it.output)}</li>") }; append("</ul></section>") }
+            scenarios.forEach { s -> append("<section><h2>${safe(s.name)} (${safe(s.mode)})</h2><p>Provider: ${safe(s.provider)} · Model: ${safe(s.model)} · Session: ${safe(s.sessionStatus)} · Calls: ${s.calls} · Rounds: ${s.rounds}</p><p>Restore: ${s.restored} · Dedup: ${s.deduplicated} · Stop reason: ${safe(s.stopReason)} · Estimated tokens: ${s.estimatedTokensUsed}/${s.maxTokensPerRun}</p><ul>") ; s.steps.forEach { append("<li>${safe(it.bot)} — ${safe(it.status)} — ${it.durationMs}ms — outputChars=${it.output.length} — estimatedTokensUsed=${it.estimatedTokensUsed} — stopReason=${safe(it.stopReason)} — ${safe(it.output)}</li>") }; append("</ul></section>") }
         }
         File(dir, "headless-bot-report.html").writeText(html)
     }
 
     private fun scenarioJson(s: Scenario) = JSONObject().apply {
-        put("name", safe(s.name)); put("mode", safe(s.mode)); put("provider", safe(s.provider)); put("model", safe(s.model)); put("botStatus", JSONObject(s.bots.mapValues { safe(it.value) })); put("messages", JSONArray(s.messages.map(::safe))); put("transitions", JSONArray(s.transitions.map(::safe))); put("rounds", s.rounds); put("modelCalls", s.calls); put("steps", JSONArray(s.steps.map { JSONObject().put("bot", safe(it.bot)).put("status", safe(it.status)).put("input", safe(it.input)).put("output", safe(it.output)).put("durationMs", it.durationMs).put("model", safe(it.model)) })); put("persistedMessages", s.persistedMessages); put("restored", s.restored); put("deduplicated", s.deduplicated); put("error", safe(s.error))
+        put("name", safe(s.name)); put("mode", safe(s.mode)); put("provider", safe(s.provider)); put("model", safe(s.model)); put("sessionStatus", safe(s.sessionStatus)); put("stopReason", safe(s.stopReason)); put("estimatedTokensUsed", s.estimatedTokensUsed); put("maxTokensPerRun", s.maxTokensPerRun); put("botStatus", JSONObject(s.bots.mapValues { safe(it.value) })); put("messages", JSONArray(s.messages.map(::safe))); put("transitions", JSONArray(s.transitions.map(::safe))); put("rounds", s.rounds); put("modelCalls", s.calls); put("steps", JSONArray(s.steps.map { JSONObject().put("bot", safe(it.bot)).put("status", safe(it.status)).put("input", safe(it.input)).put("output", safe(it.output)).put("outputChars", it.output.length).put("estimatedTokensUsed", it.estimatedTokensUsed).put("stopReason", safe(it.stopReason)).put("durationMs", it.durationMs).put("model", safe(it.model)) })); put("persistedMessages", s.persistedMessages); put("restored", s.restored); put("deduplicated", s.deduplicated); put("error", safe(s.error))
     }
 
     private fun safe(value: String?): String = value.orEmpty()

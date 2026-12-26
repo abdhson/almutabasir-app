@@ -234,8 +234,11 @@ class TeamOrchestrator internal constructor(
         val simpleRoster = isSimpleTeamRosterQuestion(userPrompt)
         val lightChat = isLightTeamChat(userPrompt)
         val simpleRequest = simpleGreeting || simpleRoster || lightChat
+        val effectiveMaxTokensPerRun = if (containsAllMention(userPrompt)) {
+            maxOf(safeConfig.maxTokensPerRun, ALL_MENTION_MIN_TOKEN_BUDGET)
+        } else safeConfig.maxTokensPerRun
         val state = ControlState(
-            safeConfig.maxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot,
+            effectiveMaxTokensPerRun, safeConfig.perAgentTimeoutSec * 1_000L, identitiesByBot,
             safeConfig.maxApiCallsPerRun, safeConfig.maxRetriesPerRun, safeConfig.maxDurationSec * 1_000L,
         )
         state.turnId = turnId
@@ -267,7 +270,8 @@ class TeamOrchestrator internal constructor(
                         else -> 1_536
                     })
                     if (reservation == 0) {
-                        val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "budget_exhausted", started, 0, error = "maxTokensPerRun exhausted")
+                        state.stopReason = ControlState.TOKEN_BUDGET_EXCEEDED
+                        val trace = AgentRunTrace(sessionId, turnId, botId, emptyList(), "budget_exhausted", started, 0, error = state.stopReason)
                         persistTrace(trace)
                         send(trace)
                         message.reply.complete(ActorResult(TeamEnvelope(MessageKind.ERROR, "token budget", "تم بلوغ حد رموز التشغيل"), TeamSafety.Decision(false, reason = trace.error), trace))
@@ -365,7 +369,10 @@ class TeamOrchestrator internal constructor(
                         persistTrace(warning)
                         send(warning)
                     }
-                    val tokenDecision = if (state.isOverBudget()) TeamSafety.Decision(false, reason = "maxTokensPerRun exceeded") else TeamSafety.Decision(true)
+                    val tokenDecision = if (state.isOverBudget()) {
+                        state.stopReason = ControlState.TOKEN_BUDGET_EXCEEDED
+                        TeamSafety.Decision(false, reason = state.stopReason)
+                    } else TeamSafety.Decision(true)
                     val loopDecision = safety.recordEnvelope(botId, envelope)
                     val unauthorized = result.toolCalls.firstOrNull { !toolPolicy.allows(it.toolId, request.allowedToolIds) }
                     val destructive = result.toolCalls.firstOrNull { toolPolicy.allows(it.toolId, request.allowedToolIds) && toolPolicy.isDestructive(it.toolId) }
@@ -523,7 +530,10 @@ class TeamOrchestrator internal constructor(
         val output = mutableListOf<ActorResult>()
         for (botId in targets.distinct()) {
             checkpoint(state)
-            if (!state.hasBudget()) break
+            if (!state.hasBudget()) {
+                state.stopReason = ControlState.TOKEN_BUDGET_EXCEEDED
+                break
+            }
             val response = dispatch(m.getValue(botId), botId, prompt, sid, state)
             output += response
         }
@@ -719,6 +729,9 @@ class TeamOrchestrator internal constructor(
         private val maxRetries: Int,
         private val maxDurationMs: Long,
     ) {
+        companion object {
+            const val TOKEN_BUDGET_EXCEEDED = "TOKEN_BUDGET_EXCEEDED"
+        }
         lateinit var turnId: String
         val paused = MutableStateFlow(false)
         @Volatile var cancelled = false
@@ -728,6 +741,7 @@ class TeamOrchestrator internal constructor(
         @Volatile var awaitingApproval = false
         @Volatile var terminalStatus: TeamSessionStatus? = null
         @Volatile var controlFailure: Throwable? = null
+        @Volatile var stopReason: String? = null
         @Volatile var currentActor: String? = null
         val activeHandles = MutableStateFlow<List<String>>(emptyList())
         fun handleFor(botId: String): String = identities[botId]?.handle?.removePrefix("@").orEmpty().ifBlank { botId }.let { "@$it" }
@@ -778,6 +792,7 @@ class TeamOrchestrator internal constructor(
     private class TeamResourceLimitException(message: String) : IllegalStateException(message)
 
     companion object {
+        private const val ALL_MENTION_MIN_TOKEN_BUDGET = 120_000
         private const val OUTPUT_CONTRACT = "Return JSON with kind, summary, message, mentions, blackboard_updates, needs_human_approval, confidence, done. The message field is displayed to the user: it must contain only the natural-language answer, never handoff/routing metadata, mentions arrays, bot IDs, UUIDs, JSON control fields or internal delegation instructions. Put routing only in the structured mentions field."
         private const val SIMPLE_GREETING_CONTRACT = " This is only a greeting or thanks. Reply once, in one short Arabic sentence as captain; set kind=FINAL, done=true, mentions=[], blackboard_updates=[], needs_human_approval=false. Do not delegate, call tools, debate or repeat the greeting."
         private const val ROSTER_CONTRACT = " [team-identification] This is a simple team-identification question. Reply once as captain only with a short ordered Arabic list of every member and role; set kind=FINAL, done=true, mentions=[], blackboard_updates=[], needs_human_approval=false. Do not delegate, debate or call tools."
