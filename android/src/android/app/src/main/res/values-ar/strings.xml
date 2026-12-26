@@ -527,7 +527,10 @@
     <string name="crash_freq_save_success">حُفظت السجلات في %1$s</string>
     <string name="crash_freq_share_chooser">إرسال سجلات الأعطال</string>
     <string name="crash_freq_zip_failed">تعذّر تجميع السجلات: %1$s</string>
+    <string name="crash_safe_mode_restart_title">إكمال الاسترداد</string>
     <string name="crash_safe_mode_restart_needed">يجب إعادة تشغيل ALMUTABASIR لإكمال الاسترداد. يُرجى النقر على رمز التطبيق مرة أخرى.</string>
+    <string name="crash_safe_mode_restart_now">إعادة التشغيل الآن</string>
+    <string name="crash_safe_mode_restart_later">لاحقًا</string>
     <string name="debug_trigger_crash_menu">إحداث عطل (تصحيح)</string>
     <string name="default_error_message">إدخال غير صالح</string>
     <string name="default_popup_window_title">نافذة منبثقة</string>

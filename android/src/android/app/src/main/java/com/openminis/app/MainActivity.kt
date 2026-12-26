@@ -139,22 +139,30 @@ class MainActivity : ComponentActivity() {
      * and letting the user's next tap start the app is predictable.
      */
     private fun finishAndRestartProcess() {
-        try {
-            android.widget.Toast.makeText(
-                this,
-                getString(R.string.crash_safe_mode_restart_needed),
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
-        } catch (t: Throwable) {
-            android.util.Log.w("MainActivity", "restart toast failed: ${t.message}")
+        fun terminateForRecovery() {
+            finishAndRemoveTask()
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }, 350L)
         }
-        finish()
-        // Let the toast render before tearing the process down. The delay
-        // runs on the main looper of a process we are about to kill, which
-        // is fine — nothing else is scheduled on it at this point.
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            android.os.Process.killProcess(android.os.Process.myPid())
-        }, 1200L)
+        try {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.crash_safe_mode_restart_title)
+                .setMessage(R.string.crash_safe_mode_restart_needed)
+                .setPositiveButton(R.string.crash_safe_mode_restart_now) { _, _ ->
+                    terminateForRecovery()
+                }
+                .setNegativeButton(R.string.crash_safe_mode_restart_later) { _, _ ->
+                    // The process must still be replaced: this Activity was
+                    // created from a partially initialized Application.
+                    terminateForRecovery()
+                }
+                .setOnCancelListener { terminateForRecovery() }
+                .show()
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "restart dialog failed: ${t.message}")
+            terminateForRecovery()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

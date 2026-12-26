@@ -1789,7 +1789,10 @@
     <string name="crash_freq_dialog_message">ALMUTABASIR has crashed several times in the last hour. Share crash logs to help fix the issue?</string>
     <string name="crash_freq_dialog_share">Share logs</string>
     <string name="crash_freq_dialog_dismiss">Not now</string>
+    <string name="crash_safe_mode_restart_title">Finish recovery</string>
     <string name="crash_safe_mode_restart_needed">ALMUTABASIR needs to restart to finish recovering. Please tap the app icon again.</string>
+    <string name="crash_safe_mode_restart_now">Restart now</string>
+    <string name="crash_safe_mode_restart_later">Later</string>
     <string name="crash_freq_email_subject">ALMUTABASIR Crash Report %1$s</string>
     <string name="crash_freq_email_body">Crash log zip is attached. Device model, ALMUTABASIR version, and timestamp are included inside.</string>
     <string name="crash_freq_share_chooser">Send crash logs</string>

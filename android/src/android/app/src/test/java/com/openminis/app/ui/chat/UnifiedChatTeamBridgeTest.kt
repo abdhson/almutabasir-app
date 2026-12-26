@@ -61,6 +61,14 @@ class UnifiedChatTeamBridgeTest {
         assertTrue(captain != researcher)
     }
 
+    @Test fun identicalAgentResponseIsShownOnlyOnce() {
+        val duplicate = UnifiedTeamChatMessage("writer-1", "assistant", "النص النهائي", false, agentId = "writer")
+        val replay = duplicate.copy(id = "writer-2")
+        val result = deduplicateUnifiedTeamMessages(listOf(duplicate, replay))
+        assertEquals(1, result.size)
+        assertEquals("النص النهائي", result.single().content)
+    }
+
     private fun mockUri(value: String): Uri = Mockito.mock(Uri::class.java).also { uri ->
         Mockito.`when`(uri.toString()).thenReturn(value)
     }

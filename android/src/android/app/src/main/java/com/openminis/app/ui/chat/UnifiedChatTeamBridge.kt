@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.ArrayDeque
@@ -41,6 +42,7 @@ internal data class UnifiedTeamChatMessage(
     val isStreaming: Boolean,
     val error: String? = null,
     val isQueued: Boolean = false,
+    val agentId: String? = null,
 )
 
 internal fun buildUnifiedAttachmentContext(attachments: List<InputAttachment>): String =
@@ -50,6 +52,14 @@ internal fun buildUnifiedAttachmentContext(attachments: List<InputAttachment>): 
 
 internal fun unifiedTeamMessageId(turnId: String, senderBotId: String?, kind: String, round: Int, hop: Int): String =
     "unified-team-${turnId}-${senderBotId ?: "user"}-$kind-$round-$hop"
+
+/** Drop an identical response briefly replayed by a Room/StateFlow refresh. */
+internal fun deduplicateUnifiedTeamMessages(messages: List<UnifiedTeamChatMessage>): List<UnifiedTeamChatMessage> {
+    val seen = HashSet<String>(messages.size)
+    return messages.filter { message ->
+        seen.add("${message.agentId.orEmpty()}|${message.role}|${message.content.trim()}|${message.error.orEmpty()}")
+    }
+}
 
 /** Adapts unified-chat requests to a persisted team-room run. */
 internal class UnifiedChatTeamBridge(
@@ -99,12 +109,22 @@ internal class UnifiedChatTeamBridge(
         }
         val generation = startGeneration.incrementAndGet()
         runJob = scope.launch {
-            executeRun(pending, generation)
-            while (startGeneration.get() == generation) {
-                if (queuedRuns.isEmpty()) break
-                val next = queuedRuns.removeFirst()
-                _messages.value = _messages.value.filterNot { it.id == queuedMessageId(next.id) }
-                executeRun(next, generation)
+            try {
+                executeRun(pending, generation)
+                while (startGeneration.get() == generation) {
+                    if (queuedRuns.isEmpty()) break
+                    val next = queuedRuns.removeFirst()
+                    _messages.value = _messages.value.filterNot { it.id == queuedMessageId(next.id) }
+                    executeRun(next, generation)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                _state.value = _state.value.copy(
+                    lifecycle = RunLifecycleState.FAILED,
+                    activeHandles = emptyList(),
+                    error = error.message ?: "تعذر بدء تشغيل الفريق",
+                )
             }
         }.also { job ->
             job.invokeOnCompletion { if (runJob === job) runJob = null }
@@ -150,7 +170,7 @@ internal class UnifiedChatTeamBridge(
             launch {
                 teamController.messages.collect { entities ->
                     val visibleEntities = entities.filterNot { it.isInternalDeliberation }
-                    val visible = visibleEntities.map(::toChatMessage)
+                    val visible = deduplicateUnifiedTeamMessages(visibleEntities.map(::toChatMessage))
                     persistVisibleMessages(visible, visibleEntities)
                     _messages.value = visible
                 }
@@ -242,6 +262,7 @@ internal class UnifiedChatTeamBridge(
             content = message.content,
             isStreaming = message.status == "STREAMING" && !isError,
             error = if (isError) message.content else null,
+            agentId = message.senderBotId,
         )
     }
 
@@ -257,8 +278,10 @@ internal class UnifiedChatTeamBridge(
     ) {
         val dao = database.chatDao()
         val existing = dao.messageIdsForSession(chatSessionId).toHashSet()
+        val persistedFingerprints = HashSet<String>(entities.size)
         entities.forEach { entity ->
             val id = stableMessageId(entity)
+            if (!persistedFingerprints.add("${entity.turnId}|${entity.senderBotId}|${entity.messageKind}|${entity.content.trim()}")) return@forEach
             if (!existing.add(id)) return@forEach
             val message = visible.firstOrNull { it.id == id } ?: return@forEach
             val parts = JSONArray().put(JSONObject().put("type", "text").put("value", message.content)).toString()
