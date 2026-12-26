@@ -667,6 +667,7 @@ class OpenAIProvider private constructor(
         thinkingLevel: ThinkingLevel,
         retryBody: JSONObject? = null,
         retryCount: Int = 0,
+        requestId: String = java.util.UUID.randomUUID().toString(),
     ): Flow<LLMStreamChunk> = callbackFlow {
         val body = retryBody ?: if (isCodexImageModel) {
             // [T-gpt-image2-codex-backend-route-android] gpt-image-2 on an
@@ -733,6 +734,7 @@ class OpenAIProvider private constructor(
             headerMap[name] = request.headers[name] ?: ""
         }
         val startTime = System.currentTimeMillis()
+        var headersAtNanos = 0L
 
         // T321: request-side diagnostic log. Header *keys* + Authorization
         // presence (no token values), and a body summary (counts only — never
@@ -831,6 +833,24 @@ class OpenAIProvider private constructor(
         }
         val response = try {
             call.execute()
+        } catch (e: CancellationException) {
+            if (com.openminis.app.BuildConfig.DEBUG) {
+                com.openminis.app.debug.LLMRequestLog.add(
+                    com.openminis.app.debug.LLMRequestLog.Entry(
+                        requestId = requestId,
+                        provider = "openai",
+                        requestURL = request.url.toString(),
+                        requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
+                        requestBody = bodyStr,
+                        durationMs = System.currentTimeMillis() - startTime,
+                        attempt = retryCount + 1,
+                        stream = true,
+                        cancelled = true,
+                        retryReason = "cancellation_before_headers",
+                    ),
+                )
+            }
+            throw e
         } catch (e: IOException) {
             coroutineContext.ensureActive() // nanoMuse: a cancelled decision must not be retried as a network error.
             if (ttfbTimedOut.get()) {
@@ -841,6 +861,7 @@ class OpenAIProvider private constructor(
             throw LLMError.NetworkError(e)
         } finally {
             headersArrived.set(true)
+            headersAtNanos = System.nanoTime()
             ttfbWatchdog.cancel()
         }
         // T321: response-side diagnostic log (status + select header values).
@@ -879,6 +900,7 @@ class OpenAIProvider private constructor(
                     thinkingLevel = thinkingLevel,
                     retryBody = compatibleRetryBody,
                     retryCount = retryCount + 1,
+                    requestId = requestId,
                 ).collect { chunk ->
                     if (!trySend(chunk).isSuccess) throw CancellationException("HTTP compatibility retry was cancelled")
                 }
@@ -898,6 +920,7 @@ class OpenAIProvider private constructor(
             if (com.openminis.app.BuildConfig.DEBUG) {
                 com.openminis.app.debug.LLMRequestLog.add(
                     com.openminis.app.debug.LLMRequestLog.Entry(
+                        requestId = requestId,
                         provider = "openai",
                         requestURL = request.url.toString(),
                         requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
@@ -905,6 +928,10 @@ class OpenAIProvider private constructor(
                         durationMs = System.currentTimeMillis() - startTime,
                         responseStatusCode = response.code,
                         responseBody = errorBody.take(2000),
+                        attempt = retryCount + 1,
+                        ttfbMs = (headersAtNanos - callStartNanos).coerceAtLeast(0L) / 1_000_000L,
+                        stream = true,
+                        retryReason = "http_${response.code}",
                     )
                 )
             }
@@ -913,12 +940,16 @@ class OpenAIProvider private constructor(
         if (com.openminis.app.BuildConfig.DEBUG) {
             com.openminis.app.debug.LLMRequestLog.add(
                 com.openminis.app.debug.LLMRequestLog.Entry(
+                    requestId = requestId,
                     provider = "openai",
                     requestURL = request.url.toString(),
                     requestHeaders = com.openminis.app.debug.LLMRequestLog.redactSensitiveHeaders(headerMap),
                     requestBody = bodyStr,
                     durationMs = System.currentTimeMillis() - startTime,
                     responseStatusCode = response.code,
+                    attempt = retryCount + 1,
+                    ttfbMs = (headersAtNanos - callStartNanos).coerceAtLeast(0L) / 1_000_000L,
+                    stream = true,
                 )
             )
         }

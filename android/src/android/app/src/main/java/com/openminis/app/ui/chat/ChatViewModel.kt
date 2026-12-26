@@ -7245,6 +7245,12 @@ class ChatViewModel(
         val safeError = nmAllowanceErrorText(
             io.github.nanomuse.cloud.ClaudeSignIn.userText(context, streamError).ifBlank { context.getString(R.string.error_empty_response_generic) },
         )
+        // Reuse the DEBUG-only request ring buffer as the single diagnostic source. The
+        // summary contains only generated ids, provider/status/timing and retry metadata;
+        // InlineErrorBanner already provides the collapsible details dialog and copy action.
+        val diagnostic = com.openminis.app.debug.LLMRequestLog.lastSafeDiagnostic()
+        val safeErrorWithDiagnostics = if (diagnostic.isNullOrBlank()) safeError
+        else "$safeError\n\nتفاصيل التشخيص: $diagnostic"
         // T-streaming-side-channel: before mutating the canonical message,
         // drain any in-flight streaming delta so the error frame carries
         // the actual accumulated content (otherwise the user sees content
@@ -7255,7 +7261,7 @@ class ChatViewModel(
         if (lastAssistantIdx >= 0) {
             val msg = msgs[lastAssistantIdx]
             msgs[lastAssistantIdx] = msg.copy(
-                error = safeError,
+                error = safeErrorWithDiagnostics,
                 isStreaming = false,
                 isAwaitingModelResponse = false,
             )
@@ -7270,13 +7276,13 @@ class ChatViewModel(
             val sid = realSessionId.ifEmpty { sessionId }
             if (sid.isNotEmpty()) {
                 viewModelScope.launch(Dispatchers.IO) {
-                    try { chatRepository.updateLastAssistantError(sid, safeError) }
+                    try { chatRepository.updateLastAssistantError(sid, safeErrorWithDiagnostics) }
                     catch (e: Exception) { Log.w(TAG, "persist error_info failed: ${e.message}") }
                 }
             }
         } else {
             // No assistant message yet — fall back to top-level error
-            _error.value = safeError
+            _error.value = safeErrorWithDiagnostics
         }
     }
 

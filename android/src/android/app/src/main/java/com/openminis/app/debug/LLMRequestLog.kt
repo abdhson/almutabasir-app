@@ -4,6 +4,7 @@ import com.openminis.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
+import java.util.UUID
 
 /**
  * Ring buffer that captures recent LLM API requests and responses for debugging.
@@ -25,6 +26,7 @@ object LLMRequestLog {
     private const val MAX_BODY_CHARS = 64 * 1024
 
     data class Entry(
+        val requestId: String = UUID.randomUUID().toString(),
         val provider: String,
         val timestamp: Long = System.currentTimeMillis(),
         val requestURL: String,
@@ -35,6 +37,11 @@ object LLMRequestLog {
         val responseStatusCode: Int = 0,
         val responseBody: String = "", // first 2000 chars
         val usage: JSONObject? = null,
+        val attempt: Int = 1,
+        val ttfbMs: Long? = null,
+        val stream: Boolean = true,
+        val cancelled: Boolean = false,
+        val retryReason: String? = null,
     )
 
     private val entries = mutableListOf<Entry>()
@@ -65,15 +72,11 @@ object LLMRequestLog {
 
     internal fun redactSensitiveUrl(url: String): String = runCatching {
         val parsed = URI(url)
-        val query = parsed.rawQuery?.split('&')?.joinToString("&") { part ->
-            val separator = part.indexOf('=')
-            if (separator < 0) part else {
-                val name = part.substring(0, separator)
-                if (isSensitiveName(name)) "$name=%5BREDACTED%5D" else part
-            }
-        }
-        URI(parsed.scheme, parsed.rawAuthority, parsed.path, query, parsed.rawFragment).toString()
-    }.getOrElse { url.replace(Regex("(?i)([?&][^=]*(?:key|token|secret|auth)[^=]*=)[^&]*"), "$1[REDACTED]") }
+        // Query parameters are never useful in the in-app diagnostic and may carry
+        // provider keys (notably Gemini), so drop the entire query rather than trying
+        // to maintain an allow-list of safe parameter names.
+        URI(parsed.scheme, parsed.rawAuthority, parsed.path, null, null).toString()
+    }.getOrElse { url.substringBefore('?').substringBefore('#') }
 
     internal fun redactSensitiveBody(body: String): String = body
         .replace(Regex("(?i)([\\\"']?[^\\\"'\\s,{}]*(?:key|token|secret|auth|password)[^\\\"'\\s,{}]*[\\\"']?\\s*[:=]\\s*[\\\"']?)[^\\\"'\\s,}]+"), "$1[REDACTED]")
@@ -113,6 +116,22 @@ object LLMRequestLog {
     @Synchronized
     fun getLast(n: Int): List<Entry> = entries.takeLast(n)
 
+    /** A compact, credential-free summary suitable for the normal chat error UI. */
+    @Synchronized
+    fun lastSafeDiagnostic(): String? = entries.lastOrNull()?.let { entry ->
+        buildString {
+            append("requestId=").append(entry.requestId)
+            append(" provider=").append(entry.provider)
+            append(" status=").append(entry.responseStatusCode)
+            append(" attempt=").append(entry.attempt)
+            append(" ttfbMs=").append(entry.ttfbMs ?: "-")
+            append(" durationMs=").append(entry.durationMs)
+            append(" stream=").append(entry.stream)
+            append(" cancelled=").append(entry.cancelled)
+            entry.retryReason?.takeIf { it.isNotBlank() }?.let { append(" retryReason=").append(it.take(80)) }
+        }
+    }
+
     @Synchronized
     fun clear() = entries.clear()
 
@@ -121,6 +140,7 @@ object LLMRequestLog {
         val array = JSONArray()
         for (entry in list) {
             array.put(JSONObject().apply {
+                put("requestId", entry.requestId)
                 put("provider", entry.provider)
                 put("timestamp", entry.timestamp)
                 put("requestURL", entry.requestURL)
@@ -129,6 +149,11 @@ object LLMRequestLog {
                 put("requestBody", try { JSONObject(entry.requestBody) } catch (_: Exception) { entry.requestBody })
                 put("durationMs", entry.durationMs)
                 put("responseStatusCode", entry.responseStatusCode)
+                put("attempt", entry.attempt)
+                put("ttfbMs", entry.ttfbMs)
+                put("stream", entry.stream)
+                put("cancelled", entry.cancelled)
+                if (entry.retryReason != null) put("retryReason", entry.retryReason)
                 if (entry.responseBody.isNotEmpty()) {
                     put("responseBody", entry.responseBody)
                 }

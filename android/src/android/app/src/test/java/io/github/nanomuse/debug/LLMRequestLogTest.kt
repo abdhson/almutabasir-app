@@ -85,7 +85,32 @@ class LLMRequestLogTest {
         assertFalse(recorded.requestURL.contains(marker))
         assertFalse(recorded.requestBody.contains(marker))
         assertEquals("[REDACTED]", recorded.requestHeaders["Authorization"])
-        assertTrue(recorded.requestURL.contains("safe=yes"))
+        assertFalse(recorded.requestURL.contains("?"))
+    }
+
+    @Test fun `diagnostic fields are serialized without request content`() {
+        LLMRequestLog.add(
+            entry(mapOf("Content-Type" to "application/json")).copy(
+                requestId = "req-test-1",
+                attempt = 2,
+                durationMs = 321,
+                responseStatusCode = 503,
+                ttfbMs = 87,
+                stream = true,
+                cancelled = false,
+                retryReason = "http_503",
+            ),
+        )
+
+        val recorded = LLMRequestLog.getAll().single()
+        assertEquals("req-test-1", recorded.requestId)
+        assertTrue(LLMRequestLog.lastSafeDiagnostic()!!.contains("requestId=req-test-1"))
+        val json = LLMRequestLog.toJSON().getJSONArray("requests").getJSONObject(0)
+        assertEquals("req-test-1", json.getString("requestId"))
+        assertEquals(2, json.getInt("attempt"))
+        assertEquals(87, json.getLong("ttfbMs"))
+        assertEquals("http_503", json.getString("retryReason"))
+        assertFalse(LLMRequestLog.lastSafeDiagnostic()!!.contains("application/json"))
     }
 
     @Test fun `a long body is still truncated and the headers still masked`() {
