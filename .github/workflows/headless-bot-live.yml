@@ -54,13 +54,23 @@ jobs:
           GEMINI_KEY: ${{ secrets.HEADLESS_LIVE_GEMINI_KEY }}
           FALLBACK_KEY: ${{ secrets.HEADLESS_LIVE_FALLBACK_KEY }}
           FALLBACK_MODEL: ${{ secrets.HEADLESS_LIVE_FALLBACK_MODEL }}
+          TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
+          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+          NARADEROUTER_API_KEY: ${{ secrets.NARADEROUTER_API_KEY }}
         run: |
           set -euo pipefail
-          test -n "$GEMINI_KEY"
-          test -n "$FALLBACK_KEY"
-          test -n "$FALLBACK_MODEL"
-          case "$FALLBACK_MODEL" in *:free|*free) ;; *) echo 'Fallback model must end in free' >&2; exit 1 ;; esac
-          echo "LIVE secrets are present; values are not printed."
+          for name in TEST_API_KEY TEST_API_BASE_URL NARADEROUTER_API_KEY GEMINI_KEY FALLBACK_KEY FALLBACK_MODEL; do
+            if [[ -n "${!name:-}" ]]; then
+              echo "$name PRESENT"
+            else
+              echo "$name MISSING"
+            fi
+          done
+          if [[ -z "$TEST_API_KEY" && -z "$NARADEROUTER_API_KEY" && -z "$GEMINI_KEY" && -z "$FALLBACK_KEY" ]]; then
+            echo 'No API key is available for LIVE provider execution.' >&2
+            exit 1
+          fi
+          echo 'LIVE provider credentials are available; values are not printed.'
       - name: Run LIVE headless tests against real providers
         working-directory: android/src/android
         env:
@@ -68,6 +78,9 @@ jobs:
           HEADLESS_LIVE_GEMINI_KEY: ${{ secrets.HEADLESS_LIVE_GEMINI_KEY }}
           HEADLESS_LIVE_FALLBACK_KEY: ${{ secrets.HEADLESS_LIVE_FALLBACK_KEY }}
           HEADLESS_LIVE_FALLBACK_MODEL: ${{ secrets.HEADLESS_LIVE_FALLBACK_MODEL }}
+          HEADLESS_LIVE_TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
+          HEADLESS_LIVE_TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+          HEADLESS_LIVE_NARADEROUTER_API_KEY: ${{ secrets.NARADEROUTER_API_KEY }}
           HEADLESS_REPORT_DIR: ${{ github.workspace }}/headless-report
         run: |
           ./gradlew :app:testDebugUnitTest --tests io.github.nanomuse.headless.HeadlessBotTestingTest.liveHeadlessTeamUsesRealProviderOnlyWhenExplicitlyEnabled --console=plain --no-daemon

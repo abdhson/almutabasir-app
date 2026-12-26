@@ -65,11 +65,16 @@ class HeadlessBotTestingTest {
     @Test
     fun liveHeadlessTeamUsesRealProviderOnlyWhenExplicitlyEnabled() = runBlocking {
         assumeTrue("LIVE is opt-in", System.getenv("HEADLESS_LIVE_ENABLED") == "true")
-        val primaryKey = requireEnv("HEADLESS_LIVE_GEMINI_KEY")
+        val primaryKey = System.getenv("HEADLESS_LIVE_GEMINI_KEY").orEmpty()
         val fallbackKey = System.getenv("HEADLESS_LIVE_FALLBACK_KEY").orEmpty()
-        val fallbackModel = System.getenv("HEADLESS_LIVE_FALLBACK_MODEL").orEmpty().ifBlank { "meta-llama/llama-3.3-8b-instruct:free" }
+        val testApiKey = System.getenv("HEADLESS_LIVE_TEST_API_KEY").orEmpty()
+        val testApiBaseUrl = System.getenv("HEADLESS_LIVE_TEST_API_BASE_URL").orEmpty()
+        val naraderouterKey = System.getenv("HEADLESS_LIVE_NARADEROUTER_API_KEY").orEmpty()
+        val fallbackModel = System.getenv("HEADLESS_LIVE_FALLBACK_MODEL").orEmpty()
+            .takeIf { it.endsWith("free", ignoreCase = true) }
+            ?: "meta-llama/llama-3.3-8b-instruct:free"
         val scenarios = mutableListOf<Scenario>()
-        val provider = LiveProvider(primaryKey, fallbackKey, fallbackModel)
+        val provider = LiveProvider(primaryKey, fallbackKey, fallbackModel, testApiKey, testApiBaseUrl, naraderouterKey)
         scenarios += runLiveScenario(provider, "مهمة قصيرة: لخّص دور الفريق في جملة واحدة.", "live-short")
         scenarios += runLiveScenario(provider, "مهمة معقدة: صمّم معمارية Android Offline-First باستخدام Compose وRoom وWorkManager، واذكر مخاطر التزامن وidempotency ومراجعة أمنية مختصرة.", "live-complex")
         writeReport("LIVE", scenarios)
@@ -180,8 +185,6 @@ class HeadlessBotTestingTest {
 
     private fun config(roles: List<String>) = AgentTeamConfig("headless", "Headless", orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION, captainBotId = roles.first(), memberBotIds = roles, maxRounds = 1, maxHopsPerTurn = 6, maxDurationSec = 300)
     private fun identities(roles: List<String>) = roles.associateWith { TeamAgentIdentity(it, "@$it", "دور $it") }
-    private fun requireEnv(name: String): String = System.getenv(name)?.takeIf { it.isNotBlank() } ?: error("Missing required secret: $name")
-
     private fun writeReport(mode: String, scenarios: List<Scenario>) {
         val dir = File(System.getenv("HEADLESS_REPORT_DIR") ?: "build/reports/headless-bot").apply { mkdirs() }
         val json = JSONObject().put("mode", mode).put("generatedBy", "TeamOrchestrator JVM headless runner").put("scenarios", JSONArray(scenarios.map { scenarioJson(it) }))
@@ -205,15 +208,35 @@ class HeadlessBotTestingTest {
         .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 }
 
-private class LiveProvider(private val primaryKey: String, private val fallbackKey: String, val fallbackModel: String) {
+private class LiveProvider(
+    private val primaryKey: String,
+    private val fallbackKey: String,
+    val fallbackModel: String,
+    private val testApiKey: String,
+    private val testApiBaseUrl: String,
+    private val naraderouterKey: String,
+) {
     var lastProvider: String = "Google Gemini"
     var lastModel: String = "gemini-3.1-flash-lite"
     suspend fun invoke(request: AgentInvocation): AgentInvocationResult = withContext(Dispatchers.IO) {
-        try { callGemini(request, primaryKey) } catch (first: Exception) {
-            if (fallbackKey.isBlank()) throw first
-            lastProvider = "OpenRouter fallback"
-            callOpenRouter(request, fallbackKey, fallbackModel)
+        var firstFailure: Exception? = null
+        if (primaryKey.isNotBlank()) {
+            try { return@withContext callGemini(request, primaryKey) } catch (error: Exception) { firstFailure = error }
         }
+        val candidates = buildList {
+            if (naraderouterKey.isNotBlank()) add("OpenRouter fallback" to (naraderouterKey to "https://openrouter.ai/api/v1"))
+            if (fallbackKey.isNotBlank()) add("Configured fallback" to (fallbackKey to "https://openrouter.ai/api/v1"))
+            if (testApiKey.isNotBlank() && testApiBaseUrl.isNotBlank()) add("OpenAI-compatible fallback" to (testApiKey to testApiBaseUrl))
+        }
+        for ((providerName, credentials) in candidates) {
+            try {
+                lastProvider = providerName
+                return@withContext callOpenAiCompatible(request, credentials.first, credentials.second, fallbackModel)
+            } catch (error: Exception) {
+                if (firstFailure == null) firstFailure = error
+            }
+        }
+        throw (firstFailure ?: error("No LIVE API provider is configured"))
     }
     private fun callGemini(r: AgentInvocation, key: String): AgentInvocationResult {
         lastModel = "gemini-3.1-flash-lite"
@@ -223,10 +246,11 @@ private class LiveProvider(private val primaryKey: String, private val fallbackK
         require(text.isNotBlank()) { "Gemini returned no text" }
         return AgentInvocationResult("{\"kind\":\"FINAL\",\"summary\":${JSONObject.quote(text)},\"message\":${JSONObject.quote(text)},\"done\":true,\"mentions\":[]}", 1, text.length, lastModel, 1)
     }
-    private fun callOpenRouter(r: AgentInvocation, key: String, model: String): AgentInvocationResult {
+    private fun callOpenAiCompatible(r: AgentInvocation, key: String, baseUrl: String, model: String): AgentInvocationResult {
         lastModel = model
         val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", r.systemPrompt)).put(JSONObject().put("role", "user").put("content", r.userPrompt))).put("max_tokens", r.maxTokens).toString()
-        val response = http("https://openrouter.ai/api/v1/chat/completions", body, key)
+        val endpoint = baseUrl.trimEnd('/').let { if (it.endsWith("/chat/completions")) it else "$it/chat/completions" }
+        val response = http(endpoint, body, key)
         val text = JSONObject(response).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
         require(text.isNotBlank()) { "Fallback returned no text" }
         return AgentInvocationResult("{\"kind\":\"FINAL\",\"summary\":${JSONObject.quote(text)},\"message\":${JSONObject.quote(text)},\"done\":true,\"mentions\":[]}", 1, text.length, model, 1)
