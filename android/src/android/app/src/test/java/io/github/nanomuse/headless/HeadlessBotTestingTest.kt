@@ -215,7 +215,7 @@ class HeadlessBotTestingTest {
         } finally { orchestrator.close() }
     }
 
-    private fun config(roles: List<String>) = AgentTeamConfig("headless", "Headless", orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION, captainBotId = roles.first(), memberBotIds = roles, maxRounds = 1, maxHopsPerTurn = 6, maxTokensPerRun = 120_000, maxDurationSec = 300)
+    private fun config(roles: List<String>) = AgentTeamConfig("headless", "Headless", orchestrationMode = OrchestrationMode.GROUP_CHAT_MENTION, captainBotId = roles.first(), memberBotIds = roles, maxRounds = 1, maxHopsPerTurn = 6, maxTokensPerRun = 120_000, maxDurationSec = 900)
     private fun identities(roles: List<String>) = roles.associateWith { TeamAgentIdentity(it, "@$it", "دور $it") }
     private fun writeReport(mode: String, scenarios: List<Scenario>, metadata: Map<String, String> = emptyMap()) {
         val dir = File(System.getenv("HEADLESS_REPORT_DIR") ?: "build/reports/headless-bot").apply { mkdirs() }
@@ -237,8 +237,8 @@ class HeadlessBotTestingTest {
         .replace(Regex("(?i)AIza[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
         .replace(Regex("(?i)sk-[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
         .replace(Regex("(?i)Bearer\\s+[^\\s]+"), "Bearer [REDACTED]")
-        .replace(Regex("(?i)(authorization|x-goog-api-key|api[_-]?key|password|secret|token)\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
-        .replace(Regex("(?i)(authorization|x-goog-api-key)\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
+        .replace(Regex("(?i)[\\\"']?(authorization|x-goog-api-key|api[_-]?key|password|secret|token)[\\\"']?\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
+        .replace(Regex("(?i)[\\\"']?(authorization|x-goog-api-key)[\\\"']?\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
         .replace(Regex("(?i)https?://[^\\s<>'\"]+"), "[REDACTED_URL]")
         .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 }
@@ -335,7 +335,7 @@ private class LiveProvider(private val nararouterKey: String) {
         val body = JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", r.systemPrompt)).put(JSONObject().put("role", "user").put("content", r.userPrompt))).put("max_tokens", r.maxTokens).toString()
         val response = http(endpoint(CHAT_PATH), body)
         val text = JSONObject(response).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
-        require(text.isNotBlank()) { "ByNara returned no text" }
+        if (text.isBlank()) throw ProviderHttpException(502, "ByNara returned no text")
         return AgentInvocationResult("{\"kind\":\"FINAL\",\"summary\":${JSONObject.quote(text)},\"message\":${JSONObject.quote(text)},\"done\":true,\"mentions\":[]}", 1, text.length, model, 1)
     }
 
@@ -419,8 +419,8 @@ private fun sanitizeLiveText(value: String): String = value
     .replace(Regex("(?i)AIza[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
     .replace(Regex("(?i)sk-[0-9A-Za-z_-]+"), "[REDACTED_KEY]")
     .replace(Regex("(?i)Bearer\\s+[^\\s]+"), "Bearer [REDACTED]")
-    .replace(Regex("(?i)(authorization|x-goog-api-key|api[_-]?key|password|secret|token)\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
-    .replace(Regex("(?i)(authorization|x-goog-api-key)\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
+    .replace(Regex("(?i)[\\\"']?(authorization|x-goog-api-key|api[_-]?key|password|secret|token)[\\\"']?\\s*[:=]\\s*[^\\s,}]+"), "$1=[REDACTED]")
+    .replace(Regex("(?i)[\\\"']?(authorization|x-goog-api-key)[\\\"']?\\s*[:=][^\\n<]{0,200}"), "$1=[REDACTED]")
     .replace(Regex("(?i)https?://[^\\s<>'\"]+"), "[REDACTED_URL]")
     .replace(Regex("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"), "[REDACTED_EMAIL]")
 
