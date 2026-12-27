@@ -170,8 +170,8 @@ class BrowserUseManager(
      */
     var onBlobDownloadData: ((data: ByteArray, filename: String, mimeType: String?) -> Unit)? = null
 
-    /** Deferred for awaiting navigation completion. */
-    private var navigationDeferred: CompletableDeferred<Unit>? = null
+    /** Deferred for awaiting navigation completion or its terminal failure. */
+    private var navigationDeferred: CompletableDeferred<NavigationOutcome>? = null
 
     /** Screenshots directory. */
     private val screenshotsDir: File by lazy {
@@ -475,7 +475,7 @@ class BrowserUseManager(
                     applyShrinkToFit(desktopViewportCssWidth())
                     injectDesktopViewportMeta(view)
                 }
-                navigationDeferred?.complete(Unit)
+                navigationDeferred?.complete(NavigationOutcome())
                 navigationDeferred = null
                 // Record in browser history
                 val histUrl = url ?: ""
@@ -502,8 +502,30 @@ class BrowserUseManager(
             ) {
                 if (request.isForMainFrame) {
                     _isLoading.value = false
-                    Log.e(TAG, "Navigation error: ${error.description}")
-                    navigationDeferred?.complete(Unit)
+                    val reason = "${error.description} (code ${error.errorCode})"
+                    Log.e(TAG, "Navigation error: $reason")
+                    navigationDeferred?.complete(NavigationOutcome(failureReason = reason))
+                    navigationDeferred = null
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: android.webkit.WebResourceResponse,
+            ) {
+                if (request.isForMainFrame) {
+                    _isLoading.value = false
+                    val status = errorResponse.statusCode
+                    val reasonPhrase = errorResponse.reasonPhrase
+                    Log.e(TAG, "Main-frame HTTP error: $status $reasonPhrase")
+                    navigationDeferred?.complete(
+                        NavigationOutcome(
+                            failureReason = "Server returned an HTTP error",
+                            httpStatus = status,
+                            httpReasonPhrase = reasonPhrase,
+                        ),
+                    )
                     navigationDeferred = null
                 }
             }
@@ -823,7 +845,7 @@ class BrowserUseManager(
         var normalized = urlString
         if (!normalized.contains("://")) normalized = "https://$normalized"
 
-        val deferred = CompletableDeferred<Unit>()
+        val deferred = CompletableDeferred<NavigationOutcome>()
         navigationDeferred = deferred
         _isLoading.value = true
 
@@ -843,13 +865,15 @@ class BrowserUseManager(
             if (navigationDeferred === deferred) {
                 Log.w(TAG, "Navigation timed out for $normalized")
                 _isLoading.value = false
-                deferred.complete(Unit)
+                deferred.complete(
+                    NavigationOutcome(failureReason = "Timed out after ${NAVIGATION_TIMEOUT_MS} ms"),
+                )
                 navigationDeferred = null
             }
         }
         handler.postDelayed(timeoutRunnable, NAVIGATION_TIMEOUT_MS)
 
-        try {
+        val outcome = try {
             deferred.await()
         } finally {
             handler.removeCallbacks(timeoutRunnable)
@@ -859,7 +883,7 @@ class BrowserUseManager(
         _isLoading.value = false
 
         val meta = navigationMetadata()
-        return BrowserActionResult(text = meta)
+        return navigationActionResult(meta, outcome)
     }
 
     private suspend fun navigationMetadata(): String {
@@ -1483,7 +1507,7 @@ class BrowserUseManager(
      * viewport-change callers still get a deterministic page refresh.
      */
     suspend fun reloadAndWait() {
-        val deferred = CompletableDeferred<Unit>()
+        val deferred = CompletableDeferred<NavigationOutcome>()
         navigationDeferred = deferred
         _isLoading.value = true
         val url = _currentURL.value
@@ -1503,7 +1527,7 @@ class BrowserUseManager(
         val timeoutRunnable = Runnable {
             if (navigationDeferred === deferred) {
                 _isLoading.value = false
-                deferred.complete(Unit)
+                deferred.complete(NavigationOutcome())
                 navigationDeferred = null
             }
         }
@@ -1523,7 +1547,7 @@ class BrowserUseManager(
      * `document.body` populated. Must be called on the main thread.
      */
     suspend fun loadBlankPage() {
-        val deferred = CompletableDeferred<Unit>()
+        val deferred = CompletableDeferred<NavigationOutcome>()
         navigationDeferred = deferred
         _isLoading.value = true
         webView.loadDataWithBaseURL(null, BLANK_PAGE_HTML, "text/html", "utf-8", null)
@@ -1531,7 +1555,7 @@ class BrowserUseManager(
         val timeoutRunnable = Runnable {
             if (navigationDeferred === deferred) {
                 _isLoading.value = false
-                deferred.complete(Unit)
+                deferred.complete(NavigationOutcome())
                 navigationDeferred = null
             }
         }
