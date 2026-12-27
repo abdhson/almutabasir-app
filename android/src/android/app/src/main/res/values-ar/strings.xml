@@ -976,6 +976,12 @@
     <string name="model_picker_no_linked_models">لا توجد نماذج مرتبطة بهذه المجموعة.</string>
     <string name="model_picker_no_models">لا تتوفر نماذج</string>
     <string name="model_picker_no_results">لا توجد نتائج</string>
+    <string name="supervisor_toggle">المشرف</string>
+    <string name="supervisor_picker_title">اختيار نموذج المشرف</string>
+    <string name="supervisor_choose_model">اختر نموذج المشرف</string>
+    <string name="supervisor_missing_model_or_key">اختر نموذجًا نصيًا مفعّلًا ببيانات اعتماد صالحة، أو أوقف المشرف.</string>
+    <string name="supervisor_reviewing">المشرف يراجع…</string>
+    <string name="supervisor_redirected">أعاد المشرف توجيه النموذج…</string>
     <string name="model_picker_non_text_warning_body">ينتج %1$s مخرجات من نوع %2$s، وعادةً لا يمكنه تنفيذ مهام الوكيل. اختر نموذجًا ينتج نصًا لهذه الجلسة، أو أضف هذا النموذج إلى حلقة الوكيل كأداة ليتمكن الوكيل من استدعائه عند الحاجة لإنشاء %3$s.</string>
     <string name="model_picker_non_text_warning_choose_other">اختر نموذجًا آخر</string>
     <string name="model_picker_non_text_warning_title">قد لا يعمل هذا النموذج كوكيل</string>

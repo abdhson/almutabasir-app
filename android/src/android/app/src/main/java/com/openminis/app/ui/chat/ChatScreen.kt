@@ -580,6 +580,9 @@ fun ChatScreen(
     val messages by viewModel.uiMessages.collectAsState()
     val hasOlderMessages by viewModel.hasOlderMessages.collectAsState()
     val isStreaming by viewModel.isStreaming.collectAsState()
+    val supervisorEnabled by viewModel.supervisorEnabled.collectAsState()
+    val supervisorModelEntryId by viewModel.supervisorModelEntryId.collectAsState()
+    val supervisorStatusText by viewModel.supervisorStatusText.collectAsState()
     val autoRetryAttempt by viewModel.autoRetryAttempt.collectAsState()
     val autoRetryCountdown by viewModel.autoRetryCountdown.collectAsState()
     // nanoMuse: the screen stays on while the agent drives the browser or another app's screen.
@@ -1005,6 +1008,7 @@ fun ChatScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var showModelPicker by remember { mutableStateOf(false) }
+    var showSupervisorModelPicker by remember { mutableStateOf(false) }
     // [T-android-modelpicker-stuck-ripple] Interaction source for the navbar
     // model-picker row, owned here so the press can be drained when the picker
     // closes. See the clickable's comment for why the release never arrives on
@@ -6693,6 +6697,76 @@ fun ChatScreen(
                         }
                     } else if (!nmPill) nmTextField(Modifier.fillMaxWidth())
 
+                    if (!recIsRecording) {
+                        val supervisorModelName = providerRepository.config.value.modelEntries
+                            .firstOrNull { it.id == supervisorModelEntryId }
+                            ?.model?.displayName?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.supervisor_choose_model)
+                        val missingSupervisorConfig = stringResource(R.string.supervisor_missing_model_or_key)
+                        CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalLayoutDirection provides
+                                androidx.compose.ui.unit.LayoutDirection.Rtl,
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Switch(
+                                        checked = supervisorEnabled,
+                                        onCheckedChange = viewModel::setSupervisorEnabled,
+                                    )
+                                    Text(
+                                        stringResource(R.string.supervisor_toggle),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 36.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                            .clickable { showSupervisorModelPicker = true }
+                                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        Text(
+                                            supervisorModelName,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (supervisorEnabled && supervisorStatusText.isNotBlank() &&
+                                        supervisorStatusText != missingSupervisorConfig
+                                    ) {
+                                        Text(
+                                            supervisorStatusText,
+                                            modifier = Modifier.widthIn(max = 104.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (supervisorEnabled && supervisorStatusText == missingSupervisorConfig) {
+                                    Text(
+                                        supervisorStatusText,
+                                        modifier = Modifier.padding(start = 64.dp, end = 12.dp, bottom = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Button row below text field (iOS layout: + / ... mic send)
                     // nanoMuse: in the pill this is THE row — "+", the field, mic/send.
                     Row(
@@ -7346,6 +7420,19 @@ fun ChatScreen(
                 showThinkingLevelSheet = false
             },
             onDismiss = { showThinkingLevelSheet = false },
+        )
+    }
+
+    if (showSupervisorModelPicker) {
+        com.openminis.app.ui.components.UnifiedModelPickerSheet(
+            providerRepository = providerRepository,
+            title = stringResource(R.string.supervisor_picker_title),
+            modalityFilter = com.openminis.app.ui.components.PickerModalityFilter.TEXT_OUTPUT,
+            boundGroup = null,
+            boundGroupName = null,
+            selectedId = supervisorModelEntryId,
+            onSelect = viewModel::setSupervisorModelEntryId,
+            onDismiss = { showSupervisorModelPicker = false },
         )
     }
 

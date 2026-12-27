@@ -48,7 +48,9 @@ import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.LLMModel
 import com.openminis.app.data.model.LLMStreamChunk
 import com.openminis.app.data.model.LLMUsage
+import com.openminis.app.data.model.ModelEntry
 import com.openminis.app.data.model.ModelGroup
+import com.openminis.app.data.model.ProviderInstance
 import com.openminis.app.data.model.RoutingStrategy
 import com.openminis.app.data.model.hasImageInput
 import com.openminis.app.data.model.ThinkingLevel
@@ -83,6 +85,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.ensureActive // nanoMuse
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -772,6 +776,88 @@ class ChatViewModel(
 
     private val _isStreaming = MutableStateFlow(false)
     val isStreaming: StateFlow<Boolean> = _isStreaming.asStateFlow()
+
+    private val modelSupervisorPreferences by lazy { ModelSupervisorPreferences(context) }
+    private val _supervisorEnabled = MutableStateFlow(modelSupervisorPreferences.isEnabled())
+    val supervisorEnabled: StateFlow<Boolean> = _supervisorEnabled.asStateFlow()
+    private val _supervisorModelEntryId = MutableStateFlow(modelSupervisorPreferences.modelEntryId())
+    val supervisorModelEntryId: StateFlow<String?> = _supervisorModelEntryId.asStateFlow()
+    private val _supervisorStatusText = MutableStateFlow(
+        if (_supervisorEnabled.value && supervisorProviderData() == null) {
+            context.getString(R.string.supervisor_missing_model_or_key)
+        } else "",
+    )
+    val supervisorStatusText: StateFlow<String> = _supervisorStatusText.asStateFlow()
+
+    @Volatile
+    private var supervisorReviewJob: Job? = null
+
+    fun setSupervisorEnabled(enabled: Boolean) {
+        modelSupervisorPreferences.setEnabled(enabled)
+        _supervisorEnabled.value = enabled
+        if (!enabled) {
+            supervisorReviewJob?.cancel(CancellationException("model supervisor disabled"))
+            supervisorReviewJob = null
+        }
+        _supervisorStatusText.value = when {
+            !enabled -> ""
+            supervisorProviderData() == null -> context.getString(R.string.supervisor_missing_model_or_key)
+            else -> ""
+        }
+    }
+
+    fun setSupervisorModelEntryId(entryId: String?) {
+        modelSupervisorPreferences.setModelEntryId(entryId)
+        _supervisorModelEntryId.value = entryId?.takeIf(String::isNotBlank)
+        _supervisorStatusText.value = if (_supervisorEnabled.value && supervisorProviderData() == null) {
+            context.getString(R.string.supervisor_missing_model_or_key)
+        } else ""
+    }
+
+    private fun supervisorProviderData(): Triple<ModelEntry, ProviderInstance, String>? {
+        if (!_supervisorEnabled.value) return null
+        val entryId = _supervisorModelEntryId.value ?: return null
+        val config = providerRepository.config.value
+        val entry = config.modelEntries.firstOrNull { it.id == entryId } ?: return null
+        if (!entry.model.isTextOutput) return null
+        val instance = config.instances.firstOrNull { it.id == entry.providerInstanceId } ?: return null
+        if (!instance.isEnabled || !providerRepository.hasAnyCredential(instance)) return null
+        return Triple(entry, instance, providerRepository.usableApiKey(instance) ?: "")
+    }
+
+    private fun createSupervisorProvider(): LLMProvider? {
+        val (entry, instance, apiKey) = supervisorProviderData() ?: return null
+        return ProviderFactory.create(instance, apiKey, entry.model, context, record = false)
+    }
+
+    private suspend fun requestSupervisorCheck(
+        failureMode: SupervisorFailureMode,
+        affectedTool: String? = null,
+        promptFactory: () -> String,
+    ): SupervisorCheckResult = coroutineScope {
+        val review = async(start = CoroutineStart.LAZY) {
+            ModelSupervisor.checkWhenEnabled(
+                enabled = true,
+                failureMode = failureMode,
+                affectedTool = affectedTool,
+                providerFactory = ::createSupervisorProvider,
+                promptFactory = promptFactory,
+            )!!
+        }
+        supervisorReviewJob = review
+        try {
+            review.start()
+            review.await()
+        } catch (cancelled: CancellationException) {
+            if (!_supervisorEnabled.value) {
+                SupervisorCheckResult(
+                    SupervisorDecision(SupervisorAction.ALLOW, "أُوقف المشرف؛ تابع المهمة من دون مراجعة."),
+                )
+            } else throw cancelled
+        } finally {
+            if (supervisorReviewJob === review) supervisorReviewJob = null
+        }
+    }
 
     /**
      * T261: tool detail sheet visibility, persistent across LazyColumn
@@ -7646,6 +7732,11 @@ class ChatViewModel(
         fallbackProviders: List<FallbackCandidate> = emptyList(),
         fallbackStrategy: com.openminis.app.data.model.FallbackStrategy = com.openminis.app.data.model.FallbackStrategy.default,
     ) {
+        if (_supervisorEnabled.value) {
+            _supervisorStatusText.value = if (supervisorProviderData() == null) {
+                context.getString(R.string.supervisor_missing_model_or_key)
+            } else ""
+        }
         AppLogger.info(TAG_STREAM, "runAgentLoop ENTER provider=${provider.javaClass.simpleName} historySize=${agentHistory.size}")
         // [T-android-mem-probe-trust] Send-path context shape. The existing
         // `messages-shape` probe only runs on session LOAD, so the 2026-08-15
@@ -7715,6 +7806,12 @@ class ChatViewModel(
         val toolInputChunkRings: MutableMap<String, MutableList<String>> = mutableMapOf()
         var accumulatedText = ""
         var lastContextTokens = 0  // updated each turn from API usage
+        var ephemeralSupervisorSystemPrompt: String? = null
+        var supervisorTaskToken: String? = null
+        var supervisorSessionState: SupervisorSessionState? = null
+        var supervisorUserRequest = ""
+        var supervisorExecutedTools: MutableList<String>? = null
+        var supervisorExecutedSummary: MutableList<String>? = null
 
         // T94 fix 2: throttle text-delta UI updates to ~20fps (50ms).
         // Pre-T94 the LLMStreamChunk.Text branch hopped to Dispatchers.Main
@@ -7979,6 +8076,22 @@ class ChatViewModel(
             )
         }
         agentTurns@ for (turn in 0 until MAX_AGENT_TURNS) {
+            if (_supervisorEnabled.value) {
+                val latestUserMessage = agentHistory.lastOrNull {
+                    it.role == LLMMessage.Role.USER && it.content.isNotBlank()
+                }
+                val identity = latestUserMessage?.let {
+                    it.dbMessageId?.toString() ?: "${it.content.hashCode()}:${System.identityHashCode(it)}"
+                } ?: "empty-user-turn:${System.identityHashCode(agentHistory)}"
+                if (identity != supervisorTaskToken) {
+                    supervisorTaskToken = identity
+                    supervisorSessionState = SupervisorSessionState().also { it.beginTask(identity) }
+                    supervisorUserRequest = latestUserMessage?.content.orEmpty()
+                    supervisorExecutedTools = mutableListOf()
+                    supervisorExecutedSummary = mutableListOf()
+                    ephemeralSupervisorSystemPrompt = null
+                }
+            }
             // Sanitize history before each API call (mirrors iOS pre-API validation)
             sanitizeAgentHistory()
 
@@ -8224,10 +8337,13 @@ class ChatViewModel(
                     }
                     val requestMessages = checkNotNull(preparedMessages)
                     val requestTools = agentTools
+                    val requestSystemPrompt = if (_supervisorEnabled.value && !ephemeralSupervisorSystemPrompt.isNullOrBlank()) {
+                        listOfNotNull(systemPrompt, ephemeralSupervisorSystemPrompt).joinToString("\n\n")
+                    } else systemPrompt
                     var requestUsage: LLMUsage? = null
                     val requestSnapshot = usageSnapshot(requestMessages)
                     val requestEstimate = io.github.nanomuse.chat.ContextEstimate.request(
-                        requestMessages, systemPrompt, requestTools,
+                        requestMessages, requestSystemPrompt, requestTools,
                         imageTokens = BPETokenizer::countImageTokens,
                     )
                     alignContextEstimate()
@@ -8237,7 +8353,7 @@ class ChatViewModel(
                         else usageMeter.estimate(requestSnapshot, requestEstimate, contextEstimate)
                     currentProvider.streamMessage(
                         requestMessages,
-                        systemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens),
+                        requestSystemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens),
                         tools = requestTools,
                         thinkingLevel = if (currentModelSupportsReasoning) _thinkingLevel.value else ThinkingLevel.OFF,
                     ).collect { chunk ->
@@ -8864,6 +8980,7 @@ class ChatViewModel(
                     }
                 }
             }  // end while (!collectDone)
+            if (_supervisorEnabled.value) ephemeralSupervisorSystemPrompt = null
 
             // T307: materialise the per-turn StringBuilder ONCE at the
             // turn boundary. After this point everything is plain String
@@ -8895,12 +9012,13 @@ class ChatViewModel(
             val turnReasoningContent: String? = turnReasoningBlob
                 ?: turnThinking.toString().takeIf { it.isNotEmpty() }
 
-            agentHistory.add(LLMMessage(
+            val assistantTurnMessage = LLMMessage(
                 role = LLMMessage.Role.ASSISTANT,
                 content = turnText,
                 contentParts = assistantParts,
                 reasoningContent = turnReasoningContent,
-            ))
+            )
+            agentHistory.add(assistantTurnMessage)
 
             // T321: empty-turn diagnostic — fires when GPT-5.5 (or any other
             // provider) returns a turn with no visible text AND no tool calls.
@@ -8918,12 +9036,87 @@ class ChatViewModel(
             // If no tool calls, we're done
             if (toolCalls.isEmpty()) {
                 AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn no tool calls → break (finishReason=$turnFinishReason)")
+                var finalSupervisorStopReason: String? = null
+                if (_supervisorEnabled.value && ModelSupervisor.shouldReviewFinal(
+                        supervisorUserRequest,
+                        supervisorExecutedTools.orEmpty(),
+                    )
+                ) {
+                    if (supervisorProviderData() == null) {
+                        _supervisorStatusText.value = context.getString(R.string.supervisor_missing_model_or_key)
+                    } else {
+                        _supervisorStatusText.value = context.getString(R.string.supervisor_reviewing)
+                        val check = requestSupervisorCheck(
+                            failureMode = SupervisorFailureMode.ALLOW,
+                            promptFactory = {
+                                ModelSupervisor.buildPrompt(
+                                    SupervisorContext(
+                                        originalUserRequest = supervisorUserRequest,
+                                        history = agentHistory.dropLast(1),
+                                        currentAssistantDraft = turnText,
+                                        executedToolSummary = supervisorExecutedSummary.orEmpty(),
+                                    ),
+                                )
+                            },
+                        )
+                        var decision = check.decision
+                        if (decision.action == SupervisorAction.REDIRECT) {
+                            val priorErrorHash = supervisorExecutedTools.orEmpty().asReversed()
+                                .firstNotNullOfOrNull { name ->
+                                    ModelSupervisor.latestErrorHash(agentHistory, name).takeIf(String::isNotEmpty)
+                                }.orEmpty()
+                            val fingerprint = ModelSupervisor.finalDraftFingerprint(turnText, priorErrorHash)
+                            val state = supervisorSessionState ?: SupervisorSessionState().also {
+                                it.beginTask(supervisorTaskToken ?: "task-${System.identityHashCode(agentHistory)}")
+                                supervisorSessionState = it
+                            }
+                            val stopReason = state.stopReasonFor(listOf(fingerprint))
+                                ?: if (!state.recordRedirect(listOf(fingerprint))) {
+                                    "أوقف المشرف المهمة بعد استنفاد حد إعادة التوجيه أو تكرار المشكلة نفسها."
+                                } else null
+                            if (stopReason != null) {
+                                decision = SupervisorDecision(SupervisorAction.STOP, stopReason)
+                            } else if (ModelSupervisor.removeRejectedAssistantDraft(agentHistory, assistantTurnMessage)) {
+                                accumulatedText = if (accumulatedText.endsWith(turnText)) {
+                                    accumulatedText.dropLast(turnText.length)
+                                } else accumulatedText
+                                ephemeralSupervisorSystemPrompt = ModelSupervisor.redirectSystemPrompt(
+                                    decision.reason,
+                                    decision.directive.orEmpty(),
+                                    turnText,
+                                )
+                                _supervisorStatusText.value = context.getString(R.string.supervisor_redirected)
+                                withContext(Dispatchers.Main) {
+                                    updateAssistantMessage(
+                                        assistantId, accumulatedText, true, allToolBlocks,
+                                        isAwaitingModelResponse = true,
+                                    )
+                                }
+                                continue@agentTurns
+                            } else {
+                                decision = SupervisorDecision(
+                                    SupervisorAction.STOP,
+                                    "أوقف المشرف المهمة لأن تعذّر حذف مسودة الرد المرفوضة بأمان.",
+                                )
+                            }
+                        }
+                        when (decision.action) {
+                            SupervisorAction.ALLOW -> _supervisorStatusText.value = ""
+                            SupervisorAction.REDIRECT -> Unit // handled above
+                            SupervisorAction.STOP -> {
+                                finalSupervisorStopReason = decision.reason
+                                _supervisorStatusText.value = decision.reason
+                            }
+                        }
+                    }
+                }
                 withContext(Dispatchers.Main) {
                     updateAssistantMessage(assistantId, accumulatedText, false, allToolBlocks)
                 }
                 val turnParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap)
                 val blockMeta = allToolBlocks.filter { it.kind == "tool_use" }.associateBy { it.id }
                 persistAssistantTurn(turnParts, lastUsage, turnReasoningContent, blockMeta)
+                finalSupervisorStopReason?.let { reason -> withContext(Dispatchers.Main) { setInlineError(reason) } }
                 // [T-error-persist-android] Empty-response hint: the model ended a
                 // turn (finish=stop/end_turn) with no visible text anywhere in the
                 // reply and no tool blocks — the user just sees a blank bubble.
@@ -9037,6 +9230,63 @@ class ChatViewModel(
                 loopExitedNormally = true
                 break
             }
+            var supervisorIntervention: SupervisorDecision? = null
+            var supervisorCalls: List<SupervisorToolCall> = emptyList()
+            if (_supervisorEnabled.value) {
+                if (supervisorSessionState == null) {
+                    val latestUserMessage = agentHistory.lastOrNull {
+                        it.role == LLMMessage.Role.USER && it.content.isNotBlank()
+                    }
+                    val identity = latestUserMessage?.let {
+                        it.dbMessageId?.toString() ?: "${it.content.hashCode()}:${System.identityHashCode(it)}"
+                    } ?: "empty-user-turn:${System.identityHashCode(agentHistory)}"
+                    supervisorTaskToken = identity
+                    supervisorUserRequest = latestUserMessage?.content.orEmpty()
+                    supervisorExecutedTools = mutableListOf()
+                    supervisorExecutedSummary = mutableListOf()
+                    supervisorSessionState = SupervisorSessionState().also { it.beginTask(identity) }
+                }
+                supervisorCalls = toolCalls.map { (id, name, args) -> SupervisorToolCall(id, name, args) }
+                if (supervisorProviderData() == null) {
+                    _supervisorStatusText.value = context.getString(R.string.supervisor_missing_model_or_key)
+                } else {
+                    _supervisorStatusText.value = context.getString(R.string.supervisor_reviewing)
+                    val check = requestSupervisorCheck(
+                        failureMode = ModelSupervisor.failureModeForCalls(supervisorCalls),
+                        affectedTool = supervisorCalls.firstOrNull()?.name,
+                        promptFactory = {
+                            ModelSupervisor.buildPrompt(
+                                SupervisorContext(
+                                    originalUserRequest = supervisorUserRequest,
+                                    history = agentHistory.dropLast(1),
+                                    executedToolSummary = supervisorExecutedSummary.orEmpty(),
+                                    proposedCalls = supervisorCalls,
+                                ),
+                            )
+                        },
+                    )
+                    var decision = check.decision
+                    if (decision.action == SupervisorAction.REDIRECT) {
+                        val fingerprints = supervisorCalls.map { call ->
+                            ModelSupervisor.fingerprint(
+                                call,
+                                ModelSupervisor.latestErrorHash(agentHistory, call.name),
+                            )
+                        }
+                        val state = checkNotNull(supervisorSessionState)
+                        val stopReason = state.stopReasonFor(fingerprints)
+                            ?: if (!state.recordRedirect(fingerprints)) {
+                                "أوقف المشرف المهمة بعد استنفاد حد إعادة التوجيه أو تكرار المشكلة نفسها."
+                            } else null
+                        if (stopReason != null) decision = SupervisorDecision(SupervisorAction.STOP, stopReason)
+                    }
+                    if (decision.action == SupervisorAction.ALLOW) {
+                        _supervisorStatusText.value = ""
+                    } else {
+                        supervisorIntervention = decision
+                    }
+                }
+            }
             AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn dispatching ${toolCalls.size} tool call(s), continuing")
 
             // [T-android-session-last-message-live-tool-call] Push a live
@@ -9062,6 +9312,7 @@ class ChatViewModel(
 
             // Execute all tool calls
             val resultParts = mutableListOf<AgentContentPart>()
+            if (supervisorIntervention == null) {
             for ((id, name, args) in toolCalls) {
                 // [T-android-overlay-tool-title] Pull tool_title uniformly
                 // from args for ALL tools — without this browser_use's
@@ -9339,6 +9590,14 @@ class ChatViewModel(
                     outputForLLM
                 }
 
+                if (_supervisorEnabled.value) {
+                    supervisorExecutedTools?.add(name)
+                    val summaries = supervisorExecutedSummary ?: mutableListOf<String>().also {
+                        supervisorExecutedSummary = it
+                    }
+                    if (summaries.size >= 8) summaries.removeAt(0)
+                    summaries.add("$name: ${ModelSupervisor.sanitizeAndTrim(outputForLLMWithNote, 480)}")
+                }
                 resultParts.add(AgentContentPart.ToolResult(
                     id = id,
                     name = name,
@@ -9348,6 +9607,31 @@ class ChatViewModel(
                     imageMimeType = result.imageMimeType,
                     imageLinuxPath = result.imageLinuxPath,
                 ))
+            }
+            } else {
+                val decision = checkNotNull(supervisorIntervention)
+                resultParts.addAll(ModelSupervisor.syntheticToolResults(supervisorCalls, decision.reason))
+                for (call in supervisorCalls) {
+                    val blockIndex = allToolBlocks.indexOfFirst { it.id == call.id }
+                    if (blockIndex >= 0) {
+                        allToolBlocks[blockIndex] = allToolBlocks[blockIndex].copy(
+                            toolStatus = ToolBlockStatus.FAILED,
+                            content = "Blocked by model supervisor: ${ModelSupervisor.sanitizeAndTrim(decision.reason, 240)}",
+                            durationMs = 0,
+                        )
+                    }
+                }
+                when (decision.action) {
+                    SupervisorAction.REDIRECT -> {
+                        ephemeralSupervisorSystemPrompt = ModelSupervisor.redirectSystemPrompt(
+                            decision.reason,
+                            decision.directive.orEmpty(),
+                        )
+                        _supervisorStatusText.value = context.getString(R.string.supervisor_redirected)
+                    }
+                    SupervisorAction.STOP -> _supervisorStatusText.value = decision.reason
+                    SupervisorAction.ALLOW -> Unit
+                }
             }
 
             // Update UI with tool statuses. Mark as awaiting the next model
@@ -9384,6 +9668,16 @@ class ChatViewModel(
                 contentParts = resultParts,
                 dbMessageId = toolResultDbId,
             ))
+
+            supervisorIntervention?.takeIf { it.action == SupervisorAction.STOP }?.let { decision ->
+                withContext(Dispatchers.Main) {
+                    updateAssistantMessage(
+                        assistantId, accumulatedText, false, allToolBlocks,
+                        isAwaitingModelResponse = false,
+                    )
+                    setInlineError(decision.reason)
+                }
+            }
 
             // Auto-title after first exchange (mirrors iOS generateSessionTitleIfNeeded)
             if (turn == 0) {
@@ -9449,6 +9743,14 @@ class ChatViewModel(
                 // through to normal next-turn dispatch so the queue doesn't
                 // pin the loop indefinitely.
             }
+            when (supervisorIntervention?.action) {
+                SupervisorAction.REDIRECT -> continue@agentTurns
+                SupervisorAction.STOP -> {
+                    loopExitedNormally = true
+                    break@agentTurns
+                }
+                else -> Unit
+            }
         }
         // Two ways to leave the for-loop above:
         //   (a) `break` from the "no tool calls" happy-path → loopExitedNormally=true,
@@ -9470,6 +9772,10 @@ class ChatViewModel(
         } else {
             AppLogger.info(TAG_STREAM, "runAgentLoop EXIT (loop body ended naturally)")
         }
+        ephemeralSupervisorSystemPrompt = null
+        _supervisorStatusText.value = if (_supervisorEnabled.value && supervisorProviderData() == null) {
+            context.getString(R.string.supervisor_missing_model_or_key)
+        } else ""
     }
 
     /**
@@ -11815,6 +12121,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
 
 
     fun cancelStream() {
+        supervisorReviewJob?.cancel(CancellationException("chat stream cancelled"))
+        supervisorReviewJob = null
+        _supervisorStatusText.value = ""
         // nanoMuse: the background screen runs in a native worker, outside the shell process.
         // Stop only the run owned by this chat, including either side of a draft-id rename.
         linkedSetOf(activeSessionId, sessionId, realSessionId)
