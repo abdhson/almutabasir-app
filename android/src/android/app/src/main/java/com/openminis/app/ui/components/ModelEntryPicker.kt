@@ -73,6 +73,7 @@ import com.openminis.app.data.model.normalizeModalities
 enum class PickerModalityFilter {
     AUDIO_INPUT,
     AUDIO_OUTPUT,
+    TEXT_OUTPUT,
     // [T-android-vision-group] Vision scenario: only image-consuming entries
     // qualify. No System virtual entry — there is no on-device vision engine.
     IMAGE_INPUT;
@@ -80,6 +81,7 @@ enum class PickerModalityFilter {
     fun matches(model: LLMModel): Boolean = when (this) {
         AUDIO_INPUT -> model.hasAudioInput
         AUDIO_OUTPUT -> model.hasAudioOutput
+        TEXT_OUTPUT -> model.isTextOutput
         IMAGE_INPUT -> model.hasImageInput
     }
 
@@ -87,6 +89,7 @@ enum class PickerModalityFilter {
     fun systemEntries(): List<ModelEntry> = when (this) {
         AUDIO_INPUT -> listOf(SystemVoiceEntries.asrOnline, SystemVoiceEntries.asrOffline)
         AUDIO_OUTPUT -> listOf(SystemVoiceEntries.tts)
+        TEXT_OUTPUT -> emptyList()
         IMAGE_INPUT -> emptyList()
     }
 }
