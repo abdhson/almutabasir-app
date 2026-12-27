@@ -254,7 +254,9 @@ class GeminiProviderTest {
         val sseBody = buildString {
             appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}""")
             appendLine()
-            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":" world"}]}}],"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":2}}""")
+            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":" world"}]},"finishReason":"STOP"}]}""")
+            appendLine()
+            appendLine("""data: {"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":2}}""")
             appendLine()
         }
 
@@ -313,6 +315,8 @@ class GeminiProviderTest {
         val sseBody = buildString {
             appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}""")
             appendLine()
+            appendLine("""data: {"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}""")
+            appendLine()
         }
 
         server.enqueue(MockResponse().setBody(sseBody).setHeader("Content-Type", "text/event-stream"))
@@ -330,7 +334,7 @@ class GeminiProviderTest {
     @Test
     fun `streamMessage includes temperature in request`() = runBlocking {
         val sseBody = buildString {
-            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}""")
+            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}""")
             appendLine()
         }
         server.enqueue(MockResponse().setBody(sseBody).setHeader("Content-Type", "text/event-stream"))
@@ -347,7 +351,7 @@ class GeminiProviderTest {
     @Test
     fun `streamMessage parses usage metadata`() = runBlocking {
         val sseBody = buildString {
-            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"Hi"}]}}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":3}}""")
+            appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"Hi"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":3}}""")
             appendLine()
         }
 
