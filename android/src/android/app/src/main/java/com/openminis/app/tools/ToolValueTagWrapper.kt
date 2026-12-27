@@ -39,6 +39,18 @@ internal fun unwrapToolValueTag(raw: String): ToolValueTagResult {
     }
 }
 
+/**
+ * Unwrap a clearly outer transport envelope from free-text tool fields.
+ * Unlike path fields, literal or malformed value# markers inside ordinary text
+ * are data and must not be rejected or rewritten.
+ */
+internal fun unwrapToolTextValueTag(raw: String): String {
+    val balanced = BALANCED_VALUE_WRAPPER.matchEntire(raw)
+    if (balanced != null) return balanced.groupValues[2]
+    val openingPrefix = OPENING_TEXT_VALUE_PREFIX.find(raw) ?: return raw
+    return raw.substring(openingPrefix.range.last + 1)
+}
+
 private fun findNestedTag(value: String, outerHash: String): String? {
     val marker = VALUE_MARKER_PREFIX.find(value) ?: return null
     val tag = VALUE_TAG.matchAt(value, marker.range.first) ?: return "malformed_tag"
@@ -52,5 +64,6 @@ private val BALANCED_VALUE_WRAPPER = Regex(
     """^\s*<value#([0-9a-fA-F]+)>\r?\n?([\s\S]*?)\r?\n?</value#\1>\s*$""",
 )
 private val OPENING_VALUE_PREFIX = Regex("""^\s*<value#([0-9a-fA-F]+)>\r?\n?""")
+private val OPENING_TEXT_VALUE_PREFIX = Regex("""^\s*<value#([0-9a-fA-F]+)>\r?\n""")
 private val VALUE_MARKER_PREFIX = Regex("""</?value#""")
 private val VALUE_TAG = Regex("""(</?)value#([0-9a-fA-F]+)>""")

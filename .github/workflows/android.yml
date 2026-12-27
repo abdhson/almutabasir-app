@@ -135,9 +135,11 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
             --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
+            --tests 'com.openminis.app.util.*' \
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
             --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
             --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
+            --tests 'com.openminis.app.ui.chat.AttachmentMetadataXmlTest' \
             --tests 'com.openminis.app.ui.chat.ShellCommandValueWrapperTest' \
             --tests 'com.openminis.app.ui.chat.ModelSupervisorTest' \
             --tests 'com.openminis.app.ui.chat.ToolDetailPresentationTest' \

@@ -4,6 +4,7 @@ import android.content.Context
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
 import com.openminis.app.sandbox.PRootKernel
+import com.openminis.app.sandbox.SandboxPathContainment
 import io.github.nanomuse.sandbox.FeedSandboxScope
 import org.json.JSONObject
 import java.io.File
@@ -29,9 +30,20 @@ object FileReadTool {
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
         return try {
             val args = JSONObject(argsJson)
-            val path = args.optString("path", "")
             val toolTitle = args.optString("tool_title", NAME)
-            val offset = args.optInt("offset", 1).coerceAtLeast(1)
+            val path = when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
+                is ToolValueTagResult.Ready -> SandboxPathContainment.decodeUriPathOnce(pathValue.value)
+                is ToolValueTagResult.Rejected -> return ToolExecutionResult(
+                    "Error: path value wrapper rejected (${pathValue.reasonCode})",
+                    false,
+                    toolTitle = toolTitle,
+                )
+            }
+            val offset = try {
+                com.openminis.app.util.StrictJsonValues.optionalInt(args, "offset") ?: 1
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'offset' must be an integer", false, toolTitle = toolTitle)
+            }.coerceAtLeast(1)
             // T-FILEREAD-CAP: hard upper bound on returned content length.
             // Pre-cap, the agent could ask for `max_length=1_000_000` and we
             // would happily inline a 400 KB base64 image into a tool_result —
@@ -44,7 +56,13 @@ object FileReadTool {
             // full file size so it can paginate with offset/lines if needed.
             // iOS mirrors this cap in AIChatViewModel.executeFileRead.
             val MAX_LENGTH_HARD_CAP = 80_000
-            val maxLength = args.optInt("max_length", 15000).coerceAtMost(MAX_LENGTH_HARD_CAP)
+            val maxLength = try {
+                (com.openminis.app.util.StrictJsonValues.optionalInt(args, "max_length") ?: 15000)
+                    .also { if (it <= 0) throw IllegalArgumentException("max_length must be positive") }
+                    .coerceAtMost(MAX_LENGTH_HARD_CAP)
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'max_length' must be a positive integer", false, toolTitle = toolTitle)
+            }
             val direction = args.optString("direction", "head")
 
             if (path.isBlank()) {
@@ -70,7 +88,7 @@ object FileReadTool {
 
             // Binary detection: check first 8192 bytes for null bytes
             val isBinary = file.extension.lowercase() in setOf("apk", "zip") || file.inputStream().use { input ->
-                val buf = ByteArray(minOf(8192, size.toInt()))
+                val buf = ByteArray(minOf(8192L, size).toInt())
                 val read = input.read(buf)
                 if (read > 0) buf.take(read).any { it == 0.toByte() } else false
             }
@@ -85,7 +103,12 @@ object FileReadTool {
             val allLines = file.readLines()
             val totalLines = allLines.size
 
-            val requestedLines = if (args.has("lines")) args.optInt("lines") else null
+            val requestedLines = try {
+                com.openminis.app.util.StrictJsonValues.optionalInt(args, "lines")
+                    ?.also { if (it < 0) throw IllegalArgumentException("lines must not be negative") }
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'lines' must be a non-negative integer", false, toolTitle = toolTitle)
+            }
 
             val selectedLines = if (direction == "tail") {
                 val count = requestedLines ?: totalLines
@@ -94,7 +117,7 @@ object FileReadTool {
             } else {
                 val start = (offset - 1).coerceIn(0, totalLines)
                 val end = if (requestedLines != null) {
-                    (start + requestedLines).coerceAtMost(totalLines)
+                    (start.toLong() + requestedLines.toLong()).coerceAtMost(totalLines.toLong()).toInt()
                 } else {
                     totalLines
                 }

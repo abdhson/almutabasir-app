@@ -4,6 +4,7 @@ import android.content.Context
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
 import com.openminis.app.sandbox.PRootKernel
+import com.openminis.app.sandbox.SandboxPathContainment
 import io.github.nanomuse.sandbox.FeedSandboxScope
 import org.json.JSONObject
 
@@ -29,19 +30,34 @@ object FileWriteTool {
             val args = JSONObject(argsJson)
             val toolTitle = args.optString("tool_title", NAME)
             val path = when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
-                is ToolValueTagResult.Ready -> pathValue.value
+                is ToolValueTagResult.Ready -> SandboxPathContainment.decodeUriPathOnce(pathValue.value)
                 is ToolValueTagResult.Rejected -> return ToolExecutionResult(
                     "Error: path value wrapper rejected (${pathValue.reasonCode})",
                     false,
                     toolTitle = toolTitle,
                 )
             }
-            val content = args.optString("content", "")
-            val append = args.optBoolean("append", false)
-            val createDirs = args.optBoolean("create_dirs", false)
+            val content = unwrapToolTextValueTag(args.optString("content", ""))
+            val append = try {
+                com.openminis.app.util.StrictJsonValues.optionalBoolean(args, "append") ?: false
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'append' must be a boolean", false, toolTitle = toolTitle)
+            }
+            val createDirs = try {
+                com.openminis.app.util.StrictJsonValues.optionalBoolean(args, "create_dirs") ?: false
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'create_dirs' must be a boolean", false, toolTitle = toolTitle)
+            }
 
             if (path.isBlank()) {
                 return ToolExecutionResult("Error: 'path' is required", false, toolTitle = toolTitle)
+            }
+            if (path == "/tmp" || path.startsWith("/tmp/")) {
+                return ToolExecutionResult(
+                    "Error: /tmp is not available to file_write in this app sandbox; use /var/minis/workspace/ instead.",
+                    false,
+                    toolTitle = toolTitle,
+                )
             }
 
             // nanoMuse: Feed is an app-owned feedback record exposed through a disposable mirror.

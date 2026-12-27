@@ -120,6 +120,27 @@ internal object ModelSupervisor {
     private val readOnlyTools = setOf("file_read", "read_image", "memory_get")
     private val sideEffectTools = setOf("shell_execute", "file_write", "file_edit", "browser_use", "memory_write")
 
+    /** Build a safe textual request for supervisor review; attachment bytes are never copied. */
+    fun userRequestText(message: LLMMessage): String = buildList {
+        message.content.takeIf(String::isNotBlank)?.let(::add)
+        message.contentParts.filterIsInstance<AgentContentPart.Text>()
+            .map { it.text }.filter(String::isNotBlank).forEach { add(it) }
+        message.imageParts.forEach { image ->
+            add(image.linuxPath?.let { "مرفق صورة (مسار آمن: $it؛ البايتات غير ممررة للمشرف)" }
+                ?: "مرفق صورة (البايتات غير ممررة للمشرف)")
+        }
+        message.audioParts.forEach { audio -> add("مرفق صوت بصيغة ${sanitizeAndTrim(audio.format, 30)}؛ البايتات غير ممررة للمشرف") }
+        message.contentParts.filterIsInstance<AgentContentPart.ImageData>().forEach { image ->
+            add(image.linuxPath?.let { "مرفق صورة (مسار آمن: $it؛ البايتات غير ممررة للمشرف)" }
+                ?: "مرفق صورة (البايتات غير ممررة للمشرف)")
+        }
+    }.joinToString("\n").ifBlank { "طلب مستخدم بلا نص قابل للعرض" }
+
+    /** Indices of only the current turn's rejected text/thinking draft blocks. */
+    fun rejectedDraftBlockIndices(blockKinds: List<String>, turnStartIndex: Int): List<Int> =
+        (turnStartIndex.coerceIn(0, blockKinds.size) until blockKinds.size)
+            .filter { blockKinds[it] == "text" || blockKinds[it] == "thinking" }
+
     /** OFF returns before either supplier runs, so no provider or context snapshot is created. */
     suspend fun checkWhenEnabled(
         enabled: Boolean,

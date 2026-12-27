@@ -9,6 +9,7 @@ import com.openminis.app.sandbox.NativeOffloadHandler
 import com.openminis.app.sandbox.NativeOffloadRequest
 import com.openminis.app.sandbox.NativeOffloadResult
 import com.openminis.app.sandbox.PRootKernel
+import com.openminis.app.util.StrictJsonValues
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -139,22 +140,22 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
         args.get("url")?.let { obj.put("url", it) }
         args.get("selector")?.let { obj.put("selector", it) }
         args.get("text")?.let { obj.put("text", it) }
-        args.getInt("coordinate-x", "coordinate_x", "x")?.let { obj.put("coordinate_x", it) }
-        args.getInt("coordinate-y", "coordinate_y", "y")?.let { obj.put("coordinate_y", it) }
+        strictIntOption(args, "coordinate-x", "coordinate_x", "x")?.let { obj.put("coordinate_x", it) }
+        strictIntOption(args, "coordinate-y", "coordinate_y", "y")?.let { obj.put("coordinate_y", it) }
         args.get("direction")?.let { obj.put("direction", it) }
-        args.getInt("amount")?.let { obj.put("amount", it) }
+        strictIntOption(args, "amount")?.let { obj.put("amount", it) }
         args.get("script")?.let { obj.put("script", it) }
         args.get("user-agent", "user_agent", "ua")?.let { obj.put("user_agent", it) }
-        args.getInt("max-depth", "max_depth")?.let { obj.put("max_depth", it) }
-        args.getInt("tab-id", "tab_id")?.let { obj.put("tab_id", it) }
+        strictIntOption(args, "max-depth", "max_depth")?.let { obj.put("max_depth", it) }
+        strictIntOption(args, "tab-id", "tab_id")?.let { obj.put("tab_id", it) }
         // set_viewport parameters
-        args.getInt("width")?.let { obj.put("viewport_width", it) }
-        args.getInt("height")?.let { obj.put("viewport_height", it) }
+        strictIntOption(args, "width")?.let { obj.put("viewport_width", it) }
+        strictIntOption(args, "height")?.let { obj.put("viewport_height", it) }
         if (args.hasFlag("reset")) obj.put("reset", true)
         // get_cookies / scroll_and_collect parameters
         args.get("item-selector", "item_selector")?.let { obj.put("item_selector", it) }
-        args.getInt("scroll-count", "scroll_count")?.let { obj.put("scroll_count", it) }
-        args.getInt("timeout")?.let { obj.put("timeout", it) }
+        strictIntOption(args, "scroll-count", "scroll_count")?.let { obj.put("scroll_count", it) }
+        strictIntOption(args, "timeout")?.let { obj.put("timeout", it) }
         if (args.hasFlag("fuzzy")) obj.put("fuzzy", true)
         args.get("keywords")?.let { raw ->
             // Comma- or whitespace-separated list.
@@ -195,6 +196,11 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
             obj.put("cookies", arr)
         }
         return obj
+    }
+
+    private fun strictIntOption(args: OffloadArgs, vararg names: String): Int? {
+        val raw = args.get(*names) ?: return null
+        return StrictJsonValues.parseIntegerText(names.first(), raw)
     }
 
     /**

@@ -388,7 +388,9 @@ class ChatViewModel(
             val invalidIntegers = toolDef.parameters.entries.mapNotNull { (field, param) ->
                 if (!param.type.equals("integer", ignoreCase = true) || !args.has(field)) return@mapNotNull null
                 val raw = args.opt(field)
-                if (isPreflightIntegerValue(raw)) return@mapNotNull null
+                if (runCatching { com.openminis.app.util.StrictJsonValues.optionalInt(args, field) }.isSuccess) {
+                    return@mapNotNull null
+                }
                 val wrapperReason = (raw as? String)?.let {
                     (com.openminis.app.tools.unwrapToolValueTag(it) as? com.openminis.app.tools.ToolValueTagResult.Rejected)
                         ?.reasonCode
@@ -400,17 +402,15 @@ class ChatViewModel(
             if (invalidIntegers.isNotEmpty()) {
                 return "Tool '$name' parameter(s) must be integer: ${invalidIntegers.joinToString(", ")}."
             }
-            return null
-        }
-
-        private fun isPreflightIntegerValue(value: Any?): Boolean {
-            if (value !is Number) return false
-            return try {
-                java.math.BigDecimal(value.toString()).intValueExact()
-                true
-            } catch (_: Exception) {
-                false
+            val invalidBooleans = toolDef.parameters.entries.mapNotNull { (field, param) ->
+                if (!param.type.equals("boolean", ignoreCase = true) || !args.has(field)) return@mapNotNull null
+                runCatching { com.openminis.app.util.StrictJsonValues.optionalBoolean(args, field) }
+                    .fold(onSuccess = { null }, onFailure = { "$field (received ${describePreflightValue(args.opt(field))})" })
             }
+            if (invalidBooleans.isNotEmpty()) {
+                return "Tool '$name' parameter(s) must be boolean: ${invalidBooleans.joinToString(", ")}."
+            }
+            return null
         }
 
         private fun describePreflightValue(value: Any?): String = when {
@@ -8138,7 +8138,7 @@ class ChatViewModel(
         agentTurns@ for (turn in 0 until MAX_AGENT_TURNS) {
             if (_supervisorEnabled.value) {
                 val latestUserMessage = agentHistory.lastOrNull {
-                    it.role == LLMMessage.Role.USER && it.content.isNotBlank()
+                    it.role == LLMMessage.Role.USER && (it.content.isNotBlank() || it.contentParts.isNotEmpty())
                 }
                 val identity = latestUserMessage?.let {
                     it.dbMessageId?.toString() ?: "${it.content.hashCode()}:${System.identityHashCode(it)}"
@@ -8146,7 +8146,7 @@ class ChatViewModel(
                 if (identity != supervisorTaskToken) {
                     supervisorTaskToken = identity
                     supervisorSessionState = SupervisorSessionState().also { it.beginTask(identity) }
-                    supervisorUserRequest = latestUserMessage?.content.orEmpty()
+                    supervisorUserRequest = latestUserMessage?.let { ModelSupervisor.userRequestText(it) }.orEmpty()
                     supervisorExecutedTools = mutableListOf()
                     supervisorExecutedSummary = mutableListOf()
                     ephemeralSupervisorSystemPrompt = null
@@ -8705,7 +8705,7 @@ class ChatViewModel(
                         // the downstream tool-result join all key on the
                         // same value (matches the rename applied at start).
                         val toolCompleteId = dedupeToolCompleteId(chunk.id)
-                        android.util.Log.d("ToolChain[VM]", "[turn=$turn] ToolCallComplete id=$toolCompleteId name=${chunk.name} args=${chunk.args.toString().take(300)}")
+                        android.util.Log.d("ToolChain[VM]", "[turn=$turn] ToolCallComplete id=$toolCompleteId name=${chunk.name} argsChars=${chunk.args.toString().length}")
                         toolCalls.add(Triple(toolCompleteId, chunk.name, chunk.args))
                         // [T-android-gemini3-thoughtsig / #179] Stash the Gemini
                         // 3.x thought signature keyed by the (deduped) tool call id.
@@ -9144,6 +9144,12 @@ class ChatViewModel(
                                 accumulatedText = if (accumulatedText.endsWith(turnText)) {
                                     accumulatedText.dropLast(turnText.length)
                                 } else accumulatedText
+                                ModelSupervisor.rejectedDraftBlockIndices(
+                                    allToolBlocks.map { it.kind },
+                                    turnStartBlockIndex,
+                                ).asReversed().forEach { index ->
+                                    if (index in allToolBlocks.indices) allToolBlocks.removeAt(index)
+                                }
                                 ephemeralSupervisorSystemPrompt = ModelSupervisor.redirectSystemPrompt(
                                     decision.reason,
                                     decision.directive.orEmpty(),
@@ -9300,13 +9306,13 @@ class ChatViewModel(
             if (_supervisorEnabled.value) {
                 if (supervisorSessionState == null) {
                     val latestUserMessage = agentHistory.lastOrNull {
-                        it.role == LLMMessage.Role.USER && it.content.isNotBlank()
+                        it.role == LLMMessage.Role.USER && (it.content.isNotBlank() || it.contentParts.isNotEmpty())
                     }
                     val identity = latestUserMessage?.let {
                         it.dbMessageId?.toString() ?: "${it.content.hashCode()}:${System.identityHashCode(it)}"
                     } ?: "empty-user-turn:${System.identityHashCode(agentHistory)}"
                     supervisorTaskToken = identity
-                    supervisorUserRequest = latestUserMessage?.content.orEmpty()
+                    supervisorUserRequest = latestUserMessage?.let { ModelSupervisor.userRequestText(it) }.orEmpty()
                     supervisorExecutedTools = mutableListOf()
                     supervisorExecutedSummary = mutableListOf()
                     supervisorSessionState = SupervisorSessionState().also { it.beginTask(identity) }
@@ -9420,7 +9426,7 @@ class ChatViewModel(
                         "ToolPreflight",
                         "[ToolRepair] REPAIRED tool=$name id=$id strategies=[${repairs.joinToString(", ")}] " +
                             "argsKeys=[${args.keys().asSequence().toList().sorted().joinToString(",")}] " +
-                            "rawTail=<<<${toolInputChunkRings[id]?.lastOrNull()?.take(500) ?: ""}>>>"
+                            "rawTailChars=${toolInputChunkRings[id]?.lastOrNull()?.length ?: 0}"
                     )
                 }
                 // [T-truncated-args-visibility #119] Non-null when THIS call's
@@ -9441,7 +9447,7 @@ class ChatViewModel(
                     val path = args.optString("path", "").ifBlank { args.optString("file_path", "") }
                     AppLogger.warning(
                         "ToolPreflight",
-                        "[ToolRepair] REFUSED truncated write tool=$name id=$id strategy=$truncationRepairTag path=$path"
+                        "[ToolRepair] REFUSED truncated write tool=$name id=$id strategy=$truncationRepairTag pathChars=${path.length}"
                     )
                     val modelMessage = buildString {
                         append("Error: This call was NOT executed. Its argument stream was truncated ")
@@ -9528,17 +9534,37 @@ class ChatViewModel(
                 val preflightError = preflightValidateToolCall(name, args, agentTools)
                 if (preflightError != null) {
                     val chunkRing: List<String> = toolInputChunkRings.remove(id) ?: emptyList()
+                    if (name == "shell_execute" && args.has("timeout")) {
+                        val timeoutValue = args.opt("timeout")
+                        val timeoutType = when {
+                            timeoutValue === JSONObject.NULL -> "null"
+                            timeoutValue is Number -> "number"
+                            timeoutValue is Boolean -> "boolean"
+                            timeoutValue is String -> "string"
+                            else -> "other"
+                        }
+                        val timeoutForm = if (timeoutValue is String) {
+                            when (val unwrapped = com.openminis.app.tools.unwrapToolValueTag(timeoutValue)) {
+                                is com.openminis.app.tools.ToolValueTagResult.Rejected -> "wrapper_${unwrapped.reasonCode}"
+                                is com.openminis.app.tools.ToolValueTagResult.Ready ->
+                                    if (unwrapped.value.matches(Regex("-?(?:0|[1-9][0-9]*)"))) "decimal_integer_string" else "non_integer_string"
+                            }
+                        } else "not_string"
+                        AppLogger.warning(
+                            "ToolPreflight",
+                            "shell_execute timeout validation diagnostic: jsonType=$timeoutType form=$timeoutForm rawChars=${(timeoutValue as? String)?.length ?: 0}",
+                        )
+                    }
                     AppLogger.warning(
                         "ToolPreflight",
                         "BLOCKED tool=$name id=$id reason=\"$preflightError\" " +
                             "argsKeys=[${args.keys().asSequence().toList().sorted().joinToString(",")}] " +
-                            "chunkCount=${chunkRing.size} " +
-                            "lastChunk=<<<${chunkRing.lastOrNull()?.take(500) ?: ""}>>>"
+                            "chunkCount=${chunkRing.size} rawTailChars=${chunkRing.lastOrNull()?.length ?: 0}"
                     )
                     chunkRing.forEachIndexed { i, snap ->
                         AppLogger.warning(
                             "ToolPreflight",
-                            "  chunk[$i] bytes=${snap.toByteArray(Charsets.UTF_8).size} raw=<<<${snap.take(500)}>>>"
+                            "  chunk[$i] bytes=${snap.toByteArray(Charsets.UTF_8).size} content=redacted"
                         )
                     }
                     val uiMessage = preflightUiSummary(preflightError)
@@ -9567,9 +9593,9 @@ class ChatViewModel(
                     continue
                 }
 
-                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name args=${argsStr.take(200)}")
+                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name argsChars=${argsStr.length} argCount=${args.length()}")
                 val result = executeTool(name, argsStr, id, allToolBlocks, assistantId, accumulatedText)
-                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} title=${result.toolTitle} outputLen=${result.output.length} output=${result.output.take(200)}")
+                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} outputLen=${result.output.length}")
 
                 // Record post-execution. WARNING text is appended to the tool
                 // result so the model sees it on its next turn. No block here —
@@ -9635,7 +9661,7 @@ class ChatViewModel(
                         else -> com.openminis.app.service.ToolOutcome.Unknown
                     }
                     SessionActivityTracker.clearToolRunning(toolOutcome, sessionId = activeSessionId)
-                    android.util.Log.d("ToolChain[VM]", "[turn=$turn] block[$blockIdx] status→$finalStatus title=${result.toolTitle} contentLen=${finalContent.length}")
+                    android.util.Log.d("ToolChain[VM]", "[turn=$turn] block[$blockIdx] status→$finalStatus titleChars=${result.toolTitle.length} contentLen=${finalContent.length}")
                     allToolBlocks[blockIdx] = allToolBlocks[blockIdx].copy(
                         toolStatus = finalStatus,
                         handsRunId = io.github.nanomuse.hands.HandsReplay.receiptId(name, argsStr, result.output), // nanoMuse
@@ -10154,8 +10180,18 @@ class ChatViewModel(
         return try {
             val args = JSONObject(argsJson)
             var command = args.optString("command", "")
-            val timeoutSec = args.optInt("timeout", 900).coerceIn(1, 900)
-            val delaySec = args.optInt("delay", 0).coerceAtLeast(0)
+            val rawTimeout = try {
+                com.openminis.app.util.StrictJsonValues.optionalInt(args, "timeout") ?: 900
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'timeout' must be an integer", false)
+            }
+            val rawDelay = try {
+                com.openminis.app.util.StrictJsonValues.optionalInt(args, "delay") ?: 0
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'delay' must be an integer", false)
+            }
+            val timeoutSec = rawTimeout.coerceIn(1, 900)
+            val delaySec = rawDelay.coerceAtLeast(0)
             val toolTitle = args.optString("tool_title", "shell_execute")
 
             if (command.isBlank()) {
@@ -10241,7 +10277,7 @@ class ChatViewModel(
             // every shell runs in a directory that survives VM recreation.
             val dispatchSessionId = activeSessionId
             android.util.Log.w("ShellExecDiag",
-                "executeShell dispatch=$dispatchSessionId rawSessionId=$sessionId realSessionId=$realSessionId isDraft=$isDraft cmd=${command.take(120).replace('\n', ' ')}")
+                "executeShell dispatch=$dispatchSessionId rawSessionId=$sessionId realSessionId=$realSessionId isDraft=$isDraft commandLength=${command.length}")
             // [T-bash-on-demand] Detect busybox-ash-incompatible bash syntax and,
             // if found, transparently install + switch to bash. Install time is
             // NOT charged against the command timeout (OnDemandBash has its own
@@ -10291,13 +10327,17 @@ class ChatViewModel(
                     // (nothing visible afterwards) are dropped so the tool
                     // output doesn't grow blank rows.
                     val (cleanedLine, capturedUrls) = MinisUrlMarker.extract(rawLine)
-                    for (raw in capturedUrls) MinisOpenUrlBroker.offer(raw)
+                    for (raw in capturedUrls) {
+                        val safeUrl = com.openminis.app.data.EnvVarRedactor.redactContentIfEnabled(raw).first
+                        MinisOpenUrlBroker.offer(safeUrl)
+                    }
                     if (cleanedLine.isEmpty() && rawLine.isNotEmpty()) return@lc
 
+                    val displayLine = com.openminis.app.data.EnvVarRedactor.redactContentIfEnabled(cleanedLine).first
                     val idx = toolBlocks.indexOfFirst { it.id == toolId }
                     if (idx >= 0) {
                         val current = toolBlocks[idx].content
-                        val updated = if (current.isEmpty()) cleanedLine else "$current\n$cleanedLine"
+                        val updated = if (current.isEmpty()) displayLine else "$current\n$displayLine"
                         // Keep last 50 lines for display
                         val trimmed = updated.lines().takeLast(50).joinToString("\n")
                         toolBlocks[idx] = toolBlocks[idx].copy(content = trimmed)
@@ -10330,19 +10370,17 @@ class ChatViewModel(
             // broker any URLs that only appeared there (defensive — handles
             // executors that don't fire lineCallback for every line).
             val (cleanedOutput, oneShotUrls) = MinisUrlMarker.extract(result.output)
-            for (raw in oneShotUrls) MinisOpenUrlBroker.offer(raw)
+            for (raw in oneShotUrls) {
+                val safeUrl = com.openminis.app.data.EnvVarRedactor.redactContentIfEnabled(raw).first
+                MinisOpenUrlBroker.offer(safeUrl)
+            }
             val output = if (cleanedOutput.isBlank()) "(no output)" else cleanedOutput
-            val exitInfo = if (result.exitCode != 0) " (exit code ${result.exitCode})" else ""
-            // Exit code 124 is the BusyBox/GNU timeout-utility convention for
-            // a command that exceeded its budget. PersistentShell returns this
-            // when its `withTimeoutOrNull(timeout)` wrapper fires.
-            val timedOut = result.exitCode == 124
+            val exitInfo = if (result.exitCode != 0 && !result.timedOut) " (exit code ${result.exitCode})" else ""
+            val timedOut = result.timedOut
 
-            // Redact env-var values that leaked into the captured output
-            // before the model sees them. No-op when Privacy Mode is OFF.
-            // Done after exitInfo is appended so the suffix can't accidentally
-            // contain a secret that escaped masking. The user-visible streamed
-            // content (toolBlocks above) is intentionally left unmasked.
+            // Redact env-var values before the model sees the captured output.
+            // No-op when Privacy Mode is OFF. The live UI stream is independently
+            // redacted before each line is published above.
             val finalOutput = "$output$exitInfo"
             val (redactedOut, redactHits) = com.openminis.app.data.EnvVarRedactor.redactIfEnabled(finalOutput)
             if (redactHits > 0) {
@@ -10363,7 +10401,7 @@ class ChatViewModel(
 
             ToolExecutionResult(
                 output = nmNotice?.let { "$withReminder\n\n$it" } ?: withReminder, // nanoMuse: install notice
-                success = result.exitCode == 0,
+                success = result.exitCode == 0 && !timedOut,
                 toolTitle = toolTitle,
                 timedOut = timedOut,
             )
@@ -11350,7 +11388,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             "minis-sessions/$sessionId/attachments/uploads",
         ).apply { mkdirs() }
         // Metadata captured per attachment for the <user-attached-files> XML.
-        data class UploadMeta(val linuxPath: String, val size: Long, val modifiedIso: String)
+        data class UploadMeta(val originalName: String, val linuxPath: String, val size: Long, val modifiedIso: String)
         val metas = mutableListOf<UploadMeta>()
         val nowMs = System.currentTimeMillis()
         val isoFormatter = java.text.SimpleDateFormat(
@@ -11412,7 +11450,12 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 val linuxPath = if (uploadOk) "/var/minis/attachments/uploads/$safeName" else null
                 if (linuxPath != null) {
                     imageUploadPaths.add(linuxPath)
-                    metas.add(UploadMeta(linuxPath = linuxPath, size = rawBytes.size.toLong(), modifiedIso = nowStr))
+                    metas.add(UploadMeta(
+                        originalName = attachment.fileName,
+                        linuxPath = linuxPath,
+                        size = rawBytes.size.toLong(),
+                        modifiedIso = nowStr,
+                    ))
                 }
 
                 imageParts.add(LLMMessage.ImagePart(inferenceBytes, attachment.mimeType, linuxPath = linuxPath))
@@ -11472,7 +11515,12 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             }
 
             val linuxPath = "/var/minis/attachments/uploads/$safeName"
-            metas.add(UploadMeta(linuxPath = linuxPath, size = dest.length(), modifiedIso = nowStr))
+            metas.add(UploadMeta(
+                originalName = attachment.fileName,
+                linuxPath = linuxPath,
+                size = dest.length(),
+                modifiedIso = nowStr,
+            ))
         }
 
         // T-imgsize: byte-level budget enforcement. The resizeImageBytes pass
@@ -11519,14 +11567,16 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             append("<user-attached-files>\n")
             for (m in metas) {
                 val urlPath = m.linuxPath.removePrefix("/var/minis/")
-                append("  <file path=\"")
-                append(m.linuxPath)
+                append("  <file name=\"")
+                append(AttachmentMetadataXml.escapeAttribute(m.originalName))
+                append("\" path=\"")
+                append(AttachmentMetadataXml.escapeAttribute(m.linuxPath))
                 append("\" url=\"minis://")
-                append(urlPath)
+                append(AttachmentMetadataXml.escapeAttribute(urlPath))
                 append("\" size=\"")
                 append(m.size)
                 append("\" modified=\"")
-                append(m.modifiedIso)
+                append(AttachmentMetadataXml.escapeAttribute(m.modifiedIso))
                 append("\" />\n")
             }
             append("</user-attached-files>")

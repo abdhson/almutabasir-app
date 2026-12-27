@@ -10,10 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * Persists the user's "Privacy Mode" preference for shell-execute output.
  *
  * When enabled, [EnvVarRedactor] masks any environment variable value
- * that appears verbatim in a shell tool's stdout/stderr before that
- * text is fed back to the model. The user still sees the unmasked
- * output in chat; only the bytes flowing into the agent's context are
- * rewritten.
+ * that appears verbatim in a shell tool's stdout/stderr before it is
+ * streamed to chat or fed back to the model.
  *
  * Default OFF — opt-in to avoid surprising users who rely on echoing
  * values back during debugging.

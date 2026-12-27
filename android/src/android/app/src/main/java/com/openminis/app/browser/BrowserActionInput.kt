@@ -1,5 +1,6 @@
 package com.openminis.app.browser
 
+import com.openminis.app.util.StrictJsonValues
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -45,7 +46,9 @@ data class BrowserActionInput(
     val cookies: List<Map<String, Any?>>? = null,
 ) {
     companion object {
-        private val malformedValuePrefix = Regex("^<value#[0-9a-fA-F]+>")
+        // Marker repair is intentionally limited to the browser action enum;
+        // values in all other fields are parsed strictly without marker repair.
+        private val malformedActionValuePrefix = Regex("^<value#[0-9a-fA-F]+>")
 
         fun parse(json: String): BrowserActionInput? {
             return try {
@@ -57,26 +60,26 @@ data class BrowserActionInput(
                     url = obj.optString("url").ifEmpty { null },
                     selector = obj.optString("selector").ifEmpty { null },
                     text = obj.optString("text").ifEmpty { null },
-                    coordinateX = if (obj.has("coordinate_x")) obj.optInt("coordinate_x") else null,
-                    coordinateY = if (obj.has("coordinate_y")) obj.optInt("coordinate_y") else null,
+                    coordinateX = StrictJsonValues.optionalInt(obj, "coordinate_x"),
+                    coordinateY = StrictJsonValues.optionalInt(obj, "coordinate_y"),
                     direction = obj.optString("direction").ifEmpty { null }?.let { ScrollDirection.fromString(it) },
-                    amount = if (obj.has("amount")) obj.optInt("amount") else null,
+                    amount = StrictJsonValues.optionalInt(obj, "amount"),
                     script = obj.optString("script").ifEmpty { null },
                     userAgent = obj.optString("user_agent").ifEmpty { null }?.let { UserAgentProfile.fromString(it) },
-                    maxDepth = if (obj.has("max_depth")) obj.optInt("max_depth") else null,
-                    tabId = if (obj.has("tab_id")) obj.optInt("tab_id") else null,
-                    viewportWidth = if (obj.has("viewport_width")) obj.optInt("viewport_width") else null,
-                    viewportHeight = if (obj.has("viewport_height")) obj.optInt("viewport_height") else null,
-                    reset = obj.optBoolean("reset", false),
+                    maxDepth = StrictJsonValues.optionalInt(obj, "max_depth"),
+                    tabId = StrictJsonValues.optionalInt(obj, "tab_id"),
+                    viewportWidth = StrictJsonValues.optionalInt(obj, "viewport_width"),
+                    viewportHeight = StrictJsonValues.optionalInt(obj, "viewport_height"),
+                    reset = StrictJsonValues.optionalBoolean(obj, "reset") ?: false,
                     keywords = obj.optJSONArray("keywords")?.let { arr ->
                         (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
                             .takeIf { it.isNotEmpty() }
                     },
-                    fuzzy = obj.optBoolean("fuzzy", false),
+                    fuzzy = StrictJsonValues.optionalBoolean(obj, "fuzzy") ?: false,
                     itemSelector = obj.optString("item_selector").ifEmpty { null },
-                    scrollCount = if (obj.has("scroll_count")) obj.optInt("scroll_count") else null,
-                    timeoutMs = if (obj.has("timeout")) obj.optInt("timeout") else null,
-                    fullPage = obj.optBoolean("full_page", false),
+                    scrollCount = StrictJsonValues.optionalInt(obj, "scroll_count"),
+                    timeoutMs = StrictJsonValues.optionalInt(obj, "timeout"),
+                    fullPage = StrictJsonValues.optionalBoolean(obj, "full_page") ?: false,
                     cookies = parseCookies(obj),
                 )
             } catch (_: Exception) {
@@ -94,7 +97,7 @@ data class BrowserActionInput(
             val direct = raw.trim()
             BrowserAction.fromString(direct)?.let { return it }
 
-            val withoutMarker = malformedValuePrefix.replaceFirst(direct, "")
+            val withoutMarker = malformedActionValuePrefix.replaceFirst(direct, "")
             if (withoutMarker == direct) return null
 
             val candidate = withoutMarker.trimStart()

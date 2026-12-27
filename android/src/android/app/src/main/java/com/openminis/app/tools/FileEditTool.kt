@@ -4,6 +4,7 @@ import android.content.Context
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
 import com.openminis.app.sandbox.PRootKernel
+import com.openminis.app.sandbox.SandboxPathContainment
 import io.github.nanomuse.sandbox.FeedSandboxScope
 import org.json.JSONObject
 
@@ -29,16 +30,20 @@ object FileEditTool {
             val args = JSONObject(argsJson)
             val toolTitle = args.optString("tool_title", NAME)
             val path = when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
-                is ToolValueTagResult.Ready -> pathValue.value
+                is ToolValueTagResult.Ready -> SandboxPathContainment.decodeUriPathOnce(pathValue.value)
                 is ToolValueTagResult.Rejected -> return ToolExecutionResult(
                     "Error: path value wrapper rejected (${pathValue.reasonCode})",
                     false,
                     toolTitle = toolTitle,
                 )
             }
-            val oldString = args.optString("old_string", "")
-            val newString = args.optString("new_string", "")
-            val replaceAll = args.optBoolean("replace_all", false)
+            val oldString = unwrapToolTextValueTag(args.optString("old_string", ""))
+            val newString = unwrapToolTextValueTag(args.optString("new_string", ""))
+            val replaceAll = try {
+                com.openminis.app.util.StrictJsonValues.optionalBoolean(args, "replace_all") ?: false
+            } catch (_: IllegalArgumentException) {
+                return ToolExecutionResult("Error: 'replace_all' must be a boolean", false, toolTitle = toolTitle)
+            }
 
             if (path.isBlank()) {
                 return ToolExecutionResult("Error: 'path' is required", false, toolTitle = toolTitle)

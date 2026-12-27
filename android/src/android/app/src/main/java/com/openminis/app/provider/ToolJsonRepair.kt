@@ -3,6 +3,7 @@ package com.openminis.app.provider
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.tools.ToolValueTagResult
 import com.openminis.app.tools.unwrapToolValueTag
+import com.openminis.app.util.StrictJsonValues
 import org.json.JSONObject
 
 /**
@@ -17,8 +18,8 @@ import org.json.JSONObject
  *
  * 1. Truncation repair — if [args] is empty but [rawTail] looks like a JSON object
  *    that just got cut, retry parsing with a small set of closure suffixes appended.
- * 2. Type coercion — for required non-integer fields, coerce non-strings via
- *    `toString()` so the downstream preflight check has something usable.
+ * 2. Type coercion — for required schema fields typed `string` only, coerce
+ *    non-strings via `toString()`; preserve Boolean and other typed values.
  * 3. Fuzzy field-name match — for each missing required field, look for a sibling key
  *    whose Levenshtein distance is exactly 1 and rename it. Catches one-off typos
  *    like `comand` → `command`.
@@ -64,13 +65,12 @@ object ToolJsonRepair {
             }
         }
 
-        // Strategy 2: type coercion on required non-integer fields. Integer
-        // schema values must retain their JSON type; stringify/parse-back could
-        // accidentally turn a fractional or otherwise invalid value into a
-        // seemingly valid one.
+        // Strategy 2: type coercion on required string fields only. Other
+        // schema types (notably Boolean) must retain their JSON type so strict
+        // preflight can validate them instead of silently rewriting them.
         for (field in toolDef.required) {
             if (!args.has(field)) continue
-            if (toolDef.parameters[field]?.type.equals("integer", ignoreCase = true)) continue
+            if (!toolDef.parameters[field]?.type.equals("string", ignoreCase = true)) continue
             val raw = args.opt(field) ?: continue
             if (raw is String) continue
             if (raw === JSONObject.NULL) continue
@@ -109,17 +109,12 @@ object ToolJsonRepair {
                 is ToolValueTagResult.Ready -> parsed.value
                 is ToolValueTagResult.Rejected -> continue
             }
-            val integer = value.toStrictIntOrNull() ?: continue
+            val integer = runCatching { StrictJsonValues.parseIntegerText(field, value) }.getOrNull() ?: continue
             args.put(field, integer)
             repairs.add("integer-coerce:$field")
         }
 
         return repairs
-    }
-
-    private fun String.toStrictIntOrNull(): Int? {
-        if (!matches(Regex("-?(?:0|[1-9][0-9]*)"))) return null
-        return toIntOrNull()
     }
 
     private fun tryParseObject(s: String): JSONObject? = try {

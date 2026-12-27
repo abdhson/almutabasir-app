@@ -14,6 +14,13 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
+/** Explicit outcome returned by a persistent-shell command. */
+internal data class PersistentShellCommandResult(
+    val output: String,
+    val exitCode: Int,
+    val timedOut: Boolean = false,
+)
+
 /** Result of scanning one shell output chunk for a complete command marker. */
 internal data class PersistentShellMarkerScan(
     val output: String,
@@ -99,10 +106,32 @@ class PersistentShell(
 
     private class CommandCallback(
         val marker: String,
-        val output: StringBuilder = StringBuilder(),
         val lineCallback: ((String) -> Unit)?,
         var onComplete: ((String, Int) -> Unit)? = null,
-    )
+    ) {
+        private val outputLock = Any()
+        private val output = StringBuilder()
+        private var markerCarry = ""
+        private var active = true
+
+        fun scan(chunk: String): PersistentShellMarkerScan? = synchronized(outputLock) {
+            if (!active) return@synchronized null
+            val result = scanPersistentShellMarker(markerCarry, chunk, marker)
+            markerCarry = result.carry
+            output.append(result.output)
+            if (result.exitCode != null) {
+                markerCarry = ""
+                active = false
+            }
+            result
+        }
+
+        /** Close against later reader writes and snapshot output accumulated so far. */
+        fun closeAndSnapshot(includeCarry: Boolean = true): String = synchronized(outputLock) {
+            active = false
+            output.toString() + if (includeCarry) markerCarry else ""
+        }
+    }
 
     /**
      * Ensure the persistent shell process is running.
@@ -251,11 +280,10 @@ class PersistentShell(
         val debugOffload = com.openminis.app.BuildConfig.DEBUG
 
         val processBuilder = ProcessBuilder(cmd)
-        // In debug builds we want proot's native_offload stderr logs in
-        // logcat, not merged into shell stdout (which would break the
-        // __MINIS_DONE__ marker detection). Release keeps the original
-        // merged behavior so no stderr output is lost silently.
-        processBuilder.redirectErrorStream(!debugOffload)
+        // Keep the captured command-output contract identical in debug and
+        // release: stderr must reach the reader so the end marker is observed
+        // and callers receive stderr as part of the command result.
+        processBuilder.redirectErrorStream(true)
 
         val env = processBuilder.environment()
         env["PROOT_TMP_DIR"] = PRootKernel.getProotTmpDir(context).absolutePath
@@ -303,19 +331,6 @@ class PersistentShell(
             start()
         }
 
-        // In debug, drain stderr separately into logcat.
-        if (debugOffload) {
-            Thread({
-                val br = p.errorStream.bufferedReader(StandardCharsets.UTF_8)
-                try {
-                    for (line in br.lineSequence()) Log.d("PRootStderr", line)
-                } catch (_: Exception) {}
-            }, "PersistentShell-stderr").apply {
-                isDaemon = true
-                start()
-            }
-        }
-
         // Wait briefly for shell to initialize
         try {
             Thread.sleep(200)
@@ -345,9 +360,9 @@ class PersistentShell(
     /**
      * [T-android-shell-death-diagnosability] Captured shell output for
      * premature-death reporting, including chunks that arrive with no pending
-     * callback — which readLoop previously discarded outright. In release
-     * builds stderr is merged into stdout (redirectErrorStream), so proot's
-     * dying words land exactly in that discarded window.
+     * callback — which readLoop previously discarded outright. Stderr is
+     * merged into stdout in every build, so proot's dying words land exactly
+     * in that discarded window.
      *
      * HEAD + rolling TAIL, not tail-only. The first crDroid field log proved
      * tail-only insufficient: proot prints its one-line cause FIRST ("proot
@@ -400,8 +415,6 @@ class PersistentShell(
         try {
             val buffer = ByteArray(4096)
             val stream = p.inputStream
-            var markerCarry = ""
-            var carryMarker: String? = null
             while (true) {
                 val n = stream.read(buffer)
                 if (n < 0) break
@@ -412,27 +425,16 @@ class PersistentShell(
                 if (cb != null) {
                     // Preserve a bounded overlap so a marker split across two
                     // stream reads is found and never leaks into command output.
-                    if (carryMarker != cb.marker) {
-                        markerCarry = ""
-                        carryMarker = cb.marker
-                    }
-                    val scan = scanPersistentShellMarker(markerCarry, text, cb.marker)
-                    markerCarry = scan.carry
-                    cb.output.append(scan.output)
+                    val scan = cb.scan(text) ?: continue
                     if (cb.lineCallback != null && scan.output.isNotEmpty()) {
                         feedLines(scan.output, cb.lineCallback)
                     }
 
                     if (scan.exitCode != null) {
                         // Signal completion
-                        cb.onComplete?.invoke(cb.output.toString(), scan.exitCode)
+                        cb.onComplete?.invoke(cb.closeAndSnapshot(includeCarry = false), scan.exitCode)
                         pendingCallback = null
-                        markerCarry = ""
-                        carryMarker = null
                     }
-                } else {
-                    markerCarry = ""
-                    carryMarker = null
                 }
                 // If no pending callback, discard (shell prompt noise etc.)
             }
@@ -443,7 +445,7 @@ class PersistentShell(
         // Process exited
         val cb = pendingCallback
         if (cb != null) {
-            cb.onComplete?.invoke(cb.output.toString(), -1)
+            cb.onComplete?.invoke(cb.closeAndSnapshot(), -1)
             pendingCallback = null
         }
 
@@ -456,10 +458,11 @@ class PersistentShell(
         val exit = runCatching { p.waitFor() }.getOrNull()
         lastExitCode = exit
         val tail = deathTail()
+        val safeTail = com.openminis.app.data.EnvVarRedactor.redactContentIfEnabled(tail).first
         com.openminis.app.logging.AppLogger.error(
             TAG,
             "shell process exited code=$exit" +
-                (if (tail.isNotEmpty()) " capture=${tail.take(1200)}" else " capture=(no output)"),
+                (if (tail.isNotEmpty()) " captureChars=${tail.length} capture=${safeTail.take(1200)}" else " capture=(no output)"),
         )
 
         process = null
@@ -486,13 +489,13 @@ class PersistentShell(
      * Wraps the command with a unique marker to detect output boundaries:
      *   {command}; echo "__MINIS_DONE_{marker}_EXIT_$?__"
      *
-     * @return Pair of (output, exitCode)
+     * @return Captured output, exit code, and explicit timeout state.
      */
     suspend fun executeCommand(
         command: String,
         timeout: Long = 600_000L,
         lineCallback: ((String) -> Unit)? = null,
-    ): Pair<String, Int> {
+    ): PersistentShellCommandResult {
         ensureStarted()
 
         val writer = stdinWriter
@@ -500,7 +503,7 @@ class PersistentShell(
             // [T-android-shell-death-diagnosability] Surface WHY the shell is
             // down, not just that it is. The exit code and proot's own last
             // words (captured by outputTail; stderr is merged into stdout in
-            // release) turn "[Shell not running]" from a dead end into a
+            // every build) turn "[Shell not running]" from a dead end into a
             // self-describing report — both for the agent reading the tool
             // result and for the screenshot a user sends us.
             val exit = lastExitCode
@@ -510,22 +513,22 @@ class PersistentShell(
                 if (exit != null) append(" proot exit=$exit")
                 if (tail.isNotEmpty()) append("\n${tail.take(300)}")
             }
-            return Pair(detail, -1)
+            return PersistentShellCommandResult(detail, -1)
         }
 
         val marker = UUID.randomUUID().toString().take(8)
         val wrappedCommand = "$command\necho \"__MINIS_DONE_${marker}_EXIT_\$?__\"\n"
 
         return withContext(Dispatchers.IO) {
+            val cb = CommandCallback(
+                marker = marker,
+                lineCallback = lineCallback,
+            )
             val result = withTimeoutOrNull(timeout) {
                 suspendCancellableCoroutine { cont ->
-                    val cb = CommandCallback(
-                        marker = marker,
-                        lineCallback = lineCallback,
-                    )
                     cb.onComplete = { output, exitCode ->
                         if (cont.isActive) {
-                            cont.resume(Pair(output, exitCode))
+                            cont.resume(PersistentShellCommandResult(output, exitCode))
                         }
                     }
                     pendingCallback = cb
@@ -540,7 +543,7 @@ class PersistentShell(
                     } catch (e: Exception) {
                         pendingCallback = null
                         if (cont.isActive) {
-                            cont.resume(Pair("[Write error: ${e.message}]", -1))
+                            cont.resume(PersistentShellCommandResult("[Write error: ${e.message}]", -1))
                         }
                     }
                 }
@@ -551,12 +554,13 @@ class PersistentShell(
                 // belonging to a later command. Kill this shell; its owner
                 // removes it from the session registry before returning 124.
                 pendingCallback = null
+                val partialOutput = cb.closeAndSnapshot()
                 val timedOutProcess = process
                 stop()
                 if (timedOutProcess != null) {
                     runCatching { timedOutProcess.waitFor() }
                 }
-                Pair("[Command timed out after ${timeout / 1000}s]", 124)
+                PersistentShellCommandResult(partialOutput, 124, timedOut = true)
             } else {
                 result
             }
@@ -609,7 +613,7 @@ class PersistentShell(
         process?.destroyForcibly()
         process = null
         pendingCallback?.let {
-            it.onComplete?.invoke(it.output.toString(), -1)
+            it.onComplete?.invoke(it.closeAndSnapshot(), -1)
         }
         pendingCallback = null
         Log.i(TAG, "Persistent shell stopped")

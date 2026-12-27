@@ -111,6 +111,33 @@ class ModelSupervisorTest {
         assertFalse(rendered.contains("imageData"))
     }
 
+    @Test fun `attachment only user request exposes safe metadata but never attachment bytes`() {
+        val privateBytes = "private-binary-payload".toByteArray()
+        val message = LLMMessage(
+            role = LLMMessage.Role.USER,
+            content = "",
+            imageParts = listOf(
+                LLMMessage.ImagePart(
+                    data = privateBytes,
+                    mimeType = "image/png",
+                    linuxPath = "/var/minis/workspace/uploads/report.png",
+                ),
+            ),
+        )
+
+        val request = ModelSupervisor.userRequestText(message)
+
+        assertTrue(request.contains("مرفق صورة"))
+        assertTrue(request.contains("/var/minis/workspace/uploads/report.png"))
+        assertFalse(request.contains(String(privateBytes)))
+    }
+
+    @Test fun `redirect removes only current turn text and thinking blocks`() {
+        val kinds = listOf("text", "thinking", "tool_use", "info", "text", "thinking", "tool_use")
+        assertEquals(listOf(4, 5), ModelSupervisor.rejectedDraftBlockIndices(kinds, turnStartIndex = 4))
+        assertTrue(ModelSupervisor.rejectedDraftBlockIndices(kinds, turnStartIndex = kinds.size).isEmpty())
+    }
+
     @Test fun `tool fingerprints normalize object key order and repeated redirect stops`() {
         val a = SupervisorToolCall("1", "file_read", org.json.JSONObject("{\"path\":\"a\",\"line\":2}"))
         val b = SupervisorToolCall("2", "file_read", org.json.JSONObject("{\"line\":2,\"path\":\"a\"}"))

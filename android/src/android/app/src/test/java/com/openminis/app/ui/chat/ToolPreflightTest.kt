@@ -34,7 +34,11 @@ class ToolPreflightTest {
     private val shellExecute = AgentToolDefinition(
         name = "shell_execute",
         description = "Run a shell command",
-        parameters = mapOf("command" to param("Command")),
+        parameters = mapOf(
+            "command" to param("Command"),
+            "timeout" to AgentToolParam("integer", "Timeout seconds"),
+            "delay" to AgentToolParam("integer", "Delay seconds"),
+        ),
         required = listOf("command"),
     )
 
@@ -56,7 +60,14 @@ class ToolPreflightTest {
         required = listOf("count"),
     )
 
-    private val tools = listOf(fileEdit, shellExecute, withToolTitle, integerTool)
+    private val booleanTool = AgentToolDefinition(
+        name = "boolean_tool",
+        description = "Takes a strict boolean",
+        parameters = mapOf("enabled" to AgentToolParam("boolean", "Enabled")),
+        required = listOf("enabled"),
+    )
+
+    private val tools = listOf(fileEdit, shellExecute, withToolTitle, integerTool, booleanTool)
 
     private fun validate(name: String, json: String): String? =
         ChatViewModel.preflightValidateToolCallImpl(name, JSONObject(json), tools)
@@ -222,6 +233,36 @@ class ToolPreflightTest {
         // Schema integer is a mathematical value: a JSON number with a zero
         // fractional part remains an integer, unlike 2.5.
         assertNull(validate("integer_tool", """{"count":2.0}"""))
+    }
+
+    @Test
+    fun `shell timeout decimal string repairs to integer and invalid string is rejected`() {
+        val args = JSONObject("""{"command":"echo ok","timeout":"30"}""")
+        ToolJsonRepair.repair("shell_execute", args, null, tools)
+        assertTrue(args.opt("timeout") is Int)
+        assertNull(ChatViewModel.preflightValidateToolCallImpl("shell_execute", args, tools))
+
+        val error = validate("shell_execute", """{"command":"echo ok","timeout":"30s"}""")
+        assertNotNull(error)
+        assertTrue("got: $error", error!!.contains("timeout"))
+        assertTrue("got: $error", error.contains("must be integer"))
+        assertTrue("raw argument values should not be echoed", !error.contains("30s"))
+    }
+
+    @Test
+    fun `strict boolean accepts only a JSON boolean and repair preserves its type`() {
+        val args = JSONObject("""{"enabled":true}""")
+        ToolJsonRepair.repair("boolean_tool", args, null, tools)
+        assertTrue(args.opt("enabled") is Boolean)
+        assertNull(ChatViewModel.preflightValidateToolCallImpl("boolean_tool", args, tools))
+
+        val stringArgs = JSONObject("""{"enabled":"true"}""")
+        ToolJsonRepair.repair("boolean_tool", stringArgs, null, tools)
+        assertTrue(stringArgs.opt("enabled") is String)
+        val error = ChatViewModel.preflightValidateToolCallImpl("boolean_tool", stringArgs, tools)
+        assertNotNull(error)
+        assertTrue("got: $error", error!!.contains("must be boolean"))
+        assertTrue("raw argument values should not be echoed", !error.contains("true"))
     }
 
     @Test

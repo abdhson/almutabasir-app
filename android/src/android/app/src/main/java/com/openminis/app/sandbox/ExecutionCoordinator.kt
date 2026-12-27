@@ -9,6 +9,19 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
+internal const val COMMAND_TIMEOUT_PARTIAL_SUFFIX =
+    "[Execution ended partially due to timeout; it may have left side effects.]"
+
+/** Pure outcome formatting, kept separate so timeout-vs-exit-code behavior is JVM-testable. */
+internal fun formatCommandOutcome(output: String, exitCode: Int, timedOut: Boolean): String {
+    val suffix = when {
+        timedOut -> COMMAND_TIMEOUT_PARTIAL_SUFFIX
+        exitCode != 0 -> "(exit code: $exitCode)"
+        else -> return output
+    }
+    return if (output.isEmpty()) suffix else "$output\n$suffix"
+}
+
 /**
  * Manages per-session persistent shell processes.
  *
@@ -31,7 +44,8 @@ object ExecutionCoordinator {
     data class CommandResult(
         val output: String,
         val exitCode: Int,
-        val durationMs: Long
+        val durationMs: Long,
+        val timedOut: Boolean = false,
     )
 
     private lateinit var appContext: Context
@@ -96,9 +110,8 @@ object ExecutionCoordinator {
             // app-owned Feed is never bound, even if a command bypasses the read-only wrappers.
             FeedSandboxScope.refresh(appContext, sessionId)
 
-            // [diag] trace the sessionId that shell_execute is dispatched with —
-            // suspected source of the Chinese-emoji filename vanishing bug
-            Log.w(TAG, "[diag] execute sessionId=$sessionId cmd=${command.take(120).replace('\n', ' ')}")
+            // Keep command diagnostics non-reversible: never write command text to logs.
+            Log.w(TAG, "execute sessionId=$sessionId commandLength=${command.length}")
 
             // Get or create shell — protected by globalLock to avoid duplicate creation
             val shell = getOrCreateShell(sessionId)
@@ -114,13 +127,13 @@ object ExecutionCoordinator {
                 lastInjectedKeys[sessionId] = envVars.keys.toSet()
             }
 
-            val (rawOutput, exitCode) = shell.executeCommand(
+            val shellResult = shell.executeCommand(
                 command = command,
                 timeout = timeout,
                 lineCallback = lineCallback,
             )
 
-            if (exitCode == 124 && !shell.isAlive) {
+            if (shellResult.timedOut) {
                 // A timed-out command can continue producing output, so this
                 // shell must not be reused by the next command in the session.
                 // PersistentShell stops its process before returning a timeout;
@@ -131,15 +144,16 @@ object ExecutionCoordinator {
             }
 
             val durationMs = System.currentTimeMillis() - startTime
-            val sanitized = TerminalSanitizer.sanitize(rawOutput)
+            val sanitized = TerminalSanitizer.sanitize(shellResult.output)
             val truncated = TerminalSanitizer.truncateIfNeeded(sanitized)
-            val output = if (exitCode != 0 && exitCode != 124) {
-                "$truncated\n(exit code: $exitCode)"
-            } else {
-                truncated
-            }
+            val output = formatCommandOutcome(truncated, shellResult.exitCode, shellResult.timedOut)
 
-            CommandResult(output = output, exitCode = exitCode, durationMs = durationMs)
+            CommandResult(
+                output = output,
+                exitCode = shellResult.exitCode,
+                durationMs = durationMs,
+                timedOut = shellResult.timedOut,
+            )
         }
     }
 

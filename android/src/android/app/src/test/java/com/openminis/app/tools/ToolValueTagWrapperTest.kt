@@ -51,4 +51,33 @@ class ToolValueTagWrapperTest {
         assertEquals(raw, (result as ToolValueTagResult.Ready).value)
         assertFalse(result.wasUnwrapped)
     }
+
+    @Test
+    fun `literal value marker inside unwrapped text is preserved`() {
+        val text = "example: <value#deadbeef> literal text </value#deadbeef>"
+        assertEquals(text, unwrapToolTextValueTag(text))
+    }
+
+    @Test
+    fun `balanced outer transport wrapper is removed while inner literal text survives`() {
+        val text = "<value#1234>\nkeep <value#deadbeef> literally\n</value#1234>"
+        assertEquals("keep <value#deadbeef> literally", unwrapToolTextValueTag(text))
+    }
+
+    @Test
+    fun `approved opening transport prefix is removed from text`() {
+        assertEquals("new text", unwrapToolTextValueTag("<value#abcd>\nnew text"))
+    }
+
+    @Test
+    fun `leading literal marker without transport delimiter is preserved`() {
+        val text = "<value#abcd>literal text"
+        assertEquals(text, unwrapToolTextValueTag(text))
+    }
+
+    @Test
+    fun `malformed path marker remains rejected`() {
+        val result = unwrapToolValueTag("/var/minis/workspace/<value#oops")
+        assertTrue(result is ToolValueTagResult.Rejected)
+    }
 }
