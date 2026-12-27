@@ -9822,8 +9822,8 @@ class ChatViewModel(
             }
 
             val shellCommandPreparation = when (val wrapperCheck = normalizeShellCommandValueWrapper(command)) {
-                ShellCommandPreparation.Rejected -> return ToolExecutionResult(
-                    INVALID_SHELL_VALUE_WRAPPER_MESSAGE,
+                is ShellCommandPreparation.Rejected -> return ToolExecutionResult(
+                    "$INVALID_SHELL_VALUE_WRAPPER_MESSAGE (reason=${wrapperCheck.reasonCode}). No shell command was executed.",
                     false,
                     toolTitle = toolTitle,
                 )
@@ -9832,7 +9832,7 @@ class ChatViewModel(
             command = shellCommandPreparation.command
             args.put("command", command)
             if (shellCommandPreparation.wasUnwrapped) {
-                AppLogger.info("ChatViewModel", "Unwrapped balanced value# shell command wrapper")
+                AppLogger.info("ChatViewModel", "Unwrapped value# shell command wrapper")
             }
 
             // nanoMuse: old chat history may still name the shell route. Guide it before any input runs.
