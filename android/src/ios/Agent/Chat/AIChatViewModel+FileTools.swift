@@ -4,6 +4,37 @@ import UIKit
 
 private let logger = AppLogger(category: "AIChatVM")
 
+/// Canonical/standardized path containment used by iOS file and minis resolvers.
+/// The root path is intentionally supplied as a string so callers can choose
+/// whether a configured root itself is trusted or must remain a lexical child
+/// of a broader storage root.
+enum MinisPathContainment {
+    static func canonicalPath(_ url: URL) -> String {
+        url.standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
+    static func isContained(_ candidate: URL, within root: URL) -> Bool {
+        isResolvedPathContained(candidate, withinStandardizedRootPath: canonicalPath(root))
+    }
+
+    static func isStandardizedPathContained(_ candidatePath: String, within rootPath: String) -> Bool {
+        let targetPath = URL(fileURLWithPath: candidatePath).standardizedFileURL.path
+        let standardizedRoot = URL(fileURLWithPath: rootPath, isDirectory: true).standardizedFileURL.path
+        let rootPrefix = standardizedRoot == "/" ? "/" : (standardizedRoot.hasSuffix("/") ? standardizedRoot : standardizedRoot + "/")
+        return targetPath == standardizedRoot || targetPath.hasPrefix(rootPrefix)
+    }
+
+    static func isResolvedPathContained(_ candidate: URL, withinStandardizedRootPath rootPath: String) -> Bool {
+        let targetPath = canonicalPath(candidate)
+        return isStandardizedPathContained(targetPath, within: rootPath)
+    }
+
+    static func resolvedContainedURL(_ candidate: URL, withinStandardizedRootPath rootPath: String) -> URL? {
+        guard isResolvedPathContained(candidate, withinStandardizedRootPath: rootPath) else { return nil }
+        return URL(fileURLWithPath: canonicalPath(candidate))
+    }
+}
+
 // MARK: - File Tool Execution
 
 extension AIChatViewModel {
@@ -86,9 +117,31 @@ extension AIChatViewModel {
                 .appendingPathComponent(host, isDirectory: true)
         }
         let subPaths = MinisURLPathDecoding.subPathCandidates(for: url)
-        let candidates = subPaths.map { base.appendingPathComponent($0) }
-        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
-            ?? candidates.first
+        let rootPath: String
+        if ["memory", "skills", "shared", "mcp-servers"].contains(host) {
+            // Configured shared roots are deliberate mount points; trust their
+            // canonical location but never a symlink below them that escapes.
+            rootPath = MinisPathContainment.canonicalPath(base)
+        } else {
+            // Keep the session and bucket components lexical beneath the
+            // canonical store root. Resolving the bucket itself here would let
+            // a symlink at that boundary redefine the permitted root.
+            let storePath = MinisPathContainment.canonicalPath(Self.minisPersistentBase)
+            let sid = sessionId ?? ""
+            guard !sid.isEmpty else { return nil }
+            rootPath = URL(fileURLWithPath: storePath, isDirectory: true)
+                .appendingPathComponent(sid, isDirectory: true)
+                .appendingPathComponent(host, isDirectory: true)
+                .standardizedFileURL.path
+            guard MinisPathContainment.isResolvedPathContained(
+                URL(fileURLWithPath: rootPath, isDirectory: true),
+                withinStandardizedRootPath: storePath
+            ) else { return nil }
+        }
+        let candidates = subPaths.compactMap { subPath in
+            MinisPathContainment.resolvedContainedURL(base.appendingPathComponent(subPath), withinStandardizedRootPath: rootPath)
+        }
+        return candidates.first { FileManager.default.fileExists(atPath: $0.path) } ?? candidates.first
     }
 
     /// Convert a Linux path under /var/minis/ to a minis:// URL, or nil if not under /var/minis/.
@@ -109,10 +162,13 @@ extension AIChatViewModel {
     /// Falls back to resolveHostPath for non-/var/minis/ paths (e.g. /tmp, /root).
     func resolvePathForDirectRead(_ linuxPath: String) async -> URL? {
         if linuxPath.hasPrefix("/var/minis/") || linuxPath == "/var/minis" {
+            guard isWithinMinisNamespace(linuxPath) else { return nil }
             if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath) {
-                let exists = FileManager.default.fileExists(atPath: resolved.path)
-                logger.notice("📂[RESOLVE] \(linuxPath) → \(resolved.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
-                if exists { return resolved }
+                if let contained = await containedCoordinatorMinisURL(resolved, for: linuxPath) {
+                    let exists = FileManager.default.fileExists(atPath: contained.path)
+                    logger.notice("📂[RESOLVE] \(linuxPath) → \(contained.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
+                    if exists { return contained }
+                }
                 // Mount table returned a stale path — fall through to session/rootfs fallbacks
                 logger.notice("📂[RESOLVE] stale mount entry, trying fallbacks…")
             }
@@ -128,6 +184,78 @@ extension AIChatViewModel {
         let exists = fallback.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         logger.notice("📂[RESOLVE-hostPath] \(linuxPath) → hostPath=\(fallback?.path ?? "nil") exists=\(exists)")
         return fallback
+    }
+
+    /// Reject a dot-dot path that crosses its /var/minis namespace before the
+    /// mount-table miss can fall back to the broader fakefs data directory.
+    /// `linuxPath` is already URI-decoded when it originated from minis://.
+    private func isWithinMinisNamespace(_ linuxPath: String) -> Bool {
+        let prefix = "/var/minis/"
+        guard linuxPath.hasPrefix(prefix) else { return linuxPath == "/var/minis" }
+        let rest = String(linuxPath.dropFirst(prefix.count))
+        guard let namespace = rest.split(separator: "/", omittingEmptySubsequences: true).first else {
+            return URL(fileURLWithPath: linuxPath).standardizedFileURL.path == "/var/minis"
+        }
+        let rootPath = prefix + String(namespace)
+        return MinisPathContainment.isStandardizedPathContained(linuxPath, within: rootPath)
+    }
+
+    /// Constrain a coordinator mount result to its configured mount root. Known
+    /// minis roots use their explicit persistent-directory mapping; less common
+    /// bind mounts use the coordinator's exact mount root as their boundary.
+    private func containedCoordinatorMinisURL(_ resolved: URL, for linuxPath: String) async -> URL? {
+        let prefix = "/var/minis/"
+        guard linuxPath.hasPrefix(prefix) else { return nil }
+        let rest = String(linuxPath.dropFirst(prefix.count))
+        let namespace = String(rest.split(separator: "/", omittingEmptySubsequences: false).first ?? "")
+        guard !namespace.isEmpty else { return nil }
+
+        let knownGlobalRoots: [String: URL] = [
+            "memory": Self.minisMemoryPersistentDir,
+            "skills": Self.minisSkillsPersistentDir,
+            "shared": Self.minisSharedPersistentDir,
+            "mcp-servers": Self.minisMcpServersPersistentDir,
+        ]
+        if let root = knownGlobalRoots[namespace] {
+            return MinisPathContainment.resolvedContainedURL(
+                resolved,
+                withinStandardizedRootPath: MinisPathContainment.canonicalPath(root)
+            )
+        }
+
+        let sessionBuckets = ["offloads", "attachments", "workspace", "browser"]
+        if sessionBuckets.contains(namespace) {
+            let rootPath: String
+            if let sid = sessionId {
+                let storePath = MinisPathContainment.canonicalPath(Self.minisPersistentBase)
+                rootPath = URL(fileURLWithPath: storePath, isDirectory: true)
+                    .appendingPathComponent(sid, isDirectory: true)
+                    .appendingPathComponent(namespace, isDirectory: true)
+                    .standardizedFileURL.path
+            } else if let mappedRoot = await ISHExecutionCoordinator.shared.hostURL(
+                for: prefix + namespace,
+                sessionId: nil
+            ) {
+                // The router returns the lexical bucket path for its active
+                // session; keep it lexical so a symlink at that boundary cannot
+                // redefine the root.
+                rootPath = mappedRoot.standardizedFileURL.path
+            } else {
+                return nil
+            }
+            return MinisPathContainment.resolvedContainedURL(resolved, withinStandardizedRootPath: rootPath)
+        }
+
+        // Preserve explicitly configured nonstandard mounts, while still
+        // rejecting symlinks that leave the mapped mount directory.
+        let guestRoot = prefix + namespace
+        guard let mappedRoot = await ISHExecutionCoordinator.shared.hostURL(for: guestRoot, sessionId: sessionId) else {
+            return nil
+        }
+        return MinisPathContainment.resolvedContainedURL(
+            resolved,
+            withinStandardizedRootPath: MinisPathContainment.canonicalPath(mappedRoot)
+        )
     }
 
     /// Resolve a minis:// URL or /var/minis/ Linux path for direct reads.
@@ -146,13 +274,16 @@ extension AIChatViewModel {
     /// Resolve a Linux path (e.g. /tmp/test.py) to the host URL under data/.
     /// Returns nil for invalid paths.
     func resolveHostPath(_ linuxPath: String) -> URL? {
-        guard linuxPath.hasPrefix("/"), !linuxPath.contains("..") else { return nil }
+        guard linuxPath.hasPrefix("/") else { return nil }
         // Strip leading / — fix_path() convention from iSH
         let relative = String(linuxPath.dropFirst())
+        let root = RootfsManager.shared.dataPath
+        let rootPath = MinisPathContainment.canonicalPath(root)
         if relative.isEmpty {
-            return RootfsManager.shared.dataPath
+            return URL(fileURLWithPath: rootPath, isDirectory: true)
         }
-        return RootfsManager.shared.dataPath.appendingPathComponent(relative)
+        let candidate = root.appendingPathComponent(relative).standardizedFileURL
+        return MinisPathContainment.resolvedContainedURL(candidate, withinStandardizedRootPath: rootPath)
     }
 
     /// Ensure a path exists in meta.db so iSH can see it.

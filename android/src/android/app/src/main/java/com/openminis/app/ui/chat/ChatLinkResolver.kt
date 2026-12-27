@@ -72,7 +72,7 @@ object ChatLinkResolver {
      * Accepts:
      *   minis://attachments/foo.png        → /var/minis/attachments/foo.png
      *   minis:///var/minis/workspace/x.csv → /var/minis/workspace/x.csv (absolute)
-     *   file:///path/to/file               → /path/to/file
+     *   file:///var/minis/workspace/x.csv → resolved inside sandbox roots
      *   /var/minis/workspace/x.csv         → resolved via bind mount
      *   /root/whatever                     → resolved relative to rootfs
      */
@@ -114,8 +114,21 @@ object ChatLinkResolver {
                     )
             }
             "file" -> {
-                val path = raw.removePrefix("file://").substringBefore('?')
-                if (path.isEmpty()) null else File(java.net.URLDecoder.decode(path, "UTF-8"))
+                val fileUri = runCatching { android.net.Uri.parse(raw) }.getOrNull() ?: return null
+                val authority = fileUri.encodedAuthority.orEmpty()
+                if (authority.isNotEmpty() && !authority.equals("localhost", ignoreCase = true)) return null
+                val encodedPath = fileUri.encodedPath.orEmpty()
+                if (encodedPath.isEmpty() || !encodedPath.startsWith('/')) return null
+                // Decode the URI path (including a possible tolerated second
+                // encoding) before calling the canonical, root-constrained resolver.
+                minisPathCandidates(encodedPath)
+                    .asSequence()
+                    .filter { it.startsWith('/') }
+                    .mapNotNull { lookup(it) }
+                    .firstOrNull { it.exists() }
+                    ?: minisPathCandidates(encodedPath)
+                        .firstOrNull { it.startsWith('/') }
+                        ?.let(lookup)
             }
             null -> {
                 if (raw.startsWith("/")) lookup(raw) else null

@@ -680,14 +680,32 @@ object PRootKernel {
      * shared subdirs (memory/skills/shared) which don't depend on sessionId.
      */
     fun resolveSessionHostPath(sessionId: String, linuxPath: String, context: Context): File? {
+        if (!isSafeLinuxResolverPath(linuxPath)) return null
         if (!linuxPath.startsWith("/var/minis/")) return resolveHostPath(linuxPath)
         val rest = linuxPath.removePrefix("/var/minis/")
         val slash = rest.indexOf('/')
         val subdir = if (slash < 0) rest else rest.substring(0, slash)
         if (subdir !in perSessionSubdirs) return resolveHostPath(linuxPath)
-        val sessionBase = File(context.filesDir, "minis-sessions/$sessionId/$subdir")
+        if (sessionId.isBlank() || sessionId == "." || sessionId == ".." ||
+            '/' in sessionId || '\\' in sessionId) return null
+        val sessionsRoot = File(context.filesDir, "minis-sessions")
+        val sessionDir = File(sessionsRoot, sessionId)
+        val sessionBase = File(sessionDir, subdir)
+        val canonicalFilesDir = context.filesDir.canonicalFile
+        val canonicalSessionsRoot = sessionsRoot.canonicalFile
+        val canonicalSessionDir = sessionDir.canonicalFile
+        val canonicalSessionBase = sessionBase.canonicalFile
+        if (canonicalSessionsRoot.toPath().normalize() !=
+                File(canonicalFilesDir, "minis-sessions").absoluteFile.toPath().normalize() ||
+            canonicalSessionDir.toPath().normalize() !=
+                File(canonicalSessionsRoot, sessionId).absoluteFile.toPath().normalize() ||
+            canonicalSessionBase.toPath().normalize() !=
+                File(canonicalSessionDir, subdir).absoluteFile.toPath().normalize() ||
+            !SandboxPathContainment.isContained(canonicalFilesDir, canonicalSessionsRoot) ||
+            !SandboxPathContainment.isContained(canonicalSessionsRoot, canonicalSessionDir) ||
+            !SandboxPathContainment.isContained(canonicalSessionDir, canonicalSessionBase)) return null
         val tail = if (slash < 0) "" else rest.substring(slash + 1)
-        return if (tail.isEmpty()) sessionBase else File(sessionBase, tail)
+        return SandboxPathContainment.resolveWithin(sessionBase, tail)
     }
 
     /**
@@ -695,25 +713,26 @@ object PRootKernel {
      * Returns null if no matching mount is found.
      */
     fun resolveHostPath(linuxPath: String): File? {
+        if (!isSafeLinuxResolverPath(linuxPath)) return null
         // Check bind mounts (longest prefix match)
         val sorted = bindMounts.keys.sortedByDescending { it.length }
         for (mountPoint in sorted) {
             if (linuxPath == mountPoint || linuxPath.startsWith("$mountPoint/")) {
                 val hostBase = bindMounts[mountPoint]!!
                 val relativePath = linuxPath.removePrefix(mountPoint).removePrefix("/")
-                return if (relativePath.isEmpty()) {
-                    File(hostBase)
-                } else {
-                    File(hostBase, relativePath)
-                }
+                return SandboxPathContainment.resolveWithin(File(hostBase), relativePath)
             }
         }
 
         // Fallback: resolve relative to rootfs
         if (!::rootfsManager.isInitialized) return null
         val stripped = linuxPath.removePrefix("/")
-        return if (stripped.isEmpty()) rootfsManager.rootfsDir else File(rootfsManager.rootfsDir, stripped)
+        return SandboxPathContainment.resolveWithin(rootfsManager.rootfsDir, stripped)
     }
+
+    /** Reject non-absolute resolver inputs and lexical traversal before mapping to any host root. */
+    private fun isSafeLinuxResolverPath(path: String): Boolean =
+        path.startsWith('/') && !path.split('/', '\\').any { it == ".." }
 
     /**
      * Create a stub executable inside the rootfs for every registered

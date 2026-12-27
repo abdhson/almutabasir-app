@@ -104,10 +104,27 @@ final class MinisFsRouter: @unchecked Sendable {
                 continue
             }
             let tail = String(guestPath[prefixEnd...])
-            return minisBaseURL
+            let storePath = MinisPathContainment.canonicalPath(minisBaseURL)
+            let storeRoot = URL(fileURLWithPath: storePath, isDirectory: true)
+            let bucketRoot = storeRoot
                 .appendingPathComponent(sid, isDirectory: true)
                 .appendingPathComponent(bucket.hostSubdir, isDirectory: true)
-                .path + tail
+                .standardizedFileURL
+            // Validate the normalized target after resolving existing symlink
+            // components. Keep the expected bucket root lexical under the
+            // canonical store so a symlink at the session/bucket boundary
+            // cannot redefine the permitted scope.
+            guard MinisPathContainment.isResolvedPathContained(
+                bucketRoot,
+                withinStandardizedRootPath: storeRoot.path
+            ) else { return nil }
+            let relativeTail = tail.hasPrefix("/") ? String(tail.dropFirst()) : tail
+            let candidate = bucketRoot.appendingPathComponent(relativeTail).standardizedFileURL
+            guard let contained = MinisPathContainment.resolvedContainedURL(
+                candidate,
+                withinStandardizedRootPath: bucketRoot.path
+            ) else { return nil }
+            return contained.path
         }
         return nil
     }
