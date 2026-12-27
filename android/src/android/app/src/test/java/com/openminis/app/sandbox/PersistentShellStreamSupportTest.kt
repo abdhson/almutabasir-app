@@ -48,6 +48,7 @@ class PersistentShellStreamSupportTest {
         val decoder = StreamingUtf8Decoder()
 
         assertEquals("", decoder.decode(encoded, 1))
+        assertEquals("", decoder.decode(byteArrayOf(), 0))
         assertEquals("ع", decoder.decode(encoded.copyOfRange(1, encoded.size), encoded.size - 1))
         assertEquals("", decoder.finish())
     }

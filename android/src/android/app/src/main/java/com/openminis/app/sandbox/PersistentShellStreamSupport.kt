@@ -117,28 +117,38 @@ internal class StreamingUtf8Decoder {
     private val decoder = StandardCharsets.UTF_8.newDecoder()
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
-    private var pendingBytes = ByteArray(0)
+    // Kept in write mode between calls. compact() preserves any incomplete
+    // UTF-8 sequence left by decode(false) at the start of the next batch.
+    private var input = ByteBuffer.allocate(4096)
     private var finished = false
 
     fun decode(bytes: ByteArray, length: Int): String {
         check(!finished) { "decoder already finished" }
         require(length in 0..bytes.size)
-        val input = ByteBuffer.allocate(pendingBytes.size + length)
-            .put(pendingBytes)
-            .put(bytes, 0, length)
-            .apply { flip() }
-        val decoded = decodeInto(input, endOfInput = false)
-        pendingBytes = ByteArray(input.remaining())
-        input.get(pendingBytes)
-        return decoded
+        ensureWriteCapacity(length)
+        input.put(bytes, 0, length)
+        input.flip()
+        return try {
+            decodeInto(input, endOfInput = false)
+        } finally {
+            input.compact()
+        }
     }
 
     fun finish(): String {
         if (finished) return ""
         finished = true
-        val input = ByteBuffer.wrap(pendingBytes)
-        pendingBytes = ByteArray(0)
+        input.flip()
         return decodeInto(input, endOfInput = true)
+    }
+
+    private fun ensureWriteCapacity(additional: Int) {
+        if (input.remaining() >= additional) return
+        val required = input.position() + additional
+        val expanded = ByteBuffer.allocate(maxOf(input.capacity() * 2, required))
+        input.flip()
+        expanded.put(input)
+        input = expanded
     }
 
     private fun decodeInto(input: ByteBuffer, endOfInput: Boolean): String {
