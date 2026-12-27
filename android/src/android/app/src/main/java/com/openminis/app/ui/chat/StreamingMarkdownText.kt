@@ -1761,18 +1761,26 @@ private fun RenderBlock(block: MdBlock) {
                         .verticalScroll(vScroll)
                         .padding(bottom = 8.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .horizontalScroll(hScroll)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
                     ) {
-                        Text(
-                            text = block.code,
-                            fontSize = BaseFontSize * 0.85f,
-                            fontFamily = FontFamily.Monospace,
-                            color = colors.codeText,
-                            lineHeight = BaseLineHeight * 0.9f,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .horizontalScroll(hScroll)
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = block.code,
+                                softWrap = false,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                                ),
+                                fontSize = BaseFontSize * 0.85f,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.codeText,
+                                lineHeight = BaseLineHeight * 0.9f,
+                            )
+                        }
                     }
                 }
             }
@@ -3723,4 +3731,3 @@ private fun isTablePipeArtifact(content: String): Boolean {
     }
     return bareCount % 2 == 1
 }
-

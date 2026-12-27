@@ -802,7 +802,14 @@
     <string name="perm_a11y_system_ready">Service enabled</string>
     <string name="perm_a11y_system_disabled">Service not enabled</string>
     <string name="perm_allow_minis_config">Allow minis-config</string>
-    <string name="perm_minis_config_desc">When disabled, the Agent cannot read or modify any settings via minis-config. The change history at Logs → Config Changes remains accessible. The Agent will receive a permission_denied error and can guide you via deep links instead.</string>
+    <string name="perm_minis_config_desc">When disabled, the Agent cannot read or modify settings via minis-config. A permission_denied result can also reflect safety policy or Unattended mode, so it does not by itself prove the tool is disabled. The change history at Logs → Config Changes remains accessible.</string>
+    <string name="config_confirm_change">Confirm change</string>
+    <string name="config_confirm_changes">Confirm %1$d changes</string>
+    <string name="config_reject_all">Reject all</string>
+    <string name="config_apply">Apply</string>
+    <string name="config_cancel">Cancel</string>
+    <string name="config_change_destructive_hint">This may affect later tool calls.</string>
+    <string name="config_change_sensitive_hint">Reversible, but worth a quick look.</string>
     <string name="perm_section_privacy">Privacy</string>
     <string name="perm_section_media">Media</string>
     <string name="perm_section_system">System</string>

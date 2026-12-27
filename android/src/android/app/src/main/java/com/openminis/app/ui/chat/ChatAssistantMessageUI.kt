@@ -781,11 +781,13 @@ internal fun ToolCallPill(
                 modifier = Modifier.weight(1f, fill = false),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val displayToolTitle = ToolDetailPresentation.sanitizeTitle(block.toolTitle)
+                    .ifEmpty { block.toolName }
                 Text(
                     text = if (isRunning) {
-                        block.handsProgress ?: block.toolTitle.ifEmpty { block.toolName }
+                        block.handsProgress ?: displayToolTitle
                     } else {
-                        block.toolTitle.ifEmpty { block.toolName }
+                        displayToolTitle
                     },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

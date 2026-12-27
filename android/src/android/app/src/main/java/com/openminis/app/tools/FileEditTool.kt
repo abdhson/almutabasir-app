@@ -27,11 +27,18 @@ object FileEditTool {
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
         return try {
             val args = JSONObject(argsJson)
-            val path = args.optString("path", "")
+            val toolTitle = args.optString("tool_title", NAME)
+            val path = when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
+                is ToolValueTagResult.Ready -> pathValue.value
+                is ToolValueTagResult.Rejected -> return ToolExecutionResult(
+                    "Error: path value wrapper rejected (${pathValue.reasonCode})",
+                    false,
+                    toolTitle = toolTitle,
+                )
+            }
             val oldString = args.optString("old_string", "")
             val newString = args.optString("new_string", "")
             val replaceAll = args.optBoolean("replace_all", false)
-            val toolTitle = args.optString("tool_title", NAME)
 
             if (path.isBlank()) {
                 return ToolExecutionResult("Error: 'path' is required", false, toolTitle = toolTitle)

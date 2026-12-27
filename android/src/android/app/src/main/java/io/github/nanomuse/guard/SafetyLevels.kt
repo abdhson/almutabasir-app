@@ -102,5 +102,5 @@ object SafetyLevels {
         userMessages().any { it.contains(candidate) }
     }
 
-    const val NEEDS_PERMISSION = "This step stopped because it needs separate permission. Unattended (免打扰) is under Settings → Permissions → Safety level. Explain which step stopped and any confirmed progress. Do not retry or work around it."
+    const val NEEDS_PERMISSION = "This step stopped because it needs separate permission. Unattended mode is under Settings → Permissions → Safety level. Explain which step stopped and any confirmed progress. Do not retry or work around it."
 }

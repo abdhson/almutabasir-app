@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,10 +34,14 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.openminis.app.R
 import com.openminis.app.config.ConfigRisk
 import com.openminis.app.config.confirm.ConfigConfirmationGate
 import com.openminis.app.config.confirm.PendingConfigChange
@@ -73,6 +78,7 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
 
     val approvedCount = workingItems.count { it.isApproved }
 
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     AlertDialog(
         onDismissRequest = { /* force explicit Apply / Cancel */ },
         properties = DialogProperties(
@@ -81,7 +87,9 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
         ),
         title = {
             Text(
-                if (workingItems.size > 1) "Confirm ${workingItems.size} changes" else "Confirm change"
+                if (workingItems.size > 1) {
+                    stringResource(R.string.config_confirm_changes, workingItems.size)
+                } else stringResource(R.string.config_confirm_change),
             )
         },
         text = {
@@ -113,7 +121,9 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
             }
         },
         confirmButton = {
-            val applyText = if (approvedCount == 0) "Reject All" else "Apply"
+            val applyText = if (approvedCount == 0) {
+                stringResource(R.string.config_reject_all)
+            } else stringResource(R.string.config_apply)
             MinisTextButton(
                 onClick = { ConfigConfirmationGate.userApprove(workingItems.toList()) },
                 enabled = workingItems.isNotEmpty(),
@@ -123,10 +133,11 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
         },
         dismissButton = {
             MinisTextButton(onClick = { ConfigConfirmationGate.userReject() }) {
-                Text("Cancel")
+                Text(stringResource(R.string.config_cancel))
             }
         },
     )
+    }
 }
 
 @Composable
@@ -187,11 +198,11 @@ private fun ConfirmRow(item: PendingConfigChangeItem, onToggle: (Boolean) -> Uni
         }
         when (item.risk) {
             ConfigRisk.DESTRUCTIVE -> RiskHint(
-                text = "This may affect later tool calls.",
+                text = stringResource(R.string.config_change_destructive_hint),
                 color = MaterialTheme.colorScheme.error,
             )
             ConfigRisk.SENSITIVE -> RiskHint(
-                text = "Reversible, but worth a quick look.",
+                text = stringResource(R.string.config_change_sensitive_hint),
                 color = Color(0xFFE65100),
             )
             else -> Unit

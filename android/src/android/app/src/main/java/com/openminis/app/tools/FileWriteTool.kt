@@ -27,11 +27,18 @@ object FileWriteTool {
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
         return try {
             val args = JSONObject(argsJson)
-            val path = args.optString("path", "")
+            val toolTitle = args.optString("tool_title", NAME)
+            val path = when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
+                is ToolValueTagResult.Ready -> pathValue.value
+                is ToolValueTagResult.Rejected -> return ToolExecutionResult(
+                    "Error: path value wrapper rejected (${pathValue.reasonCode})",
+                    false,
+                    toolTitle = toolTitle,
+                )
+            }
             val content = args.optString("content", "")
             val append = args.optBoolean("append", false)
             val createDirs = args.optBoolean("create_dirs", false)
-            val toolTitle = args.optString("tool_title", NAME)
 
             if (path.isBlank()) {
                 return ToolExecutionResult("Error: 'path' is required", false, toolTitle = toolTitle)

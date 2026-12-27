@@ -244,22 +244,28 @@ private fun CodeBlockView(block: MarkdownParser.Block.CodeBlock) {
         }
 
         // Scrollable code content
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 400.dp)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
         ) {
-            Text(
-                text = block.code,
-                style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
-                    color = codeColor,
-                    lineHeight = 18.sp,
-                ),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = block.code,
+                    softWrap = false,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        color = codeColor,
+                        lineHeight = 18.sp,
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                    ),
+                )
+            }
         }
     }
 }

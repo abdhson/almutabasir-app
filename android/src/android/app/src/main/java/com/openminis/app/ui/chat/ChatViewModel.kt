@@ -382,15 +382,20 @@ class ChatViewModel(
             }
 
             // Validate every supplied integer-typed schema field, including
-            // optional parameters. String forms are converted by ToolJsonRepair
-            // only when they are complete, in-range integer tokens; all other
-            // representations are rejected here with their original type; raw
-            // argument values are intentionally not echoed into user-facing errors.
+            // optional parameters. ToolJsonRepair converts valid plain/wrapped
+            // decimal strings to Int before this point; out-of-range numbers and
+            // malformed wrappers stay invalid, without echoing raw values.
             val invalidIntegers = toolDef.parameters.entries.mapNotNull { (field, param) ->
                 if (!param.type.equals("integer", ignoreCase = true) || !args.has(field)) return@mapNotNull null
                 val raw = args.opt(field)
                 if (isPreflightIntegerValue(raw)) return@mapNotNull null
-                "$field (received ${describePreflightValue(raw)})"
+                val wrapperReason = (raw as? String)?.let {
+                    (com.openminis.app.tools.unwrapToolValueTag(it) as? com.openminis.app.tools.ToolValueTagResult.Rejected)
+                        ?.reasonCode
+                }
+                val detail = wrapperReason?.let { "invalid value wrapper: $it" }
+                    ?: "received ${describePreflightValue(raw)}"
+                "$field ($detail)"
             }
             if (invalidIntegers.isNotEmpty()) {
                 return "Tool '$name' parameter(s) must be integer: ${invalidIntegers.joinToString(", ")}."
@@ -401,8 +406,9 @@ class ChatViewModel(
         private fun isPreflightIntegerValue(value: Any?): Boolean {
             if (value !is Number) return false
             return try {
-                java.math.BigDecimal(value.toString()).stripTrailingZeros().scale() <= 0
-            } catch (_: NumberFormatException) {
+                java.math.BigDecimal(value.toString()).intValueExact()
+                true
+            } catch (_: Exception) {
                 false
             }
         }
@@ -875,28 +881,41 @@ class ChatViewModel(
         failureMode: SupervisorFailureMode,
         affectedTool: String? = null,
         promptFactory: () -> String,
-    ): SupervisorCheckResult = coroutineScope {
-        val review = async(start = CoroutineStart.LAZY) {
-            ModelSupervisor.checkWhenEnabled(
-                enabled = true,
-                failureMode = failureMode,
-                affectedTool = affectedTool,
-                providerFactory = ::createSupervisorProvider,
-                promptFactory = promptFactory,
-            )!!
+    ): SupervisorCheckResult {
+        if (!_supervisorEnabled.value) {
+            return SupervisorCheckResult(
+                SupervisorDecision(SupervisorAction.ALLOW, "أُوقف المشرف؛ تابع المهمة من دون مراجعة."),
+            )
         }
-        supervisorReviewJob = review
-        try {
-            review.start()
-            review.await()
-        } catch (cancelled: CancellationException) {
-            if (!_supervisorEnabled.value) {
-                SupervisorCheckResult(
-                    SupervisorDecision(SupervisorAction.ALLOW, "أُوقف المشرف؛ تابع المهمة من دون مراجعة."),
-                )
-            } else throw cancelled
-        } finally {
-            if (supervisorReviewJob === review) supervisorReviewJob = null
+        // Do not create even the review coroutine when no configured provider
+        // is available. The direct fallback keeps read/final checks non-blocking
+        // and stops side-effecting tools safely, without building a prompt.
+        if (supervisorProviderData() == null) {
+            return SupervisorCheckResult(ModelSupervisor.failureDecision(failureMode, affectedTool))
+        }
+        return coroutineScope {
+            val review = async(start = CoroutineStart.LAZY) {
+                ModelSupervisor.checkWhenEnabled(
+                    enabled = true,
+                    failureMode = failureMode,
+                    affectedTool = affectedTool,
+                    providerFactory = ::createSupervisorProvider,
+                    promptFactory = promptFactory,
+                )!!
+            }
+            supervisorReviewJob = review
+            try {
+                review.start()
+                review.await()
+            } catch (cancelled: CancellationException) {
+                if (!_supervisorEnabled.value) {
+                    SupervisorCheckResult(
+                        SupervisorDecision(SupervisorAction.ALLOW, "أُوقف المشرف؛ تابع المهمة من دون مراجعة."),
+                    )
+                } else throw cancelled
+            } finally {
+                if (supervisorReviewJob === review) supervisorReviewJob = null
+            }
         }
     }
 
@@ -8634,6 +8653,9 @@ class ChatViewModel(
                             //   - leave content empty during streaming (real output arrives
                             //     after ToolCallComplete).
                             val partialTitle = extractPartialStringValue("tool_title", chunk.accumulated)
+                            val displayPartialTitle = partialTitle
+                                ?.let(ToolDetailPresentation::sanitizeTitle)
+                                ?.takeIf(String::isNotBlank)
                             val liveTitle = when {
                                 !partialTitle.isNullOrEmpty() -> partialTitle
                                 prev.toolTitle.isNotEmpty() && prev.toolTitle != prev.toolName -> prev.toolTitle
@@ -8646,12 +8668,12 @@ class ChatViewModel(
                             )
                             // nanoMuse: the words under the face follow the pill — as soon as the
                             // model's tool_title is in, the status line says it (not only at dispatch).
-                            if (!partialTitle.isNullOrEmpty() && partialTitle != SessionActivityTracker.sessionTools.value[activeSessionId]?.toolTitle) {
+                            if (!displayPartialTitle.isNullOrEmpty() && displayPartialTitle != SessionActivityTracker.sessionTools.value[activeSessionId]?.toolTitle) {
                                 SessionActivityTracker.updateToolStatus(
                                     status = "Running: ${prev.toolName}",
                                     toolName = prev.toolName,
                                     isRunning = true,
-                                    toolTitle = partialTitle,
+                                    toolTitle = displayPartialTitle,
                                     sessionId = activeSessionId,
                                 )
                             }
@@ -9083,11 +9105,12 @@ class ChatViewModel(
                         supervisorExecutedTools.orEmpty(),
                     )
                 ) {
-                    if (supervisorProviderData() == null) {
-                        _supervisorStatusText.value = context.getString(R.string.supervisor_missing_model_or_key)
-                    } else {
-                        _supervisorStatusText.value = context.getString(R.string.supervisor_reviewing)
-                        val check = requestSupervisorCheck(
+                    val supervisorProviderReady = supervisorProviderData() != null
+                    _supervisorStatusText.value = context.getString(
+                        if (supervisorProviderReady) R.string.supervisor_reviewing
+                        else R.string.supervisor_missing_model_or_key,
+                    )
+                    val check = requestSupervisorCheck(
                             failureMode = SupervisorFailureMode.ALLOW,
                             promptFactory = {
                                 ModelSupervisor.buildPrompt(
@@ -9142,14 +9165,15 @@ class ChatViewModel(
                             }
                         }
                         when (decision.action) {
-                            SupervisorAction.ALLOW -> _supervisorStatusText.value = ""
+                            SupervisorAction.ALLOW -> _supervisorStatusText.value = if (supervisorProviderReady) {
+                                ""
+                            } else context.getString(R.string.supervisor_missing_model_or_key)
                             SupervisorAction.REDIRECT -> Unit // handled above
                             SupervisorAction.STOP -> {
                                 finalSupervisorStopReason = decision.reason
                                 _supervisorStatusText.value = decision.reason
                             }
                         }
-                    }
                 }
                 withContext(Dispatchers.Main) {
                     updateAssistantMessage(assistantId, accumulatedText, false, allToolBlocks)
@@ -9288,44 +9312,49 @@ class ChatViewModel(
                     supervisorSessionState = SupervisorSessionState().also { it.beginTask(identity) }
                 }
                 supervisorCalls = toolCalls.map { (id, name, args) -> SupervisorToolCall(id, name, args) }
-                if (supervisorProviderData() == null) {
-                    _supervisorStatusText.value = context.getString(R.string.supervisor_missing_model_or_key)
+                val supervisorProviderReady = supervisorProviderData() != null
+                _supervisorStatusText.value = context.getString(
+                    if (supervisorProviderReady) R.string.supervisor_reviewing
+                    else R.string.supervisor_missing_model_or_key,
+                )
+                val failureMode = ModelSupervisor.failureModeForCalls(supervisorCalls)
+                val affectedTool = supervisorCalls.firstOrNull { !ModelSupervisor.isReadOnlyTool(it.name) }?.name
+                    ?: supervisorCalls.firstOrNull()?.name
+                val check = requestSupervisorCheck(
+                    failureMode = failureMode,
+                    affectedTool = affectedTool,
+                    promptFactory = {
+                        ModelSupervisor.buildPrompt(
+                            SupervisorContext(
+                                originalUserRequest = supervisorUserRequest,
+                                history = agentHistory.dropLast(1),
+                                executedToolSummary = supervisorExecutedSummary.orEmpty(),
+                                proposedCalls = supervisorCalls,
+                            ),
+                        )
+                    },
+                )
+                var decision = check.decision
+                if (decision.action == SupervisorAction.REDIRECT) {
+                    val fingerprints = supervisorCalls.map { call ->
+                        ModelSupervisor.fingerprint(
+                            call,
+                            ModelSupervisor.latestErrorHash(agentHistory, call.name),
+                        )
+                    }
+                    val state = checkNotNull(supervisorSessionState)
+                    val stopReason = state.stopReasonFor(fingerprints)
+                        ?: if (!state.recordRedirect(fingerprints)) {
+                            "أوقف المشرف المهمة بعد استنفاد حد إعادة التوجيه أو تكرار المشكلة نفسها."
+                        } else null
+                    if (stopReason != null) decision = SupervisorDecision(SupervisorAction.STOP, stopReason)
+                }
+                if (decision.action == SupervisorAction.ALLOW) {
+                    _supervisorStatusText.value = if (supervisorProviderReady) {
+                        ""
+                    } else context.getString(R.string.supervisor_missing_model_or_key)
                 } else {
-                    _supervisorStatusText.value = context.getString(R.string.supervisor_reviewing)
-                    val check = requestSupervisorCheck(
-                        failureMode = ModelSupervisor.failureModeForCalls(supervisorCalls),
-                        affectedTool = supervisorCalls.firstOrNull()?.name,
-                        promptFactory = {
-                            ModelSupervisor.buildPrompt(
-                                SupervisorContext(
-                                    originalUserRequest = supervisorUserRequest,
-                                    history = agentHistory.dropLast(1),
-                                    executedToolSummary = supervisorExecutedSummary.orEmpty(),
-                                    proposedCalls = supervisorCalls,
-                                ),
-                            )
-                        },
-                    )
-                    var decision = check.decision
-                    if (decision.action == SupervisorAction.REDIRECT) {
-                        val fingerprints = supervisorCalls.map { call ->
-                            ModelSupervisor.fingerprint(
-                                call,
-                                ModelSupervisor.latestErrorHash(agentHistory, call.name),
-                            )
-                        }
-                        val state = checkNotNull(supervisorSessionState)
-                        val stopReason = state.stopReasonFor(fingerprints)
-                            ?: if (!state.recordRedirect(fingerprints)) {
-                                "أوقف المشرف المهمة بعد استنفاد حد إعادة التوجيه أو تكرار المشكلة نفسها."
-                            } else null
-                        if (stopReason != null) decision = SupervisorDecision(SupervisorAction.STOP, stopReason)
-                    }
-                    if (decision.action == SupervisorAction.ALLOW) {
-                        _supervisorStatusText.value = ""
-                    } else {
-                        supervisorIntervention = decision
-                    }
+                    supervisorIntervention = decision
                 }
             }
             AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn dispatching ${toolCalls.size} tool call(s), continuing")
@@ -9368,7 +9397,8 @@ class ChatViewModel(
                 // it here also means new tools added later automatically
                 // get title-in-overlay behavior without per-call plumbing.
                 val dispatchToolTitle = try {
-                    args.optString("tool_title", "").takeIf { it.isNotBlank() }
+                    ToolDetailPresentation.sanitizeTitle(args.optString("tool_title", ""))
+                        .takeIf(String::isNotBlank)
                 } catch (_: Exception) { null }
                 SessionActivityTracker.updateToolStatus(
                     status = "Running: $name",
@@ -10038,7 +10068,12 @@ class ChatViewModel(
      */
     private fun maybeReloadSkillsForPath(argsJson: String) {
         runCatching {
-            val path = JSONObject(argsJson).optString("path", "")
+            val path = when (val pathValue = com.openminis.app.tools.unwrapToolValueTag(
+                JSONObject(argsJson).optString("path", ""),
+            )) {
+                is com.openminis.app.tools.ToolValueTagResult.Ready -> pathValue.value
+                is com.openminis.app.tools.ToolValueTagResult.Rejected -> return
+            }
             if (path.contains("/skills/") && path.endsWith("SKILL.md")) {
                 skillRepository?.reloadFromDisk()
             }
@@ -10976,8 +11011,11 @@ Memory system (currently DISABLED):
 Available tools:
 - shell_execute: Run any shell command. The shell persists for this session across calls; working directory and shell environment changes persist between invocations. Each call returns stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
 - file_read: Read file contents (faster than cat).
+- file_read returns text only and rejects binary files, including APK and ZIP; it cannot expose their raw bytes. Never claim to have inspected a binary file through this tool.
 - file_write: Create new files or overwrite existing files (faster than echo/tee).
 - file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.
+- Attachment inventory: <user-attached-files> supplies paths and metadata, not the contents of non-image files. Read a text attachment only by opening its actual path; binary attachments remain unavailable as text.
+- For an attachment task, do not inspect or change minis-config settings or soul.name unless the user explicitly asks about app settings or persona. The executable is minis-config; do not use the obsolete name almutabasir-config.
 - browser_use: Web browsing (navigate, screenshot, click, type, hand_over, get_text, scroll, scroll_and_collect, get_readable, get_backbone, fetch, etc.). Starts with a desktop Chrome user agent. Use screenshot to see the page. Whenever a webpage needs login, QR scan, SMS/email code, CAPTCHA, or human confirmation (and credentials were not provided upfront in this chat), ALWAYS call browser_use(action="hand_over", reason="...") to pop up the live in-app browser for the user instead of asking them in prose to log in manually.
   当 browser_use 触达 Google 登录 / OAuth 页（accounts.google.com、signin.google.com、myaccount.google.com、oauth2.googleapis.com 等）或网页返回 "disallowed_useragent" / 403 包含 "browser is not secure" 字样时，**不要重试或尝试登录** — Google 永久禁止 in-app WebView 完成登录，重试只会浪费 turn。改为告诉用户："此页面需要在系统 Chrome 完成登录" 并给出可点击的 Markdown link [在 Chrome 中打开](https://accounts.google.com/...)。点该 link 时 app 会跳出 Custom Tab；用户在 Chrome 完成操作后，请他**把所需结果（邮件正文 / 文档摘要 / 表格数据）粘贴回 chat**，你再继续帮他处理。这是 Android 平台限制，不是 bug。${memoryToolListInStablePrefix}
 
@@ -11052,7 +11090,7 @@ CLI tools at /usr/local/bin with the `android-` prefix give you access to Androi
 - minis-open <url-or-path>: Opens a resource inside nanoMuse without leaving the chat. Accepts http/https URLs (→ built-in WebKit preview) and chat-resource file paths under /var/minis/** (→ built-in file preview, routed by extension: images to the image viewer, .md to markdown preview, .html to HTML preview, .pdf/office docs to QuickLook, audio/video to the media player, else share sheet). Examples: minis-open https://example.com, minis-open /var/minis/workspace/report.md, minis-open /var/minis/attachments/chart.png. Prefer this over android-open for anything that can be previewed in-app so the user doesn't lose conversation context. Use android-open for non-web schemes (tel:, mailto:, geo:, intent:, etc.) or when the user explicitly wants the system handler.
 - minis-sessions-cli: Manage chat sessions. `list` recent or by date range, `search --keywords` cross-session, `messages --id` to read, `send` to create/continue a session, `retry` to re-run, `status` to check, `open` to navigate the app UI. Run --help for full options.
 - minis-model-use: Invoke other LLM models pre-configured by the user. Use `minis-model-use list` to see them (includes each model's modality capabilities like image_output, audio_output, etc.), `minis-model-use search <query>` to filter by name/provider. `minis-model-use run --model <id_or_name>` sends an OpenAI-compatible messages request; pass input via --input <json_file> or stdin, output goes to stdout or --output <path>. The OpenAI shape is the PRIMARY input for every model and modality; standard params are auto-converted to the underlying provider, so do not hand-write provider-native bodies as the primary input. For provider-specific extras the standard schema doesn't model (web-search plugins, image-to-image fields, TTS/video or other custom endpoints), escape hatches exist for OpenAI-compatible providers (they error or are ignored on Anthropic/Gemini models): `extra_body` (object merged verbatim into the request body), a custom `endpoint` path, and a top-level `passthrough` envelope for fully verbatim requests with RAW (unparsed) responses. Results may carry `warnings` (fields that were ignored/downgraded and why) and `applied_extras` (which extras actually took effect) — read them to self-correct. Run --help for the full contract before using these. Models may support multimodal output (image generation, TTS/audio, video) — check the modalities field in list output. For image_output models, pass generation params in the input JSON: top-level `n`/`size`/`quality`/`prompt` (OpenAI /images/generations style) or `generation_config.{aspect_ratio,image_size,number_of_images,person_generation}` (Gemini). Run with --help for full usage.
-- minis-config: Read or change nanoMuse settings programmatically. Run `minis-config --help` for subcommands and `minis-config topic-help <topic>` for details on a specific area. For array-valued fields (e.g. `models`, `groups`, `envvars`, `defaults.agentLoopEntries`) the `get` subcommand accepts `--filter <keywords>` (whitespace-AND, case-insensitive substring match against each element's JSON) and `--page <N> --page-size <N>` (default 20, max 100) — use these instead of dumping the full list when you only need a subset, and check the response's `pagination` / `agent_hint` fields for the next-page command. Every write triggers an in-app confirmation sheet and is logged to a revertable audit (1000-entry rolling log). After a successful change the response includes a `user_message` field — relay it (or paraphrase) so the user knows how to review or revert via Settings → Logs → Config Changes. If the call returns `permission_denied`, the user has disabled minis-config in [Settings → Permissions](minis://settings/permissions); relay that message and don't retry. You CAN add new providers and write their `apiKey` (literal string OR a `${'$'}${'$'}ENV_VAR` reference to copy from an env var at write time), but `get` never echoes API keys / OAuth tokens / env var values back — those reads return `permission_denied` by design. OAuth tokens and env var values are not settable via this tool; for an env var, point the user at [Set ENV_NAME](minis://settings/environments?create_key=ENV_NAME&create_value=) so they enter the value themselves.
+- minis-config: Read or change nanoMuse settings programmatically. Run `minis-config --help` for subcommands and `minis-config topic-help <topic>` for details on a specific area. For array-valued fields (e.g. `models`, `groups`, `envvars`, `defaults.agentLoopEntries`) the `get` subcommand accepts `--filter <keywords>` (whitespace-AND, case-insensitive substring match against each element's JSON) and `--page <N> --page-size <N>` (default 20, max 100) — use these instead of dumping the full list when you only need a subset, and check the response's `pagination` / `agent_hint` fields for the next-page command. Every write triggers an in-app confirmation sheet and is logged to a revertable audit (1000-entry rolling log). After a successful change the response includes a `user_message` field — relay it (or paraphrase) so the user knows how to review or revert via Settings → Logs → Config Changes. If the call returns `permission_denied`, follow its explicit reason: it may reflect Unattended/safety policy or an agent permission, and does not by itself prove the tool is disabled. Do not bypass or retry without a change; point the user to [Settings → Permissions](minis://settings/permissions) only when relevant. You CAN add new providers and write their `apiKey` (literal string OR a `${'$'}${'$'}ENV_VAR` reference to copy from an env var at write time), but `get` never echoes API keys / OAuth tokens / env var values back — those reads return `permission_denied` by design. OAuth tokens and env var values are not settable via this tool; for an env var, point the user at [Set ENV_NAME](minis://settings/environments?create_key=ENV_NAME&create_value=) so they enter the value themselves.
 - minis-scheduled: Create and manage scheduled tasks — prompts that run automatically at a chosen time. `minis-scheduled create --time HH:MM --prompt "..." [--label L] [--repeat once|daily|weekdays|custom --days mon,tue,...] [--target new|follow-up|rerun --session <id> --message <id>] [--model <modelId>] [--start YYYY-MM-DD] [--end YYYY-MM-DD]` schedules it; `list` shows existing tasks (with nextTriggerMs and run history), `delete --id <taskId>`, `enable`/`disable --id <taskId>`, and `run --id <taskId>` fires one immediately. Target modes: `new` runs the prompt in a fresh chat; `follow-up` appends the prompt to an existing chat (--session); `rerun` re-runs an existing chat (--session) from a chosen user message (--message). Use this when the user asks to "remind me / do X every morning / run this later / schedule a task". Run --help for full usage.
 Interactive terminal: minis://open_terminal opens a terminal for tasks that require interactive stdin (passwords, ssh, TUI apps like htop/vi). Write it as a Markdown link in your response — the app opens it when tapped. The optional init_command parameter pre-fills (NOT executes) a command; it MUST be fully percent-encoded (spaces → %20, & → %26, | → %7C, etc.). Only use this for genuinely interactive sessions — for everything else, use shell_execute. Examples: [Open Terminal](minis://open_terminal), [Login to SSH](minis://open_terminal?init_command=ssh%20user%40host).
 
@@ -12910,7 +12948,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                                 toolTitle = value.optString("description", ""),
                                 toolArgs = toolInput,
                                 handsRunId = io.github.nanomuse.hands.HandsReplay.receiptId(value.optString("name"), toolInput, result?.output), // nanoMuse
-                                content = result?.output?.lines()?.takeLast(80)?.joinToString("\n") ?: "",
+                                content = ToolDetailPresentation.visibleOutput(
+                                    result?.output?.lines()?.takeLast(80)?.joinToString("\n") ?: "",
+                                ),
                                 toolStatus = when {
                                     result == null -> ToolBlockStatus.SUCCESS
                                     !result.success && (

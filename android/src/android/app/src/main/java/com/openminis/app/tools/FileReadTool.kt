@@ -13,7 +13,7 @@ object FileReadTool {
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
-        description = "Read a file from the Linux filesystem. Faster than shell_execute for reading files — no shell overhead. Returns file content with metadata. Rejects binary files.",
+        description = "Read text from the Linux filesystem. Faster than shell_execute for reading files — no shell overhead. Returns text content with metadata only; rejects binary files such as APK and ZIP and does not expose their raw bytes.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary of what this tool call does, shown to the user (e.g. 'Read Python script contents', 'Check system configuration file'). Use the same language as the user."),
             "path" to AgentToolParam("string", "Absolute Linux path to read (e.g. /var/minis/workspace/data.csv)"),
@@ -69,7 +69,7 @@ object FileReadTool {
             val size = file.length()
 
             // Binary detection: check first 8192 bytes for null bytes
-            val isBinary = file.inputStream().use { input ->
+            val isBinary = file.extension.lowercase() in setOf("apk", "zip") || file.inputStream().use { input ->
                 val buf = ByteArray(minOf(8192, size.toInt()))
                 val read = input.read(buf)
                 if (read > 0) buf.take(read).any { it == 0.toByte() } else false

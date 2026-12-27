@@ -1,6 +1,8 @@
 package com.openminis.app.provider
 
 import com.openminis.app.data.model.AgentToolDefinition
+import com.openminis.app.tools.ToolValueTagResult
+import com.openminis.app.tools.unwrapToolValueTag
 import org.json.JSONObject
 
 /**
@@ -95,15 +97,19 @@ object ToolJsonRepair {
         }
 
         // Strategy 4: JSON schema `integer` fields accept a String only when it
-        // is exactly a base-10 integer token and fits in a signed Long. No
-        // whitespace, decimal/exponent suffix, or partial parse is tolerated.
-        // Invalid values deliberately remain unchanged so preflight can report
-        // the original type/value instead of silently repairing it.
+        // is a strict base-10 integer token that fits in a signed Int. A valid
+        // outer value# wrapper/prefix is removed for this field only. Invalid
+        // values deliberately remain unchanged so preflight can report the type
+        // or wrapper reason instead of silently repairing it.
         for ((field, param) in toolDef.parameters) {
             if (!param.type.equals("integer", ignoreCase = true) || !args.has(field)) continue
             val raw = args.opt(field)
             if (raw !is String) continue
-            val integer = raw.toStrictLongOrNull() ?: continue
+            val value = when (val parsed = unwrapToolValueTag(raw)) {
+                is ToolValueTagResult.Ready -> parsed.value
+                is ToolValueTagResult.Rejected -> continue
+            }
+            val integer = value.toStrictIntOrNull() ?: continue
             args.put(field, integer)
             repairs.add("integer-coerce:$field")
         }
@@ -111,9 +117,9 @@ object ToolJsonRepair {
         return repairs
     }
 
-    private fun String.toStrictLongOrNull(): Long? {
+    private fun String.toStrictIntOrNull(): Int? {
         if (!matches(Regex("-?(?:0|[1-9][0-9]*)"))) return null
-        return toLongOrNull()
+        return toIntOrNull()
     }
 
     private fun tryParseObject(s: String): JSONObject? = try {

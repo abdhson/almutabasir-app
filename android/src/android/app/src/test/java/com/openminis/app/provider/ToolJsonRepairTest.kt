@@ -15,6 +15,7 @@ class ToolJsonRepairTest {
         description = "Accepts an integer length",
         parameters = mapOf(
             "max_length" to AgentToolParam("integer", "Maximum length"),
+            "timeout" to AgentToolParam("integer", "Timeout seconds"),
             "label" to AgentToolParam("string", "Optional label"),
         ),
         required = listOf("max_length"),
@@ -28,7 +29,23 @@ class ToolJsonRepairTest {
 
         assertEquals(listOf("integer-coerce:max_length"), repairs)
         assertTrue(args.opt("max_length") is Number)
-        assertEquals(2000L, (args.opt("max_length") as Number).toLong())
+        assertEquals(2000, (args.opt("max_length") as Number).toInt())
+    }
+
+    @Test
+    fun `plain and valid wrapped integer strings become Int before preflight`() {
+        val args = JSONObject(
+            """{"max_length":"<value#abc123>\n80000\n</value#abc123>","timeout":"<value#45e24f48>\n120"}""",
+        )
+
+        val repairs = ToolJsonRepair.repair("length_tool", args, null, listOf(tool))
+
+        assertTrue(repairs.contains("integer-coerce:max_length"))
+        assertTrue(repairs.contains("integer-coerce:timeout"))
+        assertEquals(80_000, args.getInt("max_length"))
+        assertEquals(120, args.getInt("timeout"))
+        assertTrue(args.opt("max_length") is Int)
+        assertTrue(args.opt("timeout") is Int)
     }
 
     @Test
@@ -41,6 +58,8 @@ class ToolJsonRepairTest {
             "2000 ",
             "+2000",
             "01",
+            "2147483648",
+            "-2147483649",
             "9223372036854775808",
         )
 

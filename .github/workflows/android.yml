@@ -89,11 +89,17 @@ jobs:
           export PATH="$GOPATH/bin:$PATH" # gomobile / gobind land there
           bash scripts/android/build-natives.sh
 
+      - name: compileDebugKotlin
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:clean :app:compileDebugKotlin --console=plain --no-daemon
+
       - name: assembleDebug
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:clean :app:assembleDebug --console=plain --no-daemon --rerun-tasks
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
 
       - name: Inspect PRoot libraries in Debug APK
         id: proot_apk
@@ -133,6 +139,9 @@ jobs:
             --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
             --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
             --tests 'com.openminis.app.ui.chat.ShellCommandValueWrapperTest' \
+            --tests 'com.openminis.app.ui.chat.ModelSupervisorTest' \
+            --tests 'com.openminis.app.ui.chat.ToolDetailPresentationTest' \
+            --tests 'com.openminis.app.ui.markdown.MarkdownParserArabicListTest' \
             --console=plain --no-daemon
 
       - name: Unit test counts

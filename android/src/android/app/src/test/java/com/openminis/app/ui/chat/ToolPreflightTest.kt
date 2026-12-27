@@ -2,6 +2,7 @@ package com.openminis.app.ui.chat
 
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
+import com.openminis.app.provider.ToolJsonRepair
 import org.json.JSONObject
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -50,6 +51,7 @@ class ToolPreflightTest {
         parameters = mapOf(
             "count" to AgentToolParam("integer", "Number of items"),
             "max_length" to AgentToolParam("integer", "Maximum length"),
+            "timeout" to AgentToolParam("integer", "Timeout seconds"),
         ),
         required = listOf("count"),
     )
@@ -220,6 +222,32 @@ class ToolPreflightTest {
         // Schema integer is a mathematical value: a JSON number with a zero
         // fractional part remains an integer, unlike 2.5.
         assertNull(validate("integer_tool", """{"count":2.0}"""))
+    }
+
+    @Test
+    fun `plain and valid wrapped integer strings are repaired before preflight`() {
+        val args = JSONObject(
+            """{"count":"<value#abc123>\n2\n</value#abc123>","max_length":"2000","timeout":"<value#45e24f48>\n30"}""",
+        )
+
+        ToolJsonRepair.repair("integer_tool", args, null, tools)
+
+        assertTrue(args.opt("count") is Int)
+        assertTrue(args.opt("max_length") is Int)
+        assertTrue(args.opt("timeout") is Int)
+        assertNull(ChatViewModel.preflightValidateToolCallImpl("integer_tool", args, tools))
+    }
+
+    @Test
+    fun `invalid integer wrapper is rejected with its reason code`() {
+        val error = validate(
+            "integer_tool",
+            """{"count":"<value#abc123>2</value#def456>"}""",
+        )
+
+        assertNotNull(error)
+        assertTrue("got: $error", error!!.contains("count"))
+        assertTrue("got: $error", error.contains("hash_mismatch"))
     }
 
     @Test

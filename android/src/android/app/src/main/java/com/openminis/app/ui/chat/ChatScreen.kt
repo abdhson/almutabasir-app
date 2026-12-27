@@ -665,7 +665,7 @@ fun ChatScreen(
                         com.openminis.app.speech.ToolSpeech.announcement(
                             name = b.toolName,
                             argsJson = b.toolArgs,
-                            title = b.toolTitle.takeIf { it.isNotBlank() },
+                            title = ToolDetailPresentation.sanitizeTitle(b.toolTitle).takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -6746,10 +6746,10 @@ fun ChatScreen(
                                     ) {
                                         Text(
                                             supervisorStatusText,
-                                            modifier = Modifier.widthIn(max = 104.dp),
+                                            modifier = Modifier.widthIn(max = 160.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
@@ -6760,7 +6760,7 @@ fun ChatScreen(
                                         modifier = Modifier.padding(start = 64.dp, end = 12.dp, bottom = 4.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.error,
-                                        maxLines = 2,
+                                        maxLines = 3,
                                     )
                                 }
                             }

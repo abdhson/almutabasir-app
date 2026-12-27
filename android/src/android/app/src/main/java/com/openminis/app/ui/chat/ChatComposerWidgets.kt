@@ -907,10 +907,12 @@ internal fun FloatingToolStatusBar(
 
             // Tool title
             // nanoMuse: a finished browser step reads "<title> · Done", the way Muse closes its browser card.
+            val displayToolTitle = ToolDetailPresentation.sanitizeTitle(block.toolTitle)
+                .ifEmpty { block.toolName }
             val nmTitle = if (isRunning && !block.handsProgress.isNullOrBlank()) {
                 block.handsProgress
             } else {
-                block.toolTitle.ifEmpty { block.toolName }
+                displayToolTitle
             }
             Text(
                 text = if (isDone && block.toolName == "browser_use") "$nmTitle · ${stringResource(R.string.nm_tool_done)}" else nmTitle,

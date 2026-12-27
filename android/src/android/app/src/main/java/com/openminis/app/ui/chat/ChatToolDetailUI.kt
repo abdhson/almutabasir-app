@@ -284,7 +284,12 @@ internal fun ToolDetailSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentIdx by remember { mutableStateOf(initialIndex.coerceIn(0, toolBlocks.lastIndex.coerceAtLeast(0))) }
-    val block = toolBlocks.getOrNull(currentIdx) ?: return onDismiss()
+    val displayIdx = ToolDetailPresentation.clampIndex(currentIdx, toolBlocks.size)
+    val rawBlock = toolBlocks.getOrNull(displayIdx) ?: return onDismiss()
+    val block = rawBlock.copy(
+        toolTitle = ToolDetailPresentation.sanitizeTitle(rawBlock.toolTitle),
+        content = ToolDetailPresentation.visibleOutput(rawBlock.content),
+    )
 
     val isLive = block.toolStatus == ToolBlockStatus.RUNNING ||
         block.toolStatus == ToolBlockStatus.STREAMING ||
@@ -1388,14 +1393,14 @@ internal fun ToolDetailSheet(
                 ) {
                     // Back button (iOS: backward.end.fill)
                     if (pager) IconButton( // nanoMuse: no arrows for a single step
-                        onClick = { if (currentIdx > 0) currentIdx-- },
-                        enabled = currentIdx > 0,
+                        onClick = { if (displayIdx > 0) currentIdx = displayIdx - 1 },
+                        enabled = displayIdx > 0,
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
                             contentDescription = "Previous",
-                            tint = if (currentIdx > 0) ChatColors.primaryText else ChatColors.disabledText,
+                            tint = if (displayIdx > 0) ChatColors.primaryText else ChatColors.disabledText,
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -1423,7 +1428,7 @@ internal fun ToolDetailSheet(
                     } else {
                         Text(
                             // nanoMuse (issue #67): one step says so; a count of one is not a position.
-                            if (pager) "${currentIdx + 1} / ${toolBlocks.size}" else when (block.toolStatus) {
+                            if (pager) "${displayIdx + 1} / ${toolBlocks.size}" else when (block.toolStatus) {
                                 ToolBlockStatus.FAILED, ToolBlockStatus.TIMEOUT -> "Failed"
                                 ToolBlockStatus.CANCELLED -> "Stopped"
                                 else -> "Done"
@@ -1439,14 +1444,14 @@ internal fun ToolDetailSheet(
 
                     // Forward button (iOS: forward.end.fill)
                     if (pager) IconButton( // nanoMuse: no arrows for a single step
-                        onClick = { if (currentIdx < toolBlocks.lastIndex) currentIdx++ },
-                        enabled = currentIdx < toolBlocks.lastIndex,
+                        onClick = { if (displayIdx < toolBlocks.lastIndex) currentIdx = displayIdx + 1 },
+                        enabled = displayIdx < toolBlocks.lastIndex,
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
                             contentDescription = "Next",
-                            tint = if (currentIdx < toolBlocks.lastIndex) ChatColors.primaryText else ChatColors.disabledText,
+                            tint = if (displayIdx < toolBlocks.lastIndex) ChatColors.primaryText else ChatColors.disabledText,
                             modifier = Modifier.size(22.dp),
                         )
                     }

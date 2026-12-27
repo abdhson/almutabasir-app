@@ -34,6 +34,35 @@ class ModelSupervisorTest {
         assertEquals(0, contexts)
     }
 
+    @Test fun `missing supervisor provider applies safe fallback without building prompt`() = runBlocking {
+        var prompts = 0
+        val blockedWrite = ModelSupervisor.checkWhenEnabled(
+            enabled = true,
+            failureMode = SupervisorFailureMode.STOP,
+            affectedTool = "file_write",
+            providerFactory = { null },
+            promptFactory = { prompts++; "must not be built" },
+        )
+        val allowedRead = ModelSupervisor.checkWhenEnabled(
+            enabled = true,
+            failureMode = SupervisorFailureMode.ALLOW,
+            affectedTool = "file_read",
+            providerFactory = { null },
+            promptFactory = { prompts++; "must not be built" },
+        )
+        val allowedFinalReview = ModelSupervisor.checkWhenEnabled(
+            enabled = true,
+            failureMode = SupervisorFailureMode.ALLOW,
+            providerFactory = { null },
+            promptFactory = { prompts++; "must not be built" },
+        )
+
+        assertEquals(SupervisorAction.STOP, blockedWrite?.decision?.action)
+        assertEquals(SupervisorAction.ALLOW, allowedRead?.decision?.action)
+        assertEquals(SupervisorAction.ALLOW, allowedFinalReview?.decision?.action)
+        assertEquals(0, prompts)
+    }
+
     @Test fun `strict parser accepts JSON and json fences and rejects invalid output`() {
         val expected = SupervisorDecision(SupervisorAction.REDIRECT, "تحقق من النتيجة", "اقرأ الملف أولاً", "file_read")
         assertEquals(expected, ModelSupervisor.parseDecision(
@@ -45,6 +74,16 @@ class ModelSupervisorTest {
         assertNull(ModelSupervisor.parseDecision("not json"))
         assertNull(ModelSupervisor.parseDecision("{\"action\":\"REDIRECT\",\"reason\":\"سبب\"}"))
         assertNull(ModelSupervisor.parseDecision("{\"action\":\"ALLOW\",\"reason\":\"ok\",\"extra\":true}"))
+    }
+
+    @Test fun `supervisor policy covers attachments settings permissions progress completion and environment`() {
+        val policy = ModelSupervisor.SYSTEM_PROMPT
+        assertTrue(policy.contains("minis-config أو soul.name"))
+        assertTrue(policy.contains("APK وZIP"))
+        assertTrue(policy.contains("permission_denied"))
+        assertTrue(policy.contains("دون دليل أو تقدم جديد"))
+        assertTrue(policy.contains("كل بند مطلوب"))
+        assertTrue(policy.contains("المعمارية الفعلية"))
     }
 
     @Test fun `sanitizer redacts tokens removes image payload truncates and marks tool output untrusted`() {
@@ -82,6 +121,8 @@ class ModelSupervisorTest {
         assertTrue(state.recordRedirect(listOf(fingerprint)))
         assertEquals(1, state.redirectCount)
         assertNotNull(state.stopReasonFor(listOf(fingerprint)))
+        assertFalse(state.recordRedirect(listOf(fingerprint)))
+        assertEquals(1, state.redirectCount)
         state.beginTask("assistant-2")
         assertEquals(0, state.redirectCount)
         repeat(4) { assertTrue(state.recordRedirect(listOf("unique-$it"))) }
