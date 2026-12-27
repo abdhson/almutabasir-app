@@ -52,18 +52,18 @@ internal fun normalizeShellCommandValueWrapper(rawCommand: String): ShellCommand
 }
 
 /** Run the supplied RiskGate callback only for a valid command. */
-internal fun <T> checkShellCommandBeforeRiskGate(
+internal suspend fun <T> checkShellCommandBeforeRiskGate(
     rawCommand: String,
-    riskGate: (String) -> T,
+    riskGate: suspend (String) -> T,
 ): ShellCommandGateCheck<T> = when (val preparation = normalizeShellCommandValueWrapper(rawCommand)) {
     ShellCommandPreparation.Rejected -> ShellCommandGateCheck.Rejected
     is ShellCommandPreparation.Ready -> checkPreparedShellCommandBeforeRiskGate(preparation, riskGate)
 }
 
 /** Pass a command already validated at the start of executeShellCommand to RiskGate. */
-internal fun <T> checkPreparedShellCommandBeforeRiskGate(
+internal suspend fun <T> checkPreparedShellCommandBeforeRiskGate(
     preparation: ShellCommandPreparation.Ready,
-    riskGate: (String) -> T,
+    riskGate: suspend (String) -> T,
 ): ShellCommandGateCheck.Allowed<T> = ShellCommandGateCheck.Allowed(
     command = preparation.command,
     gateResult = riskGate(preparation.command),

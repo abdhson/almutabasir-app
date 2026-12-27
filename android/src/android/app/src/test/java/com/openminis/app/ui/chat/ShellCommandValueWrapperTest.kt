@@ -1,5 +1,6 @@
 package com.openminis.app.ui.chat
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -7,7 +8,7 @@ import org.junit.Test
 
 class ShellCommandValueWrapperTest {
     @Test
-    fun `balanced multiline wrapper is unwrapped before RiskGate`() {
+    fun `balanced multiline wrapper is unwrapped before RiskGate`() = runBlocking {
         val commandsSeenByRiskGate = mutableListOf<String>()
         val result = checkShellCommandBeforeRiskGate(
             "<value#5e2c3703>\necho hello\n</value#5e2c3703>",
@@ -25,7 +26,7 @@ class ShellCommandValueWrapperTest {
     }
 
     @Test
-    fun `balanced wrapper without newlines is unwrapped`() {
+    fun `balanced wrapper without newlines is unwrapped`() = runBlocking {
         val result = checkShellCommandBeforeRiskGate(
             "<value#5e2c3703>echo hello</value#5e2c3703>",
         ) { it }
@@ -38,7 +39,7 @@ class ShellCommandValueWrapperTest {
     }
 
     @Test
-    fun `mismatched hashes are rejected without calling RiskGate`() {
+    fun `mismatched hashes are rejected without calling RiskGate`() = runBlocking {
         var riskGateCalls = 0
         val result = checkShellCommandBeforeRiskGate(
             "<value#5e2c3703>echo hello</value#deadbeef>",
@@ -51,7 +52,7 @@ class ShellCommandValueWrapperTest {
     }
 
     @Test
-    fun `missing embedded nested and empty wrappers are rejected without calling RiskGate`() {
+    fun `missing embedded nested and empty wrappers are rejected without calling RiskGate`() = runBlocking {
         val invalidCommands = listOf(
             "<value#5e2c3703>echo hello",
             "echo <value#5e2c3703>inner</value#5e2c3703>",
@@ -72,7 +73,7 @@ class ShellCommandValueWrapperTest {
     }
 
     @Test
-    fun `ordinary shell command is unchanged and passed to RiskGate`() {
+    fun `ordinary shell command is unchanged and passed to RiskGate`() = runBlocking {
         val rawCommand = "echo hello && printf 'done\\n'"
         val commandsSeenByRiskGate = mutableListOf<String>()
         val result = checkShellCommandBeforeRiskGate(rawCommand) { command ->
