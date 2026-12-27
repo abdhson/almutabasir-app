@@ -27,6 +27,15 @@ object FileReadTool {
         propertyOrdering = listOf("tool_title", "path", "offset", "lines", "direction", "max_length"),
     )
 
+    /** Returns the same unwrapped, once-URI-decoded path used by execute(). */
+    internal fun pathForSkillTracking(argsJson: String): String? = runCatching {
+        val args = JSONObject(argsJson)
+        when (val pathValue = unwrapToolValueTag(args.optString("path", ""))) {
+            is ToolValueTagResult.Ready -> SandboxPathContainment.decodeUriPathOnce(pathValue.value)
+            is ToolValueTagResult.Rejected -> null
+        }
+    }.getOrNull()
+
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
         return try {
             val args = JSONObject(argsJson)

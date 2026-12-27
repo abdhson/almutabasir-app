@@ -1,10 +1,12 @@
 package com.openminis.app.sandbox.offload
 
 import android.util.Log
+import android.content.Context
 import com.openminis.app.MinisApp
 import com.openminis.app.browser.BrowserAction
 import com.openminis.app.browser.BrowserActionInput
 import com.openminis.app.browser.BrowserActionResult
+import com.openminis.app.offload.OffloadPermissionManager
 import com.openminis.app.sandbox.NativeOffloadHandler
 import com.openminis.app.sandbox.NativeOffloadRequest
 import com.openminis.app.sandbox.NativeOffloadResult
@@ -20,6 +22,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+
+internal fun resolveBrowserCookiesFileForSession(
+    cookiesFile: String,
+    sessionId: String?,
+    context: Context,
+): File? = PRootKernel.resolveSessionHostPath(
+    sessionId ?: OffloadPermissionManager.OFFLOAD_GLOBAL_SESSION_ID,
+    cookiesFile,
+    context,
+)
 
 /**
  * minis-browser-use — expose the agent's browser_use tool as a CLI inside the
@@ -61,7 +73,7 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
 
         // Parse args into the browser_use input shape.
         val inputJson = try {
-            buildInputJson(args)
+            buildInputJson(args, request.sessionId)
         } catch (e: IllegalArgumentException) {
             return emitError(action = "execute", code = ERR_INVALID_ARGS,
                 message = e.message ?: "invalid arguments",
@@ -123,7 +135,7 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
 
     // ── Input parsing ────────────────────────────────────────────────────
 
-    private fun buildInputJson(args: OffloadArgs): JSONObject {
+    private fun buildInputJson(args: OffloadArgs, sessionId: String?): JSONObject {
         // Explicit --json wins; action/flags are ignored in that case.
         args.get("json")?.let { raw ->
             return try {
@@ -172,7 +184,7 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
         // dropping the array (which used to reach set_cookies as empty).
         val cookiesFile = args.get("cookies-file", "cookies_file")
         val cookiesRaw: String? = if (cookiesFile != null) {
-            val host = PRootKernel.resolveHostPath(cookiesFile)
+            val host = resolveBrowserCookiesFileForSession(cookiesFile, sessionId, app)
                 ?: throw IllegalArgumentException("--cookies-file: cannot resolve path '$cookiesFile'")
             runCatching { host.readText() }.getOrNull()
                 ?: throw IllegalArgumentException("--cookies-file: could not read '$cookiesFile'")

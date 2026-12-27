@@ -9954,8 +9954,8 @@ class ChatViewModel(
                 // Record skill usage when SKILL.md under /var/minis/skills/<id>/ is read.
                 if (result.success) {
                     runCatching {
-                        val readPath = JSONObject(argsJson).optString("path", "")
-                        if (readPath.isNotEmpty()) {
+                        val readPath = FileReadTool.pathForSkillTracking(argsJson)
+                        if (!readPath.isNullOrEmpty()) {
                             skillRepository?.skillIdFromPath(readPath)?.let { sid ->
                                 skillRepository.recordSkillUse(sid)
                             }
@@ -10375,13 +10375,16 @@ class ChatViewModel(
                 MinisOpenUrlBroker.offer(safeUrl)
             }
             val output = if (cleanedOutput.isBlank()) "(no output)" else cleanedOutput
-            val exitInfo = if (result.exitCode != 0 && !result.timedOut) " (exit code ${result.exitCode})" else ""
             val timedOut = result.timedOut
 
             // Redact env-var values before the model sees the captured output.
             // No-op when Privacy Mode is OFF. The live UI stream is independently
             // redacted before each line is published above.
-            val finalOutput = "$output$exitInfo"
+            val finalOutput = com.openminis.app.sandbox.ensureExitCodeSuffixOnce(
+                output,
+                result.exitCode,
+                timedOut,
+            )
             val (redactedOut, redactHits) = com.openminis.app.data.EnvVarRedactor.redactIfEnabled(finalOutput)
             if (redactHits > 0) {
                 android.util.Log.i("EnvVarRedact", "shell_execute: masked $redactHits env-var value(s) in tool result")

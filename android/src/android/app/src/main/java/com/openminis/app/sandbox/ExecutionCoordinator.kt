@@ -22,6 +22,13 @@ internal fun formatCommandOutcome(output: String, exitCode: Int, timedOut: Boole
     return if (output.isEmpty()) suffix else "$output\n$suffix"
 }
 
+internal fun ensureExitCodeSuffixOnce(output: String, exitCode: Int, timedOut: Boolean): String {
+    if (timedOut || exitCode == 0) return output
+    val existingSuffix = Regex("\\(exit code:?\\s*${Regex.escape(exitCode.toString())}\\)\\s*$")
+    if (existingSuffix.containsMatchIn(output)) return output
+    return if (output.isEmpty()) "(exit code $exitCode)" else "$output (exit code $exitCode)"
+}
+
 /**
  * Manages per-session persistent shell processes.
  *

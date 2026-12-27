@@ -1801,4 +1801,5 @@
     <string name="settings_hub_storage_backup">儲存空間與備份</string>
     <string name="settings_hub_diagnostics_help">診斷與說明</string>
     <string name="settings_terminal">終端機</string>
+    <string name="tool_call_not_run">未執行工具呼叫</string>
 </resources>

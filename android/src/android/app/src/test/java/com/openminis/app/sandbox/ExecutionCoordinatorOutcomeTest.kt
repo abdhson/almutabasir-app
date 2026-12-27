@@ -39,4 +39,11 @@ class ExecutionCoordinatorOutcomeTest {
             formatCommandOutcome(output = "", exitCode = 124, timedOut = true),
         )
     }
+
+    @Test
+    fun `existing exit code 124 suffix is not appended again`() {
+        val output = "ordinary output\n(exit code: 124)"
+        assertEquals(output, ensureExitCodeSuffixOnce(output, exitCode = 124, timedOut = false))
+        assertEquals("ordinary output (exit code 124)", ensureExitCodeSuffixOnce("ordinary output", 124, false))
+    }
 }

@@ -48,6 +48,13 @@ object FileEditTool {
             if (path.isBlank()) {
                 return ToolExecutionResult("Error: 'path' is required", false, toolTitle = toolTitle)
             }
+            if (path == "/tmp" || path.startsWith("/tmp/")) {
+                return ToolExecutionResult(
+                    "Error: /tmp is not available to file_edit in this app sandbox; use /var/minis/workspace/ instead.",
+                    false,
+                    toolTitle = toolTitle,
+                )
+            }
             if (oldString.isEmpty()) {
                 return ToolExecutionResult("Error: 'old_string' is required and cannot be empty", false, toolTitle = toolTitle)
             }

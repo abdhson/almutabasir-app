@@ -49,8 +49,10 @@ object ChatLinkResolver {
         //    with multiple sessions the resolver otherwise points at
         //    whichever session booted its shell most recently.
         val hostFile = resolveSandboxFile(trimmed, scheme, sessionId, context)
+        val hasQuery = runCatching { android.net.Uri.parse(trimmed).encodedQuery != null }.getOrDefault(false)
         android.util.Log.w("ChatLinkDiag",
-            "resolve url=${trimmed.take(200)} sid=$sessionId hostFile=${hostFile?.absolutePath} exists=${hostFile?.exists()}")
+            "resolve schemePresent=${scheme != null} queryPresent=$hasQuery sessionScoped=${sessionId != null} " +
+                "hostFileResolved=${hostFile != null} exists=${hostFile?.exists()}")
         if (hostFile != null && hostFile.exists() && !hostFile.isDirectory) {
             FileItem.from(hostFile)?.let { return ChatLinkAction.SandboxFile(it) }
         }

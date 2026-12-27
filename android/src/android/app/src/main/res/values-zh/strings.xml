@@ -1839,4 +1839,5 @@
     <string name="nm_ideas_item_event_plan_body" formatted="false">生日、团建、家宴，人数、预算和日期告诉我，我给你时间线、采购清单和一段可以直接发出去的邀请文字。</string>
     <string name="nm_ideas_item_phone_cleanup_title" formatted="false">让我看看沙盒和共享文件夹里有什么，清掉没用的、整理有用的。</string>
     <string name="nm_ideas_item_phone_cleanup_body" formatted="false">我列出占空间的大文件和重复文件，先给你看清单，你点头我再动；重要的整理进资源库。</string>
+    <string name="tool_call_not_run">未执行工具调用</string>
 </resources>

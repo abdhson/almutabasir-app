@@ -110,7 +110,8 @@ class PersistentShell(
         var onComplete: ((String, Int) -> Unit)? = null,
     ) {
         private val outputLock = Any()
-        private val output = StringBuilder()
+        private val output = BoundedCommandOutput()
+        private val liveLines = if (lineCallback != null) CompleteLineBuffer() else null
         private var markerCarry = ""
         private var active = true
 
@@ -126,10 +127,20 @@ class PersistentShell(
             result
         }
 
+        fun appendLiveOutput(text: String): List<String> = synchronized(outputLock) {
+            liveLines?.append(text).orEmpty()
+        }
+
+        fun finishLiveOutput(): List<String> = synchronized(outputLock) {
+            liveLines?.finish().orEmpty()
+        }
+
         /** Close against later reader writes and snapshot output accumulated so far. */
         fun closeAndSnapshot(includeCarry: Boolean = true): String = synchronized(outputLock) {
             active = false
-            output.toString() + if (includeCarry) markerCarry else ""
+            if (includeCarry) output.append(markerCarry)
+            markerCarry = ""
+            output.snapshot()
         }
     }
 
@@ -412,39 +423,46 @@ class PersistentShell(
         private set
 
     private fun readLoop(p: Process) {
+        val decoder = StreamingUtf8Decoder()
+        fun processText(text: String) {
+            if (text.isEmpty()) return
+            appendTail(text)
+
+            val cb = pendingCallback ?: return
+            val scan = cb.scan(text) ?: return
+            val callback = cb.lineCallback
+            if (callback != null && scan.output.isNotEmpty()) {
+                cb.appendLiveOutput(scan.output).forEach(callback)
+            }
+
+            if (scan.exitCode != null) {
+                cb.finishLiveOutput().forEach { callback?.invoke(it) }
+                cb.onComplete?.invoke(cb.closeAndSnapshot(includeCarry = false), scan.exitCode)
+                pendingCallback = null
+            }
+        }
+
         try {
             val buffer = ByteArray(4096)
             val stream = p.inputStream
             while (true) {
                 val n = stream.read(buffer)
                 if (n < 0) break
-                val text = String(buffer, 0, n, StandardCharsets.UTF_8)
-                appendTail(text)
-
-                val cb = pendingCallback
-                if (cb != null) {
-                    // Preserve a bounded overlap so a marker split across two
-                    // stream reads is found and never leaks into command output.
-                    val scan = cb.scan(text) ?: continue
-                    if (cb.lineCallback != null && scan.output.isNotEmpty()) {
-                        feedLines(scan.output, cb.lineCallback)
-                    }
-
-                    if (scan.exitCode != null) {
-                        // Signal completion
-                        cb.onComplete?.invoke(cb.closeAndSnapshot(includeCarry = false), scan.exitCode)
-                        pendingCallback = null
-                    }
-                }
-                // If no pending callback, discard (shell prompt noise etc.)
+                processText(decoder.decode(buffer, n))
             }
         } catch (e: Exception) {
             Log.d(TAG, "Reader loop ended: ${e.message}")
+        }
+        try {
+            processText(decoder.finish())
+        } catch (e: Exception) {
+            Log.d(TAG, "UTF-8 decoder finish failed: ${e.message}")
         }
 
         // Process exited
         val cb = pendingCallback
         if (cb != null) {
+            cb.finishLiveOutput().forEach { cb.lineCallback?.invoke(it) }
             cb.onComplete?.invoke(cb.closeAndSnapshot(), -1)
             pendingCallback = null
         }
@@ -468,19 +486,6 @@ class PersistentShell(
         process = null
         stdinWriter = null
         Log.i(TAG, "Persistent shell process exited")
-    }
-
-    private fun feedLines(text: String, callback: (String) -> Unit) {
-        val lines = text.split('\n')
-        for (i in lines.indices) {
-            val line = lines[i].replace("\r", "")
-            if (line.isNotEmpty() && (i < lines.size - 1 || text.endsWith('\n'))) {
-                callback(line)
-            } else if (line.isNotEmpty() && i == lines.size - 1) {
-                // Partial line — still feed it for real-time updates
-                callback(line)
-            }
-        }
     }
 
     /**
