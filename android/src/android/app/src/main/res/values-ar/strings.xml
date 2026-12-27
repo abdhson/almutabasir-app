@@ -621,6 +621,7 @@
     <string name="filepreview_save_as">حفظ باسم…</string>
     <string name="filepreview_save_to_gallery">حفظ في المعرض</string>
     <string name="filepreview_share">مشاركة</string>
+    <string name="tool_call_not_run">لم يُنفَّذ استدعاء الأداة</string>
     <string name="group_change">تغيير المجموعة</string>
     <string name="group_collapse">طي المجموعة</string>
     <string name="group_create">إنشاء</string>
@@ -2257,7 +2258,7 @@
     <string name="nm_safety_cautious_detail">أكّد الخطوات الحساسة وعمليات تثبيت البرامج.</string>
     <string name="nm_safety_level">مستوى الأمان</string>
     <string name="nm_safety_unattended">دون إشراف</string>
-    <string name="nm_safety_unattended_detail">نفّذ الإجراءات المحلية دون تأكيد، حتى في المرة الأولى. تظل أذونات النظام والإجراءات المحمية بحاجة إلى موافقة منفصلة.</string>
+    <string name="nm_safety_unattended_detail">نفّذ الإجراءات المحلية دون تأكيد معتاد، بما في ذلك المرة الأولى. ستظل الخطوات التي تتطلب تدخلك، مثل تسجيل الدخول إلى المتصفح أو استكمال المعلومات الناقصة، تطلب ذلك. وتتطلب أذونات النظام والإجراءات المحمية موافقة منفصلة.</string>
     <string name="nm_safety_unattended_upgrade">ما زال إعدادك السابق «دون إشراف» ساريًا. اختر «دون إشراف» لتنفيذ الإجراءات المحلية الجديدة دون تأكيد.</string>
     <string name="nm_sandbox_proot_missing">ملف PRoot التنفيذي غير موجود. ثبّت ملف APK الكامل بمعمارية arm64 فوق هذا الإصدار.</string>
     <string name="nm_sandbox_proot_not_executable">يتعذر على Android تشغيل ملف PRoot التنفيذي المثبّت. تحقّق من توافق ملف APK مع هذا الجهاز.</string>

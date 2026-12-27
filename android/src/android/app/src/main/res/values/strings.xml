@@ -461,6 +461,7 @@
     <string name="filebrowser_sort_by">Sort By</string>
     <string name="filepreview_share">Share</string>
     <string name="action_print">Print</string>
+    <string name="tool_call_not_run">Tool call not run</string>
     <string name="filepreview_save_to_gallery">Save to gallery</string>
     <string name="filepreview_save_as">Save as…</string>
     <string name="filepreview_loading">Loading…</string>

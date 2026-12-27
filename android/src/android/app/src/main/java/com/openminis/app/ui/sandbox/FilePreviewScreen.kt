@@ -24,6 +24,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,13 +70,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
@@ -93,6 +100,23 @@ import java.io.OutputStream
 import com.openminis.app.ui.components.MinisTextButton
 
 private const val MAX_TEXT_PREVIEW_BYTES = 512_000 // 500 KB
+
+private fun Modifier.horizontalScrollIndicator(
+    scrollState: ScrollState,
+    color: Color,
+): Modifier = drawWithContent {
+    drawContent()
+    val maxScroll = scrollState.maxValue
+    if (maxScroll > 0 && size.width > 0f) {
+        val stroke = 2.dp.toPx()
+        val thumbWidth = (size.width * size.width / (size.width + maxScroll)).coerceAtLeast(24.dp.toPx())
+        val travel = (size.width - thumbWidth).coerceAtLeast(0f)
+        val left = travel * scrollState.value.toFloat() / maxScroll
+        val y = size.height - stroke
+        drawLine(color.copy(alpha = 0.24f), Offset(0f, y), Offset(size.width, y), stroke)
+        drawLine(color, Offset(left, y), Offset((left + thumbWidth).coerceAtMost(size.width), y), stroke)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -381,24 +405,29 @@ private fun TextPreview(item: FileItem) {
                     HorizontalDivider()
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                ) {
+                val horizontalScrollState = rememberScrollState()
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Box(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
                     ) {
-                        Text(
-                            text = content!!,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                            ),
-                            softWrap = false,
-                            modifier = Modifier.padding(12.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .horizontalScrollIndicator(horizontalScrollState, MaterialTheme.colorScheme.onSurfaceVariant)
+                                .horizontalScroll(horizontalScrollState),
+                        ) {
+                            Text(
+                                text = content!!,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                ),
+                                softWrap = false,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -668,6 +697,7 @@ private fun CsvPreview(item: FileItem) {
         }
         else -> {
             val table = rows!!
+            val horizontalScrollState = rememberScrollState()
             Column(Modifier.fillMaxSize()) {
                 if (truncated) {
                     Text(
@@ -678,24 +708,31 @@ private fun CsvPreview(item: FileItem) {
                     )
                     HorizontalDivider()
                 }
-                LazyColumn(modifier = Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
-                    items(table.size) { rowIdx ->
-                        val cols = table[rowIdx]
-                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                            cols.forEach { cell ->
-                                Text(
-                                    text = cell,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (rowIdx == 0) FontWeight.Bold else FontWeight.Normal,
-                                    ),
-                                    modifier = Modifier.padding(end = 16.dp).width(140.dp),
-                                    maxLines = 1,
-                                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .horizontalScrollIndicator(horizontalScrollState, MaterialTheme.colorScheme.onSurfaceVariant)
+                            .horizontalScroll(horizontalScrollState),
+                    ) {
+                        items(table.size) { rowIdx ->
+                            val cols = table[rowIdx]
+                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                cols.forEach { cell ->
+                                    Text(
+                                        text = cell,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (rowIdx == 0) FontWeight.Bold else FontWeight.Normal,
+                                        ),
+                                        modifier = Modifier.padding(end = 16.dp).width(140.dp),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
+                            if (rowIdx == 0) HorizontalDivider()
                         }
-                        if (rowIdx == 0) HorizontalDivider()
                     }
                 }
             }
@@ -770,24 +807,29 @@ private fun JsonPreview(item: FileItem) {
                 )
                 HorizontalDivider()
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-            ) {
+            val horizontalScrollState = rememberScrollState()
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    Text(
-                        text = pretty!!,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                        ),
-                        softWrap = false,
-                        modifier = Modifier.padding(12.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .horizontalScrollIndicator(horizontalScrollState, MaterialTheme.colorScheme.onSurfaceVariant)
+                            .horizontalScroll(horizontalScrollState),
+                    ) {
+                        Text(
+                            text = pretty!!,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                            ),
+                            softWrap = false,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1365,4 +1407,3 @@ private fun collectImageGallery(
     }
     return items to startIdx
 }
-

@@ -84,6 +84,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -204,6 +205,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -223,6 +225,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
@@ -505,7 +508,7 @@ internal fun ToolDetailSheet(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Tool call not run",
+                                text = stringResource(R.string.tool_call_not_run),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ChatColors.primaryText,
@@ -754,41 +757,49 @@ internal fun ToolDetailSheet(
                                 // long-press inside the ToolLiveSheet copy can't walk back
                                 // to the outer chat-list container and trip
                                 // findCommonAncestor. Users can select / copy + / - lines.
+                                val diffHorizontalScrollState = rememberScrollState()
                                 androidx.compose.foundation.text.selection.SelectionContainer {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .verticalScroll(outputScrollState),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                    ) {
-                                        if (oldStr.isNotEmpty()) {
-                                            oldStr.lines().forEach { line ->
-                                                Text(
-                                                    text = "- $line",
-                                                    fontSize = 13.sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = redText,
-                                                    lineHeight = 17.sp,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .background(redBg)
-                                                        .padding(horizontal = 14.dp, vertical = 2.dp),
-                                                )
-                                            }
-                                        }
-                                        if (newStr.isNotEmpty()) {
-                                            newStr.lines().forEach { line ->
-                                                Text(
-                                                    text = "+ $line",
-                                                    fontSize = 13.sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = greenText,
-                                                    lineHeight = 17.sp,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .background(greenBg)
-                                                        .padding(horizontal = 14.dp, vertical = 2.dp),
-                                                )
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScrollIndicator(diffHorizontalScrollState, ChatColors.secondaryText)
+                                                .horizontalScroll(diffHorizontalScrollState),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.verticalScroll(outputScrollState),
+                                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                                            ) {
+                                                if (oldStr.isNotEmpty()) {
+                                                    oldStr.lines().forEach { line ->
+                                                        Text(
+                                                            text = "- $line",
+                                                            fontSize = 13.sp,
+                                                            fontFamily = FontFamily.Monospace,
+                                                            color = redText,
+                                                            lineHeight = 17.sp,
+                                                            softWrap = false,
+                                                            modifier = Modifier
+                                                                .background(redBg)
+                                                                .padding(horizontal = 14.dp, vertical = 2.dp),
+                                                        )
+                                                    }
+                                                }
+                                                if (newStr.isNotEmpty()) {
+                                                    newStr.lines().forEach { line ->
+                                                        Text(
+                                                            text = "+ $line",
+                                                            fontSize = 13.sp,
+                                                            fontFamily = FontFamily.Monospace,
+                                                            color = greenText,
+                                                            lineHeight = 17.sp,
+                                                            softWrap = false,
+                                                            modifier = Modifier
+                                                                .background(greenBg)
+                                                                .padding(horizontal = 14.dp, vertical = 2.dp),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1461,6 +1472,23 @@ internal fun ToolDetailSheet(
     }
 }
 
+private fun Modifier.horizontalScrollIndicator(
+    scrollState: androidx.compose.foundation.ScrollState,
+    color: Color,
+): Modifier = drawWithContent {
+    drawContent()
+    val maxScroll = scrollState.maxValue
+    if (maxScroll > 0 && size.width > 0f) {
+        val stroke = 2.dp.toPx()
+        val thumbWidth = (size.width * size.width / (size.width + maxScroll)).coerceAtLeast(24.dp.toPx())
+        val travel = (size.width - thumbWidth).coerceAtLeast(0f)
+        val left = travel * scrollState.value.toFloat() / maxScroll
+        val y = size.height - stroke
+        drawLine(color.copy(alpha = 0.24f), Offset(0f, y), Offset(size.width, y), stroke)
+        drawLine(color, Offset(left, y), Offset((left + thumbWidth).coerceAtMost(size.width), y), stroke)
+    }
+}
+
 // Helper: extract shell command from args or content (mirrors iOS toolDescription logic).
 // Also tolerant of *partial* streaming JSON (JSONObject.optString returns "" for
 // truncated objects, so fall back to a streaming-safe substring scan).
@@ -1642,6 +1670,7 @@ private fun LazyRevealToolText(
             fontFamily = FontFamily.Monospace,
             color = color,
             lineHeight = 18.sp,
+            softWrap = false,
             modifier = Modifier.fillMaxWidth(),
         )
         if (revealed < total) {
@@ -1709,6 +1738,7 @@ private fun EditorCard(
     val cardBg = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF0F0F0)
     val headerBg = if (isDark) Color(0xFF212121) else Color(0xFFEBEBEB)
     val cardBorder = if (isDark) Color(0xFF404040) else Color(0xFFD1D1D1)
+    val horizontalScrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
@@ -1766,17 +1796,24 @@ private fun EditorCard(
                 // subtree and never tries to span two hierarchies — both
                 // instances are crash-safe and individually selectable.
                 androidx.compose.foundation.text.selection.SelectionContainer {
-                    // [T-android-tool-result-lazy-render] Reveal large bodies
-                    // incrementally instead of laying the whole string out on
-                    // open (a 70KB memory_get janked the sheet for seconds).
-                    LazyRevealToolText(
-                        bodyText = bodyText,
-                        color = bodyColor,
-                        scrollState = scrollState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
-                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScrollIndicator(horizontalScrollState, ChatColors.secondaryText)
+                                .horizontalScroll(horizontalScrollState),
+                        ) {
+                            // [T-android-tool-result-lazy-render] Reveal large bodies
+                            // incrementally instead of laying the whole string out on
+                            // open (a 70KB memory_get janked the sheet for seconds).
+                            LazyRevealToolText(
+                                bodyText = bodyText,
+                                color = bodyColor,
+                                scrollState = scrollState,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                            )
+                        }
+                    }
                 }
             } else if (isStreaming) {
                 Box(
