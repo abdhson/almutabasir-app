@@ -95,6 +95,30 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:clean :app:assembleDebug --console=plain --no-daemon --rerun-tasks
 
+      - name: Inspect PRoot libraries in Debug APK
+        id: proot_apk
+        run: |
+          set -euo pipefail
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          entries="$(unzip -Z1 "$apk")"
+          missing=0
+          for entry in \
+            lib/arm64-v8a/libproot.so \
+            lib/arm64-v8a/libproot-loader.so \
+            lib/arm64-v8a/libproot-loader32.so; do
+            if grep -Fxq "$entry" <<< "$entries"; then
+              echo "FOUND $entry"
+            else
+              echo "MISSING $entry"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -eq 0 ]]; then
+            echo "all_present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "all_present=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Our unit tests (io.github.nanomuse.*: the guards, the hub client, the sandbox paths, the
       # strings' parity), plus the upstream provider and sandbox tests, the two OpenMinis packages
       # our edits touch (#333, #334, #335). Same Gradle invocation as AGENTS.md; the compiled
@@ -108,6 +132,7 @@ jobs:
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
             --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
             --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
+            --tests 'com.openminis.app.ui.chat.ShellCommandValueWrapperTest' \
             --console=plain --no-daemon
 
       - name: Unit test counts
@@ -160,3 +185,9 @@ jobs:
           path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
+
+      - name: Fail if PRoot libraries are missing from Debug APK
+        if: always() && steps.proot_apk.outputs.all_present == 'false'
+        run: |
+          echo "::error::One or more required PRoot libraries are missing from the Debug APK; see the Inspect PRoot libraries in Debug APK step above."
+          exit 1

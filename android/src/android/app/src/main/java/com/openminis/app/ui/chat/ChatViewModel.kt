@@ -9821,8 +9821,22 @@ class ChatViewModel(
                 return ToolExecutionResult("Error: 'command' is required", false, toolTitle = toolTitle)
             }
 
+            val shellCommandPreparation = when (val wrapperCheck = normalizeShellCommandValueWrapper(command)) {
+                ShellCommandPreparation.Rejected -> return ToolExecutionResult(
+                    INVALID_SHELL_VALUE_WRAPPER_MESSAGE,
+                    false,
+                    toolTitle = toolTitle,
+                )
+                is ShellCommandPreparation.Ready -> wrapperCheck
+            }
+            command = shellCommandPreparation.command
+            args.put("command", command)
+            if (shellCommandPreparation.wasUnwrapped) {
+                AppLogger.info("ChatViewModel", "Unwrapped balanced value# shell command wrapper")
+            }
+
             // nanoMuse: old chat history may still name the shell route. Guide it before any input runs.
-            val isHandsRun = io.github.nanomuse.hands.HandsReplay.isRunCommand("shell_execute", argsJson)
+            val isHandsRun = io.github.nanomuse.hands.HandsReplay.isRunCommand("shell_execute", args.toString())
             if (isHandsRun && io.github.nanomuse.guard.SafetyLevels.autoApprovesLocal &&
                 kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]?.enabled == true &&
                 io.github.nanomuse.hands.Hands.enabled(context)
@@ -9836,16 +9850,17 @@ class ChatViewModel(
 
             // nanoMuse: delete / send / pay stop for the user's yes; installs run with a notice.
             var nmNotice: String? = null
-            run {
-                val idx = toolBlocks.indexOfFirst { it.id == toolId }
-                val gate = io.github.nanomuse.guard.RiskGate.checkShell(activeSessionId, command)
-                when (gate) {
-                    is io.github.nanomuse.guard.GateOutcome.Denied -> {
-                        if (idx >= 0) toolBlocks[idx] = toolBlocks[idx].copy(content = "")
-                        return ToolExecutionResult(gate.message, false, toolTitle = toolTitle)
-                    }
-                    is io.github.nanomuse.guard.GateOutcome.Allowed -> nmNotice = gate.notice
+            val gateCheck = checkPreparedShellCommandBeforeRiskGate(shellCommandPreparation) { safeCommand ->
+                io.github.nanomuse.guard.RiskGate.checkShell(activeSessionId, safeCommand)
+            }
+            command = gateCheck.command
+            val idx = toolBlocks.indexOfFirst { it.id == toolId }
+            when (val gate = gateCheck.gateResult) {
+                is io.github.nanomuse.guard.GateOutcome.Denied -> {
+                    if (idx >= 0) toolBlocks[idx] = toolBlocks[idx].copy(content = "")
+                    return ToolExecutionResult(gate.message, false, toolTitle = toolTitle)
                 }
+                is io.github.nanomuse.guard.GateOutcome.Allowed -> nmNotice = gate.notice
             }
 
             // [T-android-overlay-finalize item 1] Removed the
