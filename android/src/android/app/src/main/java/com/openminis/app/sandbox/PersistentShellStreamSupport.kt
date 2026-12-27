@@ -1,8 +1,5 @@
 package com.openminis.app.sandbox
 
-import java.nio.ByteBuffer
-import java.nio.CharBuffer
-import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
 internal const val MAX_COMMAND_CAPTURE_CHARS = 50_000
@@ -112,75 +109,79 @@ internal class CompleteLineBuffer(
     }
 }
 
-/** Stateful UTF-8 decoding so a multi-byte character may span any number of reads. */
+/** Decodes only complete UTF-8 sequences and carries an incomplete trailing sequence across reads. */
 internal class StreamingUtf8Decoder {
-    private val decoder = StandardCharsets.UTF_8.newDecoder()
-        .onMalformedInput(CodingErrorAction.REPLACE)
-        .onUnmappableCharacter(CodingErrorAction.REPLACE)
-    // Kept in write mode between calls. compact() preserves any incomplete
-    // UTF-8 sequence left by decode(false) at the start of the next batch.
-    private var input = ByteBuffer.allocate(4096)
+    private var pendingBytes = ByteArray(0)
     private var finished = false
 
     fun decode(bytes: ByteArray, length: Int): String {
         check(!finished) { "decoder already finished" }
         require(length in 0..bytes.size)
-        ensureWriteCapacity(length)
-        input.put(bytes, 0, length)
-        input.flip()
-        return try {
-            decodeInto(input, endOfInput = false)
-        } finally {
-            input.compact()
-        }
+
+        val combined = ByteArray(pendingBytes.size + length)
+        pendingBytes.copyInto(combined)
+        bytes.copyInto(combined, destinationOffset = pendingBytes.size, startIndex = 0, endIndex = length)
+
+        val completeLength = completeUtf8PrefixLength(combined)
+        pendingBytes = combined.copyOfRange(completeLength, combined.size)
+        return if (completeLength == 0) "" else String(combined, 0, completeLength, StandardCharsets.UTF_8)
     }
 
     fun finish(): String {
         if (finished) return ""
         finished = true
-        input.flip()
-        return decodeInto(input, endOfInput = true)
+        val trailing = pendingBytes
+        pendingBytes = ByteArray(0)
+        // The String UTF-8 decoder replaces any final incomplete sequence, as the
+        // previous CharsetDecoder was configured to do on end-of-input.
+        return if (trailing.isEmpty()) "" else String(trailing, StandardCharsets.UTF_8)
     }
 
-    private fun ensureWriteCapacity(additional: Int) {
-        if (input.remaining() >= additional) return
-        val required = input.position() + additional
-        val expanded = ByteBuffer.allocate(maxOf(input.capacity() * 2, required))
-        input.flip()
-        expanded.put(input)
-        input = expanded
-    }
-
-    private fun decodeInto(input: ByteBuffer, endOfInput: Boolean): String {
-        var output = CharBuffer.allocate(maxOf(8, (input.remaining() * decoder.maxCharsPerByte()).toInt() + 4))
-        while (true) {
-            val result = decoder.decode(input, output, endOfInput)
-            if (result.isOverflow) {
-                output = grow(output)
+    /** Returns the largest prefix ending at a code-point boundary. */
+    private fun completeUtf8PrefixLength(bytes: ByteArray): Int {
+        var index = 0
+        while (index < bytes.size) {
+            val first = bytes[index].toInt() and 0xff
+            val sequenceLength = when (first) {
+                in 0xc2..0xdf -> 2
+                in 0xe0..0xef -> 3
+                in 0xf0..0xf4 -> 4
+                else -> 1
+            }
+            if (sequenceLength == 1) {
+                index++
                 continue
             }
-            result.throwException()
-            break
-        }
-        if (endOfInput) {
-            while (true) {
-                val result = decoder.flush(output)
-                if (result.isOverflow) {
-                    output = grow(output)
-                    continue
+
+            val available = bytes.size - index
+            val checkedLength = minOf(sequenceLength, available)
+            var validPrefix = true
+            for (offset in 1 until checkedLength) {
+                if ((bytes[index + offset].toInt() and 0xc0) != 0x80) {
+                    validPrefix = false
+                    break
                 }
-                result.throwException()
-                break
+            }
+            if (validPrefix && checkedLength > 1) {
+                val second = bytes[index + 1].toInt() and 0xff
+                validPrefix = when (first) {
+                    0xe0 -> second >= 0xa0
+                    0xed -> second <= 0x9f
+                    0xf0 -> second >= 0x90
+                    0xf4 -> second <= 0x8f
+                    else -> true
+                }
+            }
+            if (!validPrefix) {
+                // Let the platform decoder replace malformed bytes instead of
+                // mistaking them for a valid, incomplete trailing character.
+                index++
+            } else if (available < sequenceLength) {
+                return index
+            } else {
+                index += sequenceLength
             }
         }
-        output.flip()
-        return output.toString()
-    }
-
-    private fun grow(buffer: CharBuffer): CharBuffer {
-        val expanded = CharBuffer.allocate(buffer.capacity() * 2)
-        buffer.flip()
-        expanded.put(buffer)
-        return expanded
+        return index
     }
 }
