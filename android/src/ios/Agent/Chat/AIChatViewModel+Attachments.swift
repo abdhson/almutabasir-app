@@ -4,6 +4,41 @@ import UniformTypeIdentifiers
 
 private let logger = AppLogger(category: "AIChatVM")
 
+enum AttachmentXMLSerializer {
+    /// Escape an XML 1.0 attribute value, including characters that XML
+    /// normalizes inside attributes. Invalid XML scalars are replaced so an
+    /// unusual filename cannot make the whole metadata block malformed.
+    static func escapedAttribute(_ value: String) -> String {
+        var escaped = ""
+        escaped.reserveCapacity(value.utf8.count)
+        for scalar in value.unicodeScalars {
+            switch scalar.value {
+            case 0x26: escaped += "&amp;"
+            case 0x3C: escaped += "&lt;"
+            case 0x3E: escaped += "&gt;"
+            case 0x22: escaped += "&quot;"
+            case 0x27: escaped += "&apos;"
+            case 0x09: escaped += "&#x9;"
+            case 0x0A: escaped += "&#xA;"
+            case 0x0D: escaped += "&#xD;"
+            case 0x20...0xD7FF, 0xE000...0xFFFD, 0x10000...0x10FFFF:
+                escaped += String(scalar)
+            default:
+                escaped += "\u{FFFD}"
+            }
+        }
+        return escaped
+    }
+
+    /// Serialize one self-closing XML element, escaping every attribute value.
+    static func element(_ name: String, attributes: [(String, String)]) -> String {
+        let serializedAttributes = attributes
+            .map { "\($0.0)=\"\(escapedAttribute($0.1))\"" }
+            .joined(separator: " ")
+        return "<\(name) \(serializedAttributes) />"
+    }
+}
+
 // MARK: - Attachment Management
 
 extension AIChatViewModel {
@@ -322,6 +357,17 @@ extension AIChatViewModel {
         }
     }
 
+    /// Reduce either slash convention to a single path component before using
+    /// an attachment name beneath the uploads directory. The unmodified name
+    /// is retained separately in the serialized metadata/context.
+    private static func safeAttachmentPathComponent(_ originalName: String) -> String {
+        let normalized = originalName.replacingOccurrences(of: "\\", with: "/")
+        let lastComponent = normalized.split(separator: "/", omittingEmptySubsequences: true).last.map(String.init) ?? ""
+        let withoutNUL = lastComponent.replacingOccurrences(of: "\0", with: "")
+        guard !withoutNUL.isEmpty, withoutNUL != ".", withoutNUL != ".." else { return "attachment" }
+        return withoutNUL
+    }
+
     /// Clean up attachment chips from the UI (call after send).
     /// File cleanup is deferred — the async send block handles deletion after reading data.
     func clearAttachments() {
@@ -357,6 +403,7 @@ extension AIChatViewModel {
         // only `[image omitted ...]`, falls back to OCR or refuses to answer.
         let inlineBudget = Self.kImageContextKeepCount
         var inlinedImages = 0
+        var originalNames: [String] = []
 
         for (i, attachment) in attachments.enumerated() {
             let fileExists = fm.fileExists(atPath: attachment.cacheURL.path)
@@ -379,7 +426,8 @@ extension AIChatViewModel {
             let fileDate: Date = (attrs?[.modificationDate] as? Date) ?? Date()
             let fileSize = (attrs?[.size] as? Int) ?? 0
 
-            let safeName = Self.uniqueFileName(for: attachment.fileName, in: uploadsDir)
+            let originalName = attachment.fileName
+            let safeName = Self.uniqueFileName(for: Self.safeAttachmentPathComponent(originalName), in: uploadsDir)
             let destURL = uploadsDir.appendingPathComponent(safeName)
             do {
                 try fm.copyItem(at: attachment.cacheURL, to: destURL)
@@ -391,6 +439,7 @@ extension AIChatViewModel {
             let linuxPath = "/var/minis/attachments/uploads/\(safeName)"
             let meta = AttachmentMeta(path: linuxPath, size: fileSize, modified: fileDate)
             metas.append(meta)
+            originalNames.append(originalName)
             logger.info("📎[QUEUE-DRAIN]   saved \(safeName): \(fileSize) bytes → \(linuxPath)")
 
             // [T-ios-attachment-oom-bg-kill] Only IMAGES need bytes in memory
@@ -412,13 +461,20 @@ extension AIChatViewModel {
                     case "webp": mime = "image/webp"
                     default: mime = "image/jpeg"
                     }
-                    parts.append(.text("[attached image: \(linuxPath)]"))
+                    parts.append(.text(AttachmentXMLSerializer.element("attached-image", attributes: [
+                        ("name", originalName),
+                        ("path", linuxPath),
+                    ])))
                     parts.append(.imageData(data: resized, mimeType: mime, linuxPath: linuxPath))
                     inlinedImages += 1
                     logger.info("📎[QUEUE-DRAIN]   image \(inlinedImages)/\(inlineBudget) inlined for inference: \(resized.count) bytes, mime=\(mime)")
                 } else {
                     let placeholder = Self.imagePlaceholderText(data: data, originalPath: linuxPath, snapshotPath: nil)
-                    parts.append(.text(placeholder))
+                    let imageContext = AttachmentXMLSerializer.element("attached-image", attributes: [
+                        ("name", originalName),
+                        ("path", linuxPath),
+                    ])
+                    parts.append(.text(imageContext + "\n" + placeholder))
                     logger.info("📎[QUEUE-DRAIN]   image not inlined (budget \(inlineBudget) exhausted), placeholder added for \(linuxPath)")
                 }
             }
@@ -427,8 +483,15 @@ extension AIChatViewModel {
         // Build <user-attached-files> XML block
         if !metas.isEmpty {
             var xml = "<user-attached-files>\n"
-            for meta in metas {
-                xml += "  <file path=\"\(meta.path)\" url=\"\(meta.minisURL)\" size=\"\(meta.size)\" modified=\"\(nowStr)\" />\n"
+            for (meta, originalName) in zip(metas, originalNames) {
+                let attributes: [(String, String)] = [
+                    ("name", originalName),
+                    ("path", meta.path),
+                    ("url", meta.minisURL),
+                    ("size", String(meta.size)),
+                    ("modified", nowStr),
+                ]
+                xml += "  \(AttachmentXMLSerializer.element("file", attributes: attributes))\n"
             }
             xml += "</user-attached-files>"
             parts.append(.text(xml))
