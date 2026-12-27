@@ -106,6 +106,7 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
             --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
+            --tests 'com.openminis.app.ui.chat.ModelSupervisorTest' \
             --console=plain --no-daemon
 
       # The on-device tests cannot run here (no emulator), but the source set must keep
