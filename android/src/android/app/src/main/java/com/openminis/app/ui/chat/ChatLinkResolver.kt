@@ -128,7 +128,7 @@ object ChatLinkResolver {
                     .firstOrNull { it.exists() }
                     ?: minisPathCandidates(encodedPath)
                         .firstOrNull { it.startsWith('/') }
-                        ?.let(lookup)
+                        ?.let { lookup(it) }
             }
             null -> {
                 if (raw.startsWith("/")) lookup(raw) else null

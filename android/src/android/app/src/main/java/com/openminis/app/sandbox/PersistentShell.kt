@@ -491,7 +491,7 @@ class PersistentShell(
      *
      * @return Captured output, exit code, and explicit timeout state.
      */
-    suspend fun executeCommand(
+    internal suspend fun executeCommand(
         command: String,
         timeout: Long = 600_000L,
         lineCallback: ((String) -> Unit)? = null,
