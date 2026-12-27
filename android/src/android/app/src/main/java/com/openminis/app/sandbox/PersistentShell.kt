@@ -14,6 +14,44 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
+/** Result of scanning one shell output chunk for a complete command marker. */
+internal data class PersistentShellMarkerScan(
+    val output: String,
+    val carry: String,
+    val exitCode: Int? = null,
+)
+
+/**
+ * Scan [chunk] together with the bounded suffix retained from the preceding
+ * chunk. The carry is long enough for the longest valid marker (up to ten exit
+ * code digits), so a marker split across reads is neither missed nor emitted
+ * as command output.
+ */
+internal fun scanPersistentShellMarker(
+    previousTail: String,
+    chunk: String,
+    marker: String,
+): PersistentShellMarkerScan {
+    val markerPrefix = "__MINIS_DONE_${marker}_EXIT_"
+    val completeMarker = Regex("${Regex.escape(markerPrefix)}(\\d{1,10})__")
+    val combined = previousTail + chunk
+    val match = completeMarker.find(combined)
+    if (match != null) {
+        return PersistentShellMarkerScan(
+            output = combined.substring(0, match.range.first),
+            carry = "",
+            exitCode = match.groupValues[1].toIntOrNull() ?: -1,
+        )
+    }
+
+    val maxMarkerLength = markerPrefix.length + 10 + 2
+    val safeLength = (combined.length - (maxMarkerLength - 1)).coerceAtLeast(0)
+    return PersistentShellMarkerScan(
+        output = combined.substring(0, safeLength),
+        carry = combined.substring(safeLength),
+    )
+}
+
 /**
  * A long-running PRoot shell process that persists across commands.
  * Agent commands are sent via stdin and output is captured using unique
@@ -362,6 +400,8 @@ class PersistentShell(
         try {
             val buffer = ByteArray(4096)
             val stream = p.inputStream
+            var markerCarry = ""
+            var carryMarker: String? = null
             while (true) {
                 val n = stream.read(buffer)
                 if (n < 0) break
@@ -370,31 +410,29 @@ class PersistentShell(
 
                 val cb = pendingCallback
                 if (cb != null) {
-                    // Check if this chunk contains the end marker
-                    val markerExitPattern = "__MINIS_DONE_${cb.marker}_EXIT_"
-                    val markerIdx = text.indexOf(markerExitPattern)
-
-                    if (markerIdx >= 0) {
-                        // Extract output before marker
-                        val beforeMarker = text.substring(0, markerIdx)
-                        cb.output.append(beforeMarker)
-                        if (cb.lineCallback != null) {
-                            feedLines(beforeMarker, cb.lineCallback)
-                        }
-
-                        // Extract exit code from marker line
-                        val afterMarker = text.substring(markerIdx)
-                        val exitCode = parseExitCode(afterMarker, cb.marker)
-
-                        // Signal completion
-                        cb.onComplete?.invoke(cb.output.toString(), exitCode)
-                        pendingCallback = null
-                    } else {
-                        cb.output.append(text)
-                        if (cb.lineCallback != null) {
-                            feedLines(text, cb.lineCallback)
-                        }
+                    // Preserve a bounded overlap so a marker split across two
+                    // stream reads is found and never leaks into command output.
+                    if (carryMarker != cb.marker) {
+                        markerCarry = ""
+                        carryMarker = cb.marker
                     }
+                    val scan = scanPersistentShellMarker(markerCarry, text, cb.marker)
+                    markerCarry = scan.carry
+                    cb.output.append(scan.output)
+                    if (cb.lineCallback != null && scan.output.isNotEmpty()) {
+                        feedLines(scan.output, cb.lineCallback)
+                    }
+
+                    if (scan.exitCode != null) {
+                        // Signal completion
+                        cb.onComplete?.invoke(cb.output.toString(), scan.exitCode)
+                        pendingCallback = null
+                        markerCarry = ""
+                        carryMarker = null
+                    }
+                } else {
+                    markerCarry = ""
+                    carryMarker = null
                 }
                 // If no pending callback, discard (shell prompt noise etc.)
             }
@@ -440,13 +478,6 @@ class PersistentShell(
                 callback(line)
             }
         }
-    }
-
-    private fun parseExitCode(text: String, marker: String): Int {
-        // Pattern: __MINIS_DONE_{marker}_EXIT_{code}__
-        val regex = Regex("__MINIS_DONE_${Regex.escape(marker)}_EXIT_(\\d+)__")
-        val match = regex.find(text)
-        return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
     }
 
     /**
@@ -516,8 +547,15 @@ class PersistentShell(
             }
 
             if (result == null) {
-                // Timeout — cancel pending, but don't kill the shell
+                // The command may still be running and could consume output
+                // belonging to a later command. Kill this shell; its owner
+                // removes it from the session registry before returning 124.
                 pendingCallback = null
+                val timedOutProcess = process
+                stop()
+                if (timedOutProcess != null) {
+                    runCatching { timedOutProcess.waitFor() }
+                }
                 Pair("[Command timed out after ${timeout / 1000}s]", 124)
             } else {
                 result

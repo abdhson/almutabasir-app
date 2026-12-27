@@ -296,6 +296,13 @@ class ChatViewModel(
             "file_edit" to setOf("new_string"),
         )
 
+        /** Marker shared with the tool detail sheet for a concise preflight refusal. */
+        internal const val PREFLIGHT_UI_PREFIX = "Not run — "
+
+        /** Keep the in-chat summary brief while retaining the complete model-facing reason. */
+        internal fun preflightUiSummary(reason: String): String =
+            PREFLIGHT_UI_PREFIX + reason.take(180)
+
         /** True when "" is a legal value for this exact (tool, field) pair. */
         internal fun preflightEmptyStringAllowed(tool: String, field: String): Boolean =
             PREFLIGHT_EMPTY_STRING_ALLOWED_FIELDS[tool]?.contains(field) == true
@@ -310,9 +317,9 @@ class ChatViewModel(
          * string fields we additionally require non-blank content — the model
          * occasionally emits `{"path": ""}` which passes the "key exists" check
          * but is just as broken as a missing key. We do NOT validate type beyond
-         * string-emptiness here; richer schema checks (enum, regex, integer
-         * range) belong in each tool's own helper because they need tool-specific
-         * context.
+         * string-emptiness here. Integer schema types are also checked at the
+         * common boundary so malformed values cannot reach tool dispatch; numeric
+         * ranges remain each tool's responsibility.
          *
          * Mirror of iOS preflightValidateToolCall in AIChatViewModel.swift.
          *
@@ -369,7 +376,41 @@ class ChatViewModel(
             if (missing.isNotEmpty()) {
                 return "Tool '$name' is missing required parameter(s): ${missing.joinToString(", ")}."
             }
+
+            // Validate every supplied integer-typed schema field, including
+            // optional parameters. String forms are converted by ToolJsonRepair
+            // only when they are complete, in-range integer tokens; all other
+            // representations are rejected here with their original type; raw
+            // argument values are intentionally not echoed into user-facing errors.
+            val invalidIntegers = toolDef.parameters.entries.mapNotNull { (field, param) ->
+                if (!param.type.equals("integer", ignoreCase = true) || !args.has(field)) return@mapNotNull null
+                val raw = args.opt(field)
+                if (isPreflightIntegerValue(raw)) return@mapNotNull null
+                "$field (received ${describePreflightValue(raw)})"
+            }
+            if (invalidIntegers.isNotEmpty()) {
+                return "Tool '$name' parameter(s) must be integer: ${invalidIntegers.joinToString(", ")}."
+            }
             return null
+        }
+
+        private fun isPreflightIntegerValue(value: Any?): Boolean {
+            if (value !is Number) return false
+            return try {
+                java.math.BigDecimal(value.toString()).stripTrailingZeros().scale() <= 0
+            } catch (_: NumberFormatException) {
+                false
+            }
+        }
+
+        private fun describePreflightValue(value: Any?): String = when {
+            value == null || value === JSONObject.NULL -> "null"
+            value is String -> "string"
+            value is Number -> "number"
+            value is Boolean -> "boolean"
+            value is JSONObject -> "object"
+            value is org.json.JSONArray -> "array"
+            else -> value.javaClass.simpleName.lowercase()
         }
         // [T-android-stream-flush-dualpath] Newline fast-path thresholds (iOS parity).
         private const val NEWLINE_FLUSH_MIN_CHARS = 50
@@ -9062,7 +9103,13 @@ class ChatViewModel(
 
             // Execute all tool calls
             val resultParts = mutableListOf<AgentContentPart>()
-            for ((id, name, args) in toolCalls) {
+            for ((id, name, streamedArgs) in toolCalls) {
+                // History/persistence snapshots were captured from streamedArgs
+                // above. Repair a dispatch-only copy so normalizing a safe
+                // integer string (or salvaging truncated JSON) cannot mutate the
+                // in-memory assistant ToolUse after its persisted input snapshot
+                // has already been taken.
+                val args = JSONObject(streamedArgs.toString())
                 // [T-android-overlay-tool-title] Pull tool_title uniformly
                 // from args for ALL tools — without this browser_use's
                 // tool_title never reached the overlay (only shell_execute
@@ -9213,12 +9260,8 @@ class ChatViewModel(
                             "  chunk[$i] bytes=${snap.toByteArray(Charsets.UTF_8).size} raw=<<<${snap.take(500)}>>>"
                         )
                     }
-                    // English literal — string resource lookup intentionally
-                    // avoided to keep this commit independent of any in-flight
-                    // strings.xml refactor in other sessions. Promote to a
-                    // localized R.string entry in a follow-up if needed.
-                    val uiMessage = "Blocked invalid tool call"
-                    val modelMessage = "Error: Tool call rejected before execution. $preflightError The arguments your client sent were empty or missing required fields — re-issue the call with all required parameters filled in. Do not retry with the same empty arguments."
+                    val uiMessage = preflightUiSummary(preflightError)
+                    val modelMessage = "Error: Tool call rejected before execution. $preflightError Correct the argument values/types and re-issue the call. Do not repeat the same invalid arguments."
                     val blockIdxPre = allToolBlocks.indexOfFirst { it.id == id }
                     if (blockIdxPre >= 0) {
                         val elapsedPre = System.currentTimeMillis() - allToolBlocks[blockIdxPre].startTimeMs
@@ -10610,7 +10653,7 @@ Memory system (currently DISABLED):
         val base = identitySection + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
 
 Available tools:
-- shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
+- shell_execute: Run any shell command. The shell persists for this session across calls; working directory and shell environment changes persist between invocations. Each call returns stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
 - file_read: Read file contents (faster than cat).
 - file_write: Create new files or overwrite existing files (faster than echo/tee).
 - file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.
@@ -10654,7 +10697,7 @@ File creation guidelines:
 - ICMP is blocked by the PRoot sandbox — `ping` will hang indefinitely. Use `curl` or `wget` to test network connectivity instead.
 - Also (BusyBox ash, NOT bash): `**` recursive glob (globstar) is NOT supported. Use `find <dir> -name '*.ext'` for recursive file search, and pipe to `xargs` for tools like `wc`. Brace expansion ({a,b,c}) and bash arrays (arr=(...), ${'$'}{arr[@]}) are also unsupported — use space-separated strings with a for loop or multiple arguments instead.
 - Python packages: many PyPI packages (numpy, pandas, scipy, pillow, etc.) lack musllinux_aarch64 wheels and will fail to build from source. Use Alpine's native packages instead: `apk search py3-<name>` then `apk add py3-numpy py3-pandas py3-matplotlib py3-pillow py3-scipy py3-requests`. Only fall back to `pip install` for pure-Python packages not available via apk. For matplotlib, always set `matplotlib.use('Agg')` before importing pyplot — there is no display server in the sandbox.
-- Background services: each shell_execute runs in an isolated process. When starting a background server (e.g. `python3 -m http.server &`), you MUST redirect stdout/stderr to avoid SIGPIPE when the shell exits: `python3 -m http.server 8765 > /dev/null 2>&1 &`. Without redirection the server dies silently after the command finishes.
+- Background services: shell_execute reuses the persistent shell for this session. When starting a background server (e.g. `python3 -m http.server &`), redirect stdout/stderr so its output cannot contaminate later command results: `python3 -m http.server 8765 > /dev/null 2>&1 &`.
 - File search: when looking for user files, do NOT scan the whole filesystem. Search under /var/minis/ first (workspace/attachments/shared for the current session, mounts/* for user-provided external folders). Only widen the scope if the file is clearly not under /var/minis/.
 
 Tool call style:

@@ -15,11 +15,14 @@ import org.json.JSONObject
  *
  * 1. Truncation repair — if [args] is empty but [rawTail] looks like a JSON object
  *    that just got cut, retry parsing with a small set of closure suffixes appended.
- * 2. Type coercion — for each required field present but not a String, coerce via
- *    `toString()` so the downstream blank-string preflight check has something usable.
+ * 2. Type coercion — for required non-integer fields, coerce non-strings via
+ *    `toString()` so the downstream preflight check has something usable.
  * 3. Fuzzy field-name match — for each missing required field, look for a sibling key
  *    whose Levenshtein distance is exactly 1 and rename it. Catches one-off typos
  *    like `comand` → `command`.
+ * 4. Integer-string conversion — convert only complete, in-range base-10 integer
+ *    strings for schema fields typed `integer`; leave invalid strings untouched for
+ *    preflight to reject with a useful reason.
  *
  * The repaired [JSONObject] shadows the original at the preflight call site; the
  * caller logs the [Outcome.repairs] tags at WARNING level when non-empty.
@@ -59,9 +62,13 @@ object ToolJsonRepair {
             }
         }
 
-        // Strategy 2: type coercion on required fields.
+        // Strategy 2: type coercion on required non-integer fields. Integer
+        // schema values must retain their JSON type; stringify/parse-back could
+        // accidentally turn a fractional or otherwise invalid value into a
+        // seemingly valid one.
         for (field in toolDef.required) {
             if (!args.has(field)) continue
+            if (toolDef.parameters[field]?.type.equals("integer", ignoreCase = true)) continue
             val raw = args.opt(field) ?: continue
             if (raw is String) continue
             if (raw === JSONObject.NULL) continue
@@ -87,7 +94,26 @@ object ToolJsonRepair {
             repairs.add("fuzzy:$candidate->$field")
         }
 
+        // Strategy 4: JSON schema `integer` fields accept a String only when it
+        // is exactly a base-10 integer token and fits in a signed Long. No
+        // whitespace, decimal/exponent suffix, or partial parse is tolerated.
+        // Invalid values deliberately remain unchanged so preflight can report
+        // the original type/value instead of silently repairing it.
+        for ((field, param) in toolDef.parameters) {
+            if (!param.type.equals("integer", ignoreCase = true) || !args.has(field)) continue
+            val raw = args.opt(field)
+            if (raw !is String) continue
+            val integer = raw.toStrictLongOrNull() ?: continue
+            args.put(field, integer)
+            repairs.add("integer-coerce:$field")
+        }
+
         return repairs
+    }
+
+    private fun String.toStrictLongOrNull(): Long? {
+        if (!matches(Regex("-?(?:0|[1-9][0-9]*)"))) return null
+        return toLongOrNull()
     }
 
     private fun tryParseObject(s: String): JSONObject? = try {
@@ -133,4 +159,3 @@ object ToolJsonRepair {
         return true
     }
 }
-

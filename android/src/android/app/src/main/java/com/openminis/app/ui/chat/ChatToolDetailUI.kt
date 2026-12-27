@@ -482,7 +482,37 @@ internal fun ToolDetailSheet(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                when (block.toolName) {
+                if (block.content.startsWith(ChatViewModel.PREFLIGHT_UI_PREFIX)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(ChatColors.background)
+                            .verticalScroll(outputScrollState)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Error,
+                                contentDescription = null,
+                                tint = ToolErrorColor,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Tool call not run",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChatColors.primaryText,
+                            )
+                        }
+                        Text(
+                            text = block.content.removePrefix(ChatViewModel.PREFLIGHT_UI_PREFIX),
+                            fontSize = 13.sp,
+                            color = ChatColors.secondaryText,
+                        )
+                    }
+                } else when (block.toolName) {
                     // ── Shell: black rounded terminal card (mirrors iOS ToolLiveSheet) ──
                     "shell_execute" -> {
                         val command = extractShellCommand(toolArgsObj, block)

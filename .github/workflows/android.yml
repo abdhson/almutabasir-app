@@ -6,7 +6,7 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice]
+    branches: [main, feature/skydive-voice, fix/chat-core]
   pull_request:
   workflow_dispatch:
 
@@ -106,7 +106,28 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
             --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
+            --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
+            --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
             --console=plain --no-daemon
+
+      - name: Unit test counts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("android/src/android/app/build/test-results/testDebugUnitTest/TEST-*.xml")
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for path in files:
+              root = ET.parse(path).getroot()
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, 0))
+          failed = totals["failures"] + totals["errors"]
+          passed = max(0, totals["tests"] - failed - totals["skipped"])
+          executed = passed + failed
+          print(f"Executed={executed} Passed={passed} Failed={failed} Skipped={totals['skipped']}")
+          PY
 
       # The on-device tests cannot run here (no emulator), but the source set must keep
       # compiling or io.github.nanomuse.reach.ReachHubInstrumentedTest never runs anywhere (#332).

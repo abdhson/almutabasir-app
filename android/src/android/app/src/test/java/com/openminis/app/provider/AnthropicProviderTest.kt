@@ -285,6 +285,28 @@ class AnthropicProviderTest {
     }
 
     @Test
+    fun `streamMessage treats EOF after message_delta without stop reason as retryable failure`() = runBlocking {
+        val sseBody = buildString {
+            appendLine("data: {\"type\":\"message_start\",\"message\":{}}")
+            appendLine()
+            appendLine("data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"partial\"}}")
+            appendLine()
+            appendLine("data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":null}}")
+            appendLine()
+        }
+        server.enqueue(MockResponse().setBody(sseBody).setHeader("Content-Type", "text/event-stream"))
+
+        val chunks = mutableListOf<LLMStreamChunk>()
+        val error = runCatching {
+            provider.streamMessage(listOf(LLMMessage(LLMMessage.Role.USER, "Hi")), null, 1024).toList(chunks)
+        }.exceptionOrNull()
+
+        assertTrue("expected retryable TransientError, got $error", error is LLMError.TransientError)
+        assertTrue(chunks.any { it is LLMStreamChunk.Text && it.text == "partial" })
+        assertTrue("incomplete EOF must not emit Finished", chunks.none { it is LLMStreamChunk.Finished })
+    }
+
+    @Test
     fun `streamMessage includes temperature in request`() = runBlocking {
         val sseBody = buildString {
             appendLine("data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":1}}}")

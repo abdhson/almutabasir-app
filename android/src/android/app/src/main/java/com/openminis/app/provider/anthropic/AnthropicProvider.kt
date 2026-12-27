@@ -33,6 +33,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 import com.openminis.app.provider.failOnSilentEmptyCompletion
+import io.github.nanomuse.chat.failOnIncompleteCompletion
 import com.openminis.app.provider.thinking.ThinkingRuleResolver
 
 class AnthropicProvider(
@@ -117,7 +118,7 @@ class AnthropicProvider(
         thinkingLevel: ThinkingLevel,
     ): Flow<LLMStreamChunk> = rawStreamMessage(
         messages, systemPrompt, maxTokens, temperature, imageParts, tools, thinkingLevel,
-    ).failOnSilentEmptyCompletion(name)
+    ).failOnSilentEmptyCompletion(name).failOnIncompleteCompletion()
 
     private fun rawStreamMessage(
         messages: List<LLMMessage>,
@@ -196,6 +197,9 @@ class AnthropicProvider(
         var currentToolId: String? = null
         var currentToolName: String? = null
         val toolInputBuffer = StringBuilder()
+        var sawTerminalSignal = false
+        var finishedSent = false
+        var completionReason: String? = null
 
         try {
             var line: String?
@@ -203,7 +207,10 @@ class AnthropicProvider(
                 val l = line ?: continue
                 if (!l.startsWith("data: ")) continue
                 val payload = l.removePrefix("data: ")
-                if (payload == "[DONE]") break
+                if (payload == "[DONE]") {
+                    sawTerminalSignal = true
+                    break
+                }
 
                 val event = try { JSONObject(payload) } catch (_: Exception) { continue }
                 android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")
@@ -267,12 +274,23 @@ class AnthropicProvider(
                         }
                         val stopReason = event.optJSONObject("delta")
                             ?.safeOptString("stop_reason", "")?.ifEmpty { null }
-                        send(LLMStreamChunk.Finished(stopReason))
+                        if (stopReason != null) {
+                            sawTerminalSignal = true
+                            completionReason = stopReason
+                            send(LLMStreamChunk.Finished(stopReason))
+                            finishedSent = true
+                        }
+                    }
+                    "message_stop" -> {
+                        sawTerminalSignal = true
                     }
                     "error" -> {
                         throw mapHttpError(0, event.toString())
                     }
                 }
+            }
+            if (sawTerminalSignal && !finishedSent) {
+                send(LLMStreamChunk.Finished(completionReason))
             }
         } catch (e: Exception) {
             cancel("Stream error", mapError(e))

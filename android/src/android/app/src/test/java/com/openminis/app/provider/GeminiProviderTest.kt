@@ -309,7 +309,7 @@ class GeminiProviderTest {
     }
 
     @Test
-    fun `streamMessage defaults to end_turn when no finishReason in SSE`() = runBlocking {
+    fun `streamMessage treats EOF without finishReason as retryable failure`() = runBlocking {
         val sseBody = buildString {
             appendLine("""data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}""")
             appendLine()
@@ -317,11 +317,14 @@ class GeminiProviderTest {
 
         server.enqueue(MockResponse().setBody(sseBody).setHeader("Content-Type", "text/event-stream"))
 
-        val chunks = provider.streamMessage(listOf(LLMMessage(LLMMessage.Role.USER, "Hi")), null, 1024).toList()
+        val chunks = mutableListOf<LLMStreamChunk>()
+        val error = runCatching {
+            provider.streamMessage(listOf(LLMMessage(LLMMessage.Role.USER, "Hi")), null, 1024).toList(chunks)
+        }.exceptionOrNull()
 
-        val finished = chunks.filterIsInstance<LLMStreamChunk.Finished>()
-        assertEquals(1, finished.size)
-        assertEquals("end_turn", finished[0].stopReason)
+        assertTrue("expected retryable TransientError, got $error", error is LLMError.TransientError)
+        assertTrue(chunks.any { it is LLMStreamChunk.Text && it.text == "ok" })
+        assertTrue("incomplete EOF must not emit Finished", chunks.none { it is LLMStreamChunk.Finished })
     }
 
     @Test

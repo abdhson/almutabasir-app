@@ -1750,9 +1750,9 @@ class BrowserUseManager(
     // -- Get Cookies --
 
     /**
-     * Return cookies for the current page's origin, filtered by keyword.
+     * Return a non-sensitive summary of cookies for the current page's origin.
      * Android exposes cookies as a single `Cookie` header string via
-     * [CookieManager]; we split on `;` and match each `name=value` pair.
+     * [CookieManager]; values are used only for parsing and are never returned.
      *
      * `fuzzy=false` (default): exact name match (case-insensitive).
      * `fuzzy=true`: substring match within the cookie name.
@@ -1766,27 +1766,7 @@ class BrowserUseManager(
         if (raw.isEmpty()) {
             return BrowserActionResult(text = "No cookies set for $url")
         }
-        val pairs = raw.split(";")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull {
-                val eq = it.indexOf('=')
-                if (eq <= 0) null else it.substring(0, eq).trim() to it.substring(eq + 1).trim()
-            }
-        val filtered = if (keywords.isNullOrEmpty()) pairs else pairs.filter { (name, _) ->
-            keywords.any { kw ->
-                if (fuzzy) name.contains(kw, ignoreCase = true)
-                else name.equals(kw, ignoreCase = true)
-            }
-        }
-        val text = buildString {
-            appendLine("Cookies for $url (${filtered.size} of ${pairs.size}):")
-            for ((name, value) in filtered) {
-                val preview = if (value.length > 80) value.take(77) + "…" else value
-                appendLine("  $name = $preview")
-            }
-        }.trimEnd()
-        return BrowserActionResult(text = text)
+        return BrowserActionResult(text = summarizeCookieHeader(url, raw, keywords, fuzzy))
     }
 
     // -- Set Cookies --
@@ -2048,4 +2028,30 @@ class BrowserUseManager(
         return BrowserActionResult(text = text)
     }
 
+}
+
+/** Build a cookie-name-only summary; cookie values must never cross the tool boundary. */
+internal fun summarizeCookieHeader(
+    url: String,
+    rawCookieHeader: String,
+    keywords: List<String>?,
+    fuzzy: Boolean,
+): String {
+    val pairs = rawCookieHeader.split(";")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .mapNotNull {
+            val eq = it.indexOf('=')
+            if (eq <= 0) null else it.substring(0, eq).trim() to it.substring(eq + 1).trim()
+        }
+    val filtered = if (keywords.isNullOrEmpty()) pairs else pairs.filter { (name, _) ->
+        keywords.any { kw ->
+            if (fuzzy) name.contains(kw, ignoreCase = true)
+            else name.equals(kw, ignoreCase = true)
+        }
+    }
+    return buildString {
+        appendLine("Cookies for $url (${filtered.size} of ${pairs.size}):")
+        for ((name, _) in filtered) appendLine("  $name")
+    }.trimEnd()
 }

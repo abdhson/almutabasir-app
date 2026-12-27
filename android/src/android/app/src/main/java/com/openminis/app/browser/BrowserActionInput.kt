@@ -27,7 +27,7 @@ data class BrowserActionInput(
     val reset: Boolean = false,
     /** Cookie-name / scroll_and_collect keyword filter. */
     val keywords: List<String>? = null,
-    /** Fuzzy-match cookie names for get_cookies. */
+    /** Fuzzy-match cookie names for get_cookies (exact matching is the default). */
     val fuzzy: Boolean = false,
     /** Item selector for scroll_and_collect (each matching element is captured). */
     val itemSelector: String? = null,

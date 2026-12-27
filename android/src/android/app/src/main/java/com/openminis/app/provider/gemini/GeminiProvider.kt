@@ -33,6 +33,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 import com.openminis.app.provider.failOnSilentEmptyCompletion
+import io.github.nanomuse.chat.failOnIncompleteCompletion
 import com.openminis.app.provider.thinking.ThinkingRuleResolver
 
 class GeminiProvider(
@@ -150,7 +151,7 @@ class GeminiProvider(
         thinkingLevel: ThinkingLevel,
     ): Flow<LLMStreamChunk> = rawStreamMessage(
         messages, systemPrompt, maxTokens, temperature, imageParts, tools, thinkingLevel,
-    ).failOnSilentEmptyCompletion(name)
+    ).failOnSilentEmptyCompletion(name).failOnIncompleteCompletion()
 
     private fun rawStreamMessage(
         messages: List<LLMMessage>,
@@ -181,13 +182,17 @@ class GeminiProvider(
         val reader = BufferedReader(InputStreamReader(response.body!!.byteStream()))
         try {
             var started = false
-            var receivedAnyOutput = false
             var lastFinishReason: String? = null
+            var sawTerminalSignal = false
             var line: String?
             while (reader.readLine().also { line = it } != null) {
                 val l = line ?: continue
                 if (!l.startsWith("data: ")) continue
                 val payload = l.removePrefix("data: ")
+                if (payload == "[DONE]") {
+                    sawTerminalSignal = true
+                    break
+                }
 
                 val rawJson = try { JSONObject(payload) } catch (_: Exception) { continue }
                 val inlineError = rawJson.optJSONObject("error")
@@ -205,18 +210,15 @@ class GeminiProvider(
                 // Separate thought parts from text parts
                 val (text, thinking) = extractTextAndThinking(json)
                 if (thinking.isNotEmpty()) {
-                    receivedAnyOutput = true
                     send(LLMStreamChunk.ThinkingDelta(thinking))
                 }
                 if (text.isNotEmpty()) {
-                    receivedAnyOutput = true
                     send(LLMStreamChunk.Text(text))
                 }
 
                 // Extract function calls from streaming response
                 val functionCalls = extractFunctionCalls(json)
                 for ((fcName, fcArgs, fcSig) in functionCalls) {
-                    receivedAnyOutput = true
                     val toolId = "gemini_${System.nanoTime()}"
                     send(LLMStreamChunk.ToolUseStart(toolId, fcName))
                     // [T-android-gemini3-thoughtsig / #179] Carry the part's
@@ -231,12 +233,12 @@ class GeminiProvider(
 
                 extractFinishReason(json)?.let { reason ->
                     lastFinishReason = reason
+                    sawTerminalSignal = true
                 }
             }
-            if (!started || (!receivedAnyOutput && lastFinishReason == null)) {
-                throw LLMError.TransientError("Empty stream from Gemini")
+            if (sawTerminalSignal) {
+                send(LLMStreamChunk.Finished(lastFinishReason ?: "end_turn"))
             }
-            send(LLMStreamChunk.Finished(lastFinishReason ?: "end_turn"))
         } catch (e: Exception) {
             cancel("Stream error", mapError(e))
         } finally {

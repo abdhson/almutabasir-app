@@ -120,6 +120,16 @@ object ExecutionCoordinator {
                 lineCallback = lineCallback,
             )
 
+            if (exitCode == 124 && !shell.isAlive) {
+                // A timed-out command can continue producing output, so this
+                // shell must not be reused by the next command in the session.
+                // PersistentShell stops its process before returning a timeout;
+                // a live shell that returned 124 from a command is not a timeout.
+                shell.stop()
+                shells.remove(sessionId, shell)
+                lastInjectedKeys.remove(sessionId)
+            }
+
             val durationMs = System.currentTimeMillis() - startTime
             val sanitized = TerminalSanitizer.sanitize(rawOutput)
             val truncated = TerminalSanitizer.truncateIfNeeded(sanitized)

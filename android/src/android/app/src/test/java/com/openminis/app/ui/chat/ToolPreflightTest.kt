@@ -44,7 +44,17 @@ class ToolPreflightTest {
         required = listOf("tool_title"),
     )
 
-    private val tools = listOf(fileEdit, shellExecute, withToolTitle)
+    private val integerTool = AgentToolDefinition(
+        name = "integer_tool",
+        description = "Takes integer parameters",
+        parameters = mapOf(
+            "count" to AgentToolParam("integer", "Number of items"),
+            "max_length" to AgentToolParam("integer", "Maximum length"),
+        ),
+        required = listOf("count"),
+    )
+
+    private val tools = listOf(fileEdit, shellExecute, withToolTitle, integerTool)
 
     private fun validate(name: String, json: String): String? =
         ChatViewModel.preflightValidateToolCallImpl(name, JSONObject(json), tools)
@@ -202,5 +212,42 @@ class ToolPreflightTest {
                 "numeric_tool", JSONObject("""{"count":0}"""), listOf(numeric),
             ),
         )
+    }
+
+    @Test
+    fun `integer schema accepts whole JSON numbers`() {
+        assertNull(validate("integer_tool", """{"count":0,"max_length":2000}"""))
+        // Schema integer is a mathematical value: a JSON number with a zero
+        // fractional part remains an integer, unlike 2.5.
+        assertNull(validate("integer_tool", """{"count":2.0}"""))
+    }
+
+    @Test
+    fun `integer schema rejects fractional JSON numbers with the field and cause`() {
+        val err = validate("integer_tool", """{"count":2.5}""")
+        assertNotNull(err)
+        assertTrue("got: $err", err!!.contains("count"))
+        assertTrue("got: $err", err.contains("must be integer"))
+        assertTrue("got: $err", err.contains("number"))
+        assertTrue("raw argument values should not be echoed", !err.contains("2.5"))
+    }
+
+    @Test
+    fun `non-numeric string in an optional integer field is explicitly rejected`() {
+        val err = validate("integer_tool", """{"count":1,"max_length":"many"}""")
+        assertNotNull(err)
+        assertTrue("got: $err", err!!.contains("max_length"))
+        assertTrue("got: $err", err.contains("string"))
+        assertTrue("raw argument values should not be echoed", !err.contains("many"))
+    }
+
+    @Test
+    fun `preflight UI summary keeps a short human-readable reason`() {
+        val reason = validate("integer_tool", """{"count":2.5}""")!!
+        val summary = ChatViewModel.preflightUiSummary(reason)
+        assertTrue(summary.startsWith(ChatViewModel.PREFLIGHT_UI_PREFIX))
+        assertTrue(summary.contains("count"))
+        assertTrue(summary.contains("must be integer"))
+        assertTrue(!summary.contains("Blocked invalid tool call"))
     }
 }
