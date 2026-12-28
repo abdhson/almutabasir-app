@@ -28,7 +28,7 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 
 ```text
 Files Audited / Total = 79 / 3858 = 2.0%
-Lines Audited / Total = 42253 / 2214802 = 1.9%
+Lines Audited / Total = 42392 / 2214941 = 1.9%
 VERIFY FAILED: 5566 issue(s)
 ```
 
