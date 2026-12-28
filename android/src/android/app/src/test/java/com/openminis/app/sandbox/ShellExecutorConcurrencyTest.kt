@@ -29,9 +29,14 @@ class ShellExecutorConcurrencyTest {
     }
 
     @Test
-    fun `timeout retains exit 124 and reports the timeout`() = runBlocking {
+    fun `timeout retains exit code 124`() = runBlocking {
         val result = runTimeoutFixture().first
         assertEquals(124, result.exitCode)
+    }
+
+    @Test
+    fun `timeout reports a timeout message`() = runBlocking {
+        val result = runTimeoutFixture().first
         assertTrue(result.output.contains("timed out"))
     }
 
