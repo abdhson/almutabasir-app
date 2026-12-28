@@ -6,20 +6,20 @@
 - Branch: `audit/zero-errors`
 - Starting commit for continuation: `2f1e2b0f`
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 complete; batch-04 deep review pending**
+- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 complete; batch-05 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3847**
-- Text lines in ledger: **2212411**
+- Text files in ledger: **3848**
+- Text lines in ledger: **2212528**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
 ## Exact verifier result before deep batches
 
 ```text
-Files Audited / Total = 11 / 3847 = 0.3%
-Lines Audited / Total = 6726 / 2212411 = 0.3%
-VERIFY FAILED: 5652 issue(s)
+Files Audited / Total = 14 / 3848 = 0.4%
+Lines Audited / Total = 8820 / 2212522 = 0.4%
+VERIFY FAILED: 5649 issue(s)
 ```
 
 The remaining issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
@@ -49,6 +49,7 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 | batch-01 | complete | OAuth, xAI OAuth, JSON repair, browser input, tag wrapper, and strict JSON values reviewed; see batches/batch-01.md |
 | batch-02 | complete | ProviderRepository fully reviewed; see batches/batch-02.md |
 | batch-03 | complete | PersistentShell, stream support, ExecutionCoordinator, and ModelSupervisor reviewed; see batches/batch-03.md |
+| batch-04 | complete | PRootKernel, RootfsManager, and NativeOffload reviewed; see batches/batch-04.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -70,6 +71,11 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 
 - F-008 (Medium, suspected): `PersistentShell.pendingCallback` has unsynchronized ownership transitions across reader, cancellation, timeout, and stop paths.
 - F-009 (Medium, confirmed): removing a session mutex during an active command permits a new mutex/shell for the same session ID before the old operation finishes.
+
+## Batch-04 headline findings
+
+- F-010 (High, confirmed): tar extraction accepts archive entry paths without rootfs containment validation.
+- F-011 (Medium, suspected): read-only mount wrappers can be bypassed by relative target paths.
 
 ## Integrity rule
 
