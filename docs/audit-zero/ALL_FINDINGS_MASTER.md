@@ -71,3 +71,26 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-020 | Medium | suspected | BrowserUseManager.kt:185-234,1236-1255 | __minis__ JS bridge is reachable by any loaded page and can forge tool results | PENDING |
 | F-021 | Medium | suspected | BrowserUseManager.kt:1123-1128 | click/type guard fails open when element description fails outside unattended mode | PENDING |
 
+## Findings added by batch-08
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-022 | High | confirmed | ChatViewModel.kt:12291-12322 | cancelStream releases busy state before the cancelled stream job has settled | PENDING |
+| F-023 | High | confirmed | ChatViewModel.kt:12689-12718 | resume and post-cancel drain claim streaming only after async preparation | PENDING |
+| F-024 | Medium | confirmed | ChatViewModel.kt:10331-10362 | shell output and Hands progress mutate the shared block list on IO | PENDING |
+| F-025 | High | confirmed | ChatViewModel.kt:6303-6334 | cancelled or failed drain discards claimed queued prompts before durable commit | PENDING |
+| F-026 | High | confirmed | ChatViewModel.kt:12797-12826 | empty-session exit cleanup can delete a session that just received a message | PENDING |
+| F-027 | High | confirmed | ChatViewModel.kt:7542-7571 | retryLast can delete the current user prompt when the failed assistant had no DB row | PENDING |
+| F-028 | High | confirmed | ChatViewModel.kt:8999-9028 | fallback info insertion shifts turnStartBlockIndex and persists the previous turn block | PENDING |
+| F-029 | High | confirmed | ChatViewModel.kt:3951-3980 | concurrent draft promotion can create two sessions and corrupt the VM alias | PENDING |
+| F-030 | High | confirmed | ChatViewModel.kt:5303-5332 | retry and tool-rerun setup jobs are not registered as cancellation owners | PENDING |
+| F-031 | High | confirmed | ChatViewModel.kt:5598-5627 | clear/delete can be overwritten by a restore started during the mutation, and idle compaction can republish | PENDING |
+| F-032 | High | confirmed | ChatViewModel.kt:9826-9855 | queued-turn injection runs before a supervisor STOP is evaluated | PENDING |
+| F-033 | Medium | confirmed | ChatViewModel.kt:8876-8905 | transient retry and fallback keep tool dedupe counters and input rings from the failed attempt | PENDING |
+| F-034 | Medium | confirmed | ChatViewModel.kt:2493-2522 | cancellation after a committed compact marker leaves the durable marker ahead of memory | PENDING |
+| F-035 | Medium | confirmed | ChatViewModel.kt:13066-13091 | captionless non-image attachments vanish from the user bubble after reload | PENDING |
+| F-036 | Medium | confirmed | ChatViewModel.kt:11974-11996 | automatic title generation overwrites a manual rename finished while the request ran | PENDING |
+| F-037 | Low | confirmed | ChatViewModel.kt:2140-2169 | system-info notices can reuse message and block IDs within one millisecond | PENDING |
+| F-038 | Low | confirmed | ChatViewModel.kt:6841-6866 | first-conversation seeding converts cancellation into a successful continuation | PENDING |
+| F-039 | Medium | confirmed | SessionConcurrencyManager.kt:31-42 | SessionConcurrencyManager.acquireSlot fast path is a non-atomic check-then-set | PENDING |
+| F-040 | Medium | confirmed | ChatViewModel.kt:2677-2706 | compact revert hides DB and cancellation failures as missing-marker errors | PENDING |

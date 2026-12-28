@@ -20,7 +20,7 @@
 
 ## Latest completed batch
 
-- `batch-07`: BrowserUseManager, BrowserUseOffloadHandler, BrowserGuard, RiskGate; new F-018..F-021. Prior: `batch-06` file tools (F-015..F-017), `batch-05`: P0 sandbox terminal execution and policies; reviewed `MountedFolderCoordinator.kt`, `SandboxPathContainment.kt`, `SeccompFallbackPolicy.kt`, `ShellExecutor.kt`, `ShellTimeoutPolicy.kt`, and `TerminalSession.kt`.
-- New findings batch-05: F-012, F-013, F-014; batch-06: F-015..F-017; batch-07: F-018..F-021; all `ChatGPT_CrossCheck` values remain `PENDING`.
+- `batch-08`: ChatViewModel.kt all ranges + SessionConcurrencyManager; new F-022..F-040. Prior: `batch-07`: BrowserUseManager, BrowserUseOffloadHandler, BrowserGuard, RiskGate; new F-018..F-021. Prior: `batch-06` file tools (F-015..F-017), `batch-05`: P0 sandbox terminal execution and policies; reviewed `MountedFolderCoordinator.kt`, `SandboxPathContainment.kt`, `SeccompFallbackPolicy.kt`, `ShellExecutor.kt`, `ShellTimeoutPolicy.kt`, and `TerminalSession.kt`.
+- New findings batch-05: F-012, F-013, F-014; batch-06: F-015..F-017; batch-07: F-018..F-021; batch-08: F-022..F-040; all `ChatGPT_CrossCheck` values remain `PENDING`.
 - F-010 quick check: rootfs tar is bundled in APK assets, not downloaded; symlink/hardlink entries are supported without containment validation.
 - F-011 quick check: PRoot bind arguments have no actual `ro` flag; protection is shell-wrapper based.

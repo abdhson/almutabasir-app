@@ -6,7 +6,7 @@
 - Branch: `audit/zero-errors`
 - Starting commit for continuation: `2f1e2b0f`
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 and batch-05, batch-06, and batch-07 complete; batch-08 deep review pending**
+- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 and batch-05..batch-08 complete; batch-09 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
 - Text files in ledger: **3851**
@@ -53,6 +53,7 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 | batch-05 | complete | Terminal execution, PTY lifecycle, containment, seccomp fallback, and timeout policy reviewed; see batches/batch-05.md |
 | batch-06 | complete | File tools, chat links, and env redaction reviewed; see batches/batch-06.md |
 | batch-07 | complete | BrowserUseManager (all ranges), offload handler, BrowserGuard, and RiskGate reviewed; see batches/batch-07.md |
+| batch-08 | complete | ChatViewModel.kt (all 17 ranges) and SessionConcurrencyManager reviewed; F-022..F-040; see batches/batch-08.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -95,6 +96,7 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 - F-019 (Medium, confirmed): shared asyncJsDeferred swaps/loses execute_js and fetch results.
 - F-020 (Medium, suspected): __minis__ bridge lets loaded pages forge tool results.
 - F-021 (Medium, suspected): browser click/type guard fails open when description fails.
+- F-022..F-040 (batch-08): High turn-ownership, queue, retry, fallback, draft-promotion, stale-restore, and supervisor-STOP bypass defects in ChatViewModel; Medium/Low: IO block mutation, dedupe counters, compaction marker, attachments, titles, IDs, cancellation swallowing, slot CAS race.
 - Context: ShellExecutor is production-reachable via HubActions.shell and ExecutionCoordinator.destroyCurrent; F-010 tar source is a bundled local asset (preventive hardening).
 
 ## Integrity rule
