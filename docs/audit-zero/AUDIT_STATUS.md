@@ -29,7 +29,7 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 ```text
 Files Audited / Total = 64 / 3856 = 1.7%
 Lines Audited / Total = 40082 / 2214787 = 1.8%
-VERIFY FAILED: 5580 issue(s)
+VERIFY FAILED: 5578 issue(s)
 ```
 
 The 10 pre-existing audit documents omitted from the original ledger are now represented; batches 01..08 remain `PENDING` under P4.
