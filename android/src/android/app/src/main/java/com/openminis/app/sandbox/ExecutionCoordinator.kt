@@ -7,7 +7,6 @@ import io.github.nanomuse.sandbox.FeedSandboxScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 internal const val COMMAND_TIMEOUT_PARTIAL_SUFFIX =
     "[Execution ended partially due to timeout; it may have left side effects.]"
@@ -29,6 +28,47 @@ internal fun ensureExitCodeSuffixOnce(output: String, exitCode: Int, timedOut: B
     return if (output.isEmpty()) "(exit code $exitCode)" else "$output (exit code $exitCode)"
 }
 
+/** Per-session locks remain registered until termination and the last queued command release. */
+internal class SessionCommandLockRegistry {
+    private data class Entry(val mutex: Mutex, var leases: Int = 0, var retired: Boolean = false)
+    private val guard = Any()
+    private val locks = HashMap<String, Entry>()
+
+    internal class Lease(val mutex: Mutex, private val releaseAction: () -> Unit) {
+        private var released = false
+
+        fun close() {
+            val shouldRelease = synchronized(this) {
+                if (released) false else {
+                    released = true
+                    true
+                }
+            }
+            if (shouldRelease) releaseAction()
+        }
+    }
+
+    fun acquire(sessionId: String): Lease = synchronized(guard) {
+        val entry = locks.getOrPut(sessionId) { Entry(Mutex()) }
+        entry.leases += 1
+        Lease(entry.mutex) { release(sessionId, entry) }
+    }
+
+    fun retire(sessionId: String) = synchronized(guard) {
+        val entry = locks[sessionId] ?: return@synchronized
+        entry.retired = true
+        if (entry.leases == 0) locks.remove(sessionId)
+    }
+
+    private fun release(sessionId: String, entry: Entry) = synchronized(guard) {
+        check(entry.leases > 0) { "Session command lock lease released more than once." }
+        entry.leases -= 1
+        if (entry.retired && entry.leases == 0 && locks[sessionId] === entry) {
+            locks.remove(sessionId)
+        }
+    }
+}
+
 /**
  * Manages per-session persistent shell processes.
  *
@@ -36,7 +76,7 @@ internal fun ensureExitCodeSuffixOnce(output: String, exitCode: Int, timedOut: B
  * - PRootKernel (rootfs + proot binary): global singleton, booted once
  * - PersistentShell: one per sessionId, owns its bind mounts and /bin/sh process
  * - Per-session Mutex: different sessions can run commands concurrently
- * - ConcurrentHashMap: thread-safe shell/mutex registry
+ * - Concurrent shell map plus guarded, reference-counted session-lock registry
  *
  * Concurrency guarantees:
  * - Same session: commands are serialized by the per-session Mutex
@@ -61,8 +101,8 @@ object ExecutionCoordinator {
     /** Thread-safe per-session shell registry. */
     private val shells = ConcurrentHashMap<String, PersistentShell>()
 
-    /** Thread-safe per-session mutex registry. */
-    private val mutexes = ConcurrentHashMap<String, Mutex>()
+    /** Leased lock registry; retired entries live until every active or waiting command releases. */
+    private val sessionCommandLocks = SessionCommandLockRegistry()
 
     /**
      * Per-session snapshot of the env-var keys injected on the previous
@@ -90,7 +130,7 @@ object ExecutionCoordinator {
      * Execute a command in the session's persistent shell.
      *
      * Flow:
-     * 1. Get or create per-session Mutex (thread-safe via ConcurrentHashMap)
+     * 1. Acquire a reference-counted per-session Mutex lease
      * 2. Acquire per-session Mutex (serializes commands within same session)
      * 3. Get or create PersistentShell (protected by globalLock on creation)
      * 4. Execute command
@@ -101,66 +141,68 @@ object ExecutionCoordinator {
         timeout: Long = 600_000L,
         lineCallback: ((String) -> Unit)? = null
     ): CommandResult {
-        // ConcurrentHashMap.getOrPut is not atomic, use putIfAbsent pattern
-        val mutex = mutexes.getOrPut(sessionId) { Mutex() }
+        val lease = sessionCommandLocks.acquire(sessionId)
+        return try {
+            lease.mutex.withLock {
+                val startTime = System.currentTimeMillis()
 
-        return mutex.withLock {
-            val startTime = System.currentTimeMillis()
+                // Auto-boot PRoot if not already booted
+                if (!PRootKernel.isBooted) {
+                    Log.i(TAG, "[$sessionId] Auto-booting PRootKernel")
+                    PRootKernel.boot(appContext)
+                }
 
-            // Auto-boot PRoot if not already booted
-            if (!PRootKernel.isBooted) {
-                Log.i(TAG, "[$sessionId] Auto-booting PRootKernel")
-                PRootKernel.boot(appContext)
+                // nanoMuse: rebuild the disposable Feed view before every shell command. The real
+                // app-owned Feed is never bound, even if a command bypasses the read-only wrappers.
+                FeedSandboxScope.refresh(appContext, sessionId)
+
+                // Keep command diagnostics non-reversible: never write command text to logs.
+                Log.w(TAG, "execute sessionId=$sessionId commandLength=${command.length}")
+
+                // Get or create shell — protected by globalLock to avoid duplicate creation
+                val shell = getOrCreateShell(sessionId)
+
+                // Inject user-defined environment variables as a *full snapshot*
+                // (T124a). Pass the previously-injected key set so applyEnvironment
+                // can `unset` anything the user has since removed from settings;
+                // otherwise the long-lived shell would keep stale values.
+                val envVars = envVarRepository?.allAsDict() ?: emptyMap()
+                val previousKeys = lastInjectedKeys[sessionId] ?: emptySet()
+                if (envVars.isNotEmpty() || previousKeys.isNotEmpty()) {
+                    shell.applyEnvironment(envVars, previousKeys = previousKeys)
+                    lastInjectedKeys[sessionId] = envVars.keys.toSet()
+                }
+
+                val shellResult = shell.executeCommand(
+                    command = command,
+                    timeout = timeout,
+                    lineCallback = lineCallback,
+                )
+
+                if (shellResult.timedOut) {
+                    // A timed-out command can continue producing output, so this
+                    // shell must not be reused by the next command in the session.
+                    // PersistentShell stops its process before returning a timeout;
+                    // a live shell that returned 124 from a command is not a timeout.
+                    shell.stop()
+                    shells.remove(sessionId, shell)
+                    lastInjectedKeys.remove(sessionId)
+                }
+
+                val durationMs = System.currentTimeMillis() - startTime
+                val sanitized = TerminalSanitizer.sanitize(shellResult.output)
+                val truncated = TerminalSanitizer.truncateIfNeeded(sanitized)
+                val output = formatCommandOutcome(truncated, shellResult.exitCode, shellResult.timedOut)
+
+                CommandResult(
+                    output = output,
+                    exitCode = shellResult.exitCode,
+                    durationMs = durationMs,
+                    timedOut = shellResult.timedOut,
+                )
             }
-
-            // nanoMuse: rebuild the disposable Feed view before every shell command. The real
-            // app-owned Feed is never bound, even if a command bypasses the read-only wrappers.
-            FeedSandboxScope.refresh(appContext, sessionId)
-
-            // Keep command diagnostics non-reversible: never write command text to logs.
-            Log.w(TAG, "execute sessionId=$sessionId commandLength=${command.length}")
-
-            // Get or create shell — protected by globalLock to avoid duplicate creation
-            val shell = getOrCreateShell(sessionId)
-
-            // Inject user-defined environment variables as a *full snapshot*
-            // (T124a). Pass the previously-injected key set so applyEnvironment
-            // can `unset` anything the user has since removed from settings;
-            // otherwise the long-lived shell would keep stale values.
-            val envVars = envVarRepository?.allAsDict() ?: emptyMap()
-            val previousKeys = lastInjectedKeys[sessionId] ?: emptySet()
-            if (envVars.isNotEmpty() || previousKeys.isNotEmpty()) {
-                shell.applyEnvironment(envVars, previousKeys = previousKeys)
-                lastInjectedKeys[sessionId] = envVars.keys.toSet()
-            }
-
-            val shellResult = shell.executeCommand(
-                command = command,
-                timeout = timeout,
-                lineCallback = lineCallback,
-            )
-
-            if (shellResult.timedOut) {
-                // A timed-out command can continue producing output, so this
-                // shell must not be reused by the next command in the session.
-                // PersistentShell stops its process before returning a timeout;
-                // a live shell that returned 124 from a command is not a timeout.
-                shell.stop()
-                shells.remove(sessionId, shell)
-                lastInjectedKeys.remove(sessionId)
-            }
-
-            val durationMs = System.currentTimeMillis() - startTime
-            val sanitized = TerminalSanitizer.sanitize(shellResult.output)
-            val truncated = TerminalSanitizer.truncateIfNeeded(sanitized)
-            val output = formatCommandOutcome(truncated, shellResult.exitCode, shellResult.timedOut)
-
-            CommandResult(
-                output = output,
-                exitCode = shellResult.exitCode,
-                durationMs = durationMs,
-                timedOut = shellResult.timedOut,
-            )
+        } finally {
+            lease.close()
         }
     }
 
@@ -272,7 +314,9 @@ object ExecutionCoordinator {
      */
     fun sessionDidTerminate(sessionId: String) {
         val shell = shells.remove(sessionId)
-        mutexes.remove(sessionId)
+        // Retire only after this call; active and queued leases keep the same Mutex
+        // until their last release, so a replacement generation cannot overlap them.
+        sessionCommandLocks.retire(sessionId)
         // nanoMuse: this cache contains only the session's disposable, read-only Feed mirror.
         FeedSandboxScope.clear(appContext, sessionId)
         // T124a: drop the snapshot too — a future shell for the same id

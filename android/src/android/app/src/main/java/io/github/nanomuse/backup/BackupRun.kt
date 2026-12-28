@@ -9,6 +9,10 @@ import com.openminis.app.backup.remote.RcloneChunkedUpload
 import com.openminis.app.backup.remote.RcloneRemoteStore
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.logging.AppLogger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import java.util.Locale
 
 /**
@@ -61,6 +65,7 @@ object BackupRun {
     /**
      * Runs one backup to completion and returns its record. Throws [Refused] before any work
      * when the saved choices need the page; other failures end in a FAILED record, returned.
+     * Cancellation first persists a terminal FAILED record and is then rethrown.
      */
     suspend fun run(context: Context, onProgress: ((String) -> Unit)? = null): BackupHistory.Record {
         val app = context.applicationContext
@@ -78,6 +83,8 @@ object BackupRun {
             encrypted = false,
         )
         history.upsert(record)
+        var summary: BackupExporter.Summary? = null
+        val completedOutcomes = mutableListOf<BackupHistory.DestinationOutcome>()
 
         fun note(line: String, problem: Boolean = false) {
             log.add(BackupHistory.LogEntry(System.currentTimeMillis(), line, problem))
@@ -87,7 +94,7 @@ object BackupRun {
 
         try {
             note(app.getString(R.string.nm_backup_run_started))
-            val summary = BackupExporter(app, AppDatabase.getInstance(app)).export(
+            val exported = BackupExporter(app, AppDatabase.getInstance(app)).export(
                 BackupExporter.Options(
                     categories = choices.categories,
                     maxFileBytes = choices.maxFileBytes,
@@ -96,8 +103,16 @@ object BackupRun {
                     passphrase = null,
                 ),
             ) { line -> note(line) }
+            summary = exported
 
-            val outcomes = deliver(app, summary.packageFile, summary.backupId, choices.destinations, ::note)
+            val runContext = currentCoroutineContext()
+            val outcomes = deliver(
+                app, exported.packageFile, exported.backupId, choices.destinations,
+                isCancelled = { !runContext.isActive },
+                onOutcome = { completedOutcomes.add(it) },
+                note = ::note,
+            )
+            runContext.ensureActive()
             outcomes.forEach {
                 note(
                     if (it.succeeded) "Delivered to ${it.name}" else "Delivery to ${it.name} failed: ${it.detail}",
@@ -107,8 +122,9 @@ object BackupRun {
             // The local package is a fallback, not an archive: once every destination holds a
             // verified copy it only spends the phone's storage. Any failure keeps it.
             if (outcomes.all { it.succeeded }) {
-                val freed = summary.packageFile.length()
-                if (summary.packageFile.delete()) {
+                runContext.ensureActive()
+                val freed = exported.packageFile.length()
+                if (exported.packageFile.delete()) {
                     note(app.getString(R.string.backup_local_removed, humanBytes(freed)))
                 }
             } else {
@@ -117,27 +133,43 @@ object BackupRun {
 
             val failed = outcomes.filterNot { it.succeeded }
             record = record.copy(
-                backupId = summary.backupId,
+                backupId = exported.backupId,
                 finishedAt = System.currentTimeMillis(),
-                status = if (failed.isEmpty() && summary.skippedFiles == 0) {
+                status = if (failed.isEmpty() && exported.skippedFiles == 0) {
                     BackupHistory.Status.SUCCEEDED
                 } else {
                     BackupHistory.Status.COMPLETED_WITH_ISSUES
                 },
-                totalBytes = summary.totalBytes,
-                skippedFiles = summary.skippedFiles,
-                skippedEntries = summary.skippedPaths.map { BackupHistory.SkippedEntry(it.path, it.size) },
-                packageName = summary.packageFile.name,
+                totalBytes = exported.totalBytes,
+                skippedFiles = exported.skippedFiles,
+                skippedEntries = exported.skippedPaths.map { BackupHistory.SkippedEntry(it.path, it.size) },
+                packageName = exported.packageFile.name,
                 destinations = outcomes,
                 log = log.toList(),
             )
+        } catch (e: CancellationException) {
+            AppLogger.info(TAG, "[Backup] run cancelled")
+            val message = "cancelled"
+            log.add(BackupHistory.LogEntry(System.currentTimeMillis(), message, true))
+            record = cancelledBackupRecord(
+                current = record,
+                summary = summary,
+                completedOutcomes = completedOutcomes,
+                log = log,
+                finishedAt = System.currentTimeMillis(),
+            )
+            throw e
         } catch (e: Exception) {
             AppLogger.error(TAG, "[Backup] run failed: ${e.message}")
             log.add(BackupHistory.LogEntry(System.currentTimeMillis(), e.message ?: "Backup failed.", true))
             record = record.copy(
+                backupId = summary?.backupId ?: record.backupId,
                 finishedAt = System.currentTimeMillis(),
                 status = BackupHistory.Status.FAILED,
                 errorMessage = e.message,
+                totalBytes = summary?.totalBytes ?: record.totalBytes,
+                packageName = summary?.packageFile?.name ?: record.packageName,
+                destinations = completedOutcomes.toList(),
                 log = log.toList(),
             )
         } finally {
@@ -151,25 +183,43 @@ object BackupRun {
         packageFile: java.io.File,
         backupId: String,
         remotes: List<RcloneRemoteStore.Remote>,
+        isCancelled: () -> Boolean,
+        onOutcome: (BackupHistory.DestinationOutcome) -> Unit,
         note: (String) -> Unit,
     ): List<BackupHistory.DestinationOutcome> {
+        if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
         val store = RcloneRemoteStore(context)
         store.syncToRclone()
+        if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
         val uploader = RcloneChunkedUpload(context)
-        return remotes.map { remote ->
+        val outcomes = mutableListOf<BackupHistory.DestinationOutcome>()
+        for (remote in remotes) {
+            if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
             try {
                 note("Sending to ${remote.name}…")
-                uploader.upload(packageFile, remote, backupId)
-                BackupHistory.DestinationOutcome(remote.name, succeeded = true, kind = remote.backend, path = remote.path)
+                if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
+                uploader.upload(packageFile, remote, backupId, isCancelled = isCancelled)
+                val outcome = BackupHistory.DestinationOutcome(
+                    remote.name, succeeded = true, kind = remote.backend, path = remote.path,
+                )
+                outcomes.add(outcome)
+                onOutcome(outcome)
             } catch (e: Exception) {
+                if (e is CancellationException || isCancelled()) {
+                    throw e.takeIf { it is CancellationException }
+                        ?: CancellationException("Backup delivery cancelled.")
+                }
                 AppLogger.error(TAG, "[Backup] delivery to ${remote.name} failed: ${e.message}")
-                BackupHistory.DestinationOutcome(
+                val outcome = BackupHistory.DestinationOutcome(
                     remote.name, succeeded = false,
                     detail = BackupHints.delivery(context, e.message),
                     kind = remote.backend, path = remote.path,
                 )
+                outcomes.add(outcome)
+                onOutcome(outcome)
             }
         }
+        return outcomes
     }
 
     private fun humanBytes(bytes: Long): String = when {
@@ -188,3 +238,24 @@ object BackupRun {
     private const val MAX_FILE_NO_FILES = -1
     private const val MAX_FILE_UNLIMITED = 0
 }
+
+/** Construct the durable terminal record before the caller rethrows cancellation. */
+internal fun cancelledBackupRecord(
+    current: BackupHistory.Record,
+    summary: BackupExporter.Summary?,
+    completedOutcomes: List<BackupHistory.DestinationOutcome>,
+    log: List<BackupHistory.LogEntry>,
+    finishedAt: Long,
+): BackupHistory.Record = current.copy(
+    backupId = summary?.backupId ?: current.backupId,
+    finishedAt = finishedAt,
+    status = BackupHistory.Status.FAILED,
+    errorMessage = "cancelled",
+    totalBytes = summary?.totalBytes ?: current.totalBytes,
+    skippedFiles = summary?.skippedFiles ?: current.skippedFiles,
+    skippedEntries = summary?.skippedPaths?.map { BackupHistory.SkippedEntry(it.path, it.size) }
+        ?: current.skippedEntries,
+    packageName = summary?.packageFile?.name ?: current.packageName,
+    destinations = completedOutcomes.toList(),
+    log = log.toList(),
+)

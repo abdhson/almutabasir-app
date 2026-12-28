@@ -100,10 +100,17 @@ class BackupHistory private constructor(private val context: Context) {
         val destinations: List<DestinationOutcome> = emptyList(),
         val log: List<LogEntry> = emptyList(),
         val errorMessage: String? = null,
+        /** Remote names still awaiting deletion; persisted after each destination. */
+        val fileCleanupPending: List<String> = emptyList(),
+        /** True while app-scoped remote cleanup is active (or interrupted by process death). */
+        val fileCleanupRunning: Boolean = false,
     ) {
         val durationMillis: Long? get() = finishedAt?.let { it - startedAt }
         val hasProblems: Boolean
-            get() = destinations.any { !it.succeeded } || skippedFiles > 0
+            get() = destinations.any { !it.succeeded } || skippedFiles > 0 ||
+                fileCleanupPending.isNotEmpty() || fileCleanupRunning
+        val canBeRemoved: Boolean
+            get() = status != Status.RUNNING && !fileCleanupRunning
     }
 
     // MARK: - Storage
@@ -150,7 +157,9 @@ class BackupHistory private constructor(private val context: Context) {
 
     @Synchronized
     fun remove(id: String) {
-        persist(records().filterNot { it.id == id })
+        val current = records()
+        if (current.firstOrNull { it.id == id }?.canBeRemoved == false) return
+        persist(current.filterNot { it.id == id })
     }
 
     @Synchronized
@@ -169,15 +178,25 @@ class BackupHistory private constructor(private val context: Context) {
     @Synchronized
     private fun reconcileInterrupted() {
         val cur = records()
-        if (cur.none { it.status == Status.RUNNING }) return
+        if (cur.none { it.status == Status.RUNNING || it.fileCleanupRunning }) return
         persist(
             cur.map {
-                if (it.status != Status.RUNNING) it
-                else it.copy(
-                    status = Status.FAILED,
-                    finishedAt = it.finishedAt ?: System.currentTimeMillis(),
-                    errorMessage = it.errorMessage ?: INTERRUPTED_MARKER,
-                )
+                when {
+                    it.fileCleanupRunning -> it.copy(
+                        fileCleanupRunning = false,
+                        log = it.log + LogEntry(
+                            System.currentTimeMillis(),
+                            "Remote package cleanup was interrupted; pending destinations can be retried.",
+                            isProblem = true,
+                        ),
+                    )
+                    it.status == Status.RUNNING -> it.copy(
+                        status = Status.FAILED,
+                        finishedAt = it.finishedAt ?: System.currentTimeMillis(),
+                        errorMessage = it.errorMessage ?: INTERRUPTED_MARKER,
+                    )
+                    else -> it
+                }
             },
         )
     }

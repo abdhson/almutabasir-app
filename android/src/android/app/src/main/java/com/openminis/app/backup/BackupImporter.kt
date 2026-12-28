@@ -10,6 +10,7 @@ import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.logging.AppLogger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -215,12 +216,19 @@ class BackupImporter(
                         BackupCategory.CHATS -> importChats(work, fileIndex, report0)
                         BackupCategory.SHARED_FILES -> importSharedFiles(work, fileIndex)
                         BackupCategory.SKILLS -> importSkills(work, fileIndex)
-                        BackupCategory.MEMORY -> importMemory(work)
-                        BackupCategory.MCP_SERVERS -> importMcpServers(work)
+                        BackupCategory.MEMORY -> importMemory(work, fileIndex)
+                        BackupCategory.MCP_SERVERS -> importMcpServers(work, fileIndex)
                         BackupCategory.PROVIDERS -> importProviders(work)
                         BackupCategory.ENVIRONMENT_VARIABLES -> importEnvironmentVariables(work)
                         else -> null
                     }
+                } catch (e: CancellationException) {
+                    if (protected) {
+                        io.github.nanomuse.backup.AndroidRestoreRecovery.recover(context)
+                        if (category == BackupCategory.PROVIDERS) app?.providerRepositoryOrNull?.reloadAfterRestoreRecovery()
+                        if (category == BackupCategory.ENVIRONMENT_VARIABLES) app?.envVarRepository?.reloadAfterRestoreRecovery()
+                    }
+                    throw e
                 } catch (e: Exception) {
                     AppLogger.error(TAG, "[Restore] category ${category.key} failed: ${e.message}")
                     CategoryReport(category.key, failed = e.message ?: e.toString())
@@ -604,41 +612,60 @@ class BackupImporter(
         return report
     }
 
-    private fun importMemory(root: File): CategoryReport {
+    private fun importMemory(root: File, fileIndex: List<BackupFileIndexEntry>): CategoryReport {
         val report = CategoryReport(BackupCategory.MEMORY.key)
         val src = File(root, "data/memory")
         if (!src.isDirectory) return report
         val dest = File(context.filesDir, "minis-global/memory").apply { mkdirs() }
-        val destRoot = dest.canonicalFile
+        val metadata = fileIndex.asSequence()
+            .filter { it.category == BackupCategory.MEMORY.key }
+            .associateBy { it.path }
         for (file in src.walkTopDown().filter { it.isFile }) {
             val rel = file.relativeTo(src).path.replace(File.separatorChar, '/')
             val out = File(dest, rel)
-            // Same containment rule as the blob path: `data/memory` names come
-            // from inside the package too.
-            val parent = out.parentFile?.let { it.mkdirs(); it.canonicalFile }
-            if (parent == null || !(parent.path == destRoot.path ||
-                    parent.path.startsWith(destRoot.path + File.separator))
-            ) {
-                report.rejectedPaths += 1
-                continue
+            when (BackupRestoreFiles.writeStandaloneIfNewer(
+                source = file,
+                dest = out,
+                containmentRoot = dest,
+                logicalPath = "memory/$rel",
+                sourceModifiedAt = metadata["memory/$rel"]?.modifiedAt,
+            )) {
+                BackupRestoreFiles.StandaloneWriteResult.WRITTEN -> {
+                    report.filesWritten += 1
+                    report.bytesWritten += file.length()
+                }
+                BackupRestoreFiles.StandaloneWriteResult.PRESERVED_EXISTING -> report.skipped += 1
+                BackupRestoreFiles.StandaloneWriteResult.REJECTED_PATH -> report.rejectedPaths += 1
+                BackupRestoreFiles.StandaloneWriteResult.FAILED -> report.unreadable += 1
             }
-            file.copyTo(out, overwrite = true)
-            report.filesWritten += 1
-            report.bytesWritten += file.length()
         }
         return report
     }
 
-    private fun importMcpServers(root: File): CategoryReport {
+    private fun importMcpServers(root: File, fileIndex: List<BackupFileIndexEntry>): CategoryReport {
         val report = CategoryReport(BackupCategory.MCP_SERVERS.key)
         val src = File(root, "data/mcp_servers.json")
         if (!src.isFile) return report
         val dest = File(context.filesDir, "minis-global/mcp-servers/servers.json")
-        dest.parentFile?.mkdirs()
-        src.copyTo(dest, overwrite = true)
-        report.filesWritten = 1
-        report.bytesWritten = src.length()
-        report.imported = 1
+        val modifiedAt = fileIndex.firstOrNull {
+            it.category == BackupCategory.MCP_SERVERS.key && it.path == "mcp_servers.json"
+        }?.modifiedAt
+        when (BackupRestoreFiles.writeStandaloneIfNewer(
+            source = src,
+            dest = dest,
+            containmentRoot = dest.parentFile!!,
+            logicalPath = "mcp_servers.json",
+            sourceModifiedAt = modifiedAt,
+        )) {
+            BackupRestoreFiles.StandaloneWriteResult.WRITTEN -> {
+                report.filesWritten = 1
+                report.bytesWritten = src.length()
+                report.imported = 1
+            }
+            BackupRestoreFiles.StandaloneWriteResult.PRESERVED_EXISTING -> report.skipped = 1
+            BackupRestoreFiles.StandaloneWriteResult.REJECTED_PATH -> report.rejectedPaths = 1
+            BackupRestoreFiles.StandaloneWriteResult.FAILED -> report.unreadable = 1
+        }
         return report
     }
 
@@ -783,6 +810,7 @@ class BackupImporter(
         report.sizeSkippedInPackage += files.sizeSkippedInPackage
         report.notDownloadedInPackage += files.notDownloadedInPackage
         report.rejectedPaths += files.rejectedPaths
+        report.skipped += files.preservedExisting
     }
 
     // MARK: - Package plumbing

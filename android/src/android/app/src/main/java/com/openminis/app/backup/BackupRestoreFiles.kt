@@ -35,6 +35,8 @@ object BackupRestoreFiles {
         var notDownloadedInPackage: Int = 0,
         /** Entries refused because their path escaped the category root. */
         var rejectedPaths: Int = 0,
+        /** Existing local files kept because the package did not prove it was newer. */
+        var preservedExisting: Int = 0,
     )
 
     /**
@@ -91,6 +93,10 @@ object BackupRestoreFiles {
                 dest.mkdirs()
                 continue
             }
+            if (dest.exists() && !isSourceProvenNewer(entry.modifiedAt, dest.lastModified())) {
+                result.preservedExisting += 1
+                continue
+            }
             val sha = entry.sha256 ?: continue
             val blob = File(File(File(packageRoot, "blobs"), sha.take(2)), sha)
             if (!blob.isFile) {
@@ -103,7 +109,7 @@ object BackupRestoreFiles {
             }
 
             dest.parentFile?.mkdirs()
-            if (writeViaStagedSwap(blob, dest, entry.path)) {
+            if (writeViaStagedSwap(blob, dest, entry.path, entry.modifiedAt)) {
                 result.written += 1
                 result.bytes += entry.size
             }
@@ -122,10 +128,15 @@ object BackupRestoreFiles {
      * atomic, so the destination is either the old bytes or the new ones, never
      * missing (iOS review I2).
      */
-    private fun writeViaStagedSwap(blob: File, dest: File, logicalPath: String): Boolean {
+    private fun writeViaStagedSwap(
+        source: File,
+        dest: File,
+        logicalPath: String,
+        sourceModifiedAt: Long? = null,
+    ): Boolean {
         val staged = File(dest.parentFile, ".restore-${UUID.randomUUID()}.tmp")
         return try {
-            blob.copyTo(staged, overwrite = true)
+            source.copyTo(staged, overwrite = true)
             if (!staged.renameTo(dest)) {
                 // Rename can fail across filesystems or if the destination is a
                 // non-empty directory. Fall back to an explicit replace, which
@@ -133,6 +144,7 @@ object BackupRestoreFiles {
                 if (dest.exists() && !dest.delete()) throw BackupException("cannot replace $logicalPath")
                 if (!staged.renameTo(dest)) throw BackupException("cannot finalise $logicalPath")
             }
+            sourceModifiedAt?.takeIf { it > 0 }?.let { dest.setLastModified(it) }
             true
         } catch (e: Exception) {
             AppLogger.error(TAG, "[Restore] failed to write $logicalPath: ${e.message}")
@@ -140,6 +152,41 @@ object BackupRestoreFiles {
             false
         }
     }
+
+    /**
+     * Restore a plain package member (memory/MCP) with the same conflict policy
+     * and staged replacement as blob-backed files. Existing files survive when
+     * either timestamp is absent, unknown, or tied.
+     */
+    internal fun writeStandaloneIfNewer(
+        source: File,
+        dest: File,
+        containmentRoot: File,
+        logicalPath: String,
+        sourceModifiedAt: Long?,
+    ): StandaloneWriteResult {
+        val root = containmentRoot.canonicalFile
+        if (!isContained(dest, root)) {
+            AppLogger.error(TAG, "[Restore] REJECTED path escaping its category root: $logicalPath")
+            return StandaloneWriteResult.REJECTED_PATH
+        }
+        if (!source.isFile) return StandaloneWriteResult.FAILED
+        if (dest.exists() && !isSourceProvenNewer(sourceModifiedAt, dest.lastModified())) {
+            return StandaloneWriteResult.PRESERVED_EXISTING
+        }
+        dest.parentFile?.mkdirs()
+        return if (writeViaStagedSwap(source, dest, logicalPath, sourceModifiedAt)) {
+            StandaloneWriteResult.WRITTEN
+        } else {
+            StandaloneWriteResult.FAILED
+        }
+    }
+
+    internal enum class StandaloneWriteResult { WRITTEN, PRESERVED_EXISTING, REJECTED_PATH, FAILED }
+
+    private fun isSourceProvenNewer(sourceModifiedAt: Long?, destinationModifiedAt: Long): Boolean =
+        sourceModifiedAt != null && sourceModifiedAt > 0 &&
+            destinationModifiedAt > 0 && sourceModifiedAt > destinationModifiedAt
 
     /**
      * True when [candidate] resolves inside [root].

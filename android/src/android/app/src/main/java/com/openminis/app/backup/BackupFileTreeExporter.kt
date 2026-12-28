@@ -90,8 +90,8 @@ class BackupFileTreeExporter(
 
             // Snapshot cut-off. `> 0` guards against a filesystem reporting 0
             // for an unknown mtime, which must not read as "ancient".
-            val modified = entry.lastModified()
-            if (modified > 0 && modified > snapshotAtMillis) {
+            val modified = entry.lastModified().takeIf { it > 0 }
+            if (modified != null && modified > snapshotAtMillis) {
                 result.filesAfterSnapshot += 1
                 continue
             }
@@ -99,7 +99,9 @@ class BackupFileTreeExporter(
             when (val outcome = addFile(entry, logicalPath, sessionId, tombstonesOnly)) { // nanoMuse: the tree's own cap
                 is BackupBlobStore.Outcome.Stored -> {
                     fileIndex.write(
-                        BackupFileIndexEntry.file(logicalPath, outcome.size, outcome.sha256, category)
+                        BackupFileIndexEntry.file(
+                            logicalPath, outcome.size, outcome.sha256, category, modified,
+                        )
                     )
                     result.filesIncluded += 1
                     result.bytesIncluded += outcome.size
@@ -108,14 +110,16 @@ class BackupFileTreeExporter(
                     // The bytes are already in the package under this digest;
                     // only the tree needs a second entry pointing at them.
                     fileIndex.write(
-                        BackupFileIndexEntry.file(logicalPath, outcome.size, outcome.sha256, category)
+                        BackupFileIndexEntry.file(
+                            logicalPath, outcome.size, outcome.sha256, category, modified,
+                        )
                     )
                     result.filesIncluded += 1
                 }
                 is BackupBlobStore.Outcome.SkippedTooLarge -> {
                     // §3.4: tombstone, never a silent drop.
                     fileIndex.write(
-                        BackupFileIndexEntry.sizeSkipped(logicalPath, outcome.size, category)
+                        BackupFileIndexEntry.sizeSkipped(logicalPath, outcome.size, category, modified)
                     )
                     result.filesSkipped += 1
                 }
@@ -124,7 +128,9 @@ class BackupFileTreeExporter(
                     // error. Recorded as a tombstone so the gap is visible on
                     // restore instead of the file simply not being there.
                     fileIndex.write(
-                        BackupFileIndexEntry.unreadable(logicalPath, entry.length(), category)
+                        BackupFileIndexEntry.unreadable(
+                            logicalPath, entry.length(), category, modified,
+                        )
                     )
                     result.filesSkipped += 1
                 }

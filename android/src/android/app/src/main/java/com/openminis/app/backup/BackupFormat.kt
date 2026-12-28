@@ -328,21 +328,44 @@ data class BackupFileIndexEntry(
      */
     val skipped: String? = null,
     val isDirectory: Boolean? = null,
+    /**
+     * Source file modification time in epoch milliseconds. Optional so packages
+     * written before the newer-only file merge was introduced still decode; a
+     * missing timestamp is deliberately insufficient to replace a local file.
+     */
+    val modifiedAt: Long? = null,
 ) {
     companion object {
-        fun file(path: String, size: Long, sha256: String, category: BackupCategory) =
-            BackupFileIndexEntry(path, size, sha256, category.key)
+        fun file(
+            path: String,
+            size: Long,
+            sha256: String,
+            category: BackupCategory,
+            modifiedAt: Long? = null,
+        ) = BackupFileIndexEntry(path, size, sha256, category.key, modifiedAt = modifiedAt)
 
         /**
          * A file the size cap excluded — no sha256 (the bytes aren't in the
          * package) but path and true size stay visible (§3.4 "tombstone,
          * don't silently drop").
          */
-        fun sizeSkipped(path: String, size: Long, category: BackupCategory) =
-            BackupFileIndexEntry(path, size, null, category.key, skipped = "size")
+        fun sizeSkipped(
+            path: String,
+            size: Long,
+            category: BackupCategory,
+            modifiedAt: Long? = null,
+        ) = BackupFileIndexEntry(
+            path, size, null, category.key, skipped = "size", modifiedAt = modifiedAt,
+        )
 
-        fun unreadable(path: String, size: Long, category: BackupCategory) =
-            BackupFileIndexEntry(path, size, null, category.key, skipped = "unreadable")
+        fun unreadable(
+            path: String,
+            size: Long,
+            category: BackupCategory,
+            modifiedAt: Long? = null,
+        ) = BackupFileIndexEntry(
+            path, size, null, category.key, skipped = "unreadable", modifiedAt = modifiedAt,
+        )
 
         /** Empty directories would otherwise vanish, since nothing references them. */
         fun directory(path: String, category: BackupCategory) =

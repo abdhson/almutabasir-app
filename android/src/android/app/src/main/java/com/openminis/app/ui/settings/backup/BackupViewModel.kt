@@ -14,13 +14,41 @@ import com.openminis.app.backup.BackupZip
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.logging.AppLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+/** Serializes callback work and rejects late progress once the terminal write begins. */
+internal class BackupProgressSequencer {
+    private val lock = Any()
+    private var finished = false
+
+    fun publish(action: () -> Unit) = synchronized(lock) {
+        if (!finished) action()
+    }
+
+    fun finish(action: () -> Unit) = synchronized(lock) {
+        finished = true
+        action()
+    }
+}
+
+internal fun rethrowRestoreCancellation(
+    error: CancellationException,
+    status: MutableStateFlow<String?>,
+    progress: MutableStateFlow<BackupImporter.Progress?>,
+): Nothing {
+    status.value = null
+    progress.value = null
+    throw error
+}
 
 /**
  * [T-android-backup-ui] Drives the Backup & Restore screen — the Android analog
@@ -264,6 +292,9 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         // killed mid-flight still leaves evidence. BackupHistory reconciles a
         // record left RUNNING into FAILED on next launch.
         val log = mutableListOf<BackupHistory.LogEntry>()
+        val progressSequencer = BackupProgressSequencer()
+        val completedOutcomes = mutableListOf<BackupHistory.DestinationOutcome>()
+        var exportedSummary: BackupExporter.Summary? = null
         var record = BackupHistory.Record(
             backupId = "",
             startedAt = System.currentTimeMillis(),
@@ -275,7 +306,11 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         _historyRecords.value = history.records()
 
         fun note(line: String, problem: Boolean = false) {
-            log.add(BackupHistory.LogEntry(System.currentTimeMillis(), line, problem))
+            progressSequencer.publish {
+                log.add(BackupHistory.LogEntry(System.currentTimeMillis(), line, problem))
+                _statusText.value = line
+                publishRunning(record, log)
+            }
         }
         exportJob = viewModelScope.launch {
             try {
@@ -292,28 +327,25 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                             includeCredentials = true,
                             passphrase = passphrase?.takeIf { encrypting },
                         ),
-                    ) { line ->
-                        _statusText.value = line
-                        note(line)
-                        // Push the live line into the record so the history row
-                        // can show it. iOS does the same: the running row's
-                        // subtitle IS `record.log.last`, so progress lives with
-                        // the run rather than inside the button.
-                        publishRunning(record, log)
-                    }
+                    ) { line -> note(line) }
                 }
+                exportedSummary = summary
 
                 // Deliver to every enabled rclone remote. Failures are surfaced
                 // but do NOT discard the local package — the user can still
                 // Share / Save it, and re-run delivery later. Mirrors iOS's
                 // "package is ready even if a destination failed" behaviour.
+                val runContext = currentCoroutineContext()
                 val outcomes = withContext(Dispatchers.IO) {
-                    deliverToRemotes(summary.packageFile, summary.backupId) { line ->
-                        _statusText.value = line
-                        note(line)
-                        publishRunning(record, log)
-                    }
+                    deliverToRemotes(
+                        packageFile = summary.packageFile,
+                        backupId = summary.backupId,
+                        isCancelled = { !runContext.isActive },
+                        onOutcome = { completedOutcomes.add(it) },
+                        onProgress = { line -> note(line) },
+                    )
                 }
+                runContext.ensureActive()
                 outcomes.forEach {
                     note(
                         if (it.succeeded) "Delivered to ${it.name}"
@@ -329,6 +361,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 // all, keeps it, so the backup always exists somewhere.
                 var localRemoved = false
                 if (outcomes.isNotEmpty() && outcomes.all { it.succeeded }) {
+                    runContext.ensureActive()
                     val freed = summary.packageFile.length()
                     if (withContext(Dispatchers.IO) { summary.packageFile.delete() }) {
                         localRemoved = true
@@ -397,10 +430,19 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 // render as a permanent spinner.
                 AppLogger.info(TAG, "[Backup] export cancelled by user")
                 note(STOPPED_MARKER, problem = true)
+                val summary = exportedSummary
                 record = record.copy(
+                    backupId = summary?.backupId ?: record.backupId,
                     finishedAt = System.currentTimeMillis(),
                     status = BackupHistory.Status.FAILED,
                     errorMessage = STOPPED_MARKER,
+                    totalBytes = summary?.totalBytes ?: record.totalBytes,
+                    skippedFiles = summary?.skippedFiles ?: record.skippedFiles,
+                    skippedEntries = summary?.skippedPaths?.map {
+                        BackupHistory.SkippedEntry(it.path, it.size)
+                    } ?: record.skippedEntries,
+                    packageName = summary?.packageFile?.name ?: record.packageName,
+                    destinations = completedOutcomes.toList(),
                     log = log.toList(),
                 )
                 _statusText.value = null
@@ -420,10 +462,13 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 _statusText.value = null
             } finally {
-                exportJob = null
-                history.upsert(record)
-                _historyRecords.value = history.records()
-                _isRunning.value = false
+                progressSequencer.finish {
+                    exportJob = null
+                    history.upsert(record)
+                    _historyRecords.value = history.records()
+                    _statusText.value = null
+                    _isRunning.value = false
+                }
             }
         }
     }
@@ -454,41 +499,12 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
      * [T-backup-delete-files-too] Delete the package from every destination
      * that received it, then forget the record.
      *
-     * Best-effort per destination: one unreachable server must not stop the
-     * others being cleaned, and the record goes regardless — keeping it would
-     * leave the user an entry whose files are already half-gone, which is a
-     * worse state to reason about than no entry at all. Failures are logged
-     * rather than surfaced, since the screen is leaving anyway.
+     * The app-scoped coordinator outlives this screen. Since remote deletes are
+     * not transactional, it checkpoints each destination and retains any
+     * remaining work in history for retry. A RUNNING backup cannot be removed.
      */
     fun removeHistoryRecordWithFiles(id: String) {
-        val record = history.records().firstOrNull { it.id == id }
-        val name = record?.packageName
-        if (record == null || name.isNullOrEmpty()) {
-            removeHistoryRecord(id)
-            return
-        }
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val store = com.openminis.app.backup.remote.RcloneRemoteStore(getApplication())
-                    store.syncToRclone()
-                    val uploader =
-                        com.openminis.app.backup.remote.RcloneChunkedUpload(getApplication())
-                    for (outcome in record.destinations.filter { it.succeeded }) {
-                        val remote = store.remotes.firstOrNull { it.name == outcome.name }
-                            ?: continue
-                        runCatching { uploader.deletePackage(remote, name) }
-                            .onFailure {
-                                AppLogger.error(
-                                    TAG,
-                                    "[Backup] deleting '$name' from '${outcome.name}' failed: ${it.message}",
-                                )
-                            }
-                    }
-                }
-            }
-            removeHistoryRecord(id)
-        }
+        com.openminis.app.backup.BackupHistoryFileCleanup.start(getApplication(), id)
     }
 
     fun removeHistoryRecord(id: String) {
@@ -506,40 +522,50 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private fun deliverToRemotes(
         packageFile: File,
         backupId: String,
+        isCancelled: () -> Boolean,
+        onOutcome: (BackupHistory.DestinationOutcome) -> Unit,
         onProgress: (String) -> Unit,
     ): List<BackupHistory.DestinationOutcome> {
+        if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
         val store = com.openminis.app.backup.remote.RcloneRemoteStore(getApplication())
         val enabled = store.enabledRemotes
         if (enabled.isEmpty()) return emptyList()
         store.syncToRclone()
+        if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
         val uploader = com.openminis.app.backup.remote.RcloneChunkedUpload(getApplication())
         // [T-android-backup-history] Report EVERY destination, not just the
         // failures. "Which servers did last night's backup actually reach?"
         // was unanswerable while only errors were returned.
         val outcomes = mutableListOf<BackupHistory.DestinationOutcome>()
         for (remote in enabled) {
+            if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
             try {
                 onProgress("Sending to ${remote.name}…")
-                uploader.upload(packageFile, remote, backupId) { p ->
+                if (isCancelled()) throw CancellationException("Backup delivery cancelled.")
+                uploader.upload(packageFile, remote, backupId, isCancelled = isCancelled) { p ->
                     val pct = if (p.totalBytes > 0) (p.bytesSent * 100 / p.totalBytes) else 0
-                    onProgress("Sending to ${remote.name}… $pct%")
+                    if (!isCancelled()) onProgress("Sending to ${remote.name}… $pct%")
                 }
-                outcomes.add(
-                    BackupHistory.DestinationOutcome(
+                val outcome = BackupHistory.DestinationOutcome(
                         remote.name, succeeded = true,
                         kind = remote.backend, path = remote.path,
-                    ),
-                )
+                    )
+                outcomes.add(outcome)
+                onOutcome(outcome)
             } catch (e: Exception) {
+                if (e is CancellationException || isCancelled()) {
+                    throw e.takeIf { it is CancellationException }
+                        ?: CancellationException("Backup delivery cancelled.")
+                }
                 AppLogger.error(TAG, "[Backup] delivery to ${remote.name} failed: ${e.message}")
-                outcomes.add(
-                    BackupHistory.DestinationOutcome(
+                val outcome = BackupHistory.DestinationOutcome(
                         remote.name, succeeded = false,
                         // nanoMuse: a 413 names the server's upload limit and the way around it (#561)
                         detail = io.github.nanomuse.backup.BackupHints.delivery(getApplication(), e.message),
                         kind = remote.backend, path = remote.path,
-                    ),
-                )
+                    )
+                outcomes.add(outcome)
+                onOutcome(outcome)
             }
         }
         return outcomes
@@ -848,6 +874,10 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                             )
                         }
                 }
+                if (flag.isCancelled()) {
+                    dest.delete()
+                    throw com.openminis.app.backup.remote.RcloneChunkedUpload.CancelledException()
+                }
                 _transfer.value = null
                 // Opening is its own phase with its own Cancel: unzipping a
                 // multi-GB package takes long enough that a user who picked the
@@ -860,9 +890,9 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 _statusText.value = null
                 throw e
             } catch (e: com.openminis.app.backup.remote.RcloneChunkedUpload.CancelledException) {
-                // The transport cancelled the rclone job and already freed the
-                // partial file; nothing to report, the user asked for this.
+                // Also cover cancellation accepted after download but before open.
                 AppLogger.info(TAG, "[Restore] download cancelled by user")
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { dest.delete() }
                 _transfer.value = null
                 _statusText.value = null
             } catch (e: Exception) {
@@ -960,11 +990,14 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 _pending.value?.extractedRoot?.deleteRecursively()
                 _pending.value = null
                 _statusText.value = null
+            } catch (e: CancellationException) {
+                rethrowRestoreCancellation(e, _statusText, _restoreProgress)
             } catch (e: Exception) {
                 AppLogger.error(TAG, "[Restore] failed: ${e.message}")
                 _errorText.value = e.message ?: "Restore failed."
                 _statusText.value = null
             } finally {
+                _restoreProgress.value = null
                 _isRunning.value = false
             }
         }

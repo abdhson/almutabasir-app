@@ -74,6 +74,8 @@ class BackupHistoryRecordTest {
         assertTrue(r.destinations.isEmpty())
         assertTrue(r.log.isEmpty())
         assertNull(r.finishedAt)
+        assertTrue(r.fileCleanupPending.isEmpty())
+        assertFalse(r.fileCleanupRunning)
     }
 
     /** An unknown field from a NEWER build must not break an older reader. */
@@ -120,6 +122,26 @@ class BackupHistoryRecordTest {
     fun `a fully delivered run has no problems`() {
         val r = record(destinations = listOf(BackupHistory.DestinationOutcome("nas", true)))
         assertFalse(r.hasProblems)
+    }
+
+    @Test
+    fun `running backup and active cleanup records cannot be removed`() {
+        assertFalse(record(status = BackupHistory.Status.RUNNING).canBeRemoved)
+        assertFalse(record().copy(fileCleanupRunning = true).canBeRemoved)
+        assertTrue(record().canBeRemoved)
+    }
+
+    @Test
+    fun `partial remote cleanup state survives serialization for retry`() {
+        val original = record().copy(
+            fileCleanupPending = listOf("offsite"),
+            fileCleanupRunning = true,
+            log = listOf(BackupHistory.LogEntry(2_000_000L, "Deleted from nas", false)),
+        )
+        val decoded = json.decodeFromString(listSer, json.encodeToString(listSer, listOf(original))).single()
+        assertEquals(listOf("offsite"), decoded.fileCleanupPending)
+        assertTrue(decoded.fileCleanupRunning)
+        assertEquals("Deleted from nas", decoded.log.single().message)
     }
 
     @Test

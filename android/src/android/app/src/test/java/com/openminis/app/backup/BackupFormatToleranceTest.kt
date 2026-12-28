@@ -131,6 +131,20 @@ class BackupFormatToleranceTest {
         assertEquals(1, bad)
     }
 
+    @Test
+    fun `file index modifiedAt is optional for old packages and emitted for new ones`() {
+        val old = BackupFormat.json.decodeFromString(
+            BackupFileIndexEntry.serializer(),
+            """{"path":"shared/a.txt","size":1,"sha256":"aa","category":"shared_files"}""",
+        )
+        assertNull(old.modifiedAt)
+
+        val current = old.copy(modifiedAt = 1234L)
+        val encoded = BackupFormat.json.encodeToString(BackupFileIndexEntry.serializer(), current)
+        assertTrue(encoded.contains("\"modifiedAt\":1234"))
+        assertEquals(current, BackupFormat.json.decodeFromString(BackupFileIndexEntry.serializer(), encoded))
+    }
+
     /** Tombstones carry no sha256 but keep the true size, so the gap stays visible (§3.4). */
     @Test
     fun `size tombstone keeps the path and original size`() {

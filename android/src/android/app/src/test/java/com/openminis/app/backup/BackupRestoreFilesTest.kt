@@ -151,6 +151,81 @@ class BackupRestoreFilesTest {
         assertTrue("scratch files must be cleaned up, found: $leftovers", leftovers.isEmpty())
     }
 
+    @Test
+    fun `keeps existing file when source is older tied or has no timestamp`() {
+        val localTime = 2_000_000L
+        File(dest, "notes").mkdirs()
+        val oldSource = blob("older backup".toByteArray())
+        val tiedSource = blob("tied backup".toByteArray())
+        val unknownSource = blob("timestamp missing".toByteArray())
+        File(dest, "notes/old.md").apply { writeText("local old"); setLastModified(localTime) }
+        File(dest, "notes/tied.md").apply { writeText("local tied"); setLastModified(localTime) }
+        File(dest, "notes/unknown.md").apply { writeText("local unknown"); setLastModified(localTime) }
+
+        val r = restore(listOf(
+            BackupFileIndexEntry.file("shared/notes/old.md", 12, oldSource, BackupCategory.SHARED_FILES, localTime - 1),
+            BackupFileIndexEntry.file("shared/notes/tied.md", 11, tiedSource, BackupCategory.SHARED_FILES, localTime),
+            BackupFileIndexEntry.file("shared/notes/unknown.md", 16, unknownSource, BackupCategory.SHARED_FILES),
+        ))
+
+        assertEquals(0, r.written)
+        assertEquals(3, r.preservedExisting)
+        assertEquals("local old", File(dest, "notes/old.md").readText())
+        assertEquals("local tied", File(dest, "notes/tied.md").readText())
+        assertEquals("local unknown", File(dest, "notes/unknown.md").readText())
+    }
+
+    @Test
+    fun `newer source replaces through staged swap and keeps its timestamp`() {
+        val localTime = 2_000_000L
+        val sourceTime = localTime + 10_000
+        File(dest, "notes").mkdirs()
+        val existing = File(dest, "notes/a.md").apply { writeText("local"); setLastModified(localTime) }
+        val sha = blob("from newer backup".toByteArray())
+
+        val r = restore(listOf(
+            BackupFileIndexEntry.file(
+                "shared/notes/a.md", 18, sha, BackupCategory.SHARED_FILES, sourceTime,
+            ),
+        ))
+
+        assertEquals(1, r.written)
+        assertEquals(0, r.preservedExisting)
+        assertEquals("from newer backup", existing.readText())
+        assertEquals(sourceTime, existing.lastModified())
+        assertTrue(File(dest, "notes").list()!!.none { it.startsWith(".restore-") })
+    }
+
+    @Test
+    fun `standalone memory or MCP member keeps local data without proven newer metadata`() {
+        val root = File(tmp, "standalone").apply { mkdirs() }
+        val source = File(tmp, "source.json").apply { writeText("backup") }
+        val existing = File(root, "servers.json").apply { writeText("device"); setLastModified(2_000_000L) }
+
+        val outcome = BackupRestoreFiles.writeStandaloneIfNewer(
+            source, existing, root, "mcp_servers.json", sourceModifiedAt = null,
+        )
+
+        assertEquals(BackupRestoreFiles.StandaloneWriteResult.PRESERVED_EXISTING, outcome)
+        assertEquals("device", existing.readText())
+    }
+
+    @Test
+    fun `standalone member replaces local data only when indexed source is newer`() {
+        val root = File(tmp, "standalone-newer").apply { mkdirs() }
+        val sourceTime = 3_000_000L
+        val source = File(tmp, "newer-source.json").apply { writeText("backup-new"); setLastModified(sourceTime) }
+        val existing = File(root, "memory.md").apply { writeText("device-old"); setLastModified(sourceTime - 1) }
+
+        val outcome = BackupRestoreFiles.writeStandaloneIfNewer(
+            source, existing, root, "memory/day.md", sourceModifiedAt = sourceTime,
+        )
+
+        assertEquals(BackupRestoreFiles.StandaloneWriteResult.WRITTEN, outcome)
+        assertEquals("backup-new", existing.readText())
+        assertEquals(sourceTime, existing.lastModified())
+    }
+
     /** Entries belonging to another category must be left entirely alone. */
     @Test
     fun `ignores entries from other categories`() {

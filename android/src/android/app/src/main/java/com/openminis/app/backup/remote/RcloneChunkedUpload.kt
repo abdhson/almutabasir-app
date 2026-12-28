@@ -120,6 +120,7 @@ class RcloneChunkedUpload(private val context: Context) {
         val partial = remote.join("$name.$PARTIAL_SUFFIX")
         val final = remote.join(name)
 
+        throwIfUploadCancelled(isCancelled)
         sweepAbandonedPartials(remote, keeping = partial)
 
         var lastError: Exception? = null
@@ -132,6 +133,7 @@ class RcloneChunkedUpload(private val context: Context) {
                 // separate thread. `bytes` is cumulative for the session, hence
                 // the baseline taken before the copy starts.
                 val baseline = statsBytes()
+                throwIfUploadCancelled(isCancelled)
                 // AtomicBoolean, not a plain local: the poller runs on another
                 // thread and must see the stop flag without a data race.
                 val done = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -169,8 +171,23 @@ class RcloneChunkedUpload(private val context: Context) {
                 } finally {
                     done.set(true)
                     poller?.interrupt()
+                    // Do not let a last progress callback race the caller's
+                    // terminal history write.
+                    poller?.let { thread ->
+                        var interrupted = false
+                        while (thread.isAlive) {
+                            try {
+                                thread.join()
+                            } catch (_: InterruptedException) {
+                                interrupted = true
+                                thread.interrupt()
+                            }
+                        }
+                        if (interrupted) Thread.currentThread().interrupt()
+                    }
                 }
 
+                throwIfUploadCancelled(isCancelled)
                 // The size check IS the success condition, not decoration.
                 val uploaded = remoteSize(fs, partial)
                 if (uploaded != size) {
@@ -179,6 +196,7 @@ class RcloneChunkedUpload(private val context: Context) {
                             "but the backup is $size bytes."
                     )
                 }
+                throwIfUploadCancelled(isCancelled)
                 RcloneBridge.rpc(
                     "operations/movefile",
                     mapOf(
@@ -204,7 +222,7 @@ class RcloneChunkedUpload(private val context: Context) {
                     TAG,
                     "[Rclone] upload attempt $attempt to '${remote.name}' failed: ${e.message}"
                 )
-                if (isCancelled()) throw CancelledException()
+                throwIfUploadCancelled(isCancelled)
             }
         }
         throw UploadException(lastError?.message ?: "The remote rejected the upload.")
@@ -594,12 +612,18 @@ class RcloneChunkedUpload(private val context: Context) {
 
         if (!pkg.isChunked) {
             downloadWholeFile(pkg, remote, destination, cancelFlag, onProgress)
+            if (cancelFlag?.isCancelled() == true) {
+                destination.delete()
+                throw CancelledException()
+            }
             return
         }
 
+        checkLegacyDownloadNotCancelled(cancelFlag)
         val listing = RcloneBridge.rpc(
             "operations/list", mapOf("fs" to remote.fsSpec, "remote" to pkg.key)
         ).optJSONArray("list")
+        checkLegacyDownloadNotCancelled(cancelFlag)
         val names = (0 until (listing?.length() ?: 0))
             .mapNotNull { listing?.optJSONObject(it)?.optString("Name") }
             .filter { it.isNotEmpty() }
@@ -610,27 +634,22 @@ class RcloneChunkedUpload(private val context: Context) {
             )
         }
 
-        val scratch = File(context.cacheDir, "minis-dl-${pkg.displayName}").apply { mkdirs() }
-        try {
-            destination.outputStream().buffered().use { out ->
-                var written = 0L
-                for (name in names) {
-                    RcloneBridge.rpc(
-                        "operations/copyfile",
-                        mapOf(
-                            "srcFs" to remote.fsSpec, "srcRemote" to "${pkg.key}/$name",
-                            "dstFs" to scratch.absolutePath, "dstRemote" to name,
-                        ),
-                    )
-                    val local = File(scratch, name)
-                    local.inputStream().buffered().use { it.copyTo(out) }
-                    written += local.length()
-                    local.delete() // one part on disk at a time
-                    onProgress?.invoke(Progress(written, pkg.size))
-                }
-            }
-        } finally {
-            scratch.deleteRecursively()
+        val scratch = File(context.cacheDir, "minis-dl-${java.util.UUID.randomUUID()}")
+        LegacyChunkedDownload.reassemble(
+            names = names,
+            expectedBytes = pkg.size,
+            destination = destination,
+            scratch = scratch,
+            isCancelled = { cancelFlag?.isCancelled() == true },
+            onProgress = onProgress,
+        ) { name, partDirectory ->
+            RcloneBridge.rpc(
+                "operations/copyfile",
+                mapOf(
+                    "srcFs" to remote.fsSpec, "srcRemote" to "${pkg.key}/$name",
+                    "dstFs" to partDirectory.absolutePath, "dstRemote" to name,
+                ),
+            )
         }
         AppLogger.info(TAG, "[Rclone] reassembled ${names.size} legacy part(s) -> ${destination.name}")
     }
@@ -676,4 +695,72 @@ class RcloneChunkedUpload(private val context: Context) {
             "yyyy-MM-dd'T'HH:mm:ssXXX",
         )
     }
+}
+
+/** Shared legacy reassembly core; isolated so cancellation/cleanup is unit-testable without rclone. */
+internal object LegacyChunkedDownload {
+    fun reassemble(
+        names: List<String>,
+        expectedBytes: Long,
+        destination: File,
+        scratch: File,
+        isCancelled: () -> Boolean,
+        onProgress: ((RcloneChunkedUpload.Progress) -> Unit)?,
+        fetchPart: (String, File) -> Unit,
+    ) {
+        val staged = File(
+            destination.parentFile,
+            ".${destination.name}.partial-${java.util.UUID.randomUUID()}",
+        )
+        destination.delete()
+        scratch.mkdirs()
+        try {
+            checkLegacyDownloadNotCancelled(isCancelled)
+            staged.outputStream().buffered().use { out ->
+                var written = 0L
+                for (name in names) {
+                    checkLegacyDownloadNotCancelled(isCancelled)
+                    require(name.isNotEmpty() && name != "." && name != ".." &&
+                        '/' !in name && '\\' !in name) { "Invalid legacy backup part name." }
+                    fetchPart(name, scratch)
+                    // A synchronous RPC cannot be stopped mid-call; observe the
+                    // request immediately when it returns, before reading it.
+                    checkLegacyDownloadNotCancelled(isCancelled)
+                    val local = File(scratch, name)
+                    if (!local.isFile) throw RcloneChunkedUpload.UploadException(
+                        "Downloaded backup part is missing: $name",
+                    )
+                    local.inputStream().buffered().use { it.copyTo(out) }
+                    written += local.length()
+                    local.delete()
+                    checkLegacyDownloadNotCancelled(isCancelled)
+                    onProgress?.invoke(RcloneChunkedUpload.Progress(written, expectedBytes))
+                }
+            }
+            checkLegacyDownloadNotCancelled(isCancelled)
+            val actual = staged.length()
+            if (expectedBytes > 0 && actual != expectedBytes) {
+                throw RcloneChunkedUpload.UploadException(
+                    "Download verification failed: got $actual bytes but the backup is $expectedBytes bytes.",
+                )
+            }
+            if (!staged.renameTo(destination)) {
+                throw RcloneChunkedUpload.UploadException("Could not finalise the downloaded backup.")
+            }
+        } catch (e: Throwable) {
+            staged.delete()
+            destination.delete()
+            throw e
+        } finally {
+            scratch.deleteRecursively()
+        }
+    }
+}
+
+private fun checkLegacyDownloadNotCancelled(isCancelled: () -> Boolean) {
+    if (isCancelled()) throw RcloneChunkedUpload.CancelledException()
+}
+
+internal fun throwIfUploadCancelled(isCancelled: () -> Boolean) {
+    if (isCancelled()) throw RcloneChunkedUpload.CancelledException()
 }

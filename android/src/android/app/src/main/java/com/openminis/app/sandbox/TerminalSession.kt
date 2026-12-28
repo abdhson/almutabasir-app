@@ -76,8 +76,9 @@ class TerminalSession(private val context: Context) {
 
     enum class State { IDLE, BOOTING, RUNNING, STOPPED }
 
-    private val _state = MutableStateFlow(State.IDLE)
-    val state: StateFlow<State> = _state.asStateFlow()
+    private val lifecycle = TerminalLifecycleGate()
+    private val lifecycleLock = lifecycle.lock
+    val state: StateFlow<State> = lifecycle.state
 
     /** Raw PTY output bytes (not sanitized — feed directly into TerminalEmulator). */
     private val _outputBytes = MutableSharedFlow<ByteArray>(
@@ -114,23 +115,31 @@ class TerminalSession(private val context: Context) {
     @Volatile private var cols: Int = DEFAULT_COLS
     @Volatile private var rows: Int = DEFAULT_ROWS
 
-    val isRunning: Boolean get() = _state.value == State.RUNNING
+    val isRunning: Boolean get() = state.value == State.RUNNING
 
     /**
      * Start the PTY-backed shell. Call [setWindowSize] first if you know the
      * target geometry — otherwise boots at 80×24 and expects a resize callback.
      */
     fun start(sessionId: String? = null, initialCols: Int = DEFAULT_COLS, initialRows: Int = DEFAULT_ROWS) {
-        if (_state.value == State.RUNNING) return
-        _state.value = State.BOOTING
-        cols = initialCols
-        rows = initialRows
-        // Fresh per PTY incarnation, so a retry is judged on its own output
-        // rather than inheriting the dead attempt's.
-        sawOutput = false
+        val token = lifecycle.claimStart() ?: return
+        synchronized(lifecycleLock) {
+            cols = initialCols
+            rows = initialRows
+            // Fresh per PTY incarnation, so a retry is judged on its own output
+            // rather than inheriting the dead attempt's.
+            sawOutput = false
+        }
+        launchStart(token, sessionId, initialCols, initialRows)
+    }
 
+    private fun launchStart(token: Long, sessionId: String?, startCols: Int, startRows: Int) {
         scope.launch {
+            var spawnedFd = -1
+            var spawnedPid = 0
+            var published = false
             try {
+                if (!lifecycle.matches(token, State.BOOTING)) return@launch
                 PRootKernel.boot(context)
 
                 if (sessionId != null) {
@@ -172,30 +181,44 @@ class TerminalSession(private val context: Context) {
                 val cwd = File(cmd).parentFile?.absolutePath
 
                 val outPid = IntArray(1)
-                val fd = PtyBridge.forkExec(cmd, argv, envp, cwd, cols, rows, outPid)
+                val fd = PtyBridge.forkExec(cmd, argv, envp, cwd, startCols, startRows, outPid)
                 if (fd < 0) {
                     Log.e(TAG, "forkExec failed: errno=${-fd}")
-                    _outputBytes.emit("Failed to start PTY: errno=${-fd}\r\n".toByteArray())
-                    _state.value = State.STOPPED
+                    if (lifecycle.fail(token)) {
+                        _outputBytes.emit("Failed to start PTY: errno=${-fd}\r\n".toByteArray())
+                    }
                     return@launch
                 }
-                masterFd = fd
-                childPid = outPid[0]
-                _state.value = State.RUNNING
-                liveSessions.add(WeakReference(this@TerminalSession))
-                Log.i(TAG, "PTY started: fd=$fd pid=$childPid cols=$cols rows=$rows")
+                spawnedFd = fd
+                spawnedPid = outPid[0]
+                published = synchronized(lifecycleLock) {
+                    if (!lifecycle.matches(token, State.BOOTING)) {
+                        false
+                    } else {
+                        masterFd = fd
+                        childPid = spawnedPid
+                        lifecycle.publish(token)
+                        readerJob = scope.launch { readLoop(token, fd) }
+                        liveSessions.add(WeakReference(this@TerminalSession))
+                        true
+                    }
+                }
+                if (!published) {
+                    PtyBridge.closeFd(fd)
+                    if (spawnedPid > 0) PtyBridge.sendSignal(spawnedPid, 15)
+                    return@launch
+                }
+                Log.i(TAG, "PTY started: fd=$fd pid=$spawnedPid cols=$startCols rows=$startRows")
 
                 if (sessionId != null) {
                     kotlinx.coroutines.delay(300)
-                    writeInput("cd /var/minis && clear\n".toByteArray())
+                    writeInputForGeneration(token, "cd /var/minis && clear\n".toByteArray())
                 }
-
-                readerJob = scope.launch { readLoop() }
 
                 // Wait for child exit in a sibling coroutine.
                 val spawnedAt = System.currentTimeMillis()
                 scope.launch {
-                    val status = PtyBridge.waitFor(childPid)
+                    val status = PtyBridge.waitFor(spawnedPid)
                     Log.i(TAG, "Child exited: status=$status")
 
                     // [T-android-seccomp-selfheal / GH#186] PtyBridge reports a
@@ -204,48 +227,82 @@ class TerminalSession(private val context: Context) {
                     // shell died on an early fatal signal, restart it once with
                     // PROOT_NO_SECCOMP=1 rather than leaving the user staring
                     // at a dead terminal they cannot fix from the UI.
-                    val aliveMs = System.currentTimeMillis() - spawnedAt
-                    if (SeccompFallbackPolicy.shouldRetryWithoutSeccomp(
-                            exitCode = if (status < 0) -status else null,
-                            durationMs = aliveMs,
-                            producedOutput = sawOutput,
-                            alreadyRetried = useNoSeccomp,
-                        )
-                    ) {
-                        com.openminis.app.logging.AppLogger.warning(
-                            TAG,
-                            SeccompFallbackPolicy.retryLogLine(-status, aliveMs, "interactive terminal"),
-                        )
-                        useNoSeccomp = true
-                        masterFd = -1
-                        childPid = 0
-                        readerJob?.cancel()
-                        readerJob = null
-                        start(sessionId, cols, rows)
-                        return@launch
-                    }
-
-                    _outputBytes.emit("\r\n[Process exited: $status]\r\n".toByteArray())
-                    _state.value = State.STOPPED
+                    handleChildExit(token, spawnedPid, status, spawnedAt, sessionId, startCols, startRows)
                 }
             } catch (t: Throwable) {
+                if (spawnedFd >= 0 && !published) {
+                    runCatching { PtyBridge.closeFd(spawnedFd) }
+                    if (spawnedPid > 0) runCatching { PtyBridge.sendSignal(spawnedPid, 15) }
+                }
                 Log.e(TAG, "Failed to start PTY session", t)
-                _outputBytes.emit("Error: ${t.message}\r\n".toByteArray())
-                _state.value = State.STOPPED
+                if (lifecycle.fail(token)) _outputBytes.emit("Error: ${t.message}\r\n".toByteArray())
             }
         }
     }
 
-    private suspend fun readLoop() {
-        val fd = masterFd
+    private suspend fun handleChildExit(
+        token: Long,
+        pid: Int,
+        status: Int,
+        spawnedAt: Long,
+        sessionId: String?,
+        startCols: Int,
+        startRows: Int,
+    ) {
+        val aliveMs = System.currentTimeMillis() - spawnedAt
+        val shouldRetry = SeccompFallbackPolicy.shouldRetryWithoutSeccomp(
+            exitCode = if (status < 0) -status else null,
+            durationMs = aliveMs,
+            producedOutput = sawOutput,
+            alreadyRetried = useNoSeccomp,
+        )
+        var fd = -1
+        var oldReader: Job? = null
+        var retryCols = startCols
+        var retryRows = startRows
+        val nextToken = synchronized(lifecycleLock) {
+            if (!lifecycle.matches(token, State.RUNNING) || childPid != pid) return
+            fd = masterFd
+            oldReader = readerJob
+            masterFd = -1
+            childPid = 0
+            readerJob = null
+            if (shouldRetry) {
+                useNoSeccomp = true
+                sawOutput = false
+                retryCols = cols
+                retryRows = rows
+                lifecycle.claimRestart(token)
+            } else {
+                lifecycle.finish(token)
+                null
+            }
+        }
+        oldReader?.cancel()
+        if (fd >= 0) runCatching { PtyBridge.closeFd(fd) }
+        liveSessions.removeAll { it.get() === this || it.get() == null }
+
+        if (nextToken != null) {
+            com.openminis.app.logging.AppLogger.warning(
+                TAG,
+                SeccompFallbackPolicy.retryLogLine(-status, aliveMs, "interactive terminal"),
+            )
+            launchStart(nextToken, sessionId, retryCols, retryRows)
+        } else {
+            _outputBytes.emit("\r\n[Process exited: $status]\r\n".toByteArray())
+        }
+    }
+
+    private suspend fun readLoop(token: Long, fd: Int) {
         val buf = ByteArray(READ_BUFFER_SIZE)
-        while (_state.value == State.RUNNING) {
+        while (lifecycle.matches(token, State.RUNNING)) {
             val n = PtyBridge.readBytes(fd, buf, 0, buf.size)
             if (n <= 0) {
                 // EOF or error → child exited / fd closed
                 if (n < 0) Log.d(TAG, "readBytes returned errno=${-n}")
                 break
             }
+            if (!lifecycle.matches(token, State.RUNNING)) break
             sawOutput = true
             _outputBytes.emit(buf.copyOf(n))
         }
@@ -253,8 +310,12 @@ class TerminalSession(private val context: Context) {
 
     /** Send raw bytes to PTY master. Suitable for keystrokes, control codes, etc. */
     fun sendRawBytes(bytes: ByteArray) {
-        if (bytes.isEmpty() || masterFd < 0) return
-        scope.launch { writeInput(bytes) }
+        if (bytes.isEmpty()) return
+        val target = synchronized(lifecycleLock) {
+            if (state.value != State.RUNNING || masterFd < 0) return
+            masterFd to lifecycle.currentGeneration()
+        }
+        scope.launch { writeInput(bytes, target.first, target.second) }
     }
 
     /**
@@ -320,24 +381,31 @@ class TerminalSession(private val context: Context) {
     /** Resize PTY window — emits SIGWINCH so the shell redraws its prompt. */
     fun setWindowSize(newCols: Int, newRows: Int) {
         if (newCols <= 0 || newRows <= 0) return
-        cols = newCols
-        rows = newRows
-        if (masterFd >= 0) {
-            val rc = PtyBridge.setWindowSize(masterFd, newCols, newRows)
+        val fd = synchronized(lifecycleLock) {
+            cols = newCols
+            rows = newRows
+            masterFd.takeIf { state.value == State.RUNNING && it >= 0 }
+        }
+        if (fd != null) {
+            val rc = PtyBridge.setWindowSize(fd, newCols, newRows)
             if (rc < 0) Log.w(TAG, "setWindowSize failed: errno=${-rc}")
         }
     }
 
     fun stop() {
-        readerJob?.cancel()
-        readerJob = null
-        val fd = masterFd
-        val pid = childPid
-        masterFd = -1
-        childPid = 0
+        val (fd, pid, reader) = synchronized(lifecycleLock) {
+            lifecycle.stop()
+            val oldFd = masterFd
+            val oldPid = childPid
+            val oldReader = readerJob
+            masterFd = -1
+            childPid = 0
+            readerJob = null
+            Triple(oldFd, oldPid, oldReader)
+        }
+        reader?.cancel()
         if (fd >= 0) PtyBridge.closeFd(fd)
         if (pid > 0) PtyBridge.sendSignal(pid, 15) // SIGTERM
-        if (_state.value != State.STOPPED) _state.value = State.STOPPED
         liveSessions.removeAll { it.get() === this || it.get() == null }
     }
 
@@ -346,7 +414,6 @@ class TerminalSession(private val context: Context) {
      * Uses CR as the line terminator (termios ICRNL maps it to NL for the shell).
      */
     private fun applyTimezone(tz: String) {
-        if (masterFd < 0) return
         val line = "export TZ='${tz.replace("'", "'\\''")}'\r"
         sendRawBytes(line.toByteArray(Charsets.UTF_8))
     }
@@ -358,7 +425,7 @@ class TerminalSession(private val context: Context) {
      * clear previously-set proxy vars in one round trip.
      */
     private fun applyEnvMap(env: Map<String, String>) {
-        if (masterFd < 0 || env.isEmpty()) return
+        if (env.isEmpty()) return
         val sb = StringBuilder()
         for ((k, v) in env) {
             val escaped = v.replace("'", "'\\''")
@@ -372,14 +439,20 @@ class TerminalSession(private val context: Context) {
         _clearVersion.value = _clearVersion.value + 1
     }
 
-    private suspend fun writeInput(bytes: ByteArray) {
-        val fd = masterFd
-        if (fd < 0) return
+    private suspend fun writeInputForGeneration(token: Long, bytes: ByteArray) {
+        val fd = synchronized(lifecycleLock) {
+            if (lifecycle.matches(token, State.RUNNING)) masterFd else -1
+        }
+        if (fd >= 0) writeInput(bytes, fd, token)
+    }
+
+    private suspend fun writeInput(bytes: ByteArray, fd: Int, token: Long) {
         // PTY master writes may return a short count at PIPE_BUF (~4096) boundaries
         // or under backpressure. Loop until all bytes are written; cap per-call size
         // to CHUNK so large pastes don't monopolize the PTY or block the caller.
         var off = 0
         while (off < bytes.size) {
+            if (!lifecycle.matches(token, State.RUNNING)) return
             val take = minOf(CHUNK_SIZE, bytes.size - off)
             val rc = PtyBridge.writeBytes(fd, bytes, off, take)
             if (rc < 0) {
@@ -426,5 +499,60 @@ class TerminalSession(private val context: Context) {
         cmd.add("-l")
         cmd.add("-i")
         return cmd
+    }
+}
+
+/** Generation/state gate used by TerminalSession before publishing PTY resources. */
+internal class TerminalLifecycleGate {
+    val lock = Any()
+    private val _state = MutableStateFlow(TerminalSession.State.IDLE)
+    val state: StateFlow<TerminalSession.State> = _state.asStateFlow()
+    private var generation = 0L
+
+    fun claimStart(): Long? = synchronized(lock) {
+        if (_state.value == TerminalSession.State.RUNNING || _state.value == TerminalSession.State.BOOTING) {
+            return@synchronized null
+        }
+        generation += 1
+        _state.value = TerminalSession.State.BOOTING
+        generation
+    }
+
+    fun matches(token: Long, expected: TerminalSession.State): Boolean = synchronized(lock) {
+        generation == token && _state.value == expected
+    }
+
+    fun currentGeneration(): Long = synchronized(lock) { generation }
+
+    fun publish(token: Long): Boolean = synchronized(lock) {
+        if (generation != token || _state.value != TerminalSession.State.BOOTING) return@synchronized false
+        _state.value = TerminalSession.State.RUNNING
+        true
+    }
+
+    fun fail(token: Long): Boolean = synchronized(lock) {
+        if (generation != token || _state.value != TerminalSession.State.BOOTING) return@synchronized false
+        generation += 1
+        _state.value = TerminalSession.State.STOPPED
+        true
+    }
+
+    fun claimRestart(token: Long): Long? = synchronized(lock) {
+        if (generation != token || _state.value != TerminalSession.State.RUNNING) return@synchronized null
+        generation += 1
+        _state.value = TerminalSession.State.BOOTING
+        generation
+    }
+
+    fun finish(token: Long): Boolean = synchronized(lock) {
+        if (generation != token || _state.value != TerminalSession.State.RUNNING) return@synchronized false
+        generation += 1
+        _state.value = TerminalSession.State.STOPPED
+        true
+    }
+
+    fun stop() = synchronized(lock) {
+        generation += 1
+        _state.value = TerminalSession.State.STOPPED
     }
 }

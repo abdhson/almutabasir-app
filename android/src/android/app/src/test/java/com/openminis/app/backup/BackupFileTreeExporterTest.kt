@@ -66,6 +66,19 @@ class BackupFileTreeExporterTest {
         assertTrue(readIndex(indexFile).all { it.category == BackupCategory.CHATS.key })
     }
 
+    @Test
+    fun `file index preserves positive source modification times`() {
+        val sourceTime = 1_700_000_000_000L
+        File(source, "notes.md").apply { writeText("snapshot"); setLastModified(sourceTime) }
+        val (trees, _, indexFile) = exporter()
+
+        trees.export(source, "shared", BackupCategory.SHARED_FILES)
+
+        val entry = readIndex(indexFile).single()
+        assertEquals(sourceTime, entry.modifiedAt)
+        assertTrue(indexFile.readText().contains("\"modifiedAt\":$sourceTime"))
+    }
+
     /** Empty directories would otherwise vanish, since nothing references them. */
     @Test
     fun `records empty directories so the tree can be rebuilt`() {

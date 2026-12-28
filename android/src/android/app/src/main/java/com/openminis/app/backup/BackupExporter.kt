@@ -161,8 +161,8 @@ class BackupExporter(
                         BackupCategory.CHATS -> exportChats(dataDir, trees, options.snapshotAtMillis, options.chatFiles)
                         BackupCategory.SHARED_FILES -> exportSharedFiles(trees)
                         BackupCategory.SKILLS -> exportSkills(trees)
-                        BackupCategory.MEMORY -> exportMemory(dataDir)
-                        BackupCategory.MCP_SERVERS -> exportMcpServers(dataDir)
+                        BackupCategory.MEMORY -> exportMemory(dataDir, fileIndex, options.snapshotAtMillis)
+                        BackupCategory.MCP_SERVERS -> exportMcpServers(dataDir, fileIndex, options.snapshotAtMillis)
                         BackupCategory.PROVIDERS -> exportProviders(dataDir, options.includeCredentials)
                         BackupCategory.ENVIRONMENT_VARIABLES -> exportEnvironmentVariables(dataDir)
                         else -> null
@@ -470,7 +470,11 @@ class BackupExporter(
     }
 
     /** `GLOBAL.md` / `SOUL.md` / daily notes, copied verbatim into `data/memory/`. */
-    private fun exportMemory(dataDir: File): BackupManifest.CategoryStat {
+    private fun exportMemory(
+        dataDir: File,
+        fileIndex: BackupFileIndexWriter,
+        snapshotAtMillis: Long,
+    ): BackupManifest.CategoryStat {
         val source = File(context.filesDir, "minis-global/memory")
         val dest = File(dataDir, "memory").apply { mkdirs() }
         var entries = 0
@@ -480,6 +484,14 @@ class BackupExporter(
                 val rel = file.relativeTo(source).path.replace(File.separatorChar, '/')
                 val out = File(dest, rel).apply { parentFile?.mkdirs() }
                 file.copyTo(out, overwrite = true)
+                fileIndex.write(
+                    BackupFileIndexEntry(
+                        path = "memory/$rel",
+                        size = file.length(),
+                        category = BackupCategory.MEMORY.key,
+                        modifiedAt = file.lastModified().takeIf { it > 0 && it <= snapshotAtMillis },
+                    ),
+                )
                 entries += 1
                 bytes += file.length()
             }
@@ -491,11 +503,23 @@ class BackupExporter(
      * `servers.json` verbatim. Returns null when there is nothing to write, so
      * an absent MCP config contributes no category rather than an empty one.
      */
-    private fun exportMcpServers(dataDir: File): BackupManifest.CategoryStat? {
+    private fun exportMcpServers(
+        dataDir: File,
+        fileIndex: BackupFileIndexWriter,
+        snapshotAtMillis: Long,
+    ): BackupManifest.CategoryStat? {
         val source = File(context.filesDir, "minis-global/mcp-servers/servers.json")
         if (!source.isFile) return null
         val dest = File(dataDir, "mcp_servers.json")
         source.copyTo(dest, overwrite = true)
+        fileIndex.write(
+            BackupFileIndexEntry(
+                path = "mcp_servers.json",
+                size = source.length(),
+                category = BackupCategory.MCP_SERVERS.key,
+                modifiedAt = source.lastModified().takeIf { it > 0 && it <= snapshotAtMillis },
+            ),
+        )
         // Count SERVERS, not files. This used to report a hard-coded 1 — the
         // number of files copied — so a user with two MCP servers saw "1" and
         // concluded the backup had dropped one. The file is copied verbatim

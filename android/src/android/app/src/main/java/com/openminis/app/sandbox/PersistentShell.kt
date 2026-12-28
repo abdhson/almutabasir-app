@@ -12,6 +12,7 @@ import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /** Explicit outcome returned by a persistent-shell command. */
@@ -95,8 +96,7 @@ class PersistentShell(
     private val isStarting = AtomicBoolean(false)
 
     /** Pending command callback — only one command at a time. */
-    @Volatile
-    private var pendingCallback: CommandCallback? = null
+    private val pendingCallback = AtomicReference<CommandCallback?>(null)
 
     val isAlive: Boolean
         get() = process?.isAlive == true
@@ -104,44 +104,120 @@ class PersistentShell(
     /** [diag] Read back the mount this shell was started with (frozen at boot). */
     fun debugBindMount(linuxPath: String): String? = sessionBindMounts[linuxPath]
 
-    private class CommandCallback(
+    internal class CommandCallback(
         val marker: String,
         val lineCallback: ((String) -> Unit)?,
         var onComplete: ((String, Int) -> Unit)? = null,
     ) {
-        private val outputLock = Any()
+        private val stateLock = Any()
+        private val callbackDeliveryLock = Any()
         private val output = BoundedCommandOutput()
         private val liveLines = if (lineCallback != null) CompleteLineBuffer() else null
         private var markerCarry = ""
         private var active = true
+        private var readerFinishing = false
+        private var finalResult: PersistentShellCommandResult? = null
 
-        fun scan(chunk: String): PersistentShellMarkerScan? = synchronized(outputLock) {
-            if (!active) return@synchronized null
+        data class Event(
+            val lines: List<String>,
+            val result: PersistentShellCommandResult?,
+            val lineCallback: ((String) -> Unit)?,
+            val snapshot: PersistentShellCommandResult?,
+            val readerExitCode: Int? = null,
+            val terminalOwner: Boolean = false,
+        )
+
+        fun scan(chunk: String): Event? = synchronized(stateLock) {
+            if (!active || readerFinishing) return@synchronized null
             val result = scanPersistentShellMarker(markerCarry, chunk, marker)
             markerCarry = result.carry
             output.append(result.output)
+            val lines = liveLines?.append(result.output).orEmpty().toMutableList()
             if (result.exitCode != null) {
                 markerCarry = ""
-                active = false
+                readerFinishing = true
+                lines.addAll(liveLines?.finish().orEmpty())
+                return@synchronized Event(
+                    lines = lines,
+                    result = null,
+                    lineCallback = lineCallback,
+                    snapshot = null,
+                    readerExitCode = result.exitCode,
+                )
             }
-            result
+            Event(lines, null, lineCallback, null)
         }
 
-        fun appendLiveOutput(text: String): List<String> = synchronized(outputLock) {
-            liveLines?.append(text).orEmpty()
+        /** Serialize line delivery with terminal claims without invoking callbacks under stateLock. */
+        fun deliverLines(lines: List<String>, callback: ((String) -> Unit)?, terminalOwner: Boolean) {
+            synchronized(callbackDeliveryLock) {
+                for (line in lines) {
+                    if (!terminalOwner && !canDeliverLiveLines()) break
+                    runCatching { callback?.invoke(line) }
+                }
+            }
         }
 
-        fun finishLiveOutput(): List<String> = synchronized(outputLock) {
-            liveLines?.finish().orEmpty()
+        /** Claim terminal state once; in-flight line callbacks finish before the claim. */
+        fun finish(exitCode: Int, timedOut: Boolean = false, notify: Boolean = true): Event? =
+            synchronized(callbackDeliveryLock) {
+                synchronized(stateLock) {
+                    if (!active) {
+                        null
+                    } else {
+                        active = false
+                        readerFinishing = false
+                        val lines = liveLines?.finish().orEmpty()
+                        output.append(markerCarry)
+                        markerCarry = ""
+                        val result = PersistentShellCommandResult(output.snapshot(), exitCode, timedOut)
+                        finalResult = result
+                        Event(lines, if (notify) result else null, lineCallback, result, terminalOwner = true)
+                    }
+                }
+            }
+
+        fun completeReader(exitCode: Int): PersistentShellCommandResult? =
+            synchronized(callbackDeliveryLock) {
+                synchronized(stateLock) {
+                    if (!active || !readerFinishing) {
+                        null
+                    } else {
+                        active = false
+                        readerFinishing = false
+                        PersistentShellCommandResult(output.snapshot(), exitCode).also { finalResult = it }
+                    }
+                }
+            }
+
+        fun canDeliverLiveLines(): Boolean = synchronized(stateLock) { active }
+
+        fun cancel(): Boolean = synchronized(callbackDeliveryLock) {
+            synchronized(stateLock) {
+                if (!active) {
+                    false
+                } else {
+                    active = false
+                    readerFinishing = false
+                    output.append(markerCarry)
+                    markerCarry = ""
+                    finalResult = PersistentShellCommandResult(output.snapshot(), 124, timedOut = true)
+                    true
+                }
+            }
         }
 
-        /** Close against later reader writes and snapshot output accumulated so far. */
-        fun closeAndSnapshot(includeCarry: Boolean = true): String = synchronized(outputLock) {
-            active = false
-            if (includeCarry) output.append(markerCarry)
-            markerCarry = ""
-            output.snapshot()
-        }
+        fun existingFinalResult(): PersistentShellCommandResult? = synchronized(stateLock) { finalResult }
+    }
+
+    private fun deliver(
+        event: CommandCallback.Event,
+        command: CommandCallback,
+        callback: ((String, Int) -> Unit)?,
+    ) {
+        command.deliverLines(event.lines, event.lineCallback, event.terminalOwner)
+        val result = event.readerExitCode?.let(command::completeReader) ?: event.result
+        result?.let { callback?.invoke(it.output, it.exitCode) }
     }
 
     /**
@@ -428,18 +504,10 @@ class PersistentShell(
             if (text.isEmpty()) return
             appendTail(text)
 
-            val cb = pendingCallback ?: return
-            val scan = cb.scan(text) ?: return
-            val callback = cb.lineCallback
-            if (callback != null && scan.output.isNotEmpty()) {
-                cb.appendLiveOutput(scan.output).forEach(callback)
-            }
-
-            if (scan.exitCode != null) {
-                cb.finishLiveOutput().forEach { callback?.invoke(it) }
-                cb.onComplete?.invoke(cb.closeAndSnapshot(includeCarry = false), scan.exitCode)
-                pendingCallback = null
-            }
+            val cb = pendingCallback.get() ?: return
+            val event = cb.scan(text) ?: return
+            if (event.result != null || event.readerExitCode != null) pendingCallback.compareAndSet(cb, null)
+            deliver(event, cb, cb.onComplete)
         }
 
         try {
@@ -460,11 +528,11 @@ class PersistentShell(
         }
 
         // Process exited
-        val cb = pendingCallback
+        val cb = pendingCallback.get()
         if (cb != null) {
-            cb.finishLiveOutput().forEach { cb.lineCallback?.invoke(it) }
-            cb.onComplete?.invoke(cb.closeAndSnapshot(), -1)
-            pendingCallback = null
+            val event = cb.finish(-1)
+            pendingCallback.compareAndSet(cb, null)
+            if (event != null) deliver(event, cb, cb.onComplete)
         }
 
         // [T-android-shell-death-diagnosability] Name the cause in the FILE
@@ -483,8 +551,8 @@ class PersistentShell(
                 (if (tail.isNotEmpty()) " captureChars=${tail.length} capture=${safeTail.take(1200)}" else " capture=(no output)"),
         )
 
-        process = null
-        stdinWriter = null
+        if (process === p) process = null
+        if (process == null) stdinWriter = null
         Log.i(TAG, "Persistent shell process exited")
     }
 
@@ -532,24 +600,25 @@ class PersistentShell(
             val result = withTimeoutOrNull(timeout) {
                 suspendCancellableCoroutine { cont ->
                     cb.onComplete = { output, exitCode ->
-                        if (cont.isActive) {
-                            cont.resume(PersistentShellCommandResult(output, exitCode))
-                        }
+                        if (cont.isActive) cont.resume(PersistentShellCommandResult(output, exitCode))
                     }
-                    pendingCallback = cb
-
+                    if (!pendingCallback.compareAndSet(null, cb)) {
+                        if (cont.isActive) cont.resume(PersistentShellCommandResult("[Shell command already pending]", -1))
+                        return@suspendCancellableCoroutine
+                    }
                     cont.invokeOnCancellation {
-                        pendingCallback = null
+                        val ownedCancellation = cb.cancel()
+                        pendingCallback.compareAndSet(cb, null)
+                        if (ownedCancellation) stop()
                     }
 
                     try {
                         writer.write(wrappedCommand)
                         writer.flush()
                     } catch (e: Exception) {
-                        pendingCallback = null
-                        if (cont.isActive) {
-                            cont.resume(PersistentShellCommandResult("[Write error: ${e.message}]", -1))
-                        }
+                        val event = cb.finish(-1)
+                        pendingCallback.compareAndSet(cb, null)
+                        if (event != null) deliver(event, cb, cb.onComplete)
                     }
                 }
             }
@@ -558,8 +627,11 @@ class PersistentShell(
                 // The command may still be running and could consume output
                 // belonging to a later command. Kill this shell; its owner
                 // removes it from the session registry before returning 124.
-                pendingCallback = null
-                val partialOutput = cb.closeAndSnapshot()
+                val timeoutEvent = cb.finish(124, timedOut = true, notify = false)
+                pendingCallback.compareAndSet(cb, null)
+                val alreadyCompleted = cb.existingFinalResult()
+                if (alreadyCompleted != null && !alreadyCompleted.timedOut) return@withContext alreadyCompleted
+                val partialOutput = timeoutEvent?.snapshot?.output ?: alreadyCompleted?.output.orEmpty()
                 val timedOutProcess = process
                 stop()
                 if (timedOutProcess != null) {
@@ -617,10 +689,10 @@ class PersistentShell(
         stdinWriter = null
         process?.destroyForcibly()
         process = null
-        pendingCallback?.let {
-            it.onComplete?.invoke(it.closeAndSnapshot(), -1)
+        pendingCallback.getAndSet(null)?.let { callback ->
+            val event = callback.finish(-1)
+            if (event != null) deliver(event, callback, callback.onComplete)
         }
-        pendingCallback = null
         Log.i(TAG, "Persistent shell stopped")
     }
 }

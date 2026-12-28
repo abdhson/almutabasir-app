@@ -3,11 +3,15 @@ package com.openminis.app.sandbox
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Executes shell commands inside the PRoot sandbox via ProcessBuilder.
@@ -24,10 +28,34 @@ object ShellExecutor {
         val durationMs: Long
     )
 
-    /** The currently running process, if any. Can be destroyed to stop execution. */
+    /**
+     * Compatibility view for legacy callers: non-null only while exactly one
+     * command is running. Concurrent commands deliberately have no global owner.
+     */
     @Volatile
     var currentProcess: Process? = null
         private set
+
+    private val processLock = Any()
+    private val activeProcesses: MutableSet<Process> =
+        Collections.newSetFromMap(ConcurrentHashMap<Process, Boolean>())
+
+    private fun registerProcess(process: Process) = synchronized(processLock) {
+        activeProcesses.add(process)
+        currentProcess = activeProcesses.singleOrNull()
+    }
+
+    private fun unregisterProcess(process: Process) = synchronized(processLock) {
+        activeProcesses.remove(process)
+        currentProcess = activeProcesses.singleOrNull()
+    }
+
+    private fun destroyOwnedProcess(process: Process) {
+        runCatching {
+            process.destroyForcibly()
+            process.waitFor()
+        }
+    }
 
     /**
      * Execute a command inside the PRoot sandbox.
@@ -135,24 +163,40 @@ object ShellExecutor {
             env[SeccompFallbackPolicy.NO_SECCOMP_ENV] = SeccompFallbackPolicy.NO_SECCOMP_VALUE
         }
 
+        runProcess(processBuilder, command, timeout, lineCallback, startTime)
+    }
+
+    /** Process execution seam shared by production and deterministic host-JVM tests. */
+    internal suspend fun runProcess(
+        processBuilder: ProcessBuilder,
+        command: String,
+        timeout: Long,
+        lineCallback: ((String) -> Unit)? = null,
+        startTime: Long = System.currentTimeMillis(),
+    ): ShellResult = withContext(Dispatchers.IO) {
         val output = StringBuilder()
         var exitCode = -1
-
+        var process: Process? = null
         try {
             withTimeout(timeout) {
-                val process = processBuilder.start()
-                currentProcess = process
-
+                val started = processBuilder.start()
+                process = started
+                registerProcess(started)
+                val cancelProcessWatcher = launch(Dispatchers.IO) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        runCatching { started.destroyForcibly() }
+                    }
+                }
                 try {
-                    // Read raw chars to preserve \r for TerminalSanitizer CR-folding.
-                    // readLine() would consume \r as line terminator, losing progress overwrites.
-                    InputStreamReader(process.inputStream, StandardCharsets.UTF_8).use { reader ->
+                    // Preserve carriage returns for TerminalSanitizer's progress folding.
+                    InputStreamReader(started.inputStream, StandardCharsets.UTF_8).use { reader ->
                         val buf = CharArray(4096)
-                        var lastLineForCallback = StringBuilder()
+                        val lastLineForCallback = StringBuilder()
                         var n: Int
                         while (reader.read(buf).also { n = it } != -1) {
                             output.append(buf, 0, n)
-                            // Feed lines to callback for UI updates
                             if (lineCallback != null) {
                                 for (i in 0 until n) {
                                     val c = buf[i]
@@ -169,44 +213,43 @@ object ShellExecutor {
                             lineCallback.invoke(lastLineForCallback.toString())
                         }
                     }
-
-                    exitCode = process.waitFor()
+                    exitCode = started.waitFor()
                 } finally {
-                    currentProcess = null
+                    cancelProcessWatcher.cancel()
                 }
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             Log.w(TAG, "Command timed out after ${timeout}ms: $command")
-            currentProcess?.destroyForcibly()
-            currentProcess = null
+            process?.let(::destroyOwnedProcess)
             output.appendLine("\n[Command timed out after ${timeout / 1000}s]")
-            exitCode = 124 // Standard timeout exit code
+            exitCode = 124
+        } catch (e: CancellationException) {
+            process?.let(::destroyOwnedProcess)
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Command failed: $command", e)
-            currentProcess?.destroyForcibly()
-            currentProcess = null
+            process?.let(::destroyOwnedProcess)
             output.appendLine("\n[Error: ${e.message}]")
             exitCode = -1
+        } finally {
+            process?.let(::unregisterProcess)
         }
 
         val durationMs = System.currentTimeMillis() - startTime
         Log.d(TAG, "Command completed in ${durationMs}ms with exit code $exitCode")
-
-        ShellResult(
-            output = output.toString().trimEnd(),
-            exitCode = exitCode,
-            durationMs = durationMs
-        )
+        ShellResult(output.toString().trimEnd(), exitCode, durationMs)
     }
 
     /**
      * Forcibly destroy the currently running process.
      */
     fun destroyCurrent() {
-        currentProcess?.let { process ->
-            Log.i(TAG, "Destroying current process")
+        // The legacy no-handle API is safe only when ownership is unambiguous.
+        // Never let one concurrent command's cleanup kill another command.
+        val process = synchronized(processLock) { activeProcesses.singleOrNull() }
+        if (process != null) {
+            Log.i(TAG, "Destroying the sole active process")
             process.destroyForcibly()
-            currentProcess = null
         }
     }
 }

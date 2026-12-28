@@ -8,6 +8,7 @@ import com.openminis.app.sandbox.NativeOffloadRequest
 import com.openminis.app.sandbox.NativeOffloadResult
 import com.openminis.app.sandbox.offload.OffloadArgs
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,6 +34,8 @@ class BackupOffloadHandler(private val context: Context) : NativeOffloadHandler 
             }
         } catch (e: BackupRun.Refused) {
             NativeOffloadResult(1, JSONObject().put("ran", false).put("refused", e.message).toString(2))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             AppLogger.warning(TAG, "handle failed: ${e.message}")
             NativeOffloadResult(1, "nanomuse-backup: ${e.message}")
