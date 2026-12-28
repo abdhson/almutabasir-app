@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-10: `311a2c888545d368e67d82325d8bfc0a6d35bc5a` (actual branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-13 complete; batch-14 P0 offload review pending**
-- Tracked files: **4147** (includes batch-13 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-14 complete; batch-15 provider UI and blob download review pending**
+- Tracked files: **4148** (includes batch-14 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3858**
-- Text lines in ledger: **2214801**
+- Text files in ledger: **3859**
+- Text lines in ledger: **2215167**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -24,12 +24,12 @@ VERIFY FAILED: 5606 issue(s)
 
 The remaining issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
 
-## Latest verifier result after batch-13
+## Latest verifier result after batch-14
 
 ```text
-Files Audited / Total = 79 / 3858 = 2.0%
-Lines Audited / Total = 42392 / 2214941 = 1.9%
-VERIFY FAILED: 5566 issue(s)
+Files Audited / Total = 86 / 3859 = 2.2%
+Lines Audited / Total = 46030 / 2215168 = 2.1%
+VERIFY FAILED: 5558 issue(s)
 ```
 
 The 10 pre-existing audit documents omitted from the original ledger are now represented; batches 01..08 remain `PENDING` under P4.
@@ -38,11 +38,11 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **70 / 830** |
+| P0 | Android production + build | **76 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
-| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **9 / 1438** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **10 / 1438** |
 | مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
 
 أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
@@ -51,7 +51,7 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4147 paths accounted for, including batch-13 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4148 paths accounted for, including batch-14 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -68,7 +68,8 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 | batch-11 | complete | Provider model APIs, caches, release index, and callers reviewed; F-055..F-056; see batches/batch-11.md |
 | batch-12 | complete | HubActions, HubService, deep links, scheme handling and foreground-start bookkeeping reviewed; F-057; see batches/batch-12.md |
 | batch-13 | complete | Scheduled notifications and background-task notifiers reviewed; F-058; see batches/batch-13.md |
-| batch-14 | pending | Review offload handlers, permission gates, and background integrations |
+| batch-14 | complete | Offload gates, notification, model-use, contacts, device and location handlers reviewed; F-059..F-063; see batches/batch-14.md |
+| batch-15 | pending | Review ProviderDetailScreen and blob-download filename containment |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |

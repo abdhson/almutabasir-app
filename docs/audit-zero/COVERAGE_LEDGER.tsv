@@ -1329,16 +1329,16 @@ android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserU
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt	PRODUCTION	766	3aff70098096	inventory-01	1-766	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt	PRODUCTION	246	b22cfc397424	inventory-01	1-246	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ConfigOffloadHandler.kt	PRODUCTION	389	13de3edc08b8	inventory-01	1-389	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt	PRODUCTION	332	d0a122ccbc70	inventory-01	1-332	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt	PRODUCTION	332	d0a122ccbc70	batch-14	1-332	AUDITED_OK	-	Fully reviewed line by line; no new independent finding.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt	PRODUCTION	341	ccfe409023ce	inventory-01	1-341	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DeviceOffloadHandler.kt	PRODUCTION	155	93467d2eb900	inventory-01	1-155	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt	PRODUCTION	445	af7b9e40fcc4	inventory-01	1-445	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	inventory-02	801-1600	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	inventory-03	1601-1822	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt	PRODUCTION	586	390c677a0a89	inventory-01	1-586	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DeviceOffloadHandler.kt	PRODUCTION	155	93467d2eb900	batch-14	1-155	AUDITED_OK	-	Fully reviewed line by line; no new independent finding.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt	PRODUCTION	445	af7b9e40fcc4	batch-14	1-445	FINDINGS	F-063	Full-file review; per-request location executor is not shut down.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	batch-14	1-800	FINDINGS	F-059,F-060	Fully reviewed in contiguous ledger ranges; host image-path fallback and output-path traversal findings.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	batch-14	801-1600	FINDINGS	F-059,F-060	Fully reviewed in contiguous ledger ranges; host image-path fallback and output-path traversal findings.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt	PRODUCTION	1822	6b22681968d0	batch-14	1601-1822	FINDINGS	F-059,F-060	Fully reviewed in contiguous ledger ranges; host image-path fallback and output-path traversal findings.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt	PRODUCTION	586	390c677a0a89	batch-14	1-586	FINDINGS	F-061	Full-file review; agent permission gate missing from notification list path.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadArgs.kt	PRODUCTION	84	e9db04d2c0b7	inventory-01	1-84	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadGate.kt	PRODUCTION	71	61e0960a00e5	inventory-01	1-71	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadGate.kt	PRODUCTION	71	61e0960a00e5	batch-14	1-71	FINDINGS	F-062	Full-file review; finding concerns concurrent permission continuation ownership in the caller manager.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadOutput.kt	PRODUCTION	102	99ac1b11d6a4	inventory-01	1-102	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt	PRODUCTION	144	4361a0f0c153	inventory-01	1-144	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OsCompat.kt	PRODUCTION	67	bc643bcfe84a	inventory-01	1-67	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4529,9 +4529,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	145	b27c2b78bd96	batch-13	1-145	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	155	ecd9f2f44cea	batch-14	1-155	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	120	289635ae2860	batch-13	1-120	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	121	b25a0882802d	batch-14	1-121	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
@@ -5672,3 +5672,4 @@ website/package.json	DOC_OR_CONFIG	19	98a1cc59f78a	inventory-01	1-19	PENDING	-	I
 docs/audit-zero/batches/batch-11.md	DOC_OR_CONFIG	72	c28c13e15711	batch-11	1-72	AUDITED_OK	F-055,F-056	Updated and reconciled with batch-11 review and status.
 docs/audit-zero/batches/batch-12.md	DOC_OR_CONFIG	78	8f7d1168f031	batch-12	1-78	AUDITED_OK	F-057	Batch 12 report records full review scope, caller traces, and the suspected path containment issue.
 docs/audit-zero/batches/batch-13.md	DOC_OR_CONFIG	60	3b0edc40db18	batch-13	1-60	AUDITED_OK	F-058	Batch-13 report documents full source review and caller analysis.
+docs/audit-zero/batches/batch-14.md	DOC_OR_CONFIG	215	82cfa69be933	batch-14	1-215	AUDITED_OK	F-059..F-063	Full-file Android production review documented for batch-14.

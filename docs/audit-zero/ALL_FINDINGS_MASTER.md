@@ -143,3 +143,13 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
 |---|---|---|---|---|---|
 | F-058 | Low | confirmed | NotificationOffloadHandler.kt:265-294 | hash-derived requestCode collision plus PendingIntent extras update lets one scheduled alert replace another | PENDING |
+
+## Findings added by batch-14
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-059 | High | confirmed | ModelUseOffloadHandler.kt:1622-1648 | image_url fallback reads a host file after the sandbox path resolver rejects it, then sends the bytes to the model provider | PENDING |
+| F-060 | Medium | confirmed | ModelUseOffloadHandler.kt:1281-1288,417-427 | session-scoped --output path is joined without traversal/canonical containment checks | PENDING |
+| F-061 | Medium | confirmed | NotificationOffloadHandler.kt:69-89,447-493,515-539 | list path exposes notification contents without an agent permission gate | PENDING |
+| F-062 | Medium | confirmed | OffloadPermissionManager.kt:122,381-395; NativeOffload.kt:216-233 | concurrent ASK_ONCE requests overwrite the single pending continuation and may hang a CLI worker | PENDING |
+| F-063 | Medium | confirmed | LocationOffloadHandler.kt:241-251,275-279 | per-request location executor is never shut down, allowing worker thread accumulation | PENDING |
