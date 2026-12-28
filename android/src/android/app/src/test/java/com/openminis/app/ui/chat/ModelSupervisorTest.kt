@@ -198,6 +198,25 @@ class ModelSupervisorTest {
         assertEquals(SupervisorAction.ALLOW, ModelSupervisor.failureDecision(SupervisorFailureMode.ALLOW).action)
     }
 
+    @Test fun `supervisor sees unwrapped tool values without mutating execution args`() {
+        val raw = org.json.JSONObject()
+            .put("path", "<value#abc123>\n/tmp/report.txt\n</value#abc123>")
+            .put("content", "<value#def456>\nhello\n</value#def456>")
+        val visible = ModelSupervisor.supervisorVisibleArgs(SupervisorToolCall("1", "file_write", raw))
+        assertEquals("<value#abc123>\n/tmp/report.txt\n</value#abc123>", raw.getString("path"))
+        assertEquals("/tmp/report.txt", visible.getString("path"))
+        assertEquals("hello", visible.getString("content"))
+    }
+
+    @Test fun `supervisor diagnostics preserve fail mode`() {
+        val stopped = ModelSupervisor.failureDecision(SupervisorFailureMode.STOP, "file_write", "rate_limit_429")
+        val allowed = ModelSupervisor.failureDecision(SupervisorFailureMode.ALLOW, failureDetail = "timeout")
+        assertEquals(SupervisorAction.STOP, stopped.action)
+        assertTrue(stopped.reason.contains("rate_limit_429"))
+        assertEquals(SupervisorAction.ALLOW, allowed.action)
+        assertTrue(allowed.reason.contains("timeout"))
+    }
+
     @Test fun `preferences are isolated and keep exactly the two specified keys`() {
         val context = Mockito.mock(Context::class.java)
         val prefs = Mockito.mock(SharedPreferences::class.java)

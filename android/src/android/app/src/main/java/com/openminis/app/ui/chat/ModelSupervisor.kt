@@ -6,6 +6,9 @@ import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.provider.LLMProvider
 import com.openminis.app.sandbox.TerminalSanitizer
+import com.openminis.app.tools.ToolValueTagResult
+import com.openminis.app.tools.unwrapToolTextValueTag
+import com.openminis.app.tools.unwrapToolValueTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -151,21 +154,21 @@ internal object ModelSupervisor {
         promptFactory: () -> String,
     ): SupervisorCheckResult? {
         if (!enabled) return null
-        val fallback = { failureDecision(failureMode, affectedTool) }
+        val fallback: (String?) -> SupervisorDecision = { detail -> failureDecision(failureMode, affectedTool, detail) }
         val provider = try {
             providerFactory()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            return SupervisorCheckResult(fallback())
-        } ?: return SupervisorCheckResult(fallback())
+        } catch (error: Exception) {
+            return SupervisorCheckResult(fallback(failureKind(error)))
+        } ?: return SupervisorCheckResult(fallback(null))
 
         val prompt = try {
             promptFactory()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            return SupervisorCheckResult(fallback())
+        } catch (error: Exception) {
+            return SupervisorCheckResult(fallback(failureKind(error)))
         }
         return try {
             val response = withTimeoutOrNull(timeoutMillis) {
@@ -180,30 +183,40 @@ internal object ModelSupervisor {
                 )
             }
             if (response == null) {
-                SupervisorCheckResult(fallback(), timedOut = true)
+                SupervisorCheckResult(fallback("timeout"), timedOut = true)
             } else {
                 val decision = parseDecision(response.text)
-                if (decision == null) SupervisorCheckResult(fallback(), malformed = true)
+                if (decision == null) SupervisorCheckResult(fallback("invalid_json"), malformed = true)
                 else SupervisorCheckResult(decision)
             }
         } catch (cancelled: CancellationException) {
             if (!currentCoroutineContext().isActive) throw cancelled
-            SupervisorCheckResult(fallback(), timedOut = true)
-        } catch (_: Exception) {
-            SupervisorCheckResult(fallback())
+            SupervisorCheckResult(fallback("cancelled"), timedOut = true)
+        } catch (error: Exception) {
+            SupervisorCheckResult(fallback(failureKind(error)))
         }
     }
 
-    fun failureDecision(mode: SupervisorFailureMode, affectedTool: String? = null): SupervisorDecision =
+    fun failureDecision(mode: SupervisorFailureMode, affectedTool: String? = null, failureDetail: String? = null): SupervisorDecision =
         if (mode == SupervisorFailureMode.ALLOW) {
-            SupervisorDecision(SupervisorAction.ALLOW, "تعذرت مراجعة المشرف؛ استمر الرد من دون تعطيل المهمة.")
+            SupervisorDecision(SupervisorAction.ALLOW, "تعذرت مراجعة المشرف${failureDetail?.let { " ($it)" } ?: ""}؛ استمر الرد من دون تعطيل المهمة.")
         } else {
             val tool = affectedTool?.takeIf(String::isNotBlank) ?: "الأداة"
             SupervisorDecision(
                 SupervisorAction.STOP,
-                "تعذرت استجابة نموذج المشرف قبل تنفيذ $tool؛ أُوقفت الخطوة للأمان. يمكنك إعادة المحاولة أو إيقاف المشرف.",
+                "تعذرت استجابة نموذج المشرف قبل تنفيذ $tool${failureDetail?.let { " ($it)" } ?: ""}؛ أُوقفت الخطوة للأمان. يمكنك إعادة المحاولة أو إيقاف المشرف.",
             )
         }
+
+    private fun failureKind(error: Throwable): String = when (error) {
+        is com.openminis.app.data.model.LLMError.RateLimited -> "rate_limit_429"
+        is com.openminis.app.data.model.LLMError.NetworkError -> "network_error"
+        is com.openminis.app.data.model.LLMError.TransientError -> "temporary_provider_error"
+        is com.openminis.app.data.model.LLMError.DecodingError -> "invalid_json_response"
+        is com.openminis.app.data.model.LLMError.ProviderError -> "provider_http_error"
+        is com.openminis.app.data.model.LLMError.InvalidApiKey -> "invalid_api_key"
+        else -> "provider_error"
+    }
 
     fun parseDecision(raw: String): SupervisorDecision? = runCatching {
         var text = raw.trim()
@@ -258,12 +271,41 @@ internal object ModelSupervisor {
         if (context.proposedCalls.isNotEmpty()) {
             out.append("دفعة استدعاءات الأدوات المقترحة (لم تُنفذ بعد):\n")
             context.proposedCalls.take(16).forEach { call ->
-                val args = sanitizeAndTrim(canonicalJson(call.args), 900)
+                val args = sanitizeAndTrim(canonicalJson(supervisorVisibleArgs(call)), 900)
                 out.append("- tool=").append(sanitizeAndTrim(call.name, 100))
                     .append(" args=").append(args).append('\n')
             }
         }
         return out.toString().take(MAX_PROMPT_CHARS)
+    }
+
+    /** A display-only copy; raw args still go through normal execution and RiskGate paths. */
+    fun supervisorVisibleArgs(call: SupervisorToolCall): JSONObject {
+        val visible = JSONObject(call.args.toString())
+        fun unwrapValueField(name: String) {
+            val raw = visible.opt(name)
+            if (raw is String) when (val result = unwrapToolValueTag(raw)) {
+                is ToolValueTagResult.Ready -> visible.put(name, result.value)
+                is ToolValueTagResult.Rejected -> Unit
+            }
+        }
+        fun unwrapTextField(name: String) {
+            val raw = visible.opt(name)
+            if (raw is String) visible.put(name, unwrapToolTextValueTag(raw))
+        }
+        when (call.name) {
+            "file_read", "file_write", "file_edit" -> {
+                unwrapValueField("path")
+                listOf("content", "old_text", "new_text").forEach(::unwrapTextField)
+            }
+            "shell_execute" -> {
+                val prepared = normalizeShellCommandValueWrapper(visible.optString("command", ""))
+                if (prepared is ShellCommandPreparation.Ready) visible.put("command", prepared.command)
+            }
+            "browser_use" -> listOf("action", "url", "text", "script", "selector", "user_agent")
+                .forEach(::unwrapTextField)
+        }
+        return visible
     }
 
     private fun renderMessage(message: LLMMessage): String = buildString {
