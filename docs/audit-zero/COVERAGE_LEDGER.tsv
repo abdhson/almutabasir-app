@@ -1700,7 +1700,7 @@ android/src/android/app/src/main/java/io/github/nanomuse/chat/StreamCompletion.k
 android/src/android/app/src/main/java/io/github/nanomuse/chat/TurnReply.kt	PRODUCTION	23	3b9a21c7f91f	inventory-01	1-23	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/chat/UnreadReplies.kt	PRODUCTION	16	12cdf875fffa	inventory-01	1-16	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/chat/VisionFamilies.kt	PRODUCTION	69	799b4dfd5d9a	inventory-01	1-69	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/AllowanceSignal.kt	PRODUCTION	93	6ad118f8f004	inventory-01	1-93	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/AllowanceSignal.kt	PRODUCTION	93	6ad118f8f004	batch-22	1-93	AUDITED_OK	-	Full-file Relay review in batch-22; callers traced; no independent finding.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/Capabilities.kt	PRODUCTION	49	8676058f2d58	inventory-01	1-49	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/ClaudeSignIn.kt	PRODUCTION	35	310ecc2cc6dc	inventory-01	1-35	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/ClientEvents.kt	PRODUCTION	192	0bcebdeb9cea	inventory-01	1-192	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1718,9 +1718,9 @@ android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt	PR
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/Provenance.kt	PRODUCTION	269	88564315bd38	inventory-01	1-269	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProviderCatalogue.kt	PRODUCTION	229	dd59729faab2	inventory-01	1-229	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/Region.kt	PRODUCTION	38	7a59ce0c250b	inventory-01	1-38	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayAddress.kt	PRODUCTION	102	c386d58a18d4	inventory-01	1-102	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayRefusal.kt	PRODUCTION	266	7224165babe3	inventory-01	1-266	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayRequestPolicy.kt	PRODUCTION	56	9c4c78154dc3	inventory-01	1-56	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayAddress.kt	PRODUCTION	102	c386d58a18d4	batch-22	1-102	AUDITED_OK	-	Full-file Relay review in batch-22; callers traced; no independent finding.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayRefusal.kt	PRODUCTION	266	7224165babe3	batch-22	1-266	AUDITED_OK	-	Full-file Relay review in batch-22; callers traced; no independent finding.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/RelayRequestPolicy.kt	PRODUCTION	56	9c4c78154dc3	batch-22	1-56	AUDITED_OK	-	Full-file Relay review in batch-22; callers traced; no independent finding.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/SignInIdentifier.kt	PRODUCTION	86	6e2506525f3d	inventory-01	1-86	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/coding/CodingBridge.kt	PRODUCTION	144	9cff91b94e25	inventory-01	1-144	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/community/Announcement.kt	PRODUCTION	129	3b9edd2a3374	inventory-01	1-129	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4519,9 +4519,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	217	008b9197815f	batch-21	1-217	AUDITED_OK	-	Updated for F-007/F-057 reclassification and batch-21; prior findings remain PENDING cross-check.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	222	86a1c4b6610a	batch-22	1-222	AUDITED_OK	-	Updated for batch-22 and current audit state.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	203	d978dbf0688f	batch-21	1-203	AUDITED_OK	-	Updated batch-21 result, progress, and verifier summary.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	203	f327eb6ac3c4	batch-22	1-203	AUDITED_OK	-	Updated for batch-22 and current audit state.
 docs/audit-zero/EXCLUDED_BINARIES.md	DOC_OR_CONFIG	295	da7a060de0d6	inventory-01	1-295	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/HANDOFF_NEXT_ACCOUNT.md	DOC_OR_CONFIG	219	2cf023647331	batch-10	1-219	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/README_FOR_CHATGPT.md	DOC_OR_CONFIG	26	e8ba1c0399e7	inventory-01	1-26	PENDING	-	Inventory row length/hash/range refreshed to the current file; deep review remains pending.
@@ -5661,12 +5661,13 @@ docs/audit-zero/batches/batch-17.md	DOC_OR_CONFIG	194	1d1e26e7d374	batch-17	1-19
 docs/audit-zero/batches/batch-18.md	DOC_OR_CONFIG	181	d2581b494787	batch-18	1-181	AUDITED_OK	F-072,F-073,F-074,F-075	Batch-18 report documents four sync/remote-task findings and fully reviewed production files.
 docs/audit-zero/batches/batch-19.md	DOC_OR_CONFIG	107	5eea31cc6546	batch-19	1-107	AUDITED_OK	F-076,F-077	Batch-19 documents the Gemini image-budget and provider SSE logging review.
 docs/audit-zero/batches/batch-20.md	DOC_OR_CONFIG	329	4c32b2e8f05d	batch-20	1-329	AUDITED_OK	F-078,F-079,F-080,F-081,F-082,F-083,F-084,F-085	Batch-20 documents eight OAuth, backup, service, MCP secrets and sharing findings.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5672	4a488b3d07d4	batch-10	5601-5672	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	5601-5673	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
 docs/audit-zero/batches/batch-21.md	DOC_OR_CONFIG	27	2163ce2cc986	batch-21	1-27	AUDITED_OK	-	Batch-21 review report; no new findings.
+docs/audit-zero/batches/batch-22.md	DOC_OR_CONFIG	22	37df700906f5	batch-22	1-22	AUDITED_OK	-	Batch-22 review report; no new findings.

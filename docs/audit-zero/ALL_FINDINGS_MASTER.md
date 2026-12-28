@@ -215,3 +215,8 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 ## Batch-21 review note
 
 No new finding was confirmed in the fully reviewed scheduled-agent, agent-tool, shell-helper, and agent-model source files. The next new finding ID remains F-086. F-007 now notes that the temporary JSON export remains in cacheDir after ACTION_SEND. F-057 is explicitly classified High — confirmed externally (MainActivity exported / BROWSABLE).
+
+
+## Batch-22 review note
+
+RelayAddress, RelayRefusal, RelayRequestPolicy, and AllowanceSignal were fully reviewed with their callers; no independent new finding was confirmed. The next finding ID remains F-086.
