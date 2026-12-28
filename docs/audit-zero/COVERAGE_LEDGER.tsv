@@ -570,7 +570,7 @@ android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/chat/ToolStep
 android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/hands/HandsPairingNoticeTest.kt	TEST	71	932539d083ac	inventory-01	1-71	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/hands/HandsWirelessSetupTest.kt	TEST	134	3998befe88b0	inventory-01	1-134	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/home/DeviceChatStartDialogTest.kt	TEST	86	367e830782f2	inventory-01	1-86	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/AndroidManifest.xml	RESOURCE	635	bf2bee2ef377	inventory-01	1-635	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/AndroidManifest.xml	RESOURCE	635	bf2bee2ef377	batch-20	1-635	AUDITED_OK	-	Full-file supporting review in batch-20; component exports/filters and cleartext policy checked.
 android/src/android/app/src/main/aidl/io/github/nanomuse/hands/IHandsDisplay.aidl	BUILD	20	3d644921074d	inventory-01	1-20	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/assets/almutabasir/ideas.ar.json	DOC_OR_CONFIG	281	e284daa04e5e	inventory-01	1-281	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/assets/almutabasir/ideas.en.json	DOC_OR_CONFIG	281	76e95d3851db	inventory-01	1-281	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1095,14 +1095,14 @@ android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.
 android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt	PRODUCTION	297	75f05d7604ba	inventory-01	1-297	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/auth/KimiDeviceFlow.kt	PRODUCTION	136	cdb33a0f2eb6	inventory-01	1-136	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt	PRODUCTION	308	f1bd7dd0df7d	inventory-01	1-308	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt	PRODUCTION	155	ec651a36e5fc	inventory-01	1-155	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt	PRODUCTION	155	ec651a36e5fc	batch-20	1-155	FINDINGS	F-078,F-079	Full-file review in batch-20; wildcard-bound callback listener accepts code-bearing request and logs request line.
 android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt	PRODUCTION	425	f2d6e89e446b	inventory-01	1-425	FINDINGS	F-001	Deep line-by-line review complete; OAuth callback state-null acceptance documented in batch-01.
-android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt	PRODUCTION	60	e7a9e8c24eba	inventory-01	1-60	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt	PRODUCTION	60	e7a9e8c24eba	batch-20	1-60	FINDINGS	F-079	Full-file review in batch-20; URI and loopback callback URL are logged.
 android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt	PRODUCTION	325	82d387e7aa0f	inventory-01	1-325	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt	PRODUCTION	182	78bc5582a9e6	inventory-01	1-182	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt	PRODUCTION	576	ea0360fabe06	inventory-01	1-576	FINDINGS	F-002,F-003	Deep line-by-line review complete; missing-state acceptance and uncancellable dismissal timer documented in batch-01.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupBlobStore.kt	PRODUCTION	226	bfbde17d9ec8	inventory-01	1-226	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt	PRODUCTION	317	12f84d427d20	inventory-01	1-317	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt	PRODUCTION	317	12f84d427d20	batch-20	1-317	FINDINGS	F-081	Full-file review in batch-20; untrusted iterations flow into PBKDF2.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt	PRODUCTION	842	d5c98d184630	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt	PRODUCTION	842	d5c98d184630	inventory-02	801-842	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupFileTreeExporter.kt	PRODUCTION	204	ccbf0245c41a	inventory-01	1-204	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1211,7 +1211,7 @@ android/src/android/app/src/main/java/com/openminis/app/data/repository/Backgrou
 android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt	PRODUCTION	950	0625fb836fba	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt	PRODUCTION	950	0625fb836fba	inventory-02	801-950	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt	PRODUCTION	181	c61ee101b782	inventory-01	1-181	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt	PRODUCTION	487	70ccf61034cf	inventory-01	1-487	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt	PRODUCTION	487	70ccf61034cf	batch-20	1-487	FINDINGS	F-084	Full-file review in batch-20; delete removes config/overrides but does not purge OAuth secrets.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt	PRODUCTION	597	4758f4f11bc9	inventory-01	1-597	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt	PRODUCTION	3121	2b8d53e2aff6	batch-02	1-3121	FINDINGS	F-006,F-007	Deep line-by-line review complete; duplicate inventory rows consolidated during batch-16 ledger structural check; F-006/F-007 documented in batch-02.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt	PRODUCTION	1431	5e71e0f19077	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1247,9 +1247,9 @@ android/src/android/app/src/main/java/com/openminis/app/i18n/LocaleWrap.kt	PRODU
 android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt	PRODUCTION	440	a924ab6f390e	inventory-01	1-440	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt	PRODUCTION	91	f717a0d911c0	inventory-01	1-91	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthConfig.kt	PRODUCTION	62	57d14a8bae4e	inventory-01	1-62	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt	PRODUCTION	206	d582c393a089	inventory-01	1-206	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthStore.kt	PRODUCTION	91	34f2c9a930c9	inventory-01	1-91	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/McpPkce.kt	PRODUCTION	102	7de48f504599	inventory-01	1-102	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt	PRODUCTION	206	d582c393a089	batch-20	1-206	FINDINGS	F-080	Full-file review in batch-20; token endpoint is used without an HTTPS-only caller check.
+android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthStore.kt	PRODUCTION	91	34f2c9a930c9	batch-20	1-91	AUDITED_OK	-	Full-file review in batch-20; purge exists, but delete caller does not invoke it.
+android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/McpPkce.kt	PRODUCTION	102	7de48f504599	batch-20	1-102	AUDITED_OK	-	Full-file review in batch-20; no independent new finding.
 android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt	PRODUCTION	202	e0544c879cc8	inventory-01	1-202	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt	PRODUCTION	190	6a90d6bbe6ba	batch-13	1-190	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
 android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt	PRODUCTION	135	20fe048fe7b3	batch-13	1-135	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
@@ -1258,7 +1258,7 @@ android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt
 android/src/android/app/src/main/java/com/openminis/app/offload/CalendarManager.kt	PRODUCTION	133	02d0131e40b1	inventory-01	1-133	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/HealthManager.kt	PRODUCTION	51	3b99ade9134c	inventory-01	1-51	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt	PRODUCTION	214	0682fbd83a6a	inventory-01	1-214	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt	PRODUCTION	130	110941ce9d38	inventory-01	1-130	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt	PRODUCTION	130	110941ce9d38	batch-20	1-130	AUDITED_OK	-	Full-file review in batch-20; no independent new finding.
 android/src/android/app/src/main/java/com/openminis/app/offload/ModelUseManager.kt	PRODUCTION	91	e24fe9e11d7a	inventory-01	1-91	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/OffloadPermissionManager.kt	PRODUCTION	429	7ca426af6ae7	inventory-01	1-429	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt	PRODUCTION	109	0b9fc0710491	batch-13	1-109	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
@@ -1297,7 +1297,7 @@ android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProv
 android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt	PRODUCTION	990	39c0adc985bd	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt	PRODUCTION	990	39c0adc985bd	inventory-02	801-990	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/provider/xai/XAIModelsApi.kt	PRODUCTION	37	0654c76989ef	batch-19	1-37	AUDITED_OK	-	Full production file reviewed in batch-19; no independent new finding.
-android/src/android/app/src/main/java/com/openminis/app/providers/MinisDocumentsProvider.kt	PRODUCTION	224	4339b7a03380	inventory-01	1-224	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/providers/MinisDocumentsProvider.kt	PRODUCTION	224	4339b7a03380	batch-20	1-224	AUDITED_OK	-	Full-file review in batch-20; not registered in manifest; no reachable current production path found.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt	PRODUCTION	346	3b0955800ba0	batch-03	1-346	FINDINGS	F-009	Deep line-by-line review complete; session mutex/registry termination race documented in batch-03.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/MountedFolderCoordinator.kt	PRODUCTION	81	756dc593abd8	batch-05	1-81	AUDITED_OK	-	Full line-by-line P0 review complete; mount name matching, writable enforcement, and bind snapshots reviewed.
 android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt	PRODUCTION	344	1b778aaba0a6	batch-04	1-344	AUDITED_OK	-	Full line-by-line P0 review complete; socket framing, bounds, dispatch, reply files, retry, and cleanup reviewed.
@@ -1345,11 +1345,10 @@ android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOf
 android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt	PRODUCTION	309	361ab8bdf79c	batch-17	1-309	AUDITED_OK	-	Entire production file reviewed in batch-17; no new finding within scope.
 android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt	PRODUCTION	365	ade78fe4fa6a	inventory-01	1-365	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTask.kt	PRODUCTION	373	3ffa0fc989da	inventory-01	1-373	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt	PRODUCTION	131	75f1cba3ba23	inventory-01	1-131	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt	PRODUCTION	131	75f1cba3ba23	batch-20	1-131	AUDITED_OK	-	Full-file review in batch-20; no independent new finding.
 android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt	PRODUCTION	199	fd09e9ac5c4c	inventory-01	1-199	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskStore.kt	PRODUCTION	79	905b5d2fec4c	inventory-01	1-79	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt	PRODUCTION	1090	5b0019bda96a	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt	PRODUCTION	1090	5b0019bda96a	inventory-02	801-1090	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt	PRODUCTION	1090	5b0019bda96a	batch-20	1-1090	FINDINGS	F-083	Full-file review in batch-20; revival path remains sticky and uses no-timeout partial wakelock.
 android/src/android/app/src/main/java/com/openminis/app/service/BackgroundInterruptionTracker.kt	PRODUCTION	55	0ee70e790051	inventory-01	1-55	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/service/DynamicIslandSupport.kt	PRODUCTION	64	c82ee0b62889	inventory-01	1-64	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt	PRODUCTION	711	369cb793af05	inventory-01	1-711	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1362,7 +1361,7 @@ android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt	PR
 android/src/android/app/src/main/java/com/openminis/app/share/PendingShare.kt	PRODUCTION	49	8f3dbd273c4a	inventory-01	1-49	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt	PRODUCTION	212	b6ef406a3f38	inventory-01	1-212	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/share/ShareHandoffPolicy.kt	PRODUCTION	93	1ea9e5701301	inventory-01	1-93	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt	PRODUCTION	410	f4e2ae94c077	inventory-01	1-410	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt	PRODUCTION	410	f4e2ae94c077	batch-20	1-410	FINDINGS	F-082,F-085	Full-file review in batch-20; synchronous unbounded URI copy and inline-text staging.
 android/src/android/app/src/main/java/com/openminis/app/share/SharedShareStore.kt	PRODUCTION	117	da4870ca9614	inventory-01	1-117	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/shared/JiebaEngine.kt	PRODUCTION	138	b2e09db21833	inventory-01	1-138	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/shared/SentenceSplitter.kt	PRODUCTION	55	d7221469b896	inventory-01	1-55	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4520,9 +4519,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	198	e6a88b1b3216	batch-19	1-198	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	212	8315c8812ebe	batch-20	1-212	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	184	787e02b81d0e	batch-19	1-184	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	190	3980732f248c	batch-20	1-190	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/EXCLUDED_BINARIES.md	DOC_OR_CONFIG	295	da7a060de0d6	inventory-01	1-295	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/HANDOFF_NEXT_ACCOUNT.md	DOC_OR_CONFIG	219	2cf023647331	batch-10	1-219	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/README_FOR_CHATGPT.md	DOC_OR_CONFIG	26	e8ba1c0399e7	inventory-01	1-26	PENDING	-	Inventory row length/hash/range refreshed to the current file; deep review remains pending.
@@ -5661,6 +5660,7 @@ docs/audit-zero/batches/batch-16.md	DOC_OR_CONFIG	164	87afc4440c07	batch-16	1-16
 docs/audit-zero/batches/batch-17.md	DOC_OR_CONFIG	194	1d1e26e7d374	batch-17	1-194	AUDITED_OK	F-069,F-070,F-071	Batch-17 report documents three findings and full-file offload-handler coverage.
 docs/audit-zero/batches/batch-18.md	DOC_OR_CONFIG	181	d2581b494787	batch-18	1-181	AUDITED_OK	F-072,F-073,F-074,F-075	Batch-18 report documents four sync/remote-task findings and fully reviewed production files.
 docs/audit-zero/batches/batch-19.md	DOC_OR_CONFIG	107	5eea31cc6546	batch-19	1-107	AUDITED_OK	F-076,F-077	Batch-19 documents the Gemini image-budget and provider SSE logging review.
+docs/audit-zero/batches/batch-20.md	DOC_OR_CONFIG	329	4c32b2e8f05d	batch-20	1-329	AUDITED_OK	F-078,F-079,F-080,F-081,F-082,F-083,F-084,F-085	Batch-20 documents eight OAuth, backup, service, MCP secrets and sharing findings.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.

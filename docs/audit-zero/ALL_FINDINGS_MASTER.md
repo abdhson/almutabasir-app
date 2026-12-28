@@ -196,3 +196,17 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 |---|---|---|---|---|---|
 | F-076 | Medium | confirmed | ImageBudget.kt:254-277; GeminiProvider.kt:366-381; ChatViewModel.kt:2817-2825; ModelUseOffloadHandler.kt:243-252,379-391 | planner caps accounted size but Gemini serializes original bytes; oversized stored/model-use images may exceed intended request limits | PENDING |
 | F-077 | Low | confirmed | OpenAIProvider.kt:1039-1047; AnthropicProvider.kt:204-217 | raw SSE payloads are emitted to device logs, potentially exposing response/reasoning/tool data to local log collection | PENDING |
+
+
+## Findings added by batch-20
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-078 | Medium | confirmed | OAuthCallbackServer.kt:42-64,100-121; MCPOAuthController.kt:81-91 | loopback OAuth callback server binds wildcard interfaces and accepts the first code-bearing request | PENDING |
+| F-079 | Low | confirmed | OAuthRedirectActivity.kt:26-50; OAuthCallbackServer.kt:62-64; AndroidManifest.xml:422-436 | redirect URI and raw local callback request can log OAuth code/state | PENDING |
+| F-080 | Medium | confirmed | MCPOAuthConfig.kt:24-27; MCPOAuthController.kt:127-138; AndroidManifest.xml:199-200 | MCP token endpoint is only checked for nonblank; HTTP permits token/client-secret exchange without TLS | PENDING |
+| F-081 | Medium | confirmed | BackupCrypto.kt:125-143,153-160; BackupPackageReader.kt:89-108 | untrusted backup manifest controls uncapped PBKDF2 iterations before verifier/MAC validation | PENDING |
+| F-082 | Medium | confirmed | ShareReceiverActivity.kt:48-65,291-306; AndroidManifest.xml:310-393 | exported share receiver synchronously copies unbounded ContentResolver streams on Compose UI path | PENDING |
+| F-083 | Medium | confirmed | AgentForegroundService.kt:179-200,203-220,276-296,663-675; SessionActivityTracker.kt:32-46 | sticky service revival with empty in-memory sessions can retain foreground service and no-timeout wakelock | PENDING |
+| F-084 | Medium | confirmed | MCPIntegrationsScreen.kt:186-201; MCPRepository.kt:293-298; MCPOAuthStore.kt:38-39,87-90 | deleting MCP config omits purge of OAuth tokens/client secret keyed by the server ID | PENDING |
+| F-085 | Low | confirmed | ShareReceiverActivity.kt:235-248; ShareCoordinator.kt:108-129,132-133 | share diagnostics logs the first 100 characters of inline shared text | PENDING |

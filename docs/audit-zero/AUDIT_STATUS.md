@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-16: `ad6db9e85e7216d3a7b62aafe23297ef6fdd9636` (branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-19 complete; batch-20 pending**
-- Tracked files: **4153** (includes batch-19 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-20 complete**
+- Tracked files: **4154** (includes batch-20 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3864**
-- Text lines in ledger: **2215995**
+- Text files in ledger: **3865**
+- Text lines in ledger: **2216344**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -48,11 +48,11 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **134 / 830** |
+| P0 | Android production + build | **146 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
-| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **15 / 1438** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **17 / 1438** |
 | مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
 
 أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
@@ -61,7 +61,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4153 paths accounted for, including batch-19 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4154 paths accounted for, including batch-20 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -84,7 +84,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 | batch-17 | complete | Photos/Sessions/offload handlers reviewed; F-069..F-071; see batches/batch-17.md |
 | batch-18 | complete | ProviderSync and remote-device task paths reviewed; F-072..F-075; see batches/batch-18.md |
 | batch-19 | complete | Image-budget bypass and raw SSE logging reviewed; F-076..F-077; see batches/batch-19.md |
-| batch-20 | pending | OAuth/MCP/crypto/services/share receivers review |
+| batch-20 | complete | OAuth/MCP/backup crypto/foreground service/share flows reviewed; F-078..F-085; see batches/batch-20.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -161,15 +161,15 @@ VERIFY FAILED: 5523 issue(s)
 Structural-only verification passes; the remaining failures are `PENDING` ledger rows.
 
 
-## Latest verifier result after batch-19
+## Latest verifier result after batch-20
 
 ```text
-Files Audited / Total = 148 / 3864 = 3.8%
-Lines Audited / Total = 72065 / 2215995 = 3.3%
-VERIFY FAILED: 5487 issue(s)
+Files Audited / Total = 162 / 3865 = 4.2%
+Lines Audited / Total = 76452 / 2216344 = 3.4%
+VERIFY FAILED: 5473 issue(s)
 ```
 
-The 5487 remaining verifier issues are `PENDING` ranges. A structural-only run initially exposed duplicate full-file entries for AnthropicProvider.kt and OpenAIProvider.kt; those rows were consolidated, and structural-only verification now passes.
+The 5473 remaining verifier issues are `PENDING` ranges. A structural-only run initially exposed duplicate full-file entries for AnthropicProvider.kt and OpenAIProvider.kt; those rows were consolidated, and structural-only verification now passes.
 
 
 ## Batch-18 headline findings
@@ -182,3 +182,9 @@ The 5487 remaining verifier issues are `PENDING` ranges. A structural-only run i
 
 - F-076 (Medium, confirmed): Gemini request-budget accounting may cap the estimated image size without compressing bytes sent, especially for restored images and direct model-use imageParts.
 - F-077 (Low, confirmed): OpenAI and Anthropic streaming providers log raw SSE events to Android logs.
+
+
+## Batch-20 headline findings
+
+- F-078/F-080/F-081/F-082/F-083/F-084 (Medium, confirmed): OAuth wildcard bind and cleartext endpoint; uncapped backup KDF work; unbounded UI share copy; sticky foreground/wakelock revival; MCP OAuth secrets not purged on deletion.
+- F-079/F-085 (Low, confirmed): OAuth callback values and inline shared text are written to device logs.
