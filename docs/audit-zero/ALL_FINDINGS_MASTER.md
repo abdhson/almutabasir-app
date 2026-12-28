@@ -108,3 +108,9 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-047 | Medium | confirmed | BackupViewModel.kt:426-441 | upload-progress callback races the shared log list and can persist RUNNING after terminal | PENDING |
 | F-048 | Medium | confirmed | BackupViewModel.kt:302-316 | Stop Backup does not reach delivery: cancellation is only observed after all uploads | PENDING |
 | F-049 | Low | confirmed | BackupRun.kt:119-145 | BackupRun.run swallows coroutine cancellation and records FAILED | PENDING |
+
+## ملاحظات إغلاق وتسليم
+
+- F-001: كود خامل حاليًا بلا مستدعٍ إنتاجي حالي؛ لا يظهر استدعاء إنتاجي لـ`OAuthManager.startLogin`.
+- F-010: مصدر محلي مدمج في assets — تحصين وقائي؛ تبقى الحاجة إلى حماية `symlink`/`hardlink` واحتواء المسارات.
+- F-012/F-013: مسار حي عبر `HubActions.shell` و`ExecutionCoordinator.stopCurrentCommand(null)`.
