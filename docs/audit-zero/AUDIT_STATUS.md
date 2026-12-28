@@ -6,7 +6,7 @@
 - Branch: `audit/zero-errors`
 - Starting commit for continuation: `2f1e2b0f`
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 and batch-02 deep review pending**
+- Current phase: **Phase A inventory complete; batch-01 complete; batch-02 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
 - Text files in ledger: **3844**
@@ -17,8 +17,8 @@
 ## Exact verifier result before deep batches
 
 ```text
-Files Audited / Total = 0 / 3844 = 0.0%
-Lines Audited / Total = 0 / 2211759 = 0.0%
+Files Audited / Total = 6 / 3844 = 0.2%
+Lines Audited / Total = 1429 / 2211807 = 0.1%
 VERIFY FAILED: 5659 issue(s)
 ```
 
@@ -46,11 +46,19 @@ The 5659 issues are the `PENDING` ledger ranges. A structural-only run that supp
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | generated | every text file has adjacent ranges; all remain `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
-| batch-01 | pending | OAuth/storage-sensitive files are next |
-| batch-02 | pending | startup/runtime/shell/supervisor follows batch-01 |
+| batch-01 | complete | OAuth, xAI OAuth, JSON repair, browser input, tag wrapper, and strict JSON values reviewed; see batches/batch-01.md |
+| batch-02 | pending | ProviderRepository and startup/runtime/shell/supervisor follow batch-01 |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
+
+## Batch-01 headline findings
+
+- F-001 (High, confirmed): `OAuthManager` accepts an OAuth callback when `state == null` despite a current state.
+- F-002 (High, confirmed): `XAIOAuthManager` accepts an xAI callback when the expected state is present but callback state is null.
+- F-003 (Medium, suspected): xAI dismissal timer uses a `GlobalScope` Job that is not retained/cancelled by login generation.
+- F-004 (Low, suspected): JSON repair catches `Throwable` instead of a narrow parse exception.
+- F-005 (Medium, suspected): browser input parser converts all parse/type failures to null without a field-level reason.
 
 ## Integrity rule
 

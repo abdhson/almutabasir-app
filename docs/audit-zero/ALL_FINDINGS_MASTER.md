@@ -14,3 +14,13 @@
 | Z-10 | Low | improvement | Compose files listed in prior report | Static English UI strings | PENDING |
 
 No finding is marked cross-checked until the corresponding source ranges are reread in a completed deep-review batch.
+
+## Findings added by batch-01
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-001 | High | confirmed | OAuthManager.kt:164-184 | callback accepts missing OAuth state | PENDING |
+| F-002 | High | confirmed | XAIOAuthManager.kt:493-501 | xAI callback accepts missing expected state | PENDING |
+| F-003 | Medium | suspected | XAIOAuthManager.kt:528-575 | GlobalScope dismissal timer is not cancellable by login generation | PENDING |
+| F-004 | Low | suspected | ToolJsonRepair.kt:120-124 | catches Throwable for JSON parse repair | PENDING |
+| F-005 | Medium | suspected | BrowserActionInput.kt:53-87 | broad parse catch loses field-level reason | PENDING |
