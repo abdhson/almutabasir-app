@@ -38,3 +38,10 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 |---|---|---|---|---|---|
 | F-008 | Medium | suspected | PersistentShell.kt:425-468,527-568 | pendingCallback can race reader completion with cancellation/timeout/stop | PENDING |
 | F-009 | Medium | confirmed | ExecutionCoordinator.kt:98-165,270-303 | removing a session mutex during an active command breaks per-session serialization | PENDING |
+
+## Findings added by batch-04
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-010 | High | confirmed | RootfsManager.kt:496-516 | tar extraction joins untrusted entry names without containment validation, allowing traversal outside rootfs | PENDING |
+| F-011 | Medium | suspected | PRootKernel.kt:890-938 | read-only mount shell wrappers inspect only absolute argv paths and can be bypassed with relative targets | PENDING |
