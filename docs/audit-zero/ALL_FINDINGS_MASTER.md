@@ -24,3 +24,10 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-003 | Medium | suspected | XAIOAuthManager.kt:528-575 | GlobalScope dismissal timer is not cancellable by login generation | PENDING |
 | F-004 | Low | suspected | ToolJsonRepair.kt:120-124 | catches Throwable for JSON parse repair | PENDING |
 | F-005 | Medium | suspected | BrowserActionInput.kt:53-87 | broad parse catch loses field-level reason | PENDING |
+
+## Findings added by batch-02
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-006 | Medium | confirmed | ProviderRepository.kt:504-535,537-592,1642-1716 | runBlocking and blocking persistence can run on caller/UI paths | PENDING |
+| F-007 | High | confirmed | ProviderRepository.kt:2589-2617; ProviderDetailScreen.kt:1041-1073 | provider export shares API/OAuth credentials through ACTION_SEND | PENDING |

@@ -6,20 +6,20 @@
 - Branch: `audit/zero-errors`
 - Starting commit for continuation: `2f1e2b0f`
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 complete; batch-02 deep review pending**
+- Current phase: **Phase A inventory complete; batch-01 and batch-02 complete; batch-03 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3844**
-- Text lines in ledger: **2211759**
+- Text files in ledger: **3845**
+- Text lines in ledger: **2212048**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
 ## Exact verifier result before deep batches
 
 ```text
-Files Audited / Total = 6 / 3844 = 0.2%
-Lines Audited / Total = 1429 / 2211807 = 0.1%
-VERIFY FAILED: 5659 issue(s)
+Files Audited / Total = 7 / 3845 = 0.2%
+Lines Audited / Total = 4779 / 2212048 = 0.2%
+VERIFY FAILED: 5654 issue(s)
 ```
 
 The 5659 issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
@@ -44,10 +44,10 @@ The 5659 issues are the `PENDING` ledger ranges. A structural-only run that supp
 |---|---|---|
 | tracked-file inventory | complete | generated from `git ls-files`; all 4133 paths accounted for |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
-| line coverage ledger | generated | every text file has adjacent ranges; all remain `PENDING` |
+| line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
 | batch-01 | complete | OAuth, xAI OAuth, JSON repair, browser input, tag wrapper, and strict JSON values reviewed; see batches/batch-01.md |
-| batch-02 | pending | ProviderRepository and startup/runtime/shell/supervisor follow batch-01 |
+| batch-02 | complete | ProviderRepository fully reviewed; see batches/batch-02.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -59,6 +59,11 @@ The 5659 issues are the `PENDING` ledger ranges. A structural-only run that supp
 - F-003 (Medium, suspected): xAI dismissal timer uses a `GlobalScope` Job that is not retained/cancelled by login generation.
 - F-004 (Low, suspected): JSON repair catches `Throwable` instead of a narrow parse exception.
 - F-005 (Medium, suspected): browser input parser converts all parse/type failures to null without a field-level reason.
+
+## Batch-02 headline findings
+
+- F-006 (Medium, confirmed): `runBlocking` wraps Room/persistence work in synchronous APIs, including UI-reachable mutators and config loading.
+- F-007 (High, confirmed): provider export includes API/OAuth credentials and sends the resulting file through Android `ACTION_SEND`.
 
 ## Integrity rule
 
