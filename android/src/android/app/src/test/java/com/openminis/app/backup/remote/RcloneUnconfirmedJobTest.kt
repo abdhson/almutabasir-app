@@ -13,6 +13,12 @@ import org.junit.Test
 import org.mockito.Mockito.mock
 import java.io.File
 import java.nio.file.Files
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Wave 3.1: the three ways the rclone lifecycle used to lie about being done.
@@ -26,11 +32,16 @@ import java.nio.file.Files
 class RcloneUnconfirmedJobTest {
 
     private lateinit var dir: File
-    private val remote = RcloneRemoteStore.Remote(name = "nas", backend = "webdav", path = "backups")
+    private lateinit var remote: RcloneRemoteStore.Remote
 
     @Before
     fun setUp() {
         dir = Files.createTempDirectory("rclone-unconfirmed").toFile()
+        remote = RcloneRemoteStore.Remote(
+            name = "nas",
+            backend = "webdav",
+            path = "backups-${dir.name}",
+        )
     }
 
     @After
@@ -317,6 +328,231 @@ class RcloneUnconfirmedJobTest {
 
         assertFalse("A.partial must survive while job 31 is unconfirmed", deleted.contains(aPartial))
         assertTrue("an unrelated old partial should still be reclaimed", deleted.contains(stalePartial))
+    }
+
+    /** A second upload may not overwrite an unconfirmed job's exact partial path. */
+    @Test
+    fun `a new upload to an unconfirmed partial is rejected without copy or delete`() {
+        val clock = FakeClock()
+        val packageA = packageFile()
+        val partialPath = remote.join("${packageA.name}.${RcloneChunkedUpload.PARTIAL_SUFFIX}")
+        var copyfileCalls = 0
+        var deletes = 0
+
+        val rpc: (String, Map<String, Any?>) -> JSONObject = { method, _ ->
+            when (method) {
+                "operations/list" -> JSONObject().put("list", JSONArray())
+                "operations/copyfile" -> {
+                    copyfileCalls++
+                    JSONObject().put("jobid", 41)
+                }
+                "job/status" -> JSONObject().put("finished", false)
+                "job/stop" -> JSONObject()
+                "core/stats" -> JSONObject().put("bytes", 0L)
+                "operations/deletefile" -> {
+                    deletes++
+                    JSONObject()
+                }
+                else -> JSONObject()
+            }
+        }
+
+        try {
+            uploader(clock, rpc).upload(packageA, remote)
+            fail("the first upload must report its unconfirmed job")
+        } catch (e: RcloneChunkedUpload.JobUnconfirmedException) {
+            assertEquals(41, e.jobId)
+        }
+
+        repeat(2) {
+            try {
+                uploader(FakeClock(), rpc).upload(packageA, remote)
+                fail("a new upload must not reuse an unconfirmed path")
+            } catch (e: RcloneChunkedUpload.JobUnconfirmedException) {
+                assertEquals(41, e.jobId)
+                assertTrue(e.message!!.contains("41"))
+                assertTrue(e.message!!.contains(partialPath))
+            }
+        }
+
+        assertEquals("only upload A may start copyfile", 1, copyfileCalls)
+        assertEquals("the protected partial must never be deleted", 0, deletes)
+    }
+
+    /** A later finished=true response releases the old owner and allows reuse. */
+    @Test
+    fun `confirmed completion allows a new upload to the same path`() {
+        val clock = FakeClock()
+        val packageA = packageFile()
+        var copyfileCalls = 0
+        var oldJobConfirmed = false
+        var deletes = 0
+        var moves = 0
+
+        val rpc: (String, Map<String, Any?>) -> JSONObject = { method, params ->
+            when (method) {
+                "operations/list" -> JSONObject().put("list", JSONArray())
+                "operations/copyfile" -> {
+                    if (params["_async"] != true) throw AssertionError("blocking fallback")
+                    copyfileCalls++
+                    JSONObject().put("jobid", if (copyfileCalls == 1) 51 else 52)
+                }
+                "job/status" -> {
+                    val jobId = (params["jobid"] as Number).toInt()
+                    JSONObject().put("finished", jobId == 52 || (jobId == 51 && oldJobConfirmed))
+                }
+                "job/stop" -> JSONObject()
+                "core/stats" -> JSONObject().put("bytes", packageA.length())
+                "operations/stat" -> JSONObject().put(
+                    "item", JSONObject().put("Size", packageA.length()),
+                )
+                "operations/movefile" -> {
+                    moves++
+                    JSONObject()
+                }
+                "operations/deletefile" -> {
+                    deletes++
+                    JSONObject()
+                }
+                else -> JSONObject()
+            }
+        }
+
+        try {
+            uploader(clock, rpc).upload(packageA, remote)
+            fail("the first upload must report its unconfirmed job")
+        } catch (e: RcloneChunkedUpload.JobUnconfirmedException) {
+            assertEquals(51, e.jobId)
+        }
+
+        oldJobConfirmed = true
+        uploader(clock, rpc).upload(packageA, remote)
+
+        assertEquals("the second copy may start only after finished=true", 2, copyfileCalls)
+        assertEquals("the successful second upload must be committed", 1, moves)
+        assertEquals("neither upload may delete the protected path", 0, deletes)
+    }
+
+    /** Redundant slashes coalesce, but absolute SFTP and relative SFTP stay distinct. */
+    @Test
+    fun `path identity normalizes separators and preserves SFTP absolute meaning`() {
+        val fs = "wave33-${dir.name}:"
+        val absolute = "/srv//backups/A.minisbak.partial/"
+        val absoluteToken = UnconfirmedUploadJobRegistry.reserve(fs, "sftp", absolute) { false }
+        UnconfirmedUploadJobRegistry.attach(fs, "sftp", absolute, absoluteToken, 61)
+
+        try {
+            UnconfirmedUploadJobRegistry.reserve(fs, "sftp", "/srv/backups/A.minisbak.partial") { false }
+            fail("separator-equivalent absolute paths must share ownership")
+        } catch (e: UnconfirmedUploadJobRegistry.PathAlreadyOwnedException) {
+            assertEquals(61, e.jobId)
+        }
+
+        val relativeToken = UnconfirmedUploadJobRegistry.reserve(
+            fs, "sftp", "srv/backups/A.minisbak.partial", { false },
+        )
+        UnconfirmedUploadJobRegistry.finish(fs, "sftp", absolute, absoluteToken)
+        UnconfirmedUploadJobRegistry.finish(
+            fs, "sftp", "srv/backups/A.minisbak.partial", relativeToken,
+        )
+
+        val urlRootPath = "/backups//A.minisbak.partial/"
+        val urlToken = UnconfirmedUploadJobRegistry.reserve(fs, "webdav", urlRootPath) { false }
+        val relativeUrlToken = UnconfirmedUploadJobRegistry.reserve(
+            fs, "webdav", "backups/A.minisbak.partial", { false },
+        )
+        UnconfirmedUploadJobRegistry.finish(fs, "webdav", urlRootPath, urlToken)
+        UnconfirmedUploadJobRegistry.finish(
+            fs, "webdav", "backups/A.minisbak.partial", relativeUrlToken,
+        )
+    }
+
+    /** Real threads exercise the monitor shared by reservation and sweep. */
+    @Test
+    fun `concurrent reserve and sweep serialize ownership and reject a second writer`() {
+        val fs = "wave33-race-${dir.name}:"
+        val backend = "webdav"
+        val path = "backups/race.partial"
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val deleted = AtomicBoolean(false)
+        val swept = AtomicBoolean(false)
+        val ownerToken = AtomicLong(-1L)
+        val failures = Collections.synchronizedList(mutableListOf<Throwable>())
+
+        val reserver = Thread {
+            ready.countDown()
+            try {
+                start.await()
+                val token = UnconfirmedUploadJobRegistry.reserve(fs, backend, path) { false }
+                ownerToken.set(token)
+                events += "reserve"
+            } catch (t: Throwable) {
+                failures += t
+            }
+        }
+        val sweeper = Thread {
+            ready.countDown()
+            try {
+                start.await()
+                val result = UnconfirmedUploadJobRegistry.deleteIfUnowned(
+                    fs, backend, path, { false },
+                ) {
+                    deleted.set(true)
+                    events += "delete"
+                }
+                swept.set(result)
+            } catch (t: Throwable) {
+                failures += t
+            }
+        }
+        reserver.start()
+        sweeper.start()
+        assertTrue(ready.await(5, TimeUnit.SECONDS))
+        start.countDown()
+        reserver.join(5_000)
+        sweeper.join(5_000)
+        assertFalse("both worker threads must finish", reserver.isAlive || sweeper.isAlive)
+        assertTrue("worker failures: $failures", failures.isEmpty())
+        assertTrue(ownerToken.get() > 0L)
+        if (swept.get()) {
+            assertTrue("if sweep wins, it must delete before reserve succeeds", events.indexOf("delete") < events.indexOf("reserve"))
+        } else {
+            assertFalse("a path already reserved by a writer must not be deleted", deleted.get())
+        }
+        UnconfirmedUploadJobRegistry.finish(fs, backend, path, ownerToken.get())
+
+        val duplicatePath = "backups/duplicate.partial"
+        val duplicateReady = CountDownLatch(2)
+        val duplicateStart = CountDownLatch(1)
+        val acquired = Collections.synchronizedList(mutableListOf<Long>())
+        val conflicts = AtomicInteger(0)
+        val duplicateFailures = Collections.synchronizedList(mutableListOf<Throwable>())
+        val contenders = (1..2).map {
+            Thread {
+                duplicateReady.countDown()
+                try {
+                    duplicateStart.await()
+                    acquired += UnconfirmedUploadJobRegistry.reserve(
+                        fs, backend, duplicatePath,
+                    ) { false }
+                } catch (_: UnconfirmedUploadJobRegistry.PathAlreadyOwnedException) {
+                    conflicts.incrementAndGet()
+                } catch (t: Throwable) {
+                    duplicateFailures += t
+                }
+            }
+        }
+        contenders.forEach { it.start() }
+        assertTrue(duplicateReady.await(5, TimeUnit.SECONDS))
+        duplicateStart.countDown()
+        contenders.forEach { it.join(5_000) }
+
+        assertTrue("worker failures: $duplicateFailures", duplicateFailures.isEmpty())
+        assertEquals("only one concurrent writer may own a path", 1, acquired.size)
+        assertEquals(1, conflicts.get())
+        acquired.forEach { UnconfirmedUploadJobRegistry.finish(fs, backend, duplicatePath, it) }
     }
 
     /**

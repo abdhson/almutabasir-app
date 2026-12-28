@@ -20,38 +20,65 @@ import java.util.concurrent.atomic.AtomicLong
  * may reuse them and cannot report the state of a job from a dead runtime.
  */
 internal object UnconfirmedUploadJobRegistry {
-    private data class RemotePath(val fs: String, val path: String)
+    private data class RemotePath(val fs: String, val backend: String, val path: String)
     private data class JobRecord(var jobId: Int? = null, var unconfirmed: Boolean = false)
+
+    class PathAlreadyOwnedException(val jobId: Int?, val unconfirmed: Boolean) :
+        Exception("The remote path is already owned by an upload job.")
 
     private val lock = Any()
     private val nextToken = AtomicLong()
     private val jobs = mutableMapOf<RemotePath, MutableMap<Long, JobRecord>>()
 
-    /** Reserve a path before starting rclone, closing the sweep/start race. */
-    fun reserve(fs: String, path: String): Long = synchronized(lock) {
+    /**
+     * Reserve a path exclusively before starting rclone. An unconfirmed prior
+     * job is released only after the caller confirms `finished=true`; an active
+     * owner remains exclusive through its final verification/rename.
+     */
+    fun reserve(
+        fs: String,
+        backend: String,
+        path: String,
+        isFinished: (Int) -> Boolean,
+    ): Long = synchronized(lock) {
+        val key = remotePath(fs, backend, path)
+        jobs[key]?.let { records ->
+            val iterator = records.iterator()
+            while (iterator.hasNext()) {
+                val record = iterator.next().value
+                val jobId = record.jobId
+                if (record.unconfirmed && jobId != null && isFinished(jobId)) iterator.remove()
+            }
+            if (records.isEmpty()) jobs.remove(key)
+            val owner = records.values.firstOrNull()
+            if (owner != null) throw PathAlreadyOwnedException(owner.jobId, owner.unconfirmed)
+        }
         val token = nextToken.incrementAndGet()
-        jobs.getOrPut(RemotePath(fs, path)) { linkedMapOf() }[token] = JobRecord()
+        jobs.getOrPut(key) { linkedMapOf() }[token] = JobRecord()
         token
     }
 
-    fun attach(fs: String, path: String, token: Long, jobId: Int) = synchronized(lock) {
-        jobs[RemotePath(fs, path)]?.get(token)?.jobId = jobId
+    fun attach(fs: String, backend: String, path: String, token: Long, jobId: Int) = synchronized(lock) {
+        jobs[remotePath(fs, backend, path)]?.get(token)?.jobId = jobId
     }
 
-    fun markUnconfirmed(fs: String, path: String, token: Long, jobId: Int?) = synchronized(lock) {
-        val records = jobs.getOrPut(RemotePath(fs, path)) { linkedMapOf() }
-        val record = records.getOrPut(token) { JobRecord() }
-        record.jobId = jobId
-        record.unconfirmed = true
+    fun markUnconfirmed(fs: String, backend: String, path: String, token: Long, jobId: Int?) = synchronized(lock) {
+        jobs[remotePath(fs, backend, path)]?.get(token)?.let { record ->
+            record.jobId = jobId
+            record.unconfirmed = true
+        }
     }
 
-    fun finish(fs: String, path: String, token: Long) = synchronized(lock) {
-        val key = RemotePath(fs, path)
+    fun finish(fs: String, backend: String, path: String, token: Long) = synchronized(lock) {
+        val key = remotePath(fs, backend, path)
         jobs[key]?.let { records ->
             records.remove(token)
             if (records.isEmpty()) jobs.remove(key)
         }
     }
+
+    fun samePath(fs: String, backend: String, first: String, second: String): Boolean =
+        remotePath(fs, backend, first) == remotePath(fs, backend, second)
 
     /**
      * Delete only when no active record remains. An unconfirmed record is
@@ -61,11 +88,12 @@ internal object UnconfirmedUploadJobRegistry {
      */
     fun deleteIfUnowned(
         fs: String,
+        backend: String,
         path: String,
         isFinished: (Int) -> Boolean,
         delete: () -> Unit,
     ): Boolean = synchronized(lock) {
-        val key = RemotePath(fs, path)
+        val key = remotePath(fs, backend, path)
         jobs[key]?.let { records ->
             val iterator = records.iterator()
             while (iterator.hasNext()) {
@@ -78,6 +106,23 @@ internal object UnconfirmedUploadJobRegistry {
         if (jobs.containsKey(key)) return@synchronized false
         delete()
         true
+    }
+
+    /**
+     * Collapse redundant/trailing separators while preserving whether the path
+     * is absolute. That distinction is essential for SFTP (`/x` vs `x`) and a
+     * leading slash can also retarget URL/prefix backends to their server root.
+     * Dot segments are deliberately not resolved because that could change the
+     * backend's meaning of a path.
+     */
+    private fun remotePath(fs: String, backend: String, path: String): RemotePath {
+        val leadingSlashes = path.takeWhile { it == '/' }
+        val normalizedBody = path.drop(leadingSlashes.length)
+            .split('/')
+            .filter { it.isNotEmpty() }
+            .joinToString("/")
+        val normalized = leadingSlashes + normalizedBody
+        return RemotePath(fs, backend, normalized)
     }
 }
 
@@ -225,159 +270,186 @@ class RcloneChunkedUpload(
         val final = remote.join(name)
 
         throwIfUploadCancelled(isCancelled)
-        sweepAbandonedPartials(remote, keeping = partial)
-
-        var lastError: Exception? = null
-        for (attempt in 1..2) {
-            if (isCancelled()) throw CancelledException()
-            // A per-attempt group scopes the byte counter to this transfer, so
-            // progress is not skewed by anything else the process is moving.
-            val group = "backup-${java.util.UUID.randomUUID()}"
-            var jobId = -1
-            var jobToken: Long? = null
-            var asyncRefused = false
-            try {
-                // [Wave 3] The copy runs as an ASYNC rclone job, not a blocking
-                // call. A blocking `operations/copyfile` owns its thread inside
-                // Go until the last byte lands, so Cancel could only be
-                // observed after the transfer it was meant to stop — the exact
-                // failure the download path already fixed. With a job id,
-                // `job/stop` aborts the upload immediately, and RcloneJob.await
-                // waits for the job to actually finish before this method
-                // touches the scratch object.
-                jobToken = UnconfirmedUploadJobRegistry.reserve(fs, partial)
-                jobId = startCopyJob(packageFile, fs, partial, group)
-                if (jobId < 0) {
-                    jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
-                    jobToken = null
-                    // [Wave 3.1] No silent fallback to a blocking copy. A
-                    // blocking `operations/copyfile` owns its thread inside Go,
-                    // so Cancel is only observed after the last byte lands: the
-                    // upload would LOOK cancellable while it kept running for
-                    // hundreds of megabytes. Refusing outright is the honest
-                    // answer, and it cannot strand a transfer nobody can stop.
-                    //
-                    // Retrying cannot help either: the request was understood
-                    // and declined, so the second attempt would be declined
-                    // identically. Nothing was uploaded, so there is nothing to
-                    // clean up.
-                    asyncRefused = true
-                    throw UploadException(
-                        "The server did not accept the upload as a background job, " +
-                            "so it cannot be cancelled safely. Nothing was uploaded."
-                    )
-                }
-                jobToken?.let { UnconfirmedUploadJobRegistry.attach(fs, partial, it, jobId) }
-                val outcome = RcloneJob.await(
-                    jobId = jobId,
-                    group = group,
-                    isCancelled = isCancelled,
-                    rpc = rpc,
-                    totalBytes = size,
-                    timeoutMs = JOB_TIMEOUT_MS,
-                    stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
-                    onProgress = { moved, total, speed ->
-                        onProgress?.invoke(progressOf(moved, total, speed))
-                    },
-                    pollIntervalMs = POLL_INTERVAL_MS,
-                    now = clock,
-                    sleep = sleep,
-                )
-                // Order matters: an unconfirmed job outranks cancellation and
-                // timeout, because in all three cases the transfer may still be
-                // writing and the scratch object is not ours to delete.
-                if (outcome.unconfirmed) throw unconfirmedJob(jobId, "upload", remote, partial)
-                if (outcome.cancelled) throw CancelledException()
-                if (outcome.timedOut) {
-                    throw UploadException(
-                        "Upload to '${remote.name}' stopped responding and was cancelled."
-                    )
-                }
-                outcome.error?.let { throw UploadException(it) }
-
-                throwIfUploadCancelled(isCancelled)
-                // The size check IS the success condition, not decoration.
-                val uploaded = remoteSize(fs, partial)
-                if (uploaded != size) {
-                    throw UploadException(
-                        "Upload verification failed: the server has $uploaded bytes " +
-                            "but the backup is $size bytes."
-                    )
-                }
-                throwIfUploadCancelled(isCancelled)
-                rpc(
-                    "operations/movefile",
-                    mapOf(
-                        "srcFs" to fs, "srcRemote" to partial,
-                        "dstFs" to fs, "dstRemote" to final,
-                    ),
-                )
-                jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
-                jobToken = null
-                onProgress?.invoke(Progress(size, size))
-                AppLogger.info(
-                    TAG,
-                    "[Rclone] uploaded $name ($size bytes, verified) -> ${remote.name}, attempt $attempt"
-                )
-                return
-            } catch (e: Exception) {
-                lastError = e
-                if (asyncRefused) {
-                    jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
-                    throw e
-                }
-                // Stop the job and WAIT for it before deleting what it writes:
-                // deleting the scratch object under a still-running transfer
-                // either fails or, worse, is recreated by the transfer's next
-                // chunk. RcloneJob guarantees the job is finished on every
-                // return path; this repeats the stop for the failure paths that
-                // never reached it (a refused async request, a size check).
-                var unconfirmedJobId = (e as? JobUnconfirmedException)?.jobId
-                if (jobId >= 0 && unconfirmedJobId == null) {
-                    val stopped = runCatching {
-                        RcloneJob.stopAndAwait(
-                            jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep,
-                        )
+        val jobToken = try {
+            UnconfirmedUploadJobRegistry.reserve(
+                fs = fs,
+                backend = remote.backend,
+                path = partial,
+                isFinished = { previousJobId ->
+                    runCatching {
+                        rpc("job/status", mapOf("jobid" to previousJobId)).optBoolean("finished")
                     }.getOrDefault(false)
-                    if (!stopped) unconfirmedJobId = jobId
-                    else jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
-                }
-                if (unconfirmedJobId != null) {
-                    jobToken?.let {
-                        UnconfirmedUploadJobRegistry.markUnconfirmed(fs, partial, it, unconfirmedJobId)
-                    }
-                    // [Wave 3.1] The transfer may still be writing. Keep the
-                    // scratch object AND keep the job id visible: no later
-                    // cleanup failure is allowed to replace this message.
-                    if (e is JobUnconfirmedException) throw e
-                    throw unconfirmedJob(unconfirmedJobId, "upload", remote, partial, e)
-                }
-                if (jobId < 0 && jobToken != null) {
-                    // The RPC failed before returning a job id. Its outcome is
-                    // ambiguous, so retain the path for this process rather
-                    // than risk deleting a file a newly-started job may own.
-                    UnconfirmedUploadJobRegistry.markUnconfirmed(fs, partial, jobToken, null)
-                    throw e
-                }
-                jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
-                // A failed or unverified transfer must not leave the scratch
-                // object behind — a later attempt overwrites it anyway, but a
-                // permanent failure shouldn't strand junk on the server. A
-                // cleanup failure is logged and swallowed: it must not replace
-                // the transfer error the caller reports.
-                runCatching {
-                    rpc("operations/deletefile", mapOf("fs" to fs, "remote" to partial))
-                }.onFailure {
-                    AppLogger.warning(TAG, "[Rclone] couldn't remove '$partial': ${it.message}")
-                }
-                AppLogger.warning(
-                    TAG,
-                    "[Rclone] upload attempt $attempt to '${remote.name}' failed: ${e.message}"
+                },
+            )
+        } catch (owned: UnconfirmedUploadJobRegistry.PathAlreadyOwnedException) {
+            val job = owned.jobId?.let { " (rclone job $it)" } ?: ""
+            if (owned.unconfirmed && owned.jobId != null) {
+                throw JobUnconfirmedException(
+                    owned.jobId,
+                    "Cannot start upload to '$partial': the path is still protected by " +
+                        "unconfirmed rclone job ${owned.jobId}. No new copy was started and " +
+                        "the existing partial was left untouched.",
+                    owned,
                 )
-                throwIfUploadCancelled(isCancelled)
+            }
+            val reason = if (owned.unconfirmed) "an unresolved upload" else "an active upload$job"
+            throw UploadException(
+                "Cannot start upload to '$partial': the path is still owned by $reason. " +
+                    "No new copy was started and the existing partial was left untouched."
+            )
+        }
+
+        // Kept only when the running job could not be confirmed stopped. All
+        // other exits release the reservation in finally, including failures.
+        var keepReservation = false
+        try {
+            sweepAbandonedPartials(remote, keeping = partial)
+
+            var lastError: Exception? = null
+            for (attempt in 1..2) {
+                if (isCancelled()) throw CancelledException()
+                // A per-attempt group scopes the byte counter to this transfer, so
+                // progress is not skewed by anything else the process is moving.
+                val group = "backup-${java.util.UUID.randomUUID()}"
+                var jobId = -1
+                var asyncRefused = false
+                try {
+                    // call. A blocking `operations/copyfile` owns its thread inside
+                    // Go until the last byte lands, so Cancel could only be
+                    // observed after the transfer it was meant to stop — the exact
+                    // failure the download path already fixed. With a job id,
+                    // `job/stop` aborts the upload immediately, and RcloneJob.await
+                    // waits for the job to actually finish before this method
+                    // touches the scratch object.
+                    jobId = startCopyJob(packageFile, fs, partial, group)
+                    if (jobId < 0) {
+                        // [Wave 3.1] No silent fallback to a blocking copy. A
+                        // blocking `operations/copyfile` owns its thread inside Go,
+                        // so Cancel is only observed after the last byte lands: the
+                        // upload would LOOK cancellable while it kept running for
+                        // hundreds of megabytes. Refusing outright is the honest
+                        // answer, and it cannot strand a transfer nobody can stop.
+                        //
+                        // Retrying cannot help either: the request was understood
+                        // and declined, so the second attempt would be declined
+                        // identically. Nothing was uploaded, so there is nothing to
+                        // clean up.
+                        asyncRefused = true
+                        throw UploadException(
+                            "The server did not accept the upload as a background job, " +
+                            "so it cannot be cancelled safely. Nothing was uploaded."
+                        )
+                    }
+                    UnconfirmedUploadJobRegistry.attach(fs, remote.backend, partial, jobToken, jobId)
+                    val outcome = RcloneJob.await(
+                        jobId = jobId,
+                        group = group,
+                        isCancelled = isCancelled,
+                        rpc = rpc,
+                        totalBytes = size,
+                        timeoutMs = JOB_TIMEOUT_MS,
+                        stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
+                        onProgress = { moved, total, speed ->
+                            onProgress?.invoke(progressOf(moved, total, speed))
+                        },
+                        pollIntervalMs = POLL_INTERVAL_MS,
+                        now = clock,
+                        sleep = sleep,
+                    )
+                    // Order matters: an unconfirmed job outranks cancellation and
+                    // timeout, because in all three cases the transfer may still be
+                    // writing and the scratch object is not ours to delete.
+                    if (outcome.unconfirmed) throw unconfirmedJob(jobId, "upload", remote, partial)
+                    if (outcome.cancelled) throw CancelledException()
+                    if (outcome.timedOut) {
+                        throw UploadException(
+                            "Upload to '${remote.name}' stopped responding and was cancelled."
+                        )
+                    }
+                    outcome.error?.let { throw UploadException(it) }
+
+                    throwIfUploadCancelled(isCancelled)
+                    // The size check IS the success condition, not decoration.
+                    val uploaded = remoteSize(fs, partial)
+                    if (uploaded != size) {
+                        throw UploadException(
+                            "Upload verification failed: the server has $uploaded bytes " +
+                                "but the backup is $size bytes."
+                        )
+                    }
+                    throwIfUploadCancelled(isCancelled)
+                    rpc(
+                        "operations/movefile",
+                        mapOf(
+                            "srcFs" to fs, "srcRemote" to partial,
+                            "dstFs" to fs, "dstRemote" to final,
+                        ),
+                    )
+                    onProgress?.invoke(Progress(size, size))
+                    AppLogger.info(
+                        TAG,
+                        "[Rclone] uploaded $name ($size bytes, verified) -> ${remote.name}, attempt $attempt"
+                    )
+                    return
+                } catch (e: Exception) {
+                    lastError = e
+                    if (asyncRefused) throw e
+                    // Stop the job and WAIT for it before deleting what it writes:
+                    // deleting the scratch object under a still-running transfer
+                    // either fails or, worse, is recreated by the transfer's next
+                    // chunk. RcloneJob guarantees the job is finished on every
+                    // return path; this repeats the stop for the failure paths that
+                    // never reached it (for example a failed size check).
+                    var unconfirmedJobId = (e as? JobUnconfirmedException)?.jobId
+                    if (jobId >= 0 && unconfirmedJobId == null) {
+                        val stopped = runCatching {
+                            RcloneJob.stopAndAwait(
+                                jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep,
+                            )
+                        }.getOrDefault(false)
+                        if (!stopped) unconfirmedJobId = jobId
+                    }
+                    if (unconfirmedJobId != null) {
+                        UnconfirmedUploadJobRegistry.markUnconfirmed(
+                            fs, remote.backend, partial, jobToken, unconfirmedJobId,
+                        )
+                        keepReservation = true
+                        // [Wave 3.1] The transfer may still be writing. Keep the
+                        // scratch object AND keep the job id visible: no later
+                        // cleanup failure is allowed to replace this message.
+                        if (e is JobUnconfirmedException) throw e
+                        throw unconfirmedJob(unconfirmedJobId, "upload", remote, partial, e)
+                    }
+                    if (jobId < 0) {
+                        // The RPC failed before returning a job id. Its outcome is
+                        // ambiguous, so retain the path rather than risk deleting
+                        // a file a newly-started job may own.
+                        UnconfirmedUploadJobRegistry.markUnconfirmed(
+                            fs, remote.backend, partial, jobToken, null,
+                        )
+                        keepReservation = true
+                        throw e
+                    }
+                    // A failed or unverified transfer must not leave the scratch
+                    // object behind. A cleanup failure must not replace the error.
+                    runCatching {
+                        rpc("operations/deletefile", mapOf("fs" to fs, "remote" to partial))
+                    }.onFailure {
+                        AppLogger.warning(TAG, "[Rclone] couldn't remove '$partial': ${it.message}")
+                    }
+                    AppLogger.warning(
+                        TAG,
+                        "[Rclone] upload attempt $attempt to '${remote.name}' failed: ${e.message}"
+                    )
+                    throwIfUploadCancelled(isCancelled)
+                }
+            }
+            throw UploadException(lastError?.message ?: "The remote rejected the upload.")
+        } finally {
+            if (!keepReservation) {
+                UnconfirmedUploadJobRegistry.finish(fs, remote.backend, partial, jobToken)
             }
         }
-        throw UploadException(lastError?.message ?: "The remote rejected the upload.")
     }
 
     /** Start `operations/copyfile` as a job; -1 when rclone refuses to queue it. */
@@ -426,10 +498,13 @@ class RcloneChunkedUpload(
             val name = e.optString("Name")
             if (!name.endsWith(".$PARTIAL_SUFFIX")) continue
             val path = remote.join(name)
-            if (path == keeping) continue // this run reuses its own
+            if (UnconfirmedUploadJobRegistry.samePath(fs, remote.backend, path, keeping)) {
+                continue // this run reuses its own, including slash-equivalent forms
+            }
             runCatching {
                 UnconfirmedUploadJobRegistry.deleteIfUnowned(
                     fs = fs,
+                    backend = remote.backend,
                     path = path,
                     isFinished = { jobId ->
                         runCatching {
