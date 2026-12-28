@@ -249,6 +249,7 @@ class RcloneTransferLifecycleTest {
         assertTrue("the stall budget must report a timeout", outcome.timedOut)
         assertTrue("the job must be stopped", stops >= 1)
         assertFalse(outcome.finished)
+        assertTrue("a stop rclone never acknowledges must be flagged", outcome.unconfirmed)
     }
 
     /**

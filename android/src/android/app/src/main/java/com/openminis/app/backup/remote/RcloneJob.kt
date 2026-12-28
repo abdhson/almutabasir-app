@@ -22,7 +22,8 @@ import org.json.JSONObject
  *    job is still running: if it exits through an exception (a progress
  *    callback that throws, a cancelled coroutine) the `finally` requests the
  *    stop and polls until rclone reports the job finished. Callers may delete
- *    their scratch files immediately afterwards.
+ *    their scratch files only once that confirmation arrived — point 4 is the
+ *    case where it did not.
  * 2. **Waiting is bounded.** A job that never reports `finished` — a dead
  *    backend, a wedged connection, a status call that keeps failing — would
  *    otherwise hang the restore forever. Two budgets apply: a total one, and a
@@ -30,6 +31,12 @@ import org.json.JSONObject
  *    gives the job a short grace period to acknowledge.
  * 3. **Cancel wins over progress.** Once [isCancelled] turns true the job is
  *    stopped on that same poll, not after the next one.
+ * 4. **A stop that is never acknowledged is a FAILURE, not a completion.**
+ *    `job/stop` only asks; rclone confirms through `finished=true`. If the
+ *    grace period runs out without that confirmation the job may still be
+ *    writing, so [Outcome.unconfirmed] is set and every caller must treat the
+ *    scratch file as in use — deleting it then either fails or, worse, is
+ *    recreated by the transfer's next chunk.
  */
 internal object RcloneJob {
 
@@ -50,7 +57,15 @@ internal object RcloneJob {
         val cancelled: Boolean = false,
         val error: String? = null,
         val timedOut: Boolean = false,
+        /** True only when rclone itself reported `finished=true`. */
         val finished: Boolean = false,
+        /**
+         * True when rclone never confirmed the job ended, even after
+         * `job/stop` and the grace period. The job may still be writing its
+         * destination: the caller must NOT delete any file it was writing, and
+         * must surface a failure instead of reporting a clean stop.
+         */
+        val unconfirmed: Boolean = false,
     )
 
     /**
@@ -83,6 +98,7 @@ internal object RcloneJob {
         var cancelled = false
         var stopAt: Long? = null
         var finished = false
+        var unconfirmed = false
         var error: String? = null
         var timedOut = false
 
@@ -147,7 +163,19 @@ internal object RcloneJob {
         } finally {
             if (!finished) {
                 requestStop()
-                awaitFinished(jobId, rpc, now, sleep, pollIntervalMs, stopGraceMs)
+                if (awaitFinished(jobId, rpc, now, sleep, pollIntervalMs, stopGraceMs)) {
+                    finished = true
+                } else {
+                    // Never claim a stop we cannot prove. The caller still owns
+                    // a job id whose transfer may be running, and the file it
+                    // writes is not the caller's to delete.
+                    unconfirmed = true
+                    AppLogger.error(
+                        TAG,
+                        "[Rclone] job $jobId did not report finished after job/stop; " +
+                            "the transfer may still be running",
+                    )
+                }
             }
         }
 
@@ -158,6 +186,7 @@ internal object RcloneJob {
             error = error,
             timedOut = timedOut,
             finished = finished,
+            unconfirmed = unconfirmed,
         )
     }
 
@@ -166,6 +195,9 @@ internal object RcloneJob {
      *
      * Used by callers that hold a job id outside [await] — the cleanup path
      * must not delete a file a live transfer is still writing.
+     *
+     * @return true ONLY when rclone reported `finished=true`. False means the
+     *   job is still unconfirmed: keep whatever it writes and report the id.
      */
     fun stopAndAwait(
         jobId: Int,
@@ -176,6 +208,7 @@ internal object RcloneJob {
         sleep: (Long) -> Unit = { Thread.sleep(it) },
     ): Boolean {
         runCatching { rpc("job/stop", mapOf("jobid" to jobId)) }
+            .onFailure { AppLogger.warning(TAG, "[Rclone] job/stop $jobId failed: ${it.message}") }
         return awaitFinished(jobId, rpc, now, sleep, pollIntervalMs, stopGraceMs)
     }
 

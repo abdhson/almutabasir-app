@@ -99,6 +99,25 @@ class RcloneChunkedUpload(
     class UploadException(message: String) : Exception(message)
     class CancelledException : Exception("Upload cancelled.")
 
+    /**
+     * rclone never confirmed that a transfer job ended.
+     *
+     * `job/stop` is a request, not a guarantee: rclone acknowledges through
+     * `finished=true` on `job/status`. When the grace period expires without
+     * that acknowledgement the job may still be writing, so the scratch file is
+     * deliberately LEFT in place and this failure carries the job id. Deleting
+     * the file here is how a cancelled multi-gigabyte upload ends up half
+     * deleted and half re-created by the transfer's next chunk.
+     *
+     * It is not a [CancelledException]: "cancelled" reads as "nothing happened",
+     * and something may still be happening.
+     */
+    class JobUnconfirmedException(
+        val jobId: Int,
+        message: String,
+        cause: Throwable? = null,
+    ) : Exception(message, cause)
+
     // MARK: - Upload
 
     /**
@@ -143,6 +162,7 @@ class RcloneChunkedUpload(
             // progress is not skewed by anything else the process is moving.
             val group = "backup-${java.util.UUID.randomUUID()}"
             var jobId = -1
+            var asyncRefused = false
             try {
                 // [Wave 3] The copy runs as an ASYNC rclone job, not a blocking
                 // call. A blocking `operations/copyfile` owns its thread inside
@@ -154,44 +174,49 @@ class RcloneChunkedUpload(
                 // touches the scratch object.
                 jobId = startCopyJob(packageFile, fs, partial, group)
                 if (jobId < 0) {
-                    // The async request itself was refused. A blocking copy
-                    // still uploads (it just cannot be cancelled mid-flight),
-                    // which beats silently doing nothing.
-                    AppLogger.error(TAG, "[Rclone] copyfile returned no jobid; falling back to blocking copy")
-                    rpc(
-                        "operations/copyfile",
-                        mapOf(
-                            "srcFs" to (packageFile.parentFile?.absolutePath ?: ""),
-                            "srcRemote" to name,
-                            "dstFs" to fs,
-                            "dstRemote" to partial,
-                        ),
+                    // [Wave 3.1] No silent fallback to a blocking copy. A
+                    // blocking `operations/copyfile` owns its thread inside Go,
+                    // so Cancel is only observed after the last byte lands: the
+                    // upload would LOOK cancellable while it kept running for
+                    // hundreds of megabytes. Refusing outright is the honest
+                    // answer, and it cannot strand a transfer nobody can stop.
+                    //
+                    // Retrying cannot help either: the request was understood
+                    // and declined, so the second attempt would be declined
+                    // identically. Nothing was uploaded, so there is nothing to
+                    // clean up.
+                    asyncRefused = true
+                    throw UploadException(
+                        "The server did not accept the upload as a background job, " +
+                            "so it cannot be cancelled safely. Nothing was uploaded."
                     )
-                    throwIfUploadCancelled(isCancelled)
-                } else {
-                    val outcome = RcloneJob.await(
-                        jobId = jobId,
-                        group = group,
-                        isCancelled = isCancelled,
-                        rpc = rpc,
-                        totalBytes = size,
-                        timeoutMs = JOB_TIMEOUT_MS,
-                        stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
-                        onProgress = { moved, total, speed ->
-                            onProgress?.invoke(progressOf(moved, total, speed))
-                        },
-                        pollIntervalMs = POLL_INTERVAL_MS,
-                        now = clock,
-                        sleep = sleep,
-                    )
-                    if (outcome.cancelled) throw CancelledException()
-                    if (outcome.timedOut) {
-                        throw UploadException(
-                            "Upload to '${remote.name}' stopped responding and was cancelled."
-                        )
-                    }
-                    outcome.error?.let { throw UploadException(it) }
                 }
+                val outcome = RcloneJob.await(
+                    jobId = jobId,
+                    group = group,
+                    isCancelled = isCancelled,
+                    rpc = rpc,
+                    totalBytes = size,
+                    timeoutMs = JOB_TIMEOUT_MS,
+                    stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
+                    onProgress = { moved, total, speed ->
+                        onProgress?.invoke(progressOf(moved, total, speed))
+                    },
+                    pollIntervalMs = POLL_INTERVAL_MS,
+                    now = clock,
+                    sleep = sleep,
+                )
+                // Order matters: an unconfirmed job outranks cancellation and
+                // timeout, because in all three cases the transfer may still be
+                // writing and the scratch object is not ours to delete.
+                if (outcome.unconfirmed) throw unconfirmedJob(jobId, "upload", remote, partial)
+                if (outcome.cancelled) throw CancelledException()
+                if (outcome.timedOut) {
+                    throw UploadException(
+                        "Upload to '${remote.name}' stopped responding and was cancelled."
+                    )
+                }
+                outcome.error?.let { throw UploadException(it) }
 
                 throwIfUploadCancelled(isCancelled)
                 // The size check IS the success condition, not decoration.
@@ -218,14 +243,28 @@ class RcloneChunkedUpload(
                 return
             } catch (e: Exception) {
                 lastError = e
+                if (asyncRefused) throw e
                 // Stop the job and WAIT for it before deleting what it writes:
                 // deleting the scratch object under a still-running transfer
                 // either fails or, worse, is recreated by the transfer's next
                 // chunk. RcloneJob guarantees the job is finished on every
                 // return path; this repeats the stop for the failure paths that
                 // never reached it (a refused async request, a size check).
-                if (jobId >= 0) {
-                    runCatching { RcloneJob.stopAndAwait(jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep) }
+                var unconfirmedJobId = (e as? JobUnconfirmedException)?.jobId
+                if (jobId >= 0 && unconfirmedJobId == null) {
+                    val stopped = runCatching {
+                        RcloneJob.stopAndAwait(
+                            jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep,
+                        )
+                    }.getOrDefault(false)
+                    if (!stopped) unconfirmedJobId = jobId
+                }
+                if (unconfirmedJobId != null) {
+                    // [Wave 3.1] The transfer may still be writing. Keep the
+                    // scratch object AND keep the job id visible: no later
+                    // cleanup failure is allowed to replace this message.
+                    if (e is JobUnconfirmedException) throw e
+                    throw unconfirmedJob(unconfirmedJobId, "upload", remote, partial, e)
                 }
                 // A failed or unverified transfer must not leave the scratch
                 // object behind — a later attempt overwrites it anyway, but a
@@ -539,19 +578,13 @@ class RcloneChunkedUpload(
         )
         val jobId = started.optInt("jobid", -1)
         if (jobId < 0) {
-            // The async request itself was refused. Fall back rather than
-            // silently doing nothing — better a download that cannot be
-            // cancelled than no download at all.
-            AppLogger.error(TAG, "[Rclone] copyfile returned no jobid; falling back to blocking copy")
-            rpc(
-                "operations/copyfile",
-                mapOf(
-                    "srcFs" to fs, "srcRemote" to pkg.key,
-                    "dstFs" to dstFs, "dstRemote" to destination.name,
-                ),
+            // [Wave 3.1] Same rule as the upload path: a blocking download
+            // cannot be cancelled, so Cancel would be ignored until the last
+            // byte. Fail with a clear reason instead of silently starting one.
+            throw UploadException(
+                "The server did not accept the download as a background job, " +
+                    "so it cannot be cancelled safely. Nothing was downloaded."
             )
-            verifyDownload(pkg, destination, onProgress)
-            return
         }
 
         try {
@@ -570,6 +603,11 @@ class RcloneChunkedUpload(
                 now = clock,
                 sleep = sleep,
             )
+            // Checked before cancellation/timeout for the same reason as the
+            // upload: an unconfirmed job may still be writing the file.
+            if (outcome.unconfirmed) {
+                throw unconfirmedJob(jobId, "download", remote, destination.name)
+            }
             if (outcome.cancelled) throw CancelledException()
             if (outcome.timedOut) {
                 throw UploadException(
@@ -584,10 +622,47 @@ class RcloneChunkedUpload(
             // throws. Only then is the local partial file safe to delete, and
             // a cancelled or failed download must leave nothing behind for the
             // restore step to mistake for a package.
-            runCatching { RcloneJob.stopAndAwait(jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep) }
+            if (e is JobUnconfirmedException) throw e
+            val stopped = runCatching {
+                RcloneJob.stopAndAwait(jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep)
+            }.getOrDefault(false)
+            if (!stopped) {
+                // The transfer may still be writing the local file: keep it and
+                // report the job id rather than deleting a file in use.
+                throw unconfirmedJob(jobId, "download", remote, destination.name, e)
+            }
             destination.delete()
             throw e
         }
+    }
+
+    /**
+     * The failure for a job rclone never confirmed stopped.
+     *
+     * [cause] is kept so the transfer's own reason is not lost, and the job id
+     * is in the message so a report names the transfer that may still run.
+     * Nothing here deletes [scratch]: that is the whole point.
+     */
+    private fun unconfirmedJob(
+        jobId: Int,
+        action: String,
+        remote: RcloneRemoteStore.Remote,
+        scratch: String,
+        cause: Throwable? = null,
+    ): JobUnconfirmedException {
+        AppLogger.error(
+            TAG,
+            "[Rclone] $action job $jobId never reported finished; keeping '$scratch' " +
+                "on '${remote.name}'",
+        )
+        val reason = cause?.message?.takeIf { it.isNotBlank() }?.let { " Last error: $it" } ?: ""
+        return JobUnconfirmedException(
+            jobId,
+            "The $action with '${remote.name}' could not be confirmed stopped " +
+                "(rclone job $jobId never reported finished). The file it was writing was " +
+                "left in place because the transfer may still be running.$reason",
+            cause,
+        )
     }
 
     /**
