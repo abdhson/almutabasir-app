@@ -250,6 +250,76 @@ class RcloneUnconfirmedJobTest {
     }
 
     /**
+     * An earlier uploader instance can leave a live rclone job behind. A fresh
+     * uploader's housekeeping must keep that job's path while still reclaiming
+     * unrelated old partials.
+     */
+    @Test
+    fun `sweep preserves a registered unconfirmed partial and deletes an unrelated stale one`() {
+        val clock = FakeClock()
+        val testRemote = remote.copy(path = "wave32-${dir.name}")
+        val packageA = File(dir, "A.minisbak").apply { writeBytes(ByteArray(32)) }
+        val packageB = File(dir, "B.minisbak").apply { writeBytes(ByteArray(32)) }
+        val aPartial = testRemote.join("${packageA.name}.${RcloneChunkedUpload.PARTIAL_SUFFIX}")
+        val stalePartial = testRemote.join("old.minisbak.${RcloneChunkedUpload.PARTIAL_SUFFIX}")
+        val deleted = mutableListOf<String>()
+        var listings = 0
+
+        val rpc: (String, Map<String, Any?>) -> JSONObject = { method, params ->
+            when (method) {
+                "operations/list" -> {
+                    listings++
+                    val entries = if (listings == 1) {
+                        JSONArray()
+                    } else {
+                        JSONArray()
+                            .put(JSONObject().put("Name", "${packageA.name}.${RcloneChunkedUpload.PARTIAL_SUFFIX}").put("Size", 32))
+                            .put(JSONObject().put("Name", "old.minisbak.${RcloneChunkedUpload.PARTIAL_SUFFIX}").put("Size", 8))
+                    }
+                    JSONObject().put("list", entries)
+                }
+                "operations/copyfile" -> {
+                    val id = when (params["dstRemote"]) {
+                        aPartial -> 31
+                        testRemote.join("${packageB.name}.${RcloneChunkedUpload.PARTIAL_SUFFIX}") -> 32
+                        else -> throw AssertionError("unexpected remote path: ${params["dstRemote"]}")
+                    }
+                    JSONObject().put("jobid", id)
+                }
+                "job/status" -> {
+                    val id = (params["jobid"] as Number).toInt()
+                    JSONObject().put("finished", id == 32)
+                }
+                "job/stop" -> JSONObject()
+                "core/stats" -> JSONObject().put("bytes", 0L)
+                "operations/deletefile" -> {
+                    deleted += params["remote"].toString()
+                    JSONObject()
+                }
+                "operations/stat" -> JSONObject().put(
+                    "item", JSONObject().put("Size", packageB.length()),
+                )
+                "operations/movefile" -> JSONObject()
+                else -> JSONObject()
+            }
+        }
+
+        try {
+            uploader(clock, rpc).upload(packageA, testRemote)
+            fail("upload A must fail while its rclone job is unconfirmed")
+        } catch (e: RcloneChunkedUpload.JobUnconfirmedException) {
+            assertEquals(31, e.jobId)
+        }
+
+        // This is a new RcloneChunkedUpload instance; the process-wide registry
+        // must still protect A while B sweeps the remote.
+        uploader(clock, rpc).upload(packageB, testRemote)
+
+        assertFalse("A.partial must survive while job 31 is unconfirmed", deleted.contains(aPartial))
+        assertTrue("an unrelated old partial should still be reclaimed", deleted.contains(stalePartial))
+    }
+
+    /**
      * The waiter's own contract: "the grace period expired" is not "finished".
      */
     @Test

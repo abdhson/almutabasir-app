@@ -8,6 +8,78 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Tracks upload paths owned by rclone jobs across [RcloneChunkedUpload] instances.
+ *
+ * The registry intentionally lives for the Android process lifetime: librclone
+ * and its jobs are embedded in that process, so process death also ends those
+ * jobs. On a later launch, old `.partial` objects are therefore treated as
+ * abandoned; persisting job IDs across launches would be unsafe because rclone
+ * may reuse them and cannot report the state of a job from a dead runtime.
+ */
+internal object UnconfirmedUploadJobRegistry {
+    private data class RemotePath(val fs: String, val path: String)
+    private data class JobRecord(var jobId: Int? = null, var unconfirmed: Boolean = false)
+
+    private val lock = Any()
+    private val nextToken = AtomicLong()
+    private val jobs = mutableMapOf<RemotePath, MutableMap<Long, JobRecord>>()
+
+    /** Reserve a path before starting rclone, closing the sweep/start race. */
+    fun reserve(fs: String, path: String): Long = synchronized(lock) {
+        val token = nextToken.incrementAndGet()
+        jobs.getOrPut(RemotePath(fs, path)) { linkedMapOf() }[token] = JobRecord()
+        token
+    }
+
+    fun attach(fs: String, path: String, token: Long, jobId: Int) = synchronized(lock) {
+        jobs[RemotePath(fs, path)]?.get(token)?.jobId = jobId
+    }
+
+    fun markUnconfirmed(fs: String, path: String, token: Long, jobId: Int?) = synchronized(lock) {
+        val records = jobs.getOrPut(RemotePath(fs, path)) { linkedMapOf() }
+        val record = records.getOrPut(token) { JobRecord() }
+        record.jobId = jobId
+        record.unconfirmed = true
+    }
+
+    fun finish(fs: String, path: String, token: Long) = synchronized(lock) {
+        val key = RemotePath(fs, path)
+        jobs[key]?.let { records ->
+            records.remove(token)
+            if (records.isEmpty()) jobs.remove(key)
+        }
+    }
+
+    /**
+     * Delete only when no active record remains. An unconfirmed record is
+     * released only by a fresh `job/status` response with `finished=true`.
+     * The status checks and deletion share the registry lock with registration,
+     * so another uploader cannot register the path between the check and delete.
+     */
+    fun deleteIfUnowned(
+        fs: String,
+        path: String,
+        isFinished: (Int) -> Boolean,
+        delete: () -> Unit,
+    ): Boolean = synchronized(lock) {
+        val key = RemotePath(fs, path)
+        jobs[key]?.let { records ->
+            val iterator = records.iterator()
+            while (iterator.hasNext()) {
+                val record = iterator.next().value
+                val jobId = record.jobId
+                if (record.unconfirmed && jobId != null && isFinished(jobId)) iterator.remove()
+            }
+            if (records.isEmpty()) jobs.remove(key)
+        }
+        if (jobs.containsKey(key)) return@synchronized false
+        delete()
+        true
+    }
+}
 
 /**
  * Uploads a backup package to an rclone remote as ONE file, and reads packages
@@ -162,6 +234,7 @@ class RcloneChunkedUpload(
             // progress is not skewed by anything else the process is moving.
             val group = "backup-${java.util.UUID.randomUUID()}"
             var jobId = -1
+            var jobToken: Long? = null
             var asyncRefused = false
             try {
                 // [Wave 3] The copy runs as an ASYNC rclone job, not a blocking
@@ -172,8 +245,11 @@ class RcloneChunkedUpload(
                 // `job/stop` aborts the upload immediately, and RcloneJob.await
                 // waits for the job to actually finish before this method
                 // touches the scratch object.
+                jobToken = UnconfirmedUploadJobRegistry.reserve(fs, partial)
                 jobId = startCopyJob(packageFile, fs, partial, group)
                 if (jobId < 0) {
+                    jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
+                    jobToken = null
                     // [Wave 3.1] No silent fallback to a blocking copy. A
                     // blocking `operations/copyfile` owns its thread inside Go,
                     // so Cancel is only observed after the last byte lands: the
@@ -191,6 +267,7 @@ class RcloneChunkedUpload(
                             "so it cannot be cancelled safely. Nothing was uploaded."
                     )
                 }
+                jobToken?.let { UnconfirmedUploadJobRegistry.attach(fs, partial, it, jobId) }
                 val outcome = RcloneJob.await(
                     jobId = jobId,
                     group = group,
@@ -235,6 +312,8 @@ class RcloneChunkedUpload(
                         "dstFs" to fs, "dstRemote" to final,
                     ),
                 )
+                jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
+                jobToken = null
                 onProgress?.invoke(Progress(size, size))
                 AppLogger.info(
                     TAG,
@@ -243,7 +322,10 @@ class RcloneChunkedUpload(
                 return
             } catch (e: Exception) {
                 lastError = e
-                if (asyncRefused) throw e
+                if (asyncRefused) {
+                    jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
+                    throw e
+                }
                 // Stop the job and WAIT for it before deleting what it writes:
                 // deleting the scratch object under a still-running transfer
                 // either fails or, worse, is recreated by the transfer's next
@@ -258,14 +340,26 @@ class RcloneChunkedUpload(
                         )
                     }.getOrDefault(false)
                     if (!stopped) unconfirmedJobId = jobId
+                    else jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
                 }
                 if (unconfirmedJobId != null) {
+                    jobToken?.let {
+                        UnconfirmedUploadJobRegistry.markUnconfirmed(fs, partial, it, unconfirmedJobId)
+                    }
                     // [Wave 3.1] The transfer may still be writing. Keep the
                     // scratch object AND keep the job id visible: no later
                     // cleanup failure is allowed to replace this message.
                     if (e is JobUnconfirmedException) throw e
                     throw unconfirmedJob(unconfirmedJobId, "upload", remote, partial, e)
                 }
+                if (jobId < 0 && jobToken != null) {
+                    // The RPC failed before returning a job id. Its outcome is
+                    // ambiguous, so retain the path for this process rather
+                    // than risk deleting a file a newly-started job may own.
+                    UnconfirmedUploadJobRegistry.markUnconfirmed(fs, partial, jobToken, null)
+                    throw e
+                }
+                jobToken?.let { UnconfirmedUploadJobRegistry.finish(fs, partial, it) }
                 // A failed or unverified transfer must not leave the scratch
                 // object behind — a later attempt overwrites it anyway, but a
                 // permanent failure shouldn't strand junk on the server. A
@@ -333,10 +427,23 @@ class RcloneChunkedUpload(
             if (!name.endsWith(".$PARTIAL_SUFFIX")) continue
             val path = remote.join(name)
             if (path == keeping) continue // this run reuses its own
-            bytes += e.optLong("Size")
             runCatching {
-                rpc("operations/deletefile", mapOf("fs" to fs, "remote" to path))
-            }.onSuccess { removed++ }
+                UnconfirmedUploadJobRegistry.deleteIfUnowned(
+                    fs = fs,
+                    path = path,
+                    isFinished = { jobId ->
+                        runCatching {
+                            rpc("job/status", mapOf("jobid" to jobId)).optBoolean("finished")
+                        }.getOrDefault(false)
+                    },
+                    delete = { rpc("operations/deletefile", mapOf("fs" to fs, "remote" to path)) },
+                )
+            }.onSuccess { deleted ->
+                if (deleted) {
+                    removed++
+                    bytes += e.optLong("Size")
+                }
+            }
         }
         if (removed > 0) {
             AppLogger.info(
