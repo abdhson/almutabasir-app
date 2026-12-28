@@ -169,3 +169,12 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-066 | Medium | confirmed | BrowserTabPool.kt:582-611 | 60-second withTimeoutOrNull wraps both lock acquisition and the page action, so it can cancel a slow action despite the comment promising only lock-wait timeout | PENDING |
 | F-067 | Low | confirmed | BrowserTabPool.kt:304-330,499-503 | concurrent non-atomic StateFlow read-modify-write can lose download-list updates | PENDING |
 | F-068 | Low | confirmed | BrowserTabPool.kt:98-110,541-571,866-880,1075-1092 | tabLocks retains per-tab mutexes after tab close/eviction and grows with historical tab IDs | PENDING |
+
+
+## Findings added by batch-17
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-069 | High | confirmed | PhotosOffloadHandler.kt:633-655,686-719 | Photos import opens a guest-supplied host path as the app UID and copies the file into MediaStore without sandbox containment | PENDING |
+| F-070 | High | confirmed | NativeOffload.kt:252-285; OffloadGate.kt:40-50; PhotosOffloadHandler.kt:526-541 | untrusted MINIS_CHAT_SESSION_ID env is used as an authorization session key and export-path component without binding/containment | PENDING |
+| F-071 | Medium | potential | SessionsOffloadHandler.kt:41-81,152-217 | sessions CLI exposes list/search/transcripts across session IDs without permission gate; intended cross-session access remains a product-policy question | PENDING |

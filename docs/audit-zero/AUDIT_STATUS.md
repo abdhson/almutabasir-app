@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-16: `ad6db9e85e7216d3a7b62aafe23297ef6fdd9636` (branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-16 complete; batch-17..batch-20 pending**
-- Tracked files: **4150** (includes batch-16 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-17 complete; batch-18..batch-20 pending**
+- Tracked files: **4151** (includes batch-17 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3861**
-- Text lines in ledger: **2215448**
+- Text files in ledger: **3862**
+- Text lines in ledger: **2215669**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -48,11 +48,11 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **95 / 830** |
+| P0 | Android production + build | **104 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
-| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **12 / 1438** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **13 / 1438** |
 | مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
 
 أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
@@ -61,7 +61,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4150 paths accounted for, including batch-16 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4151 paths accounted for, including batch-17 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -81,7 +81,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 | batch-14 | complete | Offload gates, notification, model-use, contacts, device and location handlers reviewed; F-059..F-063; see batches/batch-14.md |
 | batch-15 | complete | ProviderDetailScreen and blob filename flow reviewed; F-064; see batches/batch-15.md |
 | batch-16 | complete | BrowserTabPool full-file review, Browser/WebView helpers; F-065..F-068; F-057 external reachability confirmed; see batches/batch-16.md |
-| batch-17 | pending | Offload handlers and session boundary review |
+| batch-17 | complete | Photos/Sessions/offload handlers reviewed; F-069..F-071; see batches/batch-17.md |
 | batch-18 | pending | Provider sync and remote-device task review |
 | batch-19 | pending | Provider image budgets and stream logging review |
 | batch-20 | pending | OAuth/MCP/crypto/services/share receivers review |
@@ -142,3 +142,20 @@ The project must not be described as 100% audited until `python3 docs/audit-zero
 - F-066 (Medium, confirmed): the 60-second timeout encloses the serialized page action as well as lock acquisition.
 - F-067/F-068 (Low, confirmed): download-list read-modify-write races; tab mutexes remain retained after close/eviction.
 - F-057 revalidation: `MainActivity` is exported and has BROWSABLE filters for `nanomuse` and `almutabasir`; classify external reachability as confirmed.
+
+
+## Batch-17 headline findings
+
+- F-069/F-070 (High, confirmed): host-path Photos import; environment-sourced session identity reused for permission scope and export path.
+- F-071 (Medium, potential): session CLI may expose transcripts across chats without an authorization gate; confirm intended product boundary.
+
+
+## Latest verifier result after batch-17
+
+```text
+Files Audited / Total = 116 / 3862 = 3.0%
+Lines Audited / Total = 59161 / 2215669 = 2.7%
+VERIFY FAILED: 5523 issue(s)
+```
+
+Structural-only verification passes; the remaining failures are `PENDING` ledger rows.
