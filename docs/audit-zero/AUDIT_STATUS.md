@@ -9,17 +9,17 @@
 - Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 complete; batch-04 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3846**
-- Text lines in ledger: **2212242**
+- Text files in ledger: **3847**
+- Text lines in ledger: **2212411**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
 ## Exact verifier result before deep batches
 
 ```text
-Files Audited / Total = 11 / 3846 = 0.3%
-Lines Audited / Total = 6556 / 2212208 = 0.3%
-VERIFY FAILED: 5651 issue(s)
+Files Audited / Total = 11 / 3847 = 0.3%
+Lines Audited / Total = 6726 / 2212411 = 0.3%
+VERIFY FAILED: 5652 issue(s)
 ```
 
 The remaining issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
