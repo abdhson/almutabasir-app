@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-16: `ad6db9e85e7216d3a7b62aafe23297ef6fdd9636` (branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-23 complete**
-- Tracked files: **4157** (includes batch-23 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-24 complete**
+- Tracked files: **4158** (includes batch-24 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3868**
-- Text lines in ledger: **2216655**
+- Text files in ledger: **3869**
+- Text lines in ledger: **2216924**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -48,7 +48,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **181 / 830** |
+| P0 | Android production + build | **189 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
@@ -61,7 +61,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4157 paths accounted for, including batch-23 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4158 paths accounted for, including batch-24 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -88,6 +88,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 | batch-21 | complete | ScheduledAgentRunner, scheduled task model, agent tool definitions, loop detectors, Bashism helpers, and OnDemandBash fully reviewed; no new findings; see batches/batch-21.md |
 | batch-22 | complete | RelayAddress, RelayRefusal, RelayRequestPolicy, and AllowanceSignal reviewed with callers; no new findings; see batches/batch-22.md |
 | batch-23 | complete | Agent-loop/provider persistence, thinking rules and soul-icon handling reviewed; F-086..F-089; see batches/batch-23.md |
+| batch-24 | complete | Media attachment paths and speech/VAD lifecycle reviewed; F-090..F-092; duplicate F-062/F-071 observations not re-numbered; see batches/batch-24.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -213,3 +214,20 @@ VERIFY FAILED: 5438 issue(s)
 ```
 
 Remaining verifier issues are `PENDING` ranges. Structural-only validation passes; this verification includes the staged batch-23 report.
+
+
+## Batch-24 headline findings
+
+- F-090 (Medium, confirmed): `MediaOffloadHandler` bounds media attachments to the shared `minis-sessions` root but does not bind the interpolated session ID to the current session, allowing cross-session attachment access.
+- F-091 (Medium, confirmed): manual stop cancels active VAD capture without delivering the current segment's terminal callback; the utterance may be lost and `FINISHING` may persist.
+- F-092 (Medium, confirmed): `VoiceCorrectionEngine` catches `Throwable`, converting cancellation into an ordinary error suggestion.
+
+## Latest verifier result after batch-24
+
+```text
+Files Audited / Total = 210 / 3869 = 5.4%
+Lines Audited / Total = 86177 / 2216924 = 3.9%
+VERIFY FAILED: 5429 issue(s)
+```
+
+The remaining verifier failures are `PENDING` review ranges. Structural-only validation passes with no gaps, overlaps, or missing paths.

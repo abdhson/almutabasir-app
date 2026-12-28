@@ -315,3 +315,110 @@ fun ProviderConfigSnapshot.toProviderConfig(jsonForBlobs: Json): ProviderConfig 
         }
         return hasEmojiPresentation(codePoints[0])
 ```
+
+
+## Findings added by batch-24
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-090 | Medium | confirmed | MediaOffloadHandler.kt:139-167; NativeOffload.kt:278-284; SandboxPaths.kt:42-54 | sessionId is interpolated into media attachment paths; containment checks only the shared minis-sessions root, allowing cross-session attachment access | PENDING |
+| F-091 | Medium | confirmed | ProviderSpeechRecognitionEngine.kt:405-411,518-523; VoiceActivityDetector.kt:596-620 | manual VAD stop cancels capture without emitting onVoiceEnd for an active segment, so the partial utterance can be lost and FINISHING may not settle | PENDING |
+| F-092 | Medium | confirmed | VoiceCorrectionEngine.kt:76-94 | catch(Throwable) converts coroutine cancellation into a normal correction error result | PENDING |
+
+### F-090 evidence excerpt
+
+```kotlin
+// MediaOffloadHandler.kt:139-147
+    private fun attachmentsDir(sessionId: String?): File? =
+        if (sessionId != null) File(context.filesDir, "minis-sessions/$sessionId/attachments")
+        else PRootKernel.resolveHostPath("/var/minis/attachments")
+
+    private fun save(sessionId: String?, name: String, write: (java.io.OutputStream) -> Unit): File? {
+        val dir = attachmentsDir(sessionId) ?: return null
+        dir.mkdirs()
+        val file = File(dir, name)
+        return runCatching { file.outputStream().use(write); file }.getOrNull()
+    }
+```
+
+```kotlin
+// MediaOffloadHandler.kt:152-157
+        val file = when {
+            linux.startsWith("/var/minis/attachments/") && sessionId != null ->
+                File(context.filesDir, "minis-sessions/$sessionId/attachments/" + SandboxPaths.normalise(linux.removePrefix("/var/minis/attachments")).removePrefix("/"))
+                    .takeIf { SandboxPaths.inside(context, it) }
+            else -> SandboxPaths.host(context, linux, sessionId)
+        } ?: return null
+```
+
+### F-091 evidence excerpt
+
+```kotlin
+// ProviderSpeechRecognitionEngine.kt:405-411
+                    if (reason == SegmentEndReason.SILENCE_DETECTED) {
+                        // Silence = the user stopped. Mic off, then transcribe.
+                        stopVad()
+                    }
+                    transcribeJob = scope.launch {
+                        transcribeSegment(merged, locale, repo, candidates, listener)
+                    }
+```
+
+```kotlin
+// ProviderSpeechRecognitionEngine.kt:518-523
+    override fun stop() {
+        // Flip the capture loop off; the capture coroutine then hands the take
+        // to the transcription step, which delivers onFinal/onError.
+        recording.set(false)
+        detector?.let { runCatching { it.stop() } }
+        detector = null
+    }
+```
+
+```kotlin
+// VoiceActivityDetector.kt:596-612
+    /** Stop capture. Any segment already delivered stands; nothing new is emitted. */
+    fun stop() {
+        stopInternal()
+    }
+
+    /** Stop and suppress any in-flight segment delivery. */
+    fun cancel() {
+        cancelled.set(true)
+        stopInternal()
+    }
+
+    private fun stopInternal() {
+        running.set(false)
+        isSpeaking = false
+        backfill.clear()
+        backfillSamples = 0
+        captureStartedAtMs = 0
+        lastSpeechAtMs = 0
+        backgroundedAtMs = 0
+```
+
+### F-092 evidence excerpt
+
+```kotlin
+// VoiceCorrectionEngine.kt:76-94
+        val outcome = try {
+            coroutineScope {
+                val work = async(Dispatchers.IO) {
+                    strategy.correct(text, candidates, context, locale)
+                }
+                val result = withTimeoutOrNull(VoiceCorrectionConfig.CORRECTION_BUDGET_MS) {
+                    work.await()
+                }
+                if (result == null) work.cancel()
+                result
+            } ?: return timedOut(transcript, started)
+        } catch (t: Throwable) {
+            Log.w(TAG, "correction failed", t)
+            return CorrectionSuggestion(
+                transcript, transcript, false, "none",
+                (System.currentTimeMillis() - started).toInt(),
+                "llm_error:${t.javaClass.simpleName}",
+            )
+        }
+```
