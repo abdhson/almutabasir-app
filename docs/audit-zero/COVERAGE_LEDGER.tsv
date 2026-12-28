@@ -1255,18 +1255,18 @@ android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthContro
 android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthStore.kt	PRODUCTION	91	34f2c9a930c9	inventory-01	1-91	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/McpPkce.kt	PRODUCTION	102	7de48f504599	inventory-01	1-102	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt	PRODUCTION	202	e0544c879cc8	inventory-01	1-202	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt	PRODUCTION	190	6a90d6bbe6ba	inventory-01	1-190	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt	PRODUCTION	135	20fe048fe7b3	inventory-01	1-135	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt	PRODUCTION	336	c7165726cd61	inventory-01	1-336	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt	PRODUCTION	93	82133242c1b5	inventory-01	1-93	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt	PRODUCTION	190	6a90d6bbe6ba	batch-13	1-190	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
+android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt	PRODUCTION	135	20fe048fe7b3	batch-13	1-135	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
+android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt	PRODUCTION	336	c7165726cd61	batch-13	1-336	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
+android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt	PRODUCTION	93	82133242c1b5	batch-13	1-93	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
 android/src/android/app/src/main/java/com/openminis/app/offload/CalendarManager.kt	PRODUCTION	133	02d0131e40b1	inventory-01	1-133	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/HealthManager.kt	PRODUCTION	51	3b99ade9134c	inventory-01	1-51	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt	PRODUCTION	214	0682fbd83a6a	inventory-01	1-214	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt	PRODUCTION	130	110941ce9d38	inventory-01	1-130	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/ModelUseManager.kt	PRODUCTION	91	e24fe9e11d7a	inventory-01	1-91	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/OffloadPermissionManager.kt	PRODUCTION	429	7ca426af6ae7	inventory-01	1-429	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt	PRODUCTION	109	0b9fc0710491	inventory-01	1-109	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationStore.kt	PRODUCTION	85	6de1eb675d63	inventory-01	1-85	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt	PRODUCTION	109	0b9fc0710491	batch-13	1-109	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
+android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationStore.kt	PRODUCTION	85	6de1eb675d63	batch-13	1-85	AUDITED_OK	-	Fully reviewed line by line; no new finding. Caller relationships documented in batch-13.
 android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt	PRODUCTION	333	5d1ec4aede86	inventory-01	1-333	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuManager.kt	PRODUCTION	161	5193253c4ac8	inventory-01	1-161	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/offload/WeatherManager.kt	PRODUCTION	194	821f8e34af32	inventory-01	1-194	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4529,9 +4529,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	139	20d4955ba862	batch-12	1-139	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	6	577bb7c9f70c	batch-13	1-6	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	119	3967e484f2d7	batch-12	1-119	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	120	d89e7e96471b	batch-13	1-120	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
@@ -5671,3 +5671,4 @@ website/package-lock.json	DOC_OR_CONFIG	2567	555b22490d57	inventory-04	2401-2567
 website/package.json	DOC_OR_CONFIG	19	98a1cc59f78a	inventory-01	1-19	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/batches/batch-11.md	DOC_OR_CONFIG	72	c28c13e15711	batch-11	1-72	AUDITED_OK	F-055,F-056	Updated and reconciled with batch-11 review and status.
 docs/audit-zero/batches/batch-12.md	DOC_OR_CONFIG	78	8f7d1168f031	batch-12	1-78	AUDITED_OK	F-057	Batch 12 report records full review scope, caller traces, and the suspected path containment issue.
+docs/audit-zero/batches/batch-13.md	DOC_OR_CONFIG	60	3b0edc40db18	batch-13	1-60	AUDITED_OK	F-058	Batch-13 report documents full source review and caller analysis.
