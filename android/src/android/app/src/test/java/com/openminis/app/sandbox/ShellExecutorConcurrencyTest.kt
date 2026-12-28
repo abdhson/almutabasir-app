@@ -18,15 +18,19 @@ import java.util.concurrent.atomic.AtomicReference
 class ShellExecutorConcurrencyTest {
     @Test
     fun `timeout remains exit 124 and command-local process is cleaned`() = runBlocking {
+        val capturedProcess = AtomicReference<Process?>(null)
+        val processBuilder = object : ProcessBuilder("sh", "-c", "echo started; exec sleep 30") {
+            override fun start(): Process = super.start().also(capturedProcess::set)
+        }
         val result = ShellExecutor.runProcess(
-            processBuilder = ProcessBuilder("sh", "-c", "echo started; exec sleep 30"),
+            processBuilder = processBuilder,
             command = "timeout fixture",
             timeout = 2_000,
         )
 
         assertEquals("timeout must retain the public 124 exit code", 124, result.exitCode)
         assertTrue("timeout output missing: ${result.output}", result.output.contains("timed out"))
-        assertNull("no command process should remain registered", ShellExecutor.currentProcess)
+        assertFalse("timeout must destroy the command process", capturedProcess.get()?.isAlive ?: true)
     }
 
     @Test
