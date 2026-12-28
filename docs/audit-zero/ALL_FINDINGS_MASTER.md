@@ -188,3 +188,11 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-073 | Medium | confirmed | ProviderSync.kt:416-445; ProviderRepository.kt:1251-1264 | sync merges remote model additions without removing deleted models and local removal does not trigger sync | PENDING |
 | F-074 | Medium | confirmed | ProviderSync.kt:370-407 | update of a linked instance omits mapping.providerType while create applies it | PENDING |
 | F-075 | Medium | confirmed | RemoteDeviceTask.kt:18-39; HubClient.kt:121-124,300-303 | unbounded event queues permit memory accumulation from fast/long-lived remote task streams | PENDING |
+
+
+## Findings added by batch-19
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-076 | Medium | confirmed | ImageBudget.kt:254-277; GeminiProvider.kt:366-381; ChatViewModel.kt:2817-2825; ModelUseOffloadHandler.kt:243-252,379-391 | planner caps accounted size but Gemini serializes original bytes; oversized stored/model-use images may exceed intended request limits | PENDING |
+| F-077 | Low | confirmed | OpenAIProvider.kt:1039-1047; AnthropicProvider.kt:204-217 | raw SSE payloads are emitted to device logs, potentially exposing response/reasoning/tool data to local log collection | PENDING |
