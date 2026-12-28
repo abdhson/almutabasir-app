@@ -619,11 +619,11 @@ class RcloneChunkedUpload(private val context: Context) {
             return
         }
 
-        checkLegacyDownloadNotCancelled(cancelFlag)
+        checkLegacyDownloadNotCancelled { cancelFlag?.isCancelled() == true }
         val listing = RcloneBridge.rpc(
             "operations/list", mapOf("fs" to remote.fsSpec, "remote" to pkg.key)
         ).optJSONArray("list")
-        checkLegacyDownloadNotCancelled(cancelFlag)
+        checkLegacyDownloadNotCancelled { cancelFlag?.isCancelled() == true }
         val names = (0 until (listing?.length() ?: 0))
             .mapNotNull { listing?.optJSONObject(it)?.optString("Name") }
             .filter { it.isNotEmpty() }

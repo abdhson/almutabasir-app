@@ -7,6 +7,7 @@ import io.github.nanomuse.sandbox.FeedSandboxScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 internal const val COMMAND_TIMEOUT_PARTIAL_SUFFIX =
     "[Execution ended partially due to timeout; it may have left side effects.]"
