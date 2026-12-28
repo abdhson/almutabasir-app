@@ -2,11 +2,12 @@ package com.openminis.app.data.repository
 
 import com.openminis.app.data.db.ChatDao
 import kotlinx.coroutines.runBlocking
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.Mockito.*
 
 /**
  * Unit tests for the lastMessage preview filter. The repository's
@@ -18,21 +19,23 @@ class ChatRepositoryTest {
 
     @Test
     fun autoTitleNotifiesSyncOnlyWhenConditionalUpdateChangesARow(): Unit = runBlocking {
-        val dao = mock(ChatDao::class.java)
+        var affectedRows = 0
+        val dao = Proxy.newProxyInstance(
+            ChatDao::class.java.classLoader,
+            arrayOf(ChatDao::class.java),
+            InvocationHandler { _, method, _ ->
+                if (method.name == "updateAutoTitleIfUnset") affectedRows else null
+            },
+        ) as ChatDao
         val repository = ChatRepository(dao)
         var syncNotifications = 0
-        `when`(
-            dao.updateAutoTitleIfUnset(eq("session"), eq("Automatic title"), isNull(String::class.java), anyLong()),
-        ).thenReturn(0)
 
         assertFalse(
             repository.updateAutoTitleIfUnset("session", "Automatic title", null) { syncNotifications++ },
         )
         assertEquals(0, syncNotifications)
 
-        `when`(
-            dao.updateAutoTitleIfUnset(eq("session"), eq("Automatic title"), isNull(String::class.java), anyLong()),
-        ).thenReturn(1)
+        affectedRows = 1
         assertTrue(
             repository.updateAutoTitleIfUnset("session", "Automatic title", null) { syncNotifications++ },
         )
