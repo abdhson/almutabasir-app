@@ -119,6 +119,13 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-053 | Medium | confirmed | SoulStore.kt:125-147,182-183 | SOUL metadata parser strips quotes but does not reverse serializer escaping | PENDING |
 | F-054 | Low | confirmed | SoulStore.kt:354-388 | save publishes raw legacy identity to cache while load normalizes it | PENDING |
 
+## Findings added by batch-11
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-055 | Medium | confirmed | AnthropicModelsApi.kt:82-95 | debug logging prints request headers including Anthropic API key or OAuth bearer token | PENDING |
+| F-056 | Low | confirmed | ModelReleaseIndex.kt:65-85; ModelsDevApi.kt:291-300 | release rank index freezes its initial registry snapshot and is not invalidated after background catalog refresh | PENDING |
+
 ## ملاحظات إغلاق وتسليم
 
 - F-001: كود خامل حاليًا بلا مستدعٍ إنتاجي حالي؛ لا يظهر استدعاء إنتاجي لـ`OAuthManager.startLogin`.

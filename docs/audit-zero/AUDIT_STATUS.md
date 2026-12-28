@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-10: `311a2c888545d368e67d82325d8bfc0a6d35bc5a` (actual branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-10 complete; batch-11 P0 deep review pending**
-- Tracked files: **4144** (includes batch-10 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-11 complete; batch-12 P0 deep review pending**
+- Tracked files: **4145** (includes batch-11 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3855**
-- Text lines in ledger: **2214706**
+- Text files in ledger: **3856**
+- Text lines in ledger: **2214787**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -24,12 +24,12 @@ VERIFY FAILED: 5606 issue(s)
 
 The remaining issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
 
-## Latest verifier result after batch-10
+## Latest verifier result after batch-11
 
 ```text
-Files Audited / Total = 54 / 3855 = 1.4%
-Lines Audited / Total = 38350 / 2214706 = 1.7%
-VERIFY FAILED: 5587 issue(s)
+Files Audited / Total = 64 / 3856 = 1.7%
+Lines Audited / Total = 40082 / 2214787 = 1.8%
+VERIFY FAILED: 5580 issue(s)
 ```
 
 The 10 pre-existing audit documents omitted from the original ledger are now represented; batches 01..08 remain `PENDING` under P4.
@@ -38,11 +38,11 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **48 / 830** |
+| P0 | Android production + build | **57 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
-| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **6 / 1436** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **7 / 1437** |
 | مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
 
 أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
@@ -51,7 +51,7 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4144 paths accounted for, including batch-10 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4145 paths accounted for, including batch-11 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -65,7 +65,8 @@ The 10 pre-existing audit documents omitted from the original ledger are now rep
 | batch-08 | complete | ChatViewModel.kt (all 17 ranges) and SessionConcurrencyManager reviewed; F-022..F-040; see batches/batch-08.md |
 | batch-09 | complete | AttachmentMetadataXml, Backup pipeline, rclone/Drive destinations reviewed; F-041..F-049; see batches/batch-09.md |
 | batch-10 | complete | AccessibilityRecoveryManager, MinisAccessibilityService, NodeRegistry, RestrictedSettingsManager, SoulStore reviewed with callers; F-050..F-054; see batches/batch-10.md |
-| batch-11 | pending | Continue Android production P0 files in priority order |
+| batch-11 | complete | Provider model APIs, caches, release index, and callers reviewed; F-055..F-056; see batches/batch-11.md |
+| batch-12 | pending | Continue Android production network/provider and service/offload review |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
