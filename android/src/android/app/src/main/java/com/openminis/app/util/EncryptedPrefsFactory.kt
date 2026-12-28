@@ -5,8 +5,6 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import java.io.File
-import java.security.KeyStore
 
 /**
  * T-android-keystore-aead-fail: self-healing wrapper around
@@ -20,38 +18,50 @@ import java.security.KeyStore
  * loop because every cold start hits the same lazy init.
  *
  * Strategy:
- *  1. Try the normal create.
- *  2. On any crypto error: drop the encrypted XML file + the on-disk
- *     Tink keyset prefs file + the AndroidKeystore alias, then retry
- *     once. The user loses stored credentials (they need to re-paste
- *     their API key / re-login OAuth) but the app boots.
- *  3. If recreate still fails: fall back to a PLAIN-TEXT
- *     SharedPreferences so the rest of the app sees an empty,
- *     read-write store and never crashes. Plain-text fallback is a
- *     last-resort safety net — the on-disk file is named with a
- *     "_plain_fallback" suffix so it's distinguishable from real
- *     encrypted state and never gets promoted back to the encrypted
- *     slot on the next launch.
+ *  1. Try normal creation, then retry once without deleting any persisted data.
+ *  2. Callers handling credentials can disable plaintext fallback and receive
+ *     an exception instead. A failed encrypted store must never erase shared
+ *     AndroidKeyStore/Tink state or silently downgrade a credential to plaintext.
+ *  3. The legacy fallback remains opt-in for existing non-provider consumers
+ *     until their own storage contracts can be migrated independently.
  */
 object EncryptedPrefsFactory {
     private const val TAG = "EncryptedPrefsFactory"
 
-    fun safeCreate(context: Context, fileName: String): SharedPreferences {
-        runCatching { return build(context, fileName) }
-            .onFailure { Log.w(TAG, "first create($fileName) failed: ${it.message}") }
+    fun safeCreate(
+        context: Context,
+        fileName: String,
+        allowPlainTextFallback: Boolean = true,
+    ): SharedPreferences = safeCreate(context, fileName, allowPlainTextFallback) {
+        build(context, fileName)
+    }
 
-        // First wipe attempt — the encrypted XML + Tink keyset blob +
-        // master-key alias all need to go. The Tink keyset lives in its
-        // own __androidx_security_crypto_encrypted_prefs__ file keyed
-        // by the SP file name; drop both so create() regenerates them.
-        wipeEncryptedState(context, fileName)
+    /** Injectable builder seam keeps failure handling testable without Android Keystore. */
+    internal fun safeCreate(
+        context: Context,
+        fileName: String,
+        allowPlainTextFallback: Boolean,
+        createEncryptedPrefs: () -> SharedPreferences,
+    ): SharedPreferences {
+        try {
+            return createEncryptedPrefs()
+        } catch (first: Exception) {
+            Log.w(TAG, "first encrypted create($fileName) failed (${first.javaClass.simpleName})")
+        }
 
-        runCatching { return build(context, fileName) }
-            .onFailure {
-                Log.e(TAG, "rebuild($fileName) after wipe failed: ${it.message}", it)
+        // Retry without deleting the encrypted XML, the shared Tink keyset file,
+        // or the shared master-key alias. A single store's failure must not
+        // invalidate credentials owned by every other encrypted store.
+        try {
+            return createEncryptedPrefs()
+        } catch (second: Exception) {
+            Log.e(TAG, "retry encrypted create($fileName) failed (${second.javaClass.simpleName})")
+            if (!allowPlainTextFallback) {
+                throw IllegalStateException("Encrypted preferences unavailable for $fileName", second)
             }
+        }
 
-        Log.w(TAG, "falling back to plain SharedPreferences for $fileName — credentials lost")
+        Log.w(TAG, "falling back to plain SharedPreferences for $fileName")
         return context.getSharedPreferences("${fileName}_plain_fallback", Context.MODE_PRIVATE)
     }
 
@@ -66,22 +76,5 @@ object EncryptedPrefsFactory {
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )
-    }
-
-    private fun wipeEncryptedState(context: Context, fileName: String) {
-        // XML file the SP itself reads/writes.
-        runCatching {
-            val dir = File(context.applicationInfo.dataDir, "shared_prefs")
-            File(dir, "$fileName.xml").delete()
-            // Tink keyset blob is stashed in this companion prefs file.
-            File(dir, "__androidx_security_crypto_encrypted_prefs__.xml").delete()
-        }.onFailure { Log.w(TAG, "wipe prefs files failed: ${it.message}") }
-
-        runCatching {
-            val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            if (ks.containsAlias(MasterKey.DEFAULT_MASTER_KEY_ALIAS)) {
-                ks.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-            }
-        }.onFailure { Log.w(TAG, "wipe master-key alias failed: ${it.message}") }
     }
 }

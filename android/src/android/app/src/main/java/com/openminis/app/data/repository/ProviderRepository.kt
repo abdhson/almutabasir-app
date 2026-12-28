@@ -61,7 +61,35 @@ private const val MODALITY_BIT_IMG_OUT = 1 shl 6
 private const val MODALITY_BIT_AUD_OUT = 1 shl 7
 private const val MODALITY_BIT_VID_OUT = 1 shl 8
 
-class ProviderRepository(private val context: Context) {
+class ProviderRepository private constructor(
+    private val context: Context,
+    private val providerDao: ProviderConfigDao,
+    private val prefs: SharedPreferences,
+    private val encryptedPrefsProvider: () -> SharedPreferences,
+    private val startInitialLoad: Boolean,
+) {
+
+    constructor(context: Context) : this(
+        context = context,
+        providerDao = ProviderDatabase.getInstance(context).providerConfigDao(),
+        prefs = context.getSharedPreferences("provider_config", Context.MODE_PRIVATE),
+        encryptedPrefsProvider = {
+            com.openminis.app.util.EncryptedPrefsFactory.safeCreate(
+                context,
+                "provider_secrets",
+                allowPlainTextFallback = false,
+            )
+        },
+        startInitialLoad = true,
+    )
+
+    internal constructor(
+        context: Context,
+        providerDao: ProviderConfigDao,
+        prefs: SharedPreferences,
+        encryptedPrefs: SharedPreferences,
+        startInitialLoad: Boolean = false,
+    ) : this(context, providerDao, prefs, { encryptedPrefs }, startInitialLoad)
 
     // [T-android-thinking-level-arch] coerceInputValues makes kotlinx.serialization
     // fall back to a property's DEFAULT when it can't decode the wire value —
@@ -80,8 +108,6 @@ class ProviderRepository(private val context: Context) {
         coerceInputValues = true
     }
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("provider_config", Context.MODE_PRIVATE)
-
     // nanoMuse: retain the source of the Codex model menu across settings visits and restarts.
     val codexCatalogues = io.github.nanomuse.models.CodexCatalogueState(prefs)
 
@@ -92,9 +118,6 @@ class ProviderRepository(private val context: Context) {
     // still written on every save so older builds keep reading current
     // config — losing nothing on downgrade. See [loadConfig] for the
     // downgrade-and-back-up reconciliation logic.
-    private val providerDao: ProviderConfigDao =
-        ProviderDatabase.getInstance(context).providerConfigDao()
-
     companion object {
         /**
          * Per-instance model-cache TTL. Matches iOS's daily calendar-day
@@ -152,7 +175,7 @@ class ProviderRepository(private val context: Context) {
         // T-android-keystore-aead-fail: route through the self-healing
         // factory so a corrupted master key on Samsung One UI / Android
         // 16 doesn't crash the app at first read.
-        com.openminis.app.util.EncryptedPrefsFactory.safeCreate(context, "provider_secrets")
+        encryptedPrefsProvider()
     }
 
     // [T-android-startup-config-stall] #753: loadConfig() does a synchronous
@@ -192,10 +215,17 @@ class ProviderRepository(private val context: Context) {
      */
     private val configLoadComplete = kotlinx.coroutines.CompletableDeferred<Unit>()
 
-    suspend fun awaitConfigLoaded() = configLoadComplete.await()
+    /** All initial reads, edits, and persistence side effects share this lock. */
+    private val configLock = Any()
+    private val modelRefreshLocks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
+
+    suspend fun awaitConfigLoaded(): Boolean {
+        configLoadComplete.await()
+        return ensureConfigLoaded()
+    }
 
     init {
-        loadScope.launch {
+        if (startInitialLoad) loadScope.launch {
             // [T-android-provider-empty-load-wipe] loadConfig() THROWS when the
             // store is unreadable (rather than returning an empty config that a
             // later save would write over real data). Contain it here: an
@@ -205,26 +235,23 @@ class ProviderRepository(private val context: Context) {
             // refusal exists for. Swallowing it leaves _configLoaded false, so
             // ensureConfigLoaded retries on the next access.
             try {
-                val loaded = loadConfig()
-                synchronized(configLock) {
-                    // Only adopt the disk config if nothing has written in the
-                    // meantime. A write during the load window (rare — writes come
-                    // from user/refresh actions that themselves need config) flips
-                    // _configLoaded true and takes precedence; we must not clobber
-                    // it with the stale on-disk snapshot.
-                    if (!_configLoaded.value) {
-                        _config.value = loaded
+                val loaded = synchronized(configLock) {
+                    if (_configLoaded.value) null
+                    else loadConfig().also {
+                        _config.value = it
                         _configLoaded.value = true
-                        android.util.Log.i(
-                            "ProviderRepo",
-                            "[ProviderStore] async loader adopted ${loaded.instances.size} instances",
-                        )
                     }
+                }
+                if (loaded != null) {
+                    android.util.Log.i(
+                        "ProviderRepo",
+                        "[ProviderStore] async loader adopted ${loaded.instances.size} instances",
+                    )
                 }
             } catch (e: Exception) {
                 android.util.Log.e(
                     "ProviderRepo",
-                    "[ProviderStore] initial load failed; leaving config unloaded for retry: ${e.message}",
+                    "[ProviderStore] initial load failed (${e.javaClass.simpleName}); leaving config unloaded for retry",
                 )
             }
             // Completed in every path, including the failure one: awaitConfigLoaded()
@@ -234,9 +261,9 @@ class ProviderRepository(private val context: Context) {
             // the initial load (add new template models, drop retired seeds,
             // heal corrupted modality). Mirrors iOS ProviderConfigStore.init.
             try {
-                ensureVoiceTemplateModels()
+                if (ensureConfigLoaded()) ensureVoiceTemplateModels()
             } catch (e: Exception) {
-                android.util.Log.w("ProviderRepo", "[Voice] ensureVoiceTemplateModels failed: ${e.message}")
+                android.util.Log.w("ProviderRepo", "[Voice] ensureVoiceTemplateModels failed (${e.javaClass.simpleName})")
             }
         }
     }
@@ -254,8 +281,6 @@ class ProviderRepository(private val context: Context) {
      * `ConcurrentModificationException → ArrayList.next` crash captured on
      * Pixel 6 / 4a.
      */
-    private val configLock = Any()
-
     private fun loadConfig(): ProviderConfig = runBlocking { loadConfigSuspending() }
 
     /**
@@ -291,7 +316,7 @@ class ProviderRepository(private val context: Context) {
         val instanceCount = try {
             providerDao.instanceCount()
         } catch (e: Exception) {
-            android.util.Log.w("ProviderRepo", "[ProviderStore] DAO instanceCount failed: ${e.message}")
+            android.util.Log.w("ProviderRepo", "[ProviderStore] DAO instanceCount failed (${e.javaClass.simpleName})")
             daoReadFailed = true
             0
         }
@@ -316,7 +341,7 @@ class ProviderRepository(private val context: Context) {
                 }?.value
                 cfg to storedHash
             } catch (e: Exception) {
-                android.util.Log.w("ProviderRepo", "[ProviderStore] DB load failed, falling back to JSON: ${e.message}")
+                android.util.Log.w("ProviderRepo", "[ProviderStore] DB load failed (${e.javaClass.simpleName}), falling back to JSON")
                 daoReadFailed = true
                 null to null
             }
@@ -342,14 +367,14 @@ class ProviderRepository(private val context: Context) {
             val parsed = try {
                 json.decodeFromString<ProviderConfig>(rawJson)
             } catch (e: Exception) {
-                android.util.Log.w("ProviderRepo", "[ProviderStore] JSON decode failed: ${e.message}")
+                android.util.Log.w("ProviderRepo", "[ProviderStore] JSON decode failed (${e.javaClass.simpleName})")
                 null
             }
             if (parsed != null) {
                 val mirrored = try {
                     persistToDbAndMirror(parsed)
                 } catch (e: Exception) {
-                    android.util.Log.w("ProviderRepo", "[ProviderStore] JSON→DB import failed: ${e.message}")
+                    android.util.Log.w("ProviderRepo", "[ProviderStore] JSON→DB import failed (${e.javaClass.simpleName})")
                     parsed
                 }
                 // Migrate the per-user lastUsedEntryId SharedPreferences key
@@ -415,7 +440,17 @@ class ProviderRepository(private val context: Context) {
             )
             throw IllegalStateException(
                 "Provider store unreadable (DB read failed, JSON mirror unusable) — " +
-                    "refusing to load an empty config that would overwrite existing providers",
+                "refusing to load an empty config that would overwrite existing providers",
+            )
+        }
+        if (rawJson != null) {
+            android.util.Log.e(
+                "ProviderRepo",
+                "[ProviderStore] REFUSING empty config — persisted JSON exists but is unreadable",
+            )
+            throw IllegalStateException(
+                "Provider store JSON mirror is corrupt and no usable Room snapshot exists; " +
+                    "refusing to load an empty config",
             )
         }
         return ProviderConfig()
@@ -438,9 +473,9 @@ class ProviderRepository(private val context: Context) {
     }
 
     /**
-     * Atomically persist [config] to (DB) + (legacy JSON mirror), with
-     * the meta.json_sync_hash kept in lockstep with the mirror we just
-     * wrote. Returns the canonicalized config (entry uuids rewritten to
+     * Persist [config] to the JSON mirror and transactional Room snapshot,
+     * with a compensating mirror rollback if Room rejects the write. Returns
+     * the canonicalized config (entry uuids rewritten to
      * the composite "{instanceId}/{modelId}" shape via the snapshot
      * round-trip). Callers should treat the return value as the new
      * authoritative state — using the in-memory pre-call object would
@@ -453,39 +488,35 @@ class ProviderRepository(private val context: Context) {
         val mirrorStr = json.encodeToString(ProviderConfig.serializer(), config)
         val mirrorHash = hashJsonMirror(mirrorStr)
         val snapshot = config.toSnapshot(json, jsonSyncHash = mirrorHash)
-        providerDao.replaceAll(
-            instances = snapshot.instances,
-            entries = snapshot.entries,
-            groups = snapshot.groups,
-            loopIds = snapshot.loopIds,
-            meta = snapshot.meta,
-        )
-        // commit() not apply(): the json_sync_hash we just stored to DB is
-        // a hash of THIS mirror string. If apply() queues the disk write
-        // and the process dies before it flushes, the next launch sees
-        // DB(hash=new) + JSON-on-disk(content=old) → the hash-mismatch
-        // path interprets it as "old build wrote during downgrade" and
-        // re-imports the stale JSON, blowing away the write that the DB
-        // already persisted synchronously. commit() blocks the writer
-        // (~5–30ms) but guarantees DB and JSON land together.
-        //
-        // commit() returns false (no exception) on disk-full / permission
-        // failure / corrupted prefs XML. We log so the situation is
-        // observable; the DB already holds the new state authoritatively,
-        // and a subsequent successful save will resync the mirror + hash.
-        // The downside if the next save never comes: a hash mismatch on
-        // next cold-start would try to re-import the stale mirror — but
-        // the dbConfig-fallback at the end of loadConfigSuspending keeps
-        // the DB rows when re-import fails or is rejected, so the user's
-        // data is not lost.
-        val mirrorWritten = prefs.edit().putString("config", mirrorStr).commit()
-        if (!mirrorWritten) {
-            android.util.Log.w(
-                "ProviderRepo",
-                "[ProviderStore] mirror commit() returned false — DB updated " +
-                    "but JSON write rejected (disk full? prefs corruption?); " +
-                    "DB remains authoritative",
+        val previousMirror = prefs.getString("config", null)
+        if (!prefs.edit().putString("config", mirrorStr).commit()) {
+            throw IllegalStateException("Provider JSON mirror commit failed")
+        }
+        try {
+            // Room's replaceAll is one transaction. Writing the mirror first
+            // means a failed SharedPreferences commit never advances Room's
+            // hash; on Room failure, restore the prior mirror before returning.
+            providerDao.replaceAll(
+                instances = snapshot.instances,
+                entries = snapshot.entries,
+                groups = snapshot.groups,
+                loopIds = snapshot.loopIds,
+                meta = snapshot.meta,
             )
+        } catch (e: Exception) {
+            val mirrorRestored = runCatching {
+                val editor = prefs.edit()
+                if (previousMirror == null) editor.remove("config")
+                else editor.putString("config", previousMirror)
+                editor.commit()
+            }.getOrDefault(false)
+            if (!mirrorRestored) {
+                android.util.Log.e(
+                    "ProviderRepo",
+                    "[ProviderStore] Room write failed and JSON mirror rollback failed; reload required",
+                )
+            }
+            throw IllegalStateException("Provider Room transaction failed", e)
         }
         // Return canonicalized form so the caller's _config.value reflects
         // entry uuids in composite-key shape from this write forward.
@@ -505,10 +536,10 @@ class ProviderRepository(private val context: Context) {
     // read `config.value` directly and must be able to force the lazy load —
     // on a cold process they otherwise report an EMPTY config, which reads as
     // "all your providers are gone" rather than "not loaded yet".
-    internal fun ensureConfigLoaded() {
-        if (_configLoaded.value) return
-        synchronized(configLock) {
-            if (_configLoaded.value) return
+    internal fun ensureConfigLoaded(): Boolean {
+        if (_configLoaded.value) return true
+        val loaded = synchronized(configLock) {
+            if (_configLoaded.value) return@synchronized true
             // [T-android-provider-empty-load-wipe] loadConfig() throws when the
             // store is unreadable. Do NOT let that escape into the caller: this
             // runs from UI handlers (every read-modify-write mutator calls it),
@@ -523,18 +554,21 @@ class ProviderRepository(private val context: Context) {
                     "ProviderRepo",
                     "[ProviderStore] ensureConfigLoaded failed; staying unloaded for retry: ${e.message}",
                 )
-                return
+                return@synchronized false
             }
             _config.value = loaded
             _configLoaded.value = true
+            true
         }
+        if (!configLoadComplete.isCompleted) configLoadComplete.complete(Unit)
+        if (!loaded) return false
         // [T-android-thinking-rules-phase2] Warm the resolver's custom-rule cache once
         // config is available, so the (sync) request builder can read user rules.
         loadAllThinkingRulesIntoCache()
-        if (!configLoadComplete.isCompleted) configLoadComplete.complete(Unit)
+        return true
     }
 
-    private fun saveConfig(config: ProviderConfig) {
+    private fun saveConfig(config: ProviderConfig): Boolean {
         // [T-android-provider-room-store] Double-write: DB + legacy JSON
         // mirror, both produced inside the same configLock window. The
         // mirror keeps older app builds able to read current config on
@@ -548,14 +582,10 @@ class ProviderRepository(private val context: Context) {
         // suppresses the emission. T273 bumps `revision` so equals always
         // returns false and 18+ collectAsState callers see the new value.
         synchronized(configLock) {
-            // [T-android-provider-empty-load-wipe] No "block empty saves" guard
-            // here on purpose: mutators pass the SAME object as _config.value
-            // and mutate it in place, so at this point an empty `config` and an
-            // empty `_config.value` are the same list — a legitimate
-            // "user deleted their last provider" is indistinguishable from a
-            // phantom-empty load. The wipe is prevented at the source instead
-            // (loadConfigSuspending refuses to return a blank config when the
-            // DB read failed rather than honestly reporting zero rows).
+            if (!_configLoaded.value) {
+                android.util.Log.w("ProviderRepo", "[ProviderStore] save refused before config load completed")
+                return@synchronized false
+            }
             // persistToDbAndMirror returns the canonicalized config (entries'
             // uuid in composite "{instanceId}/{modelId}" form). Emit that so
             // subsequent in-memory reads — which compare entry.id by string
@@ -563,23 +593,15 @@ class ProviderRepository(private val context: Context) {
             // consistent id shape rather than mixing legacy random uuids and
             // composite keys.
             //
-            // Catch persistence failures so callers stay fire-and-forget
-            // (matches the legacy `apply()` contract — pre-Room saveConfig
-            // never threw). DB write fails are rare in practice (disk full,
-            // SQLite corruption, transaction deadlock) but uncaught they'd
-            // crash whichever UI handler triggered the mutation. Still
-            // emit the in-memory state so the UI reflects the user's
-            // intent even when the disk write didn't land; the next
-            // successful save resyncs everything.
             val canonical = try {
                 runBlocking { persistToDbAndMirror(config) }
             } catch (e: Exception) {
                 android.util.Log.e(
                     "ProviderRepo",
-                    "[ProviderStore] saveConfig persistence failed; emitting in-memory only: ${e.message}",
-                    e,
+                    "[ProviderStore] saveConfig persistence failed (${e.javaClass.simpleName}); state not published",
                 )
-                config
+                _configLoaded.value = false
+                return@synchronized false
             }
             _config.value = canonical.copy(
                 instances = canonical.instances.toMutableList(),
@@ -589,6 +611,7 @@ class ProviderRepository(private val context: Context) {
                 agentLoopGroupIds = canonical.agentLoopGroupIds.toMutableList(),
                 revision = ProviderConfig.nextRevision(),
             )
+            true
         }
     }
 
@@ -644,9 +667,10 @@ class ProviderRepository(private val context: Context) {
     }
 
     fun addInstance(instance: ProviderInstance): Unit = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized
+        val storedInstance = instance.copy()
         val config = workingCopy()
-        config.instances.add(instance)
+        config.instances.add(storedInstance)
         // Seed built-in model entries ONLY when the seed is appropriate for this
         // instance. Mirrors iOS ProviderConfigStore.addInstance:
         //   - OAuth instances always get seeded (their /v1/models often requires
@@ -661,18 +685,18 @@ class ProviderRepository(private val context: Context) {
         //   - API-key instances on an official endpoint (no customBaseURL, or
         //     a customBase that points at the canonical host) keep the seed so
         //     UI isn't blank during the first refresh round-trip.
-        val shouldSeed = instance.credentialType == ProviderCredential.oauth ||
-            !isThirdPartyOpenAICompat(instance)
+        val shouldSeed = storedInstance.credentialType == ProviderCredential.oauth ||
+            !isThirdPartyOpenAICompat(storedInstance)
         if (shouldSeed) {
-            val entries = instance.providerType.builtInModels.map { model ->
-                ModelEntry(providerInstanceId = instance.id, baseModel = model)
+            val entries = storedInstance.providerType.builtInModels.map { model ->
+                ModelEntry(providerInstanceId = storedInstance.id, baseModel = model)
             }
             config.modelEntries.addAll(entries)
         } else {
             android.util.Log.i(
                 "ProviderRepo",
                 "[ModelList] addInstance: skip built-in seed for third-party OpenAI-compat base " +
-                    "(label=${instance.label} base=${instance.effectiveBaseURL}) — " +
+                    "(label=${storedInstance.label} base=${storedInstance.effectiveBaseURL}) — " +
                     "models will populate from upstream /v1/models on refresh",
             )
         }
@@ -680,24 +704,24 @@ class ProviderRepository(private val context: Context) {
         // base URL matches a voice vendor (MiMo / MiniMax / Doubao …). These
         // vendors have no /v1/models for their voices, so the template list is
         // the only source. Mirrors iOS addInstance + VoiceProviderTemplate.
-        val voiceSeeds = VoiceProviderTemplate.mockEntries(instance)
+        val voiceSeeds = VoiceProviderTemplate.mockEntries(storedInstance)
             .filter { seed ->
                 config.modelEntries.none {
-                    it.providerInstanceId == instance.id && it.baseModel.id == seed.baseModel.id
+                    it.providerInstanceId == storedInstance.id && it.baseModel.id == seed.baseModel.id
                 }
             }
         if (voiceSeeds.isNotEmpty()) {
             config.modelEntries.addAll(voiceSeeds)
             android.util.Log.i(
                 "ProviderRepo",
-                "[Voice] addInstance seeded ${voiceSeeds.size} voice-template models for ${instance.label}",
+                "[Voice] addInstance seeded ${voiceSeeds.size} voice-template models for ${storedInstance.label}",
             )
         }
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized
         // Stale from the start so the next background sweep (or an explicit
         // triggerBackgroundRefreshIfStale call) will fetch it.
-        invalidateModelCache(instance.id)
-        io.github.nanomuse.sync.ProviderSync.changed(instance.id) // nanoMuse: sync own-key API providers across devices
+        invalidateModelCache(storedInstance.id)
+        io.github.nanomuse.sync.ProviderSync.changed(storedInstance.id) // nanoMuse: sync own-key API providers across devices
     }
 
     /**
@@ -717,7 +741,7 @@ class ProviderRepository(private val context: Context) {
      *    modality when it diverged.
      */
     fun ensureVoiceTemplateModels() = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized
         val config = workingCopy()
         var changed = false
         for (instance in config.instances) {
@@ -782,9 +806,10 @@ class ProviderRepository(private val context: Context) {
     }
 
     fun updateInstance(instance: ProviderInstance): Unit = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized
+        val replacement = instance.copy()
         val config = workingCopy()
-        val idx = config.instances.indexOfFirst { it.id == instance.id }
+        val idx = config.instances.indexOfFirst { it.id == replacement.id }
         if (idx >= 0) {
             val prior = config.instances[idx]
             // [T-android-image-endpoint-mode] If the base URL or v1-suffix
@@ -793,32 +818,30 @@ class ProviderRepository(private val context: Context) {
             // Mirrors iOS ProviderConfigStore.updateInstance. Only touch it when
             // the caller didn't already set it (e.g. the UI clears it itself when
             // the user forces a non-auto mode).
-            if ((prior.customBaseURL != instance.customBaseURL ||
-                    prior.appendV1Suffix != instance.appendV1Suffix) &&
-                instance.imageEndpointResolved != null
+            if ((prior.customBaseURL != replacement.customBaseURL ||
+                    prior.appendV1Suffix != replacement.appendV1Suffix) &&
+                replacement.imageEndpointResolved != null
             ) {
-                instance.imageEndpointResolved = null
+                replacement.imageEndpointResolved = null
             }
-            config.instances[idx] = instance
-            saveConfig(config)
+            config.instances[idx] = replacement
+            if (!saveConfig(config)) return@synchronized
             // Any change that could move the model list (base URL, credential
             // swap, enabled flag, API format) invalidates the cache. Cheap to
             // over-invalidate.
-            if (prior.effectiveBaseURL != instance.effectiveBaseURL ||
-                prior.credentialType != instance.credentialType ||
-                prior.isEnabled != instance.isEnabled ||
-                prior.useResponsesAPI != instance.useResponsesAPI
+            if (prior.effectiveBaseURL != replacement.effectiveBaseURL ||
+                prior.credentialType != replacement.credentialType ||
+                prior.isEnabled != replacement.isEnabled ||
+                prior.useResponsesAPI != replacement.useResponsesAPI
             ) {
-                invalidateModelCache(instance.id)
+                invalidateModelCache(replacement.id)
             }
-            io.github.nanomuse.sync.ProviderSync.changed(instance.id) // nanoMuse: sync own-key API providers across devices
+            io.github.nanomuse.sync.ProviderSync.changed(replacement.id) // nanoMuse: sync own-key API providers across devices
         }
     }
 
     fun removeInstance(instanceId: String): Unit = synchronized(configLock) {
-        ensureConfigLoaded()
-        invalidateModelCache(instanceId)
-        codexCatalogues.remove(instanceId) // nanoMuse: discard the removed provider's menu provenance
+        if (!ensureConfigLoaded()) return@synchronized
         val config = workingCopy()
         val removedInstance = config.instances.firstOrNull { it.id == instanceId } // nanoMuse: capture before removal for sync tombstone
         val removedEntryIds = config.modelEntries
@@ -841,7 +864,9 @@ class ProviderRepository(private val context: Context) {
             if (config.defaultSubGroupId in emptyGroupIds) config.defaultSubGroupId = null
         }
 
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized
+        invalidateModelCache(instanceId)
+        codexCatalogues.remove(instanceId) // nanoMuse: discard the removed provider's menu provenance
         deleteApiKey(instanceId)
         // [T-android-thinking-rules-phase2] The instance is gone — drop its custom
         // rules from Room and the resolver cache (they can never fire again).
@@ -1092,13 +1117,23 @@ class ProviderRepository(private val context: Context) {
         return instance.isEnabled
     }
 
-    fun replaceEntries(instanceId: String, models: List<LLMModel>) = synchronized(configLock) {
-        ensureConfigLoaded()
+    fun replaceEntries(
+        instanceId: String,
+        models: List<LLMModel>,
+        expectedInstance: ProviderInstance? = null,
+    ): Boolean = synchronized(configLock) {
+        if (!ensureConfigLoaded() || models.isEmpty()) return@synchronized false
         // Hot path for concurrent autoRefreshModels coroutines (one per
         // enabled instance) — without this lock, two replaceEntries() calls
         // race on the shared config.modelEntries ArrayList. The working copy
         // additionally keeps this refresh off the list Compose is iterating.
         val config = workingCopy()
+        val currentInstance = config.instances.firstOrNull { it.id == instanceId }
+            ?: return@synchronized false
+        if (!currentInstance.isEnabled) return@synchronized false
+        if (expectedInstance != null && !sameModelRefreshSource(currentInstance, expectedInstance)) {
+            return@synchronized false
+        }
         val existing = config.modelEntries.filter { it.providerInstanceId == instanceId }
         val existingEntryIds = existing.map { it.id }.toSet()
 
@@ -1199,10 +1234,20 @@ class ProviderRepository(private val context: Context) {
             }
         }
 
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized false
         // Stamp so staleness checks know this instance just refreshed.
         markInstanceFetched(instanceId)
+        true
     }
+
+    private fun sameModelRefreshSource(current: ProviderInstance, expected: ProviderInstance): Boolean =
+        current.id == expected.id && current.isEnabled && expected.isEnabled &&
+            current.providerType == expected.providerType &&
+            current.credentialType == expected.credentialType &&
+            current.customBaseURL == expected.customBaseURL &&
+            current.appendV1Suffix == expected.appendV1Suffix &&
+            current.customUserAgent == expected.customUserAgent &&
+            current.useResponsesAPI == expected.useResponsesAPI
 
     // --- Model Entry management ---
     //
@@ -1221,7 +1266,7 @@ class ProviderRepository(private val context: Context) {
     // fine — replaceEntries / ensureVoiceTemplateModels already rely on that.
 
     fun addEntry(entry: ModelEntry): Unit = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized
         val config = workingCopy()
         if (!entry.isCustom) {
             val exists = config.modelEntries.any {
@@ -1232,7 +1277,7 @@ class ProviderRepository(private val context: Context) {
             if (exists) return@addEntry
         }
         config.modelEntries.add(entry)
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized
         if (entry.isCustom) {
             io.github.nanomuse.sync.ProviderSync.changed(entry.providerInstanceId) // nanoMuse: sync custom model list updates
         }
@@ -1758,7 +1803,7 @@ class ProviderRepository(private val context: Context) {
      * ProviderConfigStore.ensureDefaultVoiceInputGroup.
      */
     fun ensureDefaultVoiceInputGroup(): String? = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized null
         val config = workingCopy()
         config.voiceInputGroupId?.let { gid ->
             if (config.modelGroups.any { it.id == gid }) return gid
@@ -1773,7 +1818,7 @@ class ProviderRepository(private val context: Context) {
         )
         config.modelGroups.add(group)
         config.voiceInputGroupId = group.id
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized null
         android.util.Log.i("ProviderRepo", "[Voice] auto-created default Voice Input group ${group.id.take(8)} [System ASR online+offline]")
         return group.id
     }
@@ -1784,7 +1829,7 @@ class ProviderRepository(private val context: Context) {
      * best voice per reply language). Mirrors iOS ensureDefaultVoiceOutputGroup.
      */
     fun ensureDefaultVoiceOutputGroup(): String? = synchronized(configLock) {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return@synchronized null
         val config = workingCopy()
         config.voiceOutputGroupId?.let { gid ->
             if (config.modelGroups.any { it.id == gid }) return gid
@@ -1796,7 +1841,7 @@ class ProviderRepository(private val context: Context) {
         )
         config.modelGroups.add(group)
         config.voiceOutputGroupId = group.id
-        saveConfig(config)
+        if (!saveConfig(config)) return@synchronized null
         android.util.Log.i("ProviderRepo", "[Voice] auto-created default Voice Output group ${group.id.take(8)} [System Voice (Auto)]")
         return group.id
     }
@@ -2167,6 +2212,25 @@ class ProviderRepository(private val context: Context) {
 
 
     suspend fun refreshModels(instance: ProviderInstance) {
+        val lock = modelRefreshLocks.computeIfAbsent(instance.id) { kotlinx.coroutines.sync.Mutex() }
+        if (!lock.tryLock()) {
+            android.util.Log.i("ProviderRepo", "refreshModels skipped duplicate request for ${instance.id}")
+            return
+        }
+        try {
+            if (!ensureConfigLoaded()) return
+            val current = synchronized(configLock) {
+                _config.value.instances.firstOrNull { it.id == instance.id }
+                    ?.takeIf { it.isEnabled }
+                    ?.copy()
+            } ?: return
+            refreshModelsSnapshot(current)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private suspend fun refreshModelsSnapshot(instance: ProviderInstance) {
         // [T-android-refresh-models-empty-key] usableApiKey, NOT loadApiKey.
         //
         // A self-hosted OpenAI/Anthropic-compatible endpoint (ollama, LM
@@ -2195,17 +2259,18 @@ class ProviderRepository(private val context: Context) {
             try {
                 val manager = com.openminis.app.auth.OAuthManager.forInstance(context, instance)
                 val freshToken = manager?.validAccessToken()
-                if (freshToken != null && freshToken != apiKey) {
-                    saveApiKey(instance.id, freshToken)
+                if (freshToken != null && freshToken != apiKey && saveApiKey(instance.id, freshToken)) {
                     apiKey = freshToken
                     android.util.Log.i("ProviderRepo", "refreshModels: OAuth token refreshed")
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                android.util.Log.w("ProviderRepo", "OAuth token refresh failed: ${e.message}")
+                android.util.Log.w("ProviderRepo", "OAuth token refresh failed (${e.javaClass.simpleName})")
             }
         }
 
-        android.util.Log.i("ProviderRepo", "refreshModels: id=${instance.id} type=${instance.providerType} credential=${instance.credentialType} hasKey=${apiKey != null} keyLen=${apiKey?.length ?: 0} baseURL=${instance.effectiveBaseURL}")
+        android.util.Log.i("ProviderRepo", "refreshModels: id=${instance.id} type=${instance.providerType} credential=${instance.credentialType} hasKey=${apiKey != null}")
 
         // OpenAI Codex OAuth: fetch live Codex models when signed in, with built-in fallback
         if (instance.providerType == ProviderType.openAI
@@ -2216,18 +2281,25 @@ class ProviderRepository(private val context: Context) {
                 val manager = com.openminis.app.auth.OpenAIOAuthManager(context, instance.id)
                 val accountId = runCatching { manager.accountId }.getOrNull()
                 val live = OpenAIModelsApi.fetchLiveModelsOAuth(apiKey, accountId)
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 synchronized(configLock) {
-                    ensureConfigLoaded()
-                    if (_config.value.instances.none { it.id == instance.id }) return@withContext
+                    if (!ensureConfigLoaded()) return@withContext
+                    val current = _config.value.instances.firstOrNull { it.id == instance.id }
+                        ?: return@withContext
+                    if (!sameModelRefreshSource(current, instance)) return@withContext
                     val currentAccount = runCatching { manager.accountId }.getOrNull()
                     if (currentAccount != accountId) return@withContext
                     if (live != null) {
-                        replaceEntries(instance.id, live)
+                        replaceEntries(instance.id, live, expectedInstance = instance)
                         codexCatalogues.recordLive(instance.id, accountId)
                     } else {
                         val keepSaved = codexCatalogues.hasLiveFor(instance.id, accountId) &&
                             entriesFor(instance.id).any { !it.isCustom }
-                        if (!keepSaved) replaceEntries(instance.id, OpenAIModelsApi.fetchModelsOAuth())
+                        if (!keepSaved) {
+                            val fallback = OpenAIModelsApi.fetchModelsOAuth()
+                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                            replaceEntries(instance.id, fallback, expectedInstance = instance)
+                        }
                         codexCatalogues.recordFallback(instance.id, keepSaved)
                     }
                 }
@@ -2245,7 +2317,8 @@ class ProviderRepository(private val context: Context) {
         if (apiKey != null) {
             val baseURL = instance.effectiveBaseURL
             val models = try {
-                when (instance.providerType) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    when (instance.providerType) {
                     ProviderType.anthropic -> AnthropicModelsApi.fetchModels(
                         apiKey, baseURL,
                         isOAuth = instance.credentialType == com.openminis.app.data.model.ProviderCredential.oauth,
@@ -2316,16 +2389,20 @@ class ProviderRepository(private val context: Context) {
                     // query for a type this build cannot drive; the instance
                     // keeps whatever entries the restore brought with it.
                     ProviderType.antigravity, ProviderType.unsupported -> emptyList()
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                android.util.Log.e("ProviderRepo", "refreshModels fetch error: ${e.message}", e)
+                android.util.Log.w("ProviderRepo", "refreshModels fetch failed (${e.javaClass.simpleName})")
                 emptyList()
             }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             android.util.Log.i("ProviderRepo", "refreshModels: got ${models.size} models")
 
             // Step 2: If API returned results, use them
             if (models.isNotEmpty()) {
-                replaceEntries(instance.id, models)
+                replaceEntries(instance.id, models, expectedInstance = instance)
                 return
             }
         }
@@ -2336,10 +2413,17 @@ class ProviderRepository(private val context: Context) {
         // gateways by hostname, and when there's no match `fetchModels` returns
         // empty so the existing list (vLLM/Ollama on a private host) is preserved.
         val fallbackBaseURL = modelsDevBaseURL(instance)
-        val fallbackModels = ModelsDevApi.fetchModels(fallbackBaseURL)
+        val fallbackModels = try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                ModelsDevApi.fetchModels(fallbackBaseURL)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        }
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (fallbackModels.isNotEmpty()) {
             android.util.Log.i("ProviderRepo", "models.dev fallback returned ${fallbackModels.size} models for ${instance.label}")
-            replaceEntries(instance.id, fallbackModels)
+            replaceEntries(instance.id, fallbackModels, expectedInstance = instance)
         } else if (isThirdParty) {
             android.util.Log.i("ProviderRepo", "Third-party endpoint, no models.dev match — preserving existing models for ${instance.label}")
         }
@@ -2403,7 +2487,10 @@ class ProviderRepository(private val context: Context) {
         // "no enabled instances" and skip this launch entirely. Runs on the
         // caller's (IO) scope — does not touch the main thread.
         scope.launch {
-            awaitConfigLoaded()
+            if (!awaitConfigLoaded()) {
+                android.util.Log.w("ProviderRepo", "[ModelList] daily refresh skipped; provider config is unreadable")
+                return@launch
+            }
             val enabled = _config.value.instances.filter { it.isEnabled }
             if (enabled.isEmpty()) {
                 android.util.Log.i("ProviderRepo", "[ModelList] refreshAllModelsIfNeeded SKIP — no enabled instances")
@@ -2447,25 +2534,77 @@ class ProviderRepository(private val context: Context) {
         }
     }
 
-    // API Key management
-    fun saveApiKey(instanceId: String, key: String) {
-        encryptedPrefs.edit().putString("apikey_$instanceId", key).apply()
-        io.github.nanomuse.sync.ProviderSync.changed(instanceId) // nanoMuse: sync API key changes across devices
+    // API Key management. A read error is distinct from a missing key so a
+    // restore cannot mistake an unreadable encrypted store for an empty slot.
+    private sealed interface ApiKeyRead {
+        data class Value(val value: String?) : ApiKeyRead
+        data object Failed : ApiKeyRead
     }
 
-    fun loadApiKey(instanceId: String): String? {
-        return encryptedPrefs.getString("apikey_$instanceId", null)
+    private fun readApiKeySafely(instanceId: String): ApiKeyRead = try {
+        ApiKeyRead.Value(encryptedPrefs.getString("apikey_$instanceId", null))
+    } catch (_: Exception) {
+        android.util.Log.w("ProviderRepo", "API credential read failed; preserving existing credential state")
+        ApiKeyRead.Failed
+    }
+
+    fun saveApiKey(instanceId: String, key: String): Boolean {
+        val current = readApiKeySafely(instanceId)
+        if (current !is ApiKeyRead.Value) return false
+        if (key.isBlank()) {
+            if (!current.value.isNullOrBlank()) {
+                android.util.Log.w("ProviderRepo", "Ignoring empty API credential update for an existing key")
+                return false
+            }
+            // No persisted value is needed for keyless-compatible endpoints.
+            return true
+        }
+        val committed = try {
+            encryptedPrefs.edit().putString("apikey_$instanceId", key).commit()
+        } catch (_: Exception) {
+            android.util.Log.w("ProviderRepo", "API credential write failed")
+            false
+        }
+        if (committed) {
+            io.github.nanomuse.sync.ProviderSync.changed(instanceId) // nanoMuse: sync API key changes across devices
+        }
+        return committed
+    }
+
+    fun loadApiKey(instanceId: String): String? = when (val result = readApiKeySafely(instanceId)) {
+        is ApiKeyRead.Value -> result.value
+        ApiKeyRead.Failed -> null
     }
 
     /** Store the account relay credential separately from model-provider credentials. */
-    fun saveRelayAuthKey(key: String) {
-        encryptedPrefs.edit().putString("relay_auth_key", key).apply()
+    fun saveRelayAuthKey(key: String): Boolean {
+        if (key.isBlank()) return false
+        try {
+            encryptedPrefs.getString("relay_auth_key", null)
+        } catch (_: Exception) {
+            android.util.Log.w("ProviderRepo", "Relay credential read failed; refusing to overwrite unreadable state")
+            return false
+        }
+        return try {
+            encryptedPrefs.edit().putString("relay_auth_key", key).commit()
+        } catch (_: Exception) {
+            android.util.Log.w("ProviderRepo", "Relay credential write failed")
+            false
+        }
     }
 
-    fun loadRelayAuthKey(): String? = encryptedPrefs.getString("relay_auth_key", null)
+    fun loadRelayAuthKey(): String? = try {
+        encryptedPrefs.getString("relay_auth_key", null)
+    } catch (_: Exception) {
+        android.util.Log.w("ProviderRepo", "Relay credential read failed")
+        null
+    }
 
-    fun deleteRelayAuthKey() {
-        encryptedPrefs.edit().remove("relay_auth_key").apply()
+    fun deleteRelayAuthKey(): Boolean = try {
+        encryptedPrefs.edit().remove("relay_auth_key").commit()
+    } catch (_: Exception) {
+        android.util.Log.w("ProviderRepo", "Relay credential delete failed")
+        false
     }
 
     /**
@@ -2480,8 +2619,11 @@ class ProviderRepository(private val context: Context) {
     fun usableApiKey(instance: ProviderInstance): String? =
         loadApiKey(instance.id) ?: if (instance.allowsEmptyAPIKey) "" else null
 
-    fun deleteApiKey(instanceId: String) {
-        encryptedPrefs.edit().remove("apikey_$instanceId").apply()
+    fun deleteApiKey(instanceId: String): Boolean = try {
+        encryptedPrefs.edit().remove("apikey_$instanceId").commit()
+    } catch (_: Exception) {
+        android.util.Log.w("ProviderRepo", "API credential delete failed")
+        false
     }
 
     // -- Import / Export --
@@ -2698,15 +2840,20 @@ class ProviderRepository(private val context: Context) {
      */
     fun restoreBackupProviderSecret(secret: BackupSecrets.ProviderSecret): Boolean {
         fun deb64(s: String?): String? = s?.let {
-            runCatching { String(Base64.decode(it, Base64.NO_WRAP)) }.getOrNull()
+            runCatching { String(Base64.decode(it, Base64.NO_WRAP), Charsets.UTF_8) }
+                .getOrNull()
+                ?.takeIf { decoded ->
+                    decoded.isNotBlank() && '\uFFFD' !in decoded &&
+                        decoded.none { ch -> Character.isISOControl(ch) }
+                }
         }
         val instance = instance(secret.instanceId) ?: return false
         var wrote = false
 
         deb64(secret.apiKey)?.let { key ->
-            if (loadApiKey(instance.id) == null) {
-                saveApiKey(instance.id, key)
-                wrote = true
+            when (val existing = readApiKeySafely(instance.id)) {
+                is ApiKeyRead.Value -> if (existing.value == null && saveApiKey(instance.id, key)) wrote = true
+                ApiKeyRead.Failed -> Unit
             }
         }
         deb64(secret.manualOAuthToken)?.let { tok ->
@@ -2766,7 +2913,7 @@ class ProviderRepository(private val context: Context) {
      * not "updated").
      */
     fun mergeBackupProviderConfig(remote: ProviderConfig): Pair<Int, Int> {
-        ensureConfigLoaded()
+        if (!ensureConfigLoaded()) return 0 to 0
         return synchronized(configLock) {
             val local = _config.value
             val before = local.instances.size
@@ -2814,7 +2961,7 @@ class ProviderRepository(private val context: Context) {
                 agentLoopModelEntryIds = mergedAgentEntries.toMutableList(),
                 agentLoopGroupIds = mergedAgentGroups.toMutableList(),
             )
-            saveConfig(merged)
+            if (!saveConfig(merged)) return@synchronized before to before
             val after = orderedInstances.size
             android.util.Log.i(
                 "ProviderRepo",
