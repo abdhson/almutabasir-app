@@ -31,3 +31,10 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 |---|---|---|---|---|---|
 | F-006 | Medium | confirmed | ProviderRepository.kt:504-535,537-592,1642-1716 | runBlocking and blocking persistence can run on caller/UI paths | PENDING |
 | F-007 | High | confirmed | ProviderRepository.kt:2589-2617; ProviderDetailScreen.kt:1041-1073 | provider export shares API/OAuth credentials through ACTION_SEND | PENDING |
+
+## Findings added by batch-03
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-008 | Medium | suspected | PersistentShell.kt:425-468,527-568 | pendingCallback can race reader completion with cancellation/timeout/stop | PENDING |
+| F-009 | Medium | confirmed | ExecutionCoordinator.kt:98-165,270-303 | removing a session mutex during an active command breaks per-session serialization | PENDING |
