@@ -19,13 +19,11 @@ class ShellExecutorConcurrencyTest {
     @Test
     fun `timeout remains exit 124 and command-local process is cleaned`() = runBlocking {
         val capturedProcess = AtomicReference<Process?>(null)
-        val processBuilder = object : ProcessBuilder("sh", "-c", "echo started; exec sleep 30") {
-            override fun start(): Process = super.start().also(capturedProcess::set)
-        }
         val result = ShellExecutor.runProcess(
-            processBuilder = processBuilder,
+            processBuilder = ProcessBuilder("sh", "-c", "echo started; exec sleep 30"),
             command = "timeout fixture",
             timeout = 2_000,
+            onProcessStarted = { capturedProcess.set(it) },
         )
 
         assertEquals("timeout must retain the public 124 exit code", 124, result.exitCode)

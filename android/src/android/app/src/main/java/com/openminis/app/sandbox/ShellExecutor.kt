@@ -174,6 +174,7 @@ object ShellExecutor {
         timeout: Long,
         lineCallback: ((String) -> Unit)? = null,
         startTime: Long = System.currentTimeMillis(),
+        onProcessStarted: ((Process) -> Unit)? = null,
     ): ShellResult = withContext(Dispatchers.IO) {
         val output = StringBuilder()
         var exitCode = -1
@@ -183,6 +184,7 @@ object ShellExecutor {
                 val started = processBuilder.start()
                 process = started
                 registerProcess(started)
+                onProcessStarted?.invoke(started)
                 val cancelProcessWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                     try {
                         awaitCancellation()
