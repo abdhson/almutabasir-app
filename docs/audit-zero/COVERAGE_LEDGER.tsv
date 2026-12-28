@@ -1108,8 +1108,8 @@ android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupFileTreeExporter.kt	PRODUCTION	204	ccbf0245c41a	inventory-01	1-204	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupFormat.kt	PRODUCTION	471	025890dcc127	inventory-01	1-471	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupHistory.kt	PRODUCTION	210	b91186e041a7	inventory-01	1-210	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt	PRODUCTION	1072	1dc31ac58b83	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt	PRODUCTION	1072	1dc31ac58b83	inventory-02	801-1072	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt	PRODUCTION	1072	1dc31ac58b83	batch-09	1-800	FINDINGS	F-043,F-045	Callee of BackupViewModel reviewed in full; findings F-043/F-045.
+android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt	PRODUCTION	1072	1dc31ac58b83	batch-09	801-1072	FINDINGS	F-043,F-045	Callee of BackupViewModel reviewed in full; findings F-043/F-045.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupJsonlWriter.kt	PRODUCTION	80	08605ce5c2a2	inventory-01	1-80	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupPackageReader.kt	PRODUCTION	204	34ca05a821ce	inventory-01	1-204	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/BackupRestoreFiles.kt	PRODUCTION	162	2213bd4e151b	inventory-01	1-162	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1117,7 +1117,7 @@ android/src/android/app/src/main/java/com/openminis/app/backup/BackupZip.kt	PROD
 android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBackendCatalog.kt	PRODUCTION	138	9002cdeac2fe	inventory-01	1-138	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt	PRODUCTION	218	24a68ca5ba9c	inventory-01	1-218	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBrowser.kt	PRODUCTION	118	25d4097f73ee	inventory-01	1-118	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt	PRODUCTION	679	99a607ca950e	inventory-01	1-679	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt	PRODUCTION	679	99a607ca950e	batch-09	1-679	FINDINGS	F-044	Callee reviewed for download/cancel paths; F-044.
 android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt	PRODUCTION	370	c46b91027cae	inventory-01	1-370	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserAction.kt	PRODUCTION	111	c6eb561c471b	inventory-01	1-111	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserActionInput.kt	PRODUCTION	138	338e1f70d656	inventory-01	1-138	FINDINGS	F-005	Deep line-by-line review complete; broad parse failure swallowing documented in batch-01.
@@ -1428,7 +1428,7 @@ android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettin
 android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSheet.kt	PRODUCTION	642	024a85a44076	inventory-01	1-642	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserWebView.kt	PRODUCTION	86	21000ae8cf38	inventory-01	1-86	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/chat/AlwaysStretchOverscroll.kt	PRODUCTION	49	d6d951466cab	inventory-01	1-49	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/ui/chat/AttachmentMetadataXml.kt	PRODUCTION	28	375ef42766ce	inventory-01	1-28	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/ui/chat/AttachmentMetadataXml.kt	PRODUCTION	28	375ef42766ce	batch-09	1-28	AUDITED_OK	-	Full line-by-line review complete; no finding.
 android/src/android/app/src/main/java/com/openminis/app/ui/chat/AudioWaveformView.kt	PRODUCTION	69	f3bb77705fe5	inventory-01	1-69	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatAssistantMessageUI.kt	PRODUCTION	1166	7061738768e9	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatAssistantMessageUI.kt	PRODUCTION	1166	7061738768e9	inventory-02	801-1166	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1632,8 +1632,8 @@ android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/Backu
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt	PRODUCTION	1691	c15e8a8919aa	inventory-03	1601-1691	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupDestinationBrowseScreen.kt	PRODUCTION	196	d8b5d502d788	inventory-01	1-196	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupHistoryDetailScreen.kt	PRODUCTION	436	5fbe9d0d8a5a	inventory-01	1-436	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt	PRODUCTION	1010	6f6b56bff43f	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt	PRODUCTION	1010	6f6b56bff43f	inventory-02	801-1010	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt	PRODUCTION	1010	6f6b56bff43f	batch-09	1-800	FINDINGS	F-042,F-044,F-046,F-047,F-048	Full line-by-line review complete (this 800/210-line range).
+android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt	PRODUCTION	1010	6f6b56bff43f	batch-09	801-1010	FINDINGS	F-042,F-044,F-046,F-047,F-048	Full line-by-line review complete (this 800/210-line range).
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsScreen.kt	PRODUCTION	567	3cce21bc1850	inventory-01	1-567	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt	PRODUCTION	286	b2553fc50e19	inventory-01	1-286	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RestoreBrowseScreen.kt	PRODUCTION	476	e1399eb11a1c	inventory-01	1-476	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1674,13 +1674,13 @@ android/src/android/app/src/main/java/io/github/nanomuse/avatar/EmojiPortrait.kt
 android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt	PRODUCTION	368	6526985b38d5	inventory-01	1-368	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageModelRequests.kt	PRODUCTION	48	d4b1dd0a55af	inventory-01	1-48	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt	PRODUCTION	259	ee2ed015f126	inventory-01	1-259	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/AndroidRestoreRecovery.kt	PRODUCTION	161	cb7a6326005a	inventory-01	1-161	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupHints.kt	PRODUCTION	20	981090e3f625	inventory-01	1-20	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupLabels.kt	PRODUCTION	18	1236df6b634b	inventory-01	1-18	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt	PRODUCTION	107	7f21f85aee35	inventory-01	1-107	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt	PRODUCTION	190	54922692e406	inventory-01	1-190	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/ExportResume.kt	PRODUCTION	113	ba5ec5124370	inventory-01	1-113	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/backup/RestoreRecovery.kt	PRODUCTION	99	12e9b170e0aa	inventory-01	1-99	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/AndroidRestoreRecovery.kt	PRODUCTION	161	cb7a6326005a	batch-09	1-161	AUDITED_OK	-	Full line-by-line review complete; no finding.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupHints.kt	PRODUCTION	20	981090e3f625	batch-09	1-20	AUDITED_OK	-	Full line-by-line review complete; no finding.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupLabels.kt	PRODUCTION	18	1236df6b634b	batch-09	1-18	AUDITED_OK	-	Full line-by-line review complete; no finding.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt	PRODUCTION	107	7f21f85aee35	batch-09	1-107	AUDITED_OK	-	Full line-by-line review complete; no finding.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt	PRODUCTION	190	54922692e406	batch-09	1-190	FINDINGS	F-041,F-049	Full line-by-line review complete.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/ExportResume.kt	PRODUCTION	113	ba5ec5124370	batch-09	1-113	AUDITED_OK	-	Full line-by-line review complete; no finding.
+android/src/android/app/src/main/java/io/github/nanomuse/backup/RestoreRecovery.kt	PRODUCTION	99	12e9b170e0aa	batch-09	1-99	AUDITED_OK	-	Full line-by-line review complete; no finding.
 android/src/android/app/src/main/java/io/github/nanomuse/browser/BrowserHandOver.kt	PRODUCTION	89	b8b0ff36fbc2	inventory-01	1-89	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/chat/ChatScrollFollowConnection.kt	PRODUCTION	48	bfe695dad386	inventory-01	1-48	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/chat/CheckpointReplay.kt	PRODUCTION	109	2f579cff2e98	inventory-01	1-109	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1955,7 +1955,7 @@ android/src/android/app/src/main/java/io/github/nanomuse/ui/feedback/FeedbackCar
 android/src/android/app/src/main/java/io/github/nanomuse/ui/feedback/TurnFeedback.kt	PRODUCTION	96	645c0446a7ac	inventory-01	1-96	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/goals/GoalsTab.kt	PRODUCTION	573	8dee12fca78c	inventory-01	1-573	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/AppAccessGate.kt	PRODUCTION	95	556447b74e6a	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/BackupResumeActions.kt	PRODUCTION	47	f505ef692fe1	inventory-01	1-47	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/BackupResumeActions.kt	PRODUCTION	47	f505ef692fe1	batch-09	1-47	AUDITED_OK	-	Full line-by-line review complete; no finding.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/GrantsSection.kt	PRODUCTION	94	c7192b95d21f	inventory-01	1-94	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/LockSettingsScreen.kt	PRODUCTION	157	e454f408bb7c	inventory-01	1-157	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/guard/PreviewLines.kt	PRODUCTION	28	577c971e6748	inventory-01	1-28	PENDING	-	Inventory complete; deep line-by-line review not yet performed.

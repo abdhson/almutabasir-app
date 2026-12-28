@@ -94,3 +94,17 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-038 | Low | confirmed | ChatViewModel.kt:6841-6866 | first-conversation seeding converts cancellation into a successful continuation | PENDING |
 | F-039 | Medium | confirmed | SessionConcurrencyManager.kt:31-42 | SessionConcurrencyManager.acquireSlot fast path is a non-atomic check-then-set | PENDING |
 | F-040 | Medium | confirmed | ChatViewModel.kt:2677-2706 | compact revert hides DB and cancellation failures as missing-marker errors | PENDING |
+
+## Findings added by batch-09
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-041 | High | confirmed | BackupRun.kt:88-106 | sandbox-triggered backup exports unencrypted provider credentials to enabled remotes | PENDING |
+| F-042 | Medium | confirmed | BackupViewModel.kt:463-482 | remove-with-files runs on a screen-scoped ViewModel that is cleared by the pop | PENDING |
+| F-043 | Medium | confirmed | BackupImporter.kt:607-630 | file-category restore replaces newer device files while the UI promises newer-only merge | PENDING |
+| F-044 | Medium | confirmed | RcloneChunkedUpload.kt:595-629 | legacy chunked downloads ignore the cancel flag | PENDING |
+| F-045 | Medium | confirmed | BackupImporter.kt:797-815 | decrypted restore scratch (including secrets.json) is left in cacheDir | PENDING |
+| F-046 | Low | confirmed | BackupViewModel.kt:951-968 | restore cancellation is reported as a restore failure | PENDING |
+| F-047 | Medium | confirmed | BackupViewModel.kt:426-441 | upload-progress callback races the shared log list and can persist RUNNING after terminal | PENDING |
+| F-048 | Medium | confirmed | BackupViewModel.kt:302-316 | Stop Backup does not reach delivery: cancellation is only observed after all uploads | PENDING |
+| F-049 | Low | confirmed | BackupRun.kt:119-145 | BackupRun.run swallows coroutine cancellation and records FAILED | PENDING |
