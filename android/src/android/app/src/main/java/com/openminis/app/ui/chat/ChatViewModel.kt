@@ -112,6 +112,18 @@ import java.io.ByteArrayOutputStream
 // [T-android-split-chat] StreamingDelta / ChatMessage / QueuedPrompt /
 // ToolBlockStatus / SlashCommand / AssistantBlock moved verbatim to ChatModels.kt.
 
+internal fun publishCompactUiIfCurrent(
+    compactSessionId: String,
+    currentSessionId: String,
+    compactRevision: Long,
+    barrier: SessionMutationBarrier,
+    publish: () -> Unit,
+): Boolean {
+    if (currentSessionId != compactSessionId || !barrier.isIdleAndCurrent(compactRevision)) return false
+    publish()
+    return true
+}
+
 class ChatViewModel(
     internal val sessionId: String,
     private val chatRepository: ChatRepository,
@@ -2553,65 +2565,72 @@ class ChatViewModel(
                     true
                 }
                 if (!committed) return@launch
-                withContext(Dispatchers.Main) {
-                    // Gray out everything in the compacted range; the kept
-                    // tail (last N user turns + tool/assistant follow-ups)
-                    // stays full opacity. Determined by walking _messages
-                    // until we pass the row whose id == lastCompactedDbId.
-                    //
-                    // Also drop any prior compact-divider system rows — a
-                    // session shows at most one divider (the latest marker).
-                    // Those old dividers are stored as system messages with
-                    // a "compact" iconKind in toolBlocks[0].toolName.
-                    val cutoffId: String = lastCompactedDbId
-                    var passedCutoff = false   // anchor is guaranteed non-null in v2
-                    val cleaned = _messages.value
-                        .filterNot { msg ->
-                            // Drop prior compact-divider rows; appendSystemInfo
-                            // below will re-add the new one.
-                            msg.role == "system" &&
-                                msg.toolBlocks.firstOrNull()?.toolName == "compact"
-                        }
-                        .map { msg ->
-                            if (msg.role == "system") msg
-                            else if (passedCutoff) msg
-                            else {
-                                val grayed = if (msg.isCompactedHistory) msg
-                                    else msg.copy(isCompactedHistory = true)
-                                if (msg.id == cutoffId) passedCutoff = true
-                                grayed
+                val published = withContext(Dispatchers.Main) {
+                    publishCompactUiIfCurrent(
+                        compactSessionId = sid,
+                        currentSessionId = activeSessionId,
+                        compactRevision = compactRevision,
+                        barrier = sessionMutationBarrier,
+                    ) {
+                        // Gray out everything in the compacted range; the kept
+                        // tail (last N user turns + tool/assistant follow-ups)
+                        // stays full opacity. Determined by walking _messages
+                        // until we pass the row whose id == lastCompactedDbId.
+                        //
+                        // Also drop any prior compact-divider system rows — a
+                        // session shows at most one divider (the latest marker).
+                        // Those old dividers are stored as system messages with
+                        // a "compact" iconKind in toolBlocks[0].toolName.
+                        val cutoffId: String = lastCompactedDbId
+                        var passedCutoff = false   // anchor is guaranteed non-null in v2
+                        val cleaned = _messages.value
+                            .filterNot { msg ->
+                                // Drop prior compact-divider rows; appendSystemInfo
+                                // below will re-add the new one.
+                                msg.role == "system" &&
+                                    msg.toolBlocks.firstOrNull()?.toolName == "compact"
                             }
+                            .map { msg ->
+                                if (msg.role == "system") msg
+                                else if (passedCutoff) msg
+                                else {
+                                    val grayed = if (msg.isCompactedHistory) msg
+                                        else msg.copy(isCompactedHistory = true)
+                                    if (msg.id == cutoffId) passedCutoff = true
+                                    grayed
+                                }
+                            }
+                        // T84: count UI bubbles in this pass's compacted range.
+                        // Filters: role != system (dividers/notices don't count).
+                        // Range: everything up to and including the cutoff row,
+                        // since the kept-tail starts immediately after.
+                        // Falls back to "all non-system" when cutoffId is null
+                        // (compact-everything path), matching iOS dividerInsertIdx
+                        // == messages.count behavior.
+                        //
+                        // We deliberately do NOT exclude `isCompactedHistory` rows.
+                        // Back-to-back compacts (or compact after restoring a prior
+                        // marker on session reload) leave the in-range rows already
+                        // grayed; excluding them produced "0 messages compacted"
+                        // even though `toCompact.size` was nonzero. The divider's
+                        // count should reflect the size of THIS pass's range, not
+                        // the delta of newly-grayed rows.
+                        val cutoffIdx = cleaned.indexOfLast { it.id == cutoffId }
+                        val compactedUICount = if (cutoffIdx < 0) {
+                            cleaned.count { it.role != "system" }
+                        } else {
+                            cleaned.take(cutoffIdx + 1).count { it.role != "system" }
                         }
-                    // T84: count UI bubbles in this pass's compacted range.
-                    // Filters: role != system (dividers/notices don't count).
-                    // Range: everything up to and including the cutoff row,
-                    // since the kept-tail starts immediately after.
-                    // Falls back to "all non-system" when cutoffId is null
-                    // (compact-everything path), matching iOS dividerInsertIdx
-                    // == messages.count behavior.
-                    //
-                    // We deliberately do NOT exclude `isCompactedHistory` rows.
-                    // Back-to-back compacts (or compact after restoring a prior
-                    // marker on session reload) leave the in-range rows already
-                    // grayed; excluding them produced "0 messages compacted"
-                    // even though `toCompact.size` was nonzero. The divider's
-                    // count should reflect the size of THIS pass's range, not
-                    // the delta of newly-grayed rows.
-                    val cutoffIdx = cleaned.indexOfLast { it.id == cutoffId }
-                    val compactedUICount = if (cutoffIdx < 0) {
-                        cleaned.count { it.role != "system" }
-                    } else {
-                        cleaned.take(cutoffIdx + 1).count { it.role != "system" }
+                        _messages.value = cleaned
+                        AppLogger.info(TAG, "[Compact] divider: $compactedUICount UI bubbles compacted (history entries: ${toCompact.size})")
+                        appendSystemInfo(
+                            text = "$compactedUICount messages compacted",
+                            iconKind = "compact",
+                            payload = summary,
+                        )
                     }
-                    _messages.value = cleaned
-                    AppLogger.info(TAG, "[Compact] divider: $compactedUICount UI bubbles compacted (history entries: ${toCompact.size})")
-                    appendSystemInfo(
-                        text = "$compactedUICount messages compacted",
-                        iconKind = "compact",
-                        payload = summary,
-                    )
                 }
-                compactSucceeded = true
+                compactSucceeded = published
             } catch (e: CompactSummaryIdleTimeoutException) {
                 // nanoMuse: distinguish a silent stream from the absolute run deadline.
                 timedOut = true

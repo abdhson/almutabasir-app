@@ -1,6 +1,9 @@
 package com.openminis.app.service
 
+import com.openminis.app.ui.chat.publishCompactUiIfCurrent
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -57,5 +60,105 @@ class SessionMutationBarrierTest {
         val fresh = barrier.snapshotIfIdle { history.toList() }
         assertNotNull(fresh)
         assertEquals(emptyList<String>(), requireNotNull(fresh).value)
+    }
+
+    @Test
+    fun deleteAfterCompactMarkerCommitBeforeMainPublicationDoesNotRestoreOldTranscript() {
+        val barrier = SessionMutationBarrier()
+        val sessionId = "session"
+        val snapshot = requireNotNull(barrier.snapshotIfIdle { listOf("old transcript") })
+        val databaseMessages = AtomicReference<List<String>>(listOf("old transcript"))
+        val uiMessages = AtomicReference<List<String>>(listOf("old transcript"))
+        val compactMarker = AtomicReference<String?>(null)
+        val dividerVisible = AtomicReference(false)
+        val publishAccepted = AtomicReference<Boolean?>(null)
+        val sessionMutationMutex = Mutex()
+        val markerCommitted = CountDownLatch(1)
+        val deletionFinished = CountDownLatch(1)
+        val threadFailure = AtomicReference<Throwable?>(null)
+
+        val compactThread = Thread({
+            try {
+                runBlocking {
+                    check(barrier.isIdleAndCurrent(snapshot.revision))
+                    sessionMutationMutex.withLock {
+                        compactMarker.set("marker-from-old-transcript")
+                    }
+                    // Reaching this point means marker write and commit lock are done.
+                    markerCommitted.countDown()
+                    check(deletionFinished.await(5, TimeUnit.SECONDS))
+                }
+            } catch (failure: Throwable) {
+                threadFailure.compareAndSet(null, failure)
+            }
+        }, "compact-marker-commit")
+
+        val deleteThread = Thread({
+            try {
+                runBlocking {
+                    check(markerCommitted.await(5, TimeUnit.SECONDS))
+                    barrier.beginMutation()
+                    try {
+                        sessionMutationMutex.withLock {
+                            databaseMessages.set(emptyList())
+                            compactMarker.set(null)
+                            uiMessages.set(databaseMessages.get())
+                        }
+                    } finally {
+                        barrier.finishMutation()
+                    }
+                }
+            } catch (failure: Throwable) {
+                threadFailure.compareAndSet(null, failure)
+            } finally {
+                deletionFinished.countDown()
+            }
+        }, "session-delete")
+
+        val delayedMainPublication = Thread({
+            try {
+                check(markerCommitted.await(5, TimeUnit.SECONDS))
+                check(deletionFinished.await(5, TimeUnit.SECONDS))
+                publishAccepted.set(
+                    publishCompactUiIfCurrent(
+                        compactSessionId = sessionId,
+                        currentSessionId = sessionId,
+                        compactRevision = snapshot.revision,
+                        barrier = barrier,
+                    ) {
+                        uiMessages.set(listOf("old transcript marked compacted"))
+                        dividerVisible.set(true)
+                    },
+                )
+            } catch (failure: Throwable) {
+                threadFailure.compareAndSet(null, failure)
+            }
+        }, "delayed-main-publication")
+
+        compactThread.start()
+        deleteThread.start()
+        delayedMainPublication.start()
+        listOf(compactThread, deleteThread, delayedMainPublication).forEach { thread ->
+            thread.join(5_000)
+            assertFalse("${thread.name} did not finish", thread.isAlive)
+        }
+        threadFailure.get()?.let { throw AssertionError("Concurrent compact/delete test failed", it) }
+
+        assertEquals(false, publishAccepted.get())
+        assertEquals(emptyList<String>(), databaseMessages.get())
+        assertEquals(databaseMessages.get(), uiMessages.get())
+        assertNull(compactMarker.get())
+        assertEquals(false, dividerVisible.get())
+
+        var changedSessionPublished = false
+        assertFalse(
+            publishCompactUiIfCurrent(
+                compactSessionId = sessionId,
+                currentSessionId = "another-session",
+                compactRevision = barrier.revision,
+                barrier = barrier,
+            ) { changedSessionPublished = true },
+        )
+        assertFalse(changedSessionPublished)
     }
 }
