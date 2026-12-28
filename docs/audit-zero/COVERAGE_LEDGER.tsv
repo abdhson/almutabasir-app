@@ -1217,7 +1217,7 @@ android/src/android/app/src/main/java/com/openminis/app/data/repository/Provider
 android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt	PRODUCTION	1431	5e71e0f19077	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt	PRODUCTION	1431	5e71e0f19077	inventory-02	801-1431	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/data/repository/WebAppShortcutRepository.kt	PRODUCTION	52	55a4aeffcffc	inventory-01	1-52	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/data/storage/MediaStore.kt	PRODUCTION	104	f6b5f3700b9e	inventory-01	1-104	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/data/storage/MediaStore.kt	PRODUCTION	104	f6b5f3700b9e	batch-18	1-104	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/com/openminis/app/debug/BrowserDebugMethods.kt	PRODUCTION	179	205fe338c0ac	inventory-01	1-179	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/debug/ChatDebugMethods.kt	PRODUCTION	281	bd156c7567bb	inventory-01	1-281	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/debug/ChatMutationMethods.kt	PRODUCTION	488	f141cff787bc	inventory-01	1-488	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1657,7 +1657,7 @@ android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppIconExtract
 android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppPathResolver.kt	PRODUCTION	84	bf0cf8a48a02	inventory-01	1-84	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/Json.kt	PRODUCTION	14	1dec336bea28	inventory-01	1-14	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/accessibility/AccessibilityServiceDiagnostics.kt	PRODUCTION	116	333a7c0e3ac8	inventory-01	1-116	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt	PRODUCTION	242	1cde1b7767e0	inventory-01	1-242	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt	PRODUCTION	242	1cde1b7767e0	batch-18	1-242	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/account/AccountScope.kt	PRODUCTION	95	b601cab48eaf	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarExport.kt	PRODUCTION	122	0dfd2463a7cd	inventory-01	1-122	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarFlow.kt	PRODUCTION	228	93ee545a9859	inventory-01	1-228	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1715,8 +1715,8 @@ android/src/android/app/src/main/java/io/github/nanomuse/cloud/FaceCost.kt	PRODU
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/GeminiSignIn.kt	PRODUCTION	98	5f0c0cfe3c2e	inventory-01	1-98	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/Guidance.kt	PRODUCTION	201	de8518a833f6	inventory-01	1-201	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/ModelCapacity.kt	PRODUCTION	18	8bb48fd0bf32	inventory-01	1-18	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt	PRODUCTION	1500	0d18749a72bf	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt	PRODUCTION	1500	0d18749a72bf	inventory-02	801-1500	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt	PRODUCTION	1500	0d18749a72bf	batch-18	1-800	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt	PRODUCTION	1500	0d18749a72bf	batch-18	801-1500	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/NmStreamStatus.kt	PRODUCTION	54	9b239fd04b72	inventory-01	1-54	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnKeyPresets.kt	PRODUCTION	106	d4d10bccdaaf	inventory-01	1-106	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt	PRODUCTION	342	04740291a2dc	inventory-01	1-342	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1838,11 +1838,11 @@ android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessD
 android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessSetupModel.kt	PRODUCTION	365	99adcd6db71f	inventory-01	1-365	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/home/MainChat.kt	PRODUCTION	111	b7de2ac225b0	inventory-01	1-111	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/ComputerCards.kt	PRODUCTION	106	9cf24fa9ce7e	inventory-01	1-106	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/hub/DeviceConversations.kt	PRODUCTION	172	f8fd7dece479	inventory-01	1-172	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/hub/DeviceConversations.kt	PRODUCTION	172	f8fd7dece479	batch-18	1-172	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/HeadlessTurn.kt	PRODUCTION	80	62fa28fa1262	inventory-01	1-80	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/hub/Hub.kt	PRODUCTION	206	6ecff53bc7c3	inventory-01	1-206	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/hub/Hub.kt	PRODUCTION	206	6ecff53bc7c3	batch-18	1-206	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt	PRODUCTION	469	839c86b11753	batch-12	1-469	AUDITED_OK	-	Full line-by-line review; remote-sensitive actions gate via local approval and sandbox paths are confined.
-android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt	PRODUCTION	404	a6116dfc8678	inventory-01	1-404	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt	PRODUCTION	404	a6116dfc8678	batch-18	1-404	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/HubErrors.kt	PRODUCTION	32	edc985e192f9	inventory-01	1-32	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/HubService.kt	PRODUCTION	120	13e59bfffbbb	batch-12	1-120	AUDITED_OK	-	Full line-by-line review; foreground lifecycle and notification collector checked.
 android/src/android/app/src/main/java/io/github/nanomuse/hub/HubTasks.kt	PRODUCTION	73	f293ccaf1f17	inventory-01	1-73	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1875,7 +1875,7 @@ android/src/android/app/src/main/java/io/github/nanomuse/oauth/OAuthCallbackResc
 android/src/android/app/src/main/java/io/github/nanomuse/onboarding/FirstConversation.kt	PRODUCTION	290	a754adce6019	inventory-01	1-290	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/reach/Computers.kt	PRODUCTION	178	4b6cbf7fffeb	inventory-01	1-178	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt	PRODUCTION	289	1d53323bfa0e	inventory-01	1-289	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/reach/RemoteApprovalGate.kt	PRODUCTION	51	ab4103b9515a	inventory-01	1-51	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/reach/RemoteApprovalGate.kt	PRODUCTION	51	ab4103b9515a	batch-18	1-51	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/reach/RemoteApprovalKey.kt	PRODUCTION	47	a4d1a06e51bb	inventory-01	1-47	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/sandbox/AlpineShellFiles.kt	PRODUCTION	80	05c8ad17da57	inventory-01	1-80	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/sandbox/FeedSandboxScope.kt	PRODUCTION	100	478c15e26202	inventory-01	1-100	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -1887,24 +1887,24 @@ android/src/android/app/src/main/java/io/github/nanomuse/speech/DashScopeVoicePr
 android/src/android/app/src/main/java/io/github/nanomuse/speech/NanoMuseSpeechPrefs.kt	PRODUCTION	102	435d45017789	inventory-01	1-102	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/status/BrowserFrames.kt	PRODUCTION	19	cef4dc67c2b1	inventory-01	1-19	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/status/KeepAwake.kt	PRODUCTION	53	36030c703052	inventory-01	1-53	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt	PRODUCTION	476	19d28ffc1cc6	inventory-01	1-476	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/DeviceMention.kt	PRODUCTION	76	1f051c187547	inventory-01	1-76	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt	PRODUCTION	476	19d28ffc1cc6	batch-18	1-476	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/DeviceMention.kt	PRODUCTION	76	1f051c187547	batch-18	1-76	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/sync/DeviceMentionMenu.kt	PRODUCTION	25	9d11513a517d	inventory-01	1-25	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt	PRODUCTION	328	e39cad39f83e	inventory-01	1-328	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/LocalChats.kt	PRODUCTION	228	757287481c83	inventory-01	1-228	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt	PRODUCTION	786	c6b21736550f	inventory-01	1-786	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteChatBridge.kt	PRODUCTION	118	e31514eec07d	inventory-01	1-118	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteDeviceRoute.kt	PRODUCTION	37	016dd65d8c98	inventory-01	1-37	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteDeviceTask.kt	PRODUCTION	40	689876f63f9e	inventory-01	1-40	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/LocalChats.kt	PRODUCTION	228	757287481c83	batch-18	1-228	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt	PRODUCTION	786	c6b21736550f	batch-18	1-786	FINDINGS	F-072,F-073,F-074	Full-file review in batch-18; findings F-072..F-074.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteChatBridge.kt	PRODUCTION	118	e31514eec07d	batch-18	1-118	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteDeviceRoute.kt	PRODUCTION	37	016dd65d8c98	batch-18	1-37	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteDeviceTask.kt	PRODUCTION	40	689876f63f9e	batch-18	1-40	FINDINGS	F-075	Full-file review in batch-18; unbounded event channel finding F-075.
 android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteRows.kt	PRODUCTION	42	404cdac899dc	inventory-01	1-42	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskApprovals.kt	PRODUCTION	51	582190ed93ee	inventory-01	1-51	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskChat.kt	PRODUCTION	80	94b740f1398a	inventory-01	1-80	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskReply.kt	PRODUCTION	62	75e3417c551d	inventory-01	1-62	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncApi.kt	PRODUCTION	316	17b20e588a6e	inventory-01	1-316	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEngine.kt	PRODUCTION	563	4497e30eef0e	inventory-01	1-563	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEntities.kt	PRODUCTION	260	7a691ec0b5e3	inventory-01	1-260	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskApprovals.kt	PRODUCTION	51	582190ed93ee	batch-18	1-51	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskChat.kt	PRODUCTION	80	94b740f1398a	batch-18	1-80	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskReply.kt	PRODUCTION	62	75e3417c551d	batch-18	1-62	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncApi.kt	PRODUCTION	316	17b20e588a6e	batch-18	1-316	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEngine.kt	PRODUCTION	563	4497e30eef0e	batch-18	1-563	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEntities.kt	PRODUCTION	260	7a691ec0b5e3	batch-18	1-260	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncModel.kt	PRODUCTION	137	c97e51b1b589	inventory-01	1-137	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/io/github/nanomuse/sync/Transcript.kt	PRODUCTION	245	0972600a48ea	inventory-01	1-245	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/io/github/nanomuse/sync/Transcript.kt	PRODUCTION	245	0972600a48ea	batch-18	1-245	AUDITED_OK	-	Entire production file reviewed in batch-18; no independent new finding in this file.
 android/src/android/app/src/main/java/io/github/nanomuse/sysfiles/SystemFiles.kt	PRODUCTION	189	9ad4d1ab8e63	inventory-01	1-189	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/avatar/AgentAvatar.kt	PRODUCTION	385	4daa184e6011	inventory-01	1-385	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/io/github/nanomuse/ui/avatar/AvatarChatCards.kt	PRODUCTION	342	e9ee0fffbfe5	inventory-01	1-342	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4525,9 +4525,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	180	55569d03103d	batch-17	1-180	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	190	61f71e658d3d	batch-18	1-190	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	161	8a95239bf42e	batch-17	1-161	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	178	25110d40bea7	batch-18	1-178	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/EXCLUDED_BINARIES.md	DOC_OR_CONFIG	295	da7a060de0d6	inventory-01	1-295	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/HANDOFF_NEXT_ACCOUNT.md	DOC_OR_CONFIG	219	2cf023647331	batch-10	1-219	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/README_FOR_CHATGPT.md	DOC_OR_CONFIG	26	e8ba1c0399e7	inventory-01	1-26	PENDING	-	Inventory row length/hash/range refreshed to the current file; deep review remains pending.
@@ -5664,11 +5664,12 @@ docs/audit-zero/batches/batch-14.md	DOC_OR_CONFIG	215	82cfa69be933	batch-14	1-21
 docs/audit-zero/batches/batch-15.md	DOC_OR_CONFIG	80	e06b9f1d8f9d	batch-15	1-80	AUDITED_OK	F-064	Batch-15 report documents full ProviderDetailScreen review and targeted blob-download path review.
 docs/audit-zero/batches/batch-16.md	DOC_OR_CONFIG	164	87afc4440c07	batch-16	1-164	AUDITED_OK	F-065,F-066,F-067,F-068	Batch-16 report includes four new findings, F-057 reachability addendum, and F-007 cache-file confirmation.
 docs/audit-zero/batches/batch-17.md	DOC_OR_CONFIG	194	1d1e26e7d374	batch-17	1-194	AUDITED_OK	F-069,F-070,F-071	Batch-17 report documents three findings and full-file offload-handler coverage.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5674	4a488b3d07d4	batch-10	5601-5674	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/batches/batch-18.md	DOC_OR_CONFIG	181	d2581b494787	batch-18	1-181	AUDITED_OK	F-072,F-073,F-074,F-075	Batch-18 report documents four sync/remote-task findings and fully reviewed production files.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5675	4a488b3d07d4	batch-10	5601-5675	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.

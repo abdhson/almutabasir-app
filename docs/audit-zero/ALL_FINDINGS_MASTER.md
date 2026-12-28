@@ -178,3 +178,13 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-069 | High | confirmed | PhotosOffloadHandler.kt:633-655,686-719 | Photos import opens a guest-supplied host path as the app UID and copies the file into MediaStore without sandbox containment | PENDING |
 | F-070 | High | confirmed | NativeOffload.kt:252-285; OffloadGate.kt:40-50; PhotosOffloadHandler.kt:526-541 | untrusted MINIS_CHAT_SESSION_ID env is used as an authorization session key and export-path component without binding/containment | PENDING |
 | F-071 | Medium | potential | SessionsOffloadHandler.kt:41-81,152-217 | sessions CLI exposes list/search/transcripts across session IDs without permission gate; intended cross-session access remains a product-policy question | PENDING |
+
+
+## Findings added by batch-18
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-072 | Medium | confirmed | ProviderSync.kt:533-542,685-703; ProviderRepository.kt:646-650 | canonical IDs collide for multiple official-provider instances and sync collection keeps only one per ID | PENDING |
+| F-073 | Medium | confirmed | ProviderSync.kt:416-445; ProviderRepository.kt:1251-1264 | sync merges remote model additions without removing deleted models and local removal does not trigger sync | PENDING |
+| F-074 | Medium | confirmed | ProviderSync.kt:370-407 | update of a linked instance omits mapping.providerType while create applies it | PENDING |
+| F-075 | Medium | confirmed | RemoteDeviceTask.kt:18-39; HubClient.kt:121-124,300-303 | unbounded event queues permit memory accumulation from fast/long-lived remote task streams | PENDING |
