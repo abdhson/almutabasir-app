@@ -100,11 +100,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull // nanoMuse
 import kotlinx.coroutines.yield
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicLong
 
 // [T-android-split-chat] StreamingDelta / ChatMessage / QueuedPrompt /
 // ToolBlockStatus / SlashCommand / AssistantBlock moved verbatim to ChatModels.kt.
@@ -717,6 +720,9 @@ class ChatViewModel(
         var pendingBlocks: List<AssistantBlock> = emptyList()
         var pendingAwaiting: Boolean = false
     }
+    // One mutation lane protects the map and StateFlow snapshots across provider callbacks,
+    // cancellation, and the delayed trailing-flush coroutine.
+    private val streamFlushLock = Any()
     private val streamFlushStates = HashMap<String, StreamFlushState>()
 
     /**
@@ -727,17 +733,32 @@ class ChatViewModel(
      * therefore NOT cancelled by streamJob.cancel() — can't fire after the
      * side channel was drained and re-revive a stale "thinking" overlay row.
      */
-    private fun clearStreamFlushState(id: String) {
-        streamFlushStates.remove(id)?.trailingJob?.cancel()
+    private fun clearStreamFlushState(id: String) = synchronized(streamFlushLock) {
+        streamFlushStates.remove(id)?.let { state ->
+            state.pendingContent = null
+            state.pendingBlocks = emptyList()
+            state.trailingJob?.cancel()
+            state.trailingJob = null
+        }
     }
-    private fun clearAllStreamFlushStates() {
-        streamFlushStates.values.forEach { it.trailingJob?.cancel() }
+    private fun clearAllStreamFlushStates() = synchronized(streamFlushLock) {
+        streamFlushStates.values.forEach { state ->
+            state.pendingContent = null
+            state.pendingBlocks = emptyList()
+            state.trailingJob?.cancel()
+            state.trailingJob = null
+        }
         streamFlushStates.clear()
     }
     /** Cancel + drop flush states for any message id NOT in [keptIds] (retry/truncate). */
-    private fun retainStreamFlushStates(keptIds: Set<String>) {
+    private fun retainStreamFlushStates(keptIds: Set<String>) = synchronized(streamFlushLock) {
         val drop = streamFlushStates.keys.filter { it !in keptIds }
-        for (id in drop) streamFlushStates.remove(id)?.trailingJob?.cancel()
+        for (id in drop) streamFlushStates.remove(id)?.let { state ->
+            state.pendingContent = null
+            state.pendingBlocks = emptyList()
+            state.trailingJob?.cancel()
+            state.trailingJob = null
+        }
     }
 
     // Dual-path flush thresholds — ported from iOS. Time tiers scale with total
@@ -2138,8 +2159,9 @@ class ChatViewModel(
      * stream. Future work: wire real conversation compaction through the LLM.
      */
     private fun appendSystemInfo(text: String, iconKind: String, payload: String? = null) {
+        val systemMessageId = "sysinfo_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}"
         val block = AssistantBlock(
-            id = "sysinfo_${System.currentTimeMillis()}",
+            id = "${systemMessageId}_block",
             kind = "info",
             content = text,
             toolName = iconKind,
@@ -2149,7 +2171,7 @@ class ChatViewModel(
             toolArgs = payload.orEmpty(),
         )
         _messages.value = _messages.value + ChatMessage(
-            id = "sysinfo_${System.currentTimeMillis()}",
+            id = systemMessageId,
             role = "system",
             content = "",
             toolBlocks = listOf(block),
@@ -2356,7 +2378,8 @@ class ChatViewModel(
             return
         }
         // Past every precondition — from here the launch below owns the
-        // onFinished callback.
+        // onFinished callback. A clear/delete increments this revision.
+        val compactRevision = sessionMutationRevision.get()
         markStarted()
         _isCompacting.value = true
         // [T-android-compact-runaway] Size the wall-clock budget off the actual
@@ -2490,12 +2513,32 @@ class ChatViewModel(
                     }
                     return@launch
                 }
-                chatRepository.dao.insertCompactMarker(marker)
-                _compactSummary.value = summary
-                // Keep the marker in memory so effectiveAgentHistory() can
-                // resolve the boundary on the very next outgoing turn.
-                // Mirrors iOS `cachedLatestMarker = marker`.
-                _cachedLatestMarker = marker
+                val committed = sessionMutationMutex.withLock {
+                    if (sessionMutationRevision.get() != compactRevision) return@withLock false
+                    chatRepository.dao.insertCompactMarker(marker)
+                    // clear/delete can advance the revision even while this commit owns
+                    // the mutex. Roll back the marker before publishing stale cache state.
+                    if (sessionMutationRevision.get() != compactRevision) {
+                        chatRepository.dao.deleteCompactMarker(marker.id)
+                        return@withLock false
+                    }
+                    withContext(NonCancellable) {
+                        if (sessionMutationRevision.get() == compactRevision) {
+                            _compactSummary.value = summary
+                            _cachedLatestMarker = marker
+                        }
+                    }
+                    if (sessionMutationRevision.get() != compactRevision) {
+                        if (_cachedLatestMarker?.id == marker.id) {
+                            _cachedLatestMarker = null
+                            _compactSummary.value = null
+                        }
+                        chatRepository.dao.deleteCompactMarker(marker.id)
+                        return@withLock false
+                    }
+                    true
+                }
+                if (!committed) return@launch
                 withContext(Dispatchers.Main) {
                     // Gray out everything in the compacted range; the kept
                     // tail (last N user turns + tool/assistant follow-ups)
@@ -2674,47 +2717,82 @@ class ChatViewModel(
         val sid = realSessionId.ifEmpty { sessionId }
         if (sid.isEmpty()) return
 
+        // Serialize revert with compact/clear/delete and invalidate any
+        // checkpoint computation that started before this mutation.
+        val revertRevision = sessionMutationRevision.incrementAndGet()
+        _isCompacting.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            AppLogger.info(TAG, "[Compact] ━━━ REVERT ━━━ session=${sid.take(8)} markerId=${current.id.take(8)} v=${current.version}")
-            val removed = runCatching { chatRepository.dao.deleteCompactMarker(current.id) }.getOrNull() ?: 0
-            if (removed <= 0) {
-                Log.w(TAG, "[Compact] revert: deleteCompactMarker returned 0 rows for id=${current.id.take(8)}")
+            var markerDeleted = false
+            var next: CompactMarkerEntity? = null
+            try {
+                AppLogger.info(TAG, "[Compact] ━━━ REVERT ━━━ session=${sid.take(8)} markerId=${current.id.take(8)} v=${current.version}")
+                val committed = sessionMutationMutex.withLock {
+                    if (sessionMutationRevision.get() != revertRevision) return@withLock false
+                    // The current marker may have changed while this coroutine
+                    // was queued; only revert the still-latest marker.
+                    withContext(NonCancellable) {
+                        if (chatRepository.dao.latestCompactMarker(sid)?.id != current.id) {
+                            return@withContext false
+                        }
+                        if (chatRepository.dao.deleteCompactMarker(current.id) == 0) {
+                            return@withContext false
+                        }
+                        markerDeleted = true
+                        val candidate = chatRepository.dao.latestCompactMarker(sid)
+                        if (sessionMutationRevision.get() != revertRevision) return@withContext false
+                        _cachedLatestMarker = candidate
+                        _compactSummary.value = candidate?.summary
+                        next = candidate
+                        if (sessionMutationRevision.get() != revertRevision) {
+                            if (_cachedLatestMarker?.id == candidate?.id) {
+                                _cachedLatestMarker = null
+                                _compactSummary.value = null
+                            }
+                            return@withContext false
+                        }
+                        true
+                    }
+                }
+                if (!committed) {
+                    withContext(Dispatchers.Main) {
+                        appendSystemInfo("Revert failed: marker changed or was not found.", "compact")
+                    }
+                    return@launch
+                }
+
+                // Rebuild UI from DB so the previous marker's divider re-emerges
+                // (or all dividers vanish if there are no remaining markers).
                 withContext(Dispatchers.Main) {
-                    appendSystemInfo("Revert failed: marker not found in DB.", "compact")
+                    _messages.value = _messages.value.filterNot { msg ->
+                        msg.role == "system" &&
+                            msg.toolBlocks.firstOrNull()?.toolName == "compact"
+                    }
+                    reloadSessionFromDb()
                 }
-                return@launch
-            }
 
-            // Refresh cache to next-most-recent marker (or null).
-            val next = chatRepository.dao.latestCompactMarker(sid)
-            _cachedLatestMarker = next
-            _compactSummary.value = next?.summary
-
-            // Rebuild UI from DB so the previous marker's divider re-emerges
-            // (or all dividers vanish if there are no remaining markers).
-            // Drop any stale compact-divider system rows first; the reload
-            // path will re-insert one only if the new latest marker calls
-            // for it.
-            withContext(Dispatchers.Main) {
-                _messages.value = _messages.value.filterNot { msg ->
-                    msg.role == "system" &&
-                        msg.toolBlocks.firstOrNull()?.toolName == "compact"
+                if (next != null) {
+                    AppLogger.info(TAG, "[Compact] revert DONE: now showing previous marker id=${next!!.id.take(8)} v=${next!!.version}")
+                } else {
+                    AppLogger.info(TAG, "[Compact] revert DONE: no remaining markers, full history active")
                 }
-            }
-
-            // Reload session messages — the existing path runs Phase 2.5
-            // graying via applyCompactMarkerGraying() with the new cached
-            // marker, so divider position falls back to the previous one
-            // (or disappears entirely). loadSession() launches its own
-            // viewModelScope job, so call from the Main thread.
-            withContext(Dispatchers.Main) {
-                reloadSessionFromDb()
-            }
-
-            if (next != null) {
-                AppLogger.info(TAG, "[Compact] revert DONE: now showing previous marker id=${next.id.take(8)} v=${next.version}")
-            } else {
-                AppLogger.info(TAG, "[Compact] revert DONE: no remaining markers, full history active")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (dbError: Exception) {
+                Log.e(TAG, "[Compact] revert failed for marker=${current.id.take(8)}", dbError)
+                if (markerDeleted) {
+                    withContext(NonCancellable) {
+                        _cachedLatestMarker = null
+                        _compactSummary.value = null
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    appendSystemInfo("Revert failed: database error.", "compact")
+                }
+            } finally {
+                // Invalidate compact work that began while revert held the
+                // mutation lane, and allow a later compact to start.
+                sessionMutationRevision.incrementAndGet()
+                _isCompacting.value = false
             }
         }
     }
@@ -3617,6 +3695,35 @@ class ChatViewModel(
         _nmFocusComposer.tryEmit(Unit)
     }
 
+    // A per-ViewModel session revision forms a barrier against stale restore/compact results.
+    private val sessionMutationRevision = AtomicLong(0L)
+    private val sessionMutationMutex = Mutex()
+    private val activeTurnLeaseLock = Any()
+    private val turnLeaseReleaseSignals = java.util.IdentityHashMap<
+        SessionConcurrencyManager.TurnLease,
+        kotlinx.coroutines.CompletableDeferred<Unit>,
+    >()
+    @Volatile private var activeTurnLease: SessionConcurrencyManager.TurnLease? = null
+
+    private fun reserveTurnLease(): SessionConcurrencyManager.TurnLease? {
+        val lease = SessionConcurrencyManager.reserveTurn(activeSessionId) ?: return null
+        synchronized(activeTurnLeaseLock) {
+            turnLeaseReleaseSignals[lease] = kotlinx.coroutines.CompletableDeferred()
+            activeTurnLease = lease
+        }
+        return lease
+    }
+
+    private fun releaseTurnLease(lease: SessionConcurrencyManager.TurnLease) {
+        lease.release()
+        synchronized(activeTurnLeaseLock) {
+            if (activeTurnLease === lease) {
+                activeTurnLease = null
+            }
+            turnLeaseReleaseSignals.remove(lease)?.complete(Unit)
+        }
+    }
+
     // nanoMuse: a newer reload supersedes an older read before either publishes history.
     private var sessionLoadJob: Job? = null
 
@@ -4110,6 +4217,7 @@ class ChatViewModel(
             return
         }
         sessionLoadJob?.cancel() // nanoMuse: discard stale restores after sync or a retry.
+        val restoreRevision = sessionMutationRevision.get()
         sessionLoadJob = viewModelScope.launch {
             // [T-HANG-DIAG] timing markers to localise where session entry
             // stalls. Sentinel-tagged so a single grep -v can strip them
@@ -4286,7 +4394,7 @@ class ChatViewModel(
                 }
                 checkNotNull(snapshot)
             }
-            if (_isStreaming.value) return@launch // nanoMuse: a send may have started during IO.
+            if (_isStreaming.value || sessionMutationRevision.get() != restoreRevision) return@launch
             val ordered = loaded.ordered
 
             // Restore the most-recent compact summary, if any, so the first
@@ -4324,7 +4432,7 @@ class ChatViewModel(
             // nanoMuse: publish without suspending after the last IO operation. A live
             // turn or superseding reload must not be replaced by this older snapshot.
             ensureActive()
-            if (_isStreaming.value) return@launch
+            if (_isStreaming.value || sessionMutationRevision.get() != restoreRevision) return@launch
             agentHistory.clear()
             agentHistory.addAll(loaded.llmHistory)
             _compactSummary.value = marker?.summary
@@ -5081,6 +5189,7 @@ class ChatViewModel(
      */
     fun clearChat() {
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
+        sessionMutationRevision.incrementAndGet()
         nmInvalidateSessionRestore() // nanoMuse: Clear must also cancel an idle snapshot read.
         if (_isStreaming.value) cancelStream()
         val sid = activeSessionId
@@ -5096,6 +5205,7 @@ class ChatViewModel(
         _messages.value = emptyList()
         agentHistory.clear()
         _error.value = null
+        _compactSummary.value = null
         _cachedLatestMarker = null
         toolLoopDetector.reset()
         _canResume.value = false
@@ -5121,8 +5231,10 @@ class ChatViewModel(
         // Persist: drop messages + compact markers. Files (workspace,
         // attachments, offloads) intentionally retained.
         viewModelScope.launch {
-            chatRepository.dao.deleteMessages(sid)
-            chatRepository.dao.deleteCompactMarkers(sid)
+            sessionMutationMutex.withLock {
+                chatRepository.dao.deleteMessages(sid)
+                chatRepository.dao.deleteCompactMarkers(sid)
+            }
             Log.i(TAG, "clearChat: session=$sid wiped (files preserved)")
         }
     }
@@ -5284,6 +5396,7 @@ class ChatViewModel(
             _error.value = context.getString(R.string.nm_chat_no_model) // nanoMuse: where to fix it, in the person's language
             return false
         }
+        val turnLease = reserveTurnLease() ?: return false
         _canResume.value = false
         _nmContinueAsk.value = null // nanoMuse
         _error.value = null
@@ -5306,9 +5419,12 @@ class ChatViewModel(
         nmStartStreaming() // nanoMuse: a live turn supersedes a disk reload.
 
         viewModelScope.launch {
+            streamJob = coroutineContext[Job] // Stop owns DB preparation as well as the child stream.
             var streamLaunched = false
             try {
+                turnLease.acquire()
                 val sid = realSessionId.takeIf { it.isNotEmpty() } ?: sessionId
+                turnLease.rebind(sid)
 
                 // Locate the DB assistant row holding the target tool_use, and
                 // the parts-array index of that tool_use within it.
@@ -5417,9 +5533,10 @@ class ChatViewModel(
                     agentHistory.add(entity.toLLMMessage())
                 }
 
-                streamLaunched = runRerunStreamTail(initialProvider, "rerunFromToolBlock")
+                streamLaunched = runRerunStreamTail(initialProvider, "rerunFromToolBlock", turnLease)
             } finally {
                 if (!streamLaunched) {
+                    releaseTurnLease(turnLease)
                     AppLogger.info(TAG_STREAM, "rerunFromToolBlock _isStreaming=false (setup aborted)")
                     _isStreaming.value = false
                 }
@@ -5452,6 +5569,7 @@ class ChatViewModel(
             return
         }
         val provider: LLMProvider = initialProvider
+        val turnLease = reserveTurnLease() ?: return
         _error.value = null
 
         // T149: snapshot messages about to be truncated so we can revoke any
@@ -5495,12 +5613,15 @@ class ChatViewModel(
         nmStartStreaming() // nanoMuse: a live turn supersedes a disk reload.
 
         viewModelScope.launch {
+            streamJob = coroutineContext[Job] // Stop owns DB preparation as well as the child stream.
             // If setup throws before the inner streamJob is launched, the
             // streaming flag would be stuck true forever. Reset on the
             // unhappy paths; happy path resets in the streamJob's tail.
             var streamLaunched = false
             try {
             val sid = realSessionId.takeIf { it.isNotEmpty() } ?: sessionId
+            turnLease.acquire()
+            turnLease.rebind(sid)
 
             // Find the DB sort_order cutoff for this user message.
             // UI visible user messages are the N-th user msg with actual text content.
@@ -5549,9 +5670,10 @@ class ChatViewModel(
                 agentHistory.add(entity.toLLMMessage())
             }
 
-            streamLaunched = runRerunStreamTail(provider, "retryFromMessage")
+            streamLaunched = runRerunStreamTail(provider, "retryFromMessage", turnLease)
             } finally {
                 if (!streamLaunched) {
+                    releaseTurnLease(turnLease)
                     AppLogger.info(TAG_STREAM, "retry _isStreaming=false (setup aborted)")
                     _isStreaming.value = false
                 }
@@ -5595,6 +5717,7 @@ class ChatViewModel(
         // Snapshot what's about to go so any memory_write tool blocks inside
         // can be revoked — otherwise the on-disk daily log keeps entries from
         // messages the user just deleted.
+        sessionMutationRevision.incrementAndGet()
         nmInvalidateSessionRestore() // nanoMuse: deleted history cannot return from an older reload.
         val deletedMessages = messages.subList(index, messages.size).toList()
 
@@ -5621,25 +5744,19 @@ class ChatViewModel(
 
         val sid = activeSessionId ?: return
         viewModelScope.launch {
-            val target = messages[index]
-            val cutoffSortOrder = resolveDeleteCutoffSortOrder(sid, messages, index, target)
-            if (cutoffSortOrder >= 0) {
-                chatRepository.deleteMessagesAfter(sid, cutoffSortOrder)
-            }
-
-            // Rebuild agentHistory from what survived, so the next turn is
-            // built on the truncated conversation rather than a stale list.
-            agentHistory.clear()
-            toolLoopDetector.reset()
-            val remaining = chatRepository.loadMessages(sid)
-            for (entity in remaining) {
-                agentHistory.add(entity.toLLMMessage())
-            }
-            // Refresh the session's last-message preview; otherwise the
-            // session list keeps quoting a message that no longer exists.
-            // An empty remainder clears it rather than leaving the stale text.
-            runCatching {
-                chatRepository.updateSessionPreview(sid, remaining.lastOrNull()?.partsJson ?: "[]")
+            val (cutoffSortOrder, remaining) = sessionMutationMutex.withLock {
+                val target = messages[index]
+                val cutoff = resolveDeleteCutoffSortOrder(sid, messages, index, target)
+                if (cutoff >= 0) chatRepository.deleteMessagesAfter(sid, cutoff)
+                val rows = chatRepository.loadMessages(sid)
+                // Rebuild under the same mutation barrier; a compact that began
+                // against the old snapshot sees the revision change below.
+                agentHistory.clear()
+                toolLoopDetector.reset()
+                for (entity in rows) agentHistory.add(entity.toLLMMessage())
+                runCatching { chatRepository.updateSessionPreview(sid, rows.lastOrNull()?.partsJson ?: "[]") }
+                sessionMutationRevision.incrementAndGet()
+                cutoff to rows
             }
             AppLogger.info(
                 TAG,
@@ -5716,6 +5833,7 @@ class ChatViewModel(
     private suspend fun runRerunStreamTail(
         initialProvider: LLMProvider,
         label: String,
+        turnLease: SessionConcurrencyManager.TurnLease,
     ): Boolean {
         var provider = initialProvider
         // Refresh OAuth token if needed
@@ -5738,6 +5856,8 @@ class ChatViewModel(
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "OAuth token refresh failed: ${e.message}")
             }
@@ -5755,8 +5875,7 @@ class ChatViewModel(
         streamJob = viewModelScope.launch(Dispatchers.IO) {
             AppLogger.info(TAG_STREAM, "$label streamJob ENTER sid=$activeSessionId")
             try {
-                SessionConcurrencyManager.acquireSlot(activeSessionId)
-                AppLogger.debug(TAG_STREAM, "$label streamJob slot acquired")
+                AppLogger.debug(TAG_STREAM, "$label streamJob entered with owned TurnLease")
                 SessionActivityTracker.setActive(activeSessionId, onStop = { cancelStream() })
                 val activeFallbackStrategy = run {
                     val groupId = _selectedGroupId.value
@@ -5795,12 +5914,13 @@ class ChatViewModel(
                     // the stream has already flushed its last delta.
 
                     finishTrackedReply(activeSessionId)
-                    SessionConcurrencyManager.releaseSlot(activeSessionId)
                     AppLogger.info(TAG_STREAM, "$label streamJob FINALLY exit")
                 }
             } catch (e: CancellationException) {
-                AppLogger.info(TAG_STREAM, "$label streamJob CANCELLED waiting for slot")
-                Log.d(TAG, "Cancelled while waiting for concurrency slot")
+                AppLogger.info(TAG_STREAM, "$label streamJob CANCELLED")
+                Log.d(TAG, "Cancelled while waiting or running")
+            } finally {
+                releaseTurnLease(turnLease)
             }
             // [T-android-stale-streamjob-clears-isstreaming] Only the current
             // streamJob is allowed to flip _isStreaming false. An orphaned
@@ -6122,7 +6242,6 @@ class ChatViewModel(
     ): InjectedTurn? {
         if (_promptQueue.value.isEmpty()) return null
         val queued = _promptQueue.value
-        _promptQueue.value = emptyList()
 
         // [T-android-queued-message-duplicated-on-inject] REMOVE the queued
         // placeholder bubbles (the ones enqueuePrompt added with
@@ -6134,10 +6253,6 @@ class ChatViewModel(
         // its placeholders and never re-appends, so it didn't dupe; this mid-
         // loop inject path appends a fresh bubble, so the placeholders must go.
         val queuedIds = queued.map { it.id }.toSet()
-        val msgsAfterUnqueue = _messages.value.filterNot { m ->
-            m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)
-        }
-
         // Build the combined user message from all queued prompts.
         val sid = ensureSession()
         val combinedAttachments = queued.flatMap { it.attachments }
@@ -6171,22 +6286,6 @@ class ChatViewModel(
             return null
         }
 
-        // Bridge entry into agentHistory ONLY (not persisted). The tail
-        // before this call is user(tool_result); without the bridge the
-        // queued user message becomes two consecutive user roles and the
-        // provider merges them — exactly the regression iOS hit at #579.
-        // Empty/whitespace-only bridge text would itself be merged out by
-        // some sanitizers; keep a small visible string for parity with iOS.
-        agentHistory.add(
-            LLMMessage(
-                role = LLMMessage.Role.ASSISTANT,
-                content = "(Interrupted mid-task by a new user message. Decide based on the new message and overall context whether the prior task should continue — do not forget or abandon it unless the user explicitly says to stop, or the new message makes clear it is no longer needed.)",
-                contentParts = listOf(
-                    AgentContentPart.Text("(Interrupted mid-task by a new user message. Decide based on the new message and overall context whether the prior task should continue — do not forget or abandon it unless the user explicitly says to stop, or the new message makes clear it is no longer needed.)"),
-                ),
-            ),
-        )
-
         // Persist the queued user message as its own DB row + append to
         // agentHistory so the next API call carries it.
         val userText = combinedText.toString()
@@ -6197,9 +6296,6 @@ class ChatViewModel(
         // without this the queued row would persist a literal `[Pasted#3]` and
         // the model would receive the marker instead of the text.
         val queuedPaste = buildPastedParts(userText, sid)
-        if (queuedPaste != null) {
-            _pastedTexts.value = _pastedTexts.value.filterNot { it.id in queuedPaste.consumedIds }
-        }
         val userPartsJson = buildUserPartsJson(
             userText,
             prepared.mediaRefPartsJson,
@@ -6207,6 +6303,17 @@ class ChatViewModel(
             bodyPartsJson = queuedPaste?.partsJson,
         )
         val userEntity = chatRepository.appendMessage(sid, "user", userPartsJson)
+        // The durable row is the commit boundary for the in-flight batch.
+        _promptQueue.value = _promptQueue.value.filterNot { it.id in queuedIds }
+        if (queuedPaste != null) _pastedTexts.value = _pastedTexts.value.filterNot { it.id in queuedPaste.consumedIds }
+        // Bridge entry into agentHistory ONLY after persistence succeeds.
+        agentHistory.add(
+            LLMMessage(
+                role = LLMMessage.Role.ASSISTANT,
+                content = "(Interrupted mid-task by a new user message. Decide based on the new message and overall context whether the prior task should continue — do not forget or abandon it unless the user explicitly says to stop, or the new message makes clear it is no longer needed.)",
+                contentParts = listOf(AgentContentPart.Text("(Interrupted mid-task by a new user message. Decide based on the new message and overall context whether the prior task should continue — do not forget or abandon it unless the user explicitly says to stop, or the new message makes clear it is no longer needed.)")),
+            ),
+        )
         // nanoMuse: an injected non-composer turn cannot inherit the previous turn's local receipt.
         if (queued.any { !it.localApproval }) {
             kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]?.enabled = false
@@ -6244,7 +6351,9 @@ class ChatViewModel(
         val newAssistantId = "assistant_${System.currentTimeMillis()}"
         withContext(Dispatchers.Main) {
             // (a) + (b) one emit: build the post-finalize list.
-            _messages.value = msgsAfterUnqueue
+            _messages.value = _messages.value.filterNot { m ->
+                m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)
+            }
             updateAssistantMessage(
                 finishedAssistantId,
                 finishedAccumulatedText,
@@ -6302,20 +6411,10 @@ class ChatViewModel(
     ) {
         while (_promptQueue.value.isNotEmpty()) {
             val queued = _promptQueue.value
-            _promptQueue.value = emptyList()
             Log.i(TAG, "📨[DRAIN] Draining ${queued.size} queued prompt(s): " +
                 queued.joinToString(", ") { "${it.id}=\"${it.text.take(20)}...\"" })
 
-            // Flip isQueued=false on corresponding chat messages so they render as sent.
-            // T189: also clear queuedPromptId so a later retry of this bubble
-            // doesn't try to drop a phantom queue entry (and so the field state
-            // matches what retryFromMessage's truncate path now produces).
             val queuedIds = queued.map { it.id }.toSet()
-            _messages.value = _messages.value.map { m ->
-                if (m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)) {
-                    m.copy(isQueued = false, queuedPromptId = null)
-                } else m
-            }
 
             // Build a combined user message (text + images from all queued prompts).
             // Persist as a single row.
@@ -6348,10 +6447,6 @@ class ChatViewModel(
             // inject path above — see the note there for why queued prompts
             // need it at all.
             val drainPaste = buildPastedParts(userText, sid)
-            if (drainPaste != null) {
-                _pastedTexts.value =
-                    _pastedTexts.value.filterNot { it.id in drainPaste.consumedIds }
-            }
             val userPartsJson = buildUserPartsJson(
                 userText,
                 prepared.mediaRefPartsJson,
@@ -6359,6 +6454,15 @@ class ChatViewModel(
                 bodyPartsJson = drainPaste?.partsJson,
             )
             val savedUser = chatRepository.appendMessage(sid, "user", userPartsJson)
+            // Acknowledge only the batch that was durably saved; additions made while
+            // this batch was preparing stay queued for the next pass.
+            _promptQueue.value = _promptQueue.value.filterNot { it.id in queuedIds }
+            if (drainPaste != null) _pastedTexts.value = _pastedTexts.value.filterNot { it.id in drainPaste.consumedIds }
+            _messages.value = _messages.value.map { m ->
+                if (m.queuedPromptId != null && m.queuedPromptId in queuedIds) {
+                    m.copy(isQueued = false, queuedPromptId = null)
+                } else m
+            }
             io.github.nanomuse.feed.FeedChatEvidence.recorded(context, queued.map { it.feedScope }.distinct().singleOrNull(), savedUser, _memoryEnabled.value) // nanoMuse
             io.github.nanomuse.sync.ConversationSync.sent(sid) // nanoMuse: pushed at send (C8), then "working" (C9)
 
@@ -6840,7 +6944,13 @@ class ChatViewModel(
 
     private suspend fun nmSeedFirstConversation() {
         val fc = nmFirstConversation
-        val hasSessions = runCatching { chatRepository.observeSessions().first().isNotEmpty() }.getOrDefault(true)
+        val hasSessions = try {
+            chatRepository.observeSessions().first().isNotEmpty()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            true
+        }
         if (!fc.shouldShowIntro(sessionId, hasOtherSessions = hasSessions)) return
         fc.start(sessionId)
         val intro = fc.intro().mapIndexed { i, text ->
@@ -7007,6 +7117,7 @@ class ChatViewModel(
             _error.value = context.getString(R.string.nm_chat_no_model) // nanoMuse: where to fix it, in the person's language
             return
         }
+        val turnLease = reserveTurnLease() ?: return
         var provider: LLMProvider = initialProvider
 
         _error.value = null
@@ -7044,8 +7155,7 @@ class ChatViewModel(
         val editingId = _editingMessageId.value
         if (editingId != null) _editingMessageId.value = null
 
-        val headlessJob = viewModelScope.launch { // nanoMuse: retain the parent job that owns setup and streaming.
-            streamJob = coroutineContext[Job] // nanoMuse: Stop during the setup (session, attachments, the user row) cancels it too, not only the agent loop launched below (#340)
+        val headlessJob = viewModelScope.launch(start = CoroutineStart.LAZY) { // Parent owns setup and streaming.
             var streamLaunched = false
             var userRowSaved = false // nanoMuse: the database commit is the retry boundary.
             fun restoreUnsentDraft() {
@@ -7054,8 +7164,11 @@ class ChatViewModel(
                 if (_attachments.value.isEmpty()) _attachments.value = currentAttachments
             }
             try {
+            // Reserve before any preparation; cancellation while waiting releases only this token.
+            turnLease.acquire()
             // Ensure session exists in DB (creates on first message for draft sessions)
             val activeSessionId = ensureSession()
+            turnLease.rebind(activeSessionId)
 
             if (editingId != null) {
                 truncateBeforeEdit(editingId)
@@ -7166,6 +7279,8 @@ class ChatViewModel(
                             }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     android.util.Log.w(TAG, "OAuth token refresh failed: ${e.message}")
                 }
@@ -7197,9 +7312,8 @@ class ChatViewModel(
                         "[T-STALL-DIAG] send PRE-ACQUIRE sid=$activeSessionId " +
                             SessionConcurrencyManager.diagSnapshot(),
                     )
-                    // Acquire concurrency slot (suspends if at max)
-                    SessionConcurrencyManager.acquireSlot(activeSessionId)
-                    AppLogger.debug(TAG_STREAM, "send streamJob slot acquired")
+                    // The parent TurnLease already owns the global slot across preparation.
+                    AppLogger.debug(TAG_STREAM, "send streamJob entered with owned TurnLease")
                     SessionActivityTracker.setActive(activeSessionId, onStop = { cancelStream() })
 
                     // Resolve the active group's fallback strategy
@@ -7253,13 +7367,15 @@ class ChatViewModel(
                         // the stream has already flushed its last delta.
 
                         finishTrackedReply(activeSessionId)
-                        SessionConcurrencyManager.releaseSlot(activeSessionId)
                         AppLogger.info(TAG_STREAM, "send streamJob FINALLY exit")
                     }
                 } catch (e: CancellationException) {
                     headless?.requestStop() // nanoMuse: cancellation while waiting never completes a turn.
-                    AppLogger.info(TAG_STREAM, "send streamJob CANCELLED waiting for slot")
-                    Log.d(TAG, "Cancelled while waiting for concurrency slot")
+                    AppLogger.info(TAG_STREAM, "send streamJob CANCELLED")
+                    Log.d(TAG, "Cancelled while waiting or running")
+                } finally {
+                    // Lease lifetime includes the final provider/DB teardown.
+                    releaseTurnLease(turnLease)
                 }
                 // [T-android-stale-streamjob-clears-isstreaming] guard — see
                 // `var streamJob` KDoc; identical pattern as runRerunStreamTail.
@@ -7284,12 +7400,15 @@ class ChatViewModel(
                 _error.value = context.getString(R.string.nm_chat_setup_failed)
             } finally {
                 if (!streamLaunched) {
+                    releaseTurnLease(turnLease)
                     headless?.fail() // nanoMuse: setup ended without an executable turn.
                     AppLogger.info(TAG_STREAM, "send _isStreaming=false (setup aborted)")
                     _isStreaming.value = false
                 }
             }
         }
+        streamJob = headlessJob // Install the cancellable setup owner before it can suspend.
+        headlessJob.start()
         // nanoMuse: setup and its child stream must finish before Stop becomes a terminal result.
         headless?.let { receipt ->
             headlessJob.invokeOnCompletion { cause -> receipt.jobEnded(cause is CancellationException) }
@@ -7463,6 +7582,12 @@ class ChatViewModel(
         val msgs = _messages.value.toMutableList()
         val lastAssistantIdx = msgs.indexOfLast { it.role == "assistant" }
         if (lastAssistantIdx < 0) return
+        val initialProvider = nmOneTurnProvider ?: currentProvider ?: run {
+            _error.value = context.getString(R.string.nm_chat_no_model)
+            return
+        }
+        val turnLease = reserveTurnLease() ?: return
+        if (nmOneTurnProvider === initialProvider) nmOneTurnProvider = null
         // [T-android-tool-autoscroll] Start-of-turn snap — see resume().
         _forceScrollToBottom.tryEmit(Unit)
 
@@ -7517,8 +7642,7 @@ class ChatViewModel(
             }
         }
 
-        // nanoMuse: one turn on the relay when the card asked for it; currentProvider is untouched
-        val initialProvider = nmOneTurnProvider?.also { nmOneTurnProvider = null } ?: currentProvider ?: return
+        // nanoMuse: one-turn relay provider; currentProvider itself is untouched.
         var provider: LLMProvider = initialProvider
         _error.value = null
 
@@ -7527,9 +7651,12 @@ class ChatViewModel(
         nmStartStreaming() // nanoMuse: a live turn supersedes a disk reload.
 
         viewModelScope.launch {
+            streamJob = coroutineContext[Job] // Stop owns DB preparation as well as the child stream.
             var streamLaunched = false
             try {
             val sid = realSessionId.takeIf { it.isNotEmpty() } ?: sessionId
+            turnLease.acquire()
+            turnLease.rebind(sid)
 
             // T258: only sync the DB when step 2 popped a trailing assistant
             // entry from agentHistory. In that case the persisted partial-
@@ -7540,15 +7667,12 @@ class ChatViewModel(
             // toolLoopDetector keeps its accumulated state — completed tools
             // shouldn't be unlearned just because the next turn errored.
             if (poppedAssistant != null) {
-                val dbMessages = chatRepository.loadMessages(sid)
-                val trailingAssistantSortOrder = dbMessages
-                    .lastOrNull { it.role == "assistant" }?.sortOrder
-                if (trailingAssistantSortOrder != null) {
-                    chatRepository.deleteMessagesAfter(sid, trailingAssistantSortOrder)
-                    AppLogger.info(
-                        TAG_STREAM,
-                        "retryLast: deleted trailing assistant row sortOrder=$trailingAssistantSortOrder, kept ${trailingAssistantSortOrder} prior rows",
-                    )
+                val failedRowId = poppedAssistant.dbMessageId
+                if (!failedRowId.isNullOrBlank()) {
+                    val deleted = chatRepository.deleteMessageById(failedRowId)
+                    AppLogger.info(TAG_STREAM, "retryLast: deleted failed assistant row id=${failedRowId.take(8)} deleted=$deleted")
+                } else {
+                    AppLogger.warning(TAG_STREAM, "retryLast: popped assistant has no persisted row id; leaving DB unchanged")
                 }
             } else {
                 AppLogger.info(
@@ -7575,6 +7699,8 @@ class ChatViewModel(
                             }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "OAuth token refresh failed: ${e.message}")
                 }
@@ -7592,8 +7718,7 @@ class ChatViewModel(
             streamJob = launch(Dispatchers.IO) {
                 AppLogger.info(TAG_STREAM, "retryLast streamJob ENTER sid=$activeSessionId")
                 try {
-                    SessionConcurrencyManager.acquireSlot(activeSessionId)
-                    AppLogger.debug(TAG_STREAM, "retryLast streamJob slot acquired")
+                    AppLogger.debug(TAG_STREAM, "retryLast streamJob entered with owned TurnLease")
                     SessionActivityTracker.setActive(activeSessionId, onStop = { cancelStream() })
                     val activeFallbackStrategy = run {
                         val groupId = _selectedGroupId.value
@@ -7633,12 +7758,13 @@ class ChatViewModel(
                         // the stream has already flushed its last delta.
 
                         finishTrackedReply(activeSessionId)
-                        SessionConcurrencyManager.releaseSlot(activeSessionId)
                         AppLogger.info(TAG_STREAM, "retryLast streamJob FINALLY exit")
                     }
                 } catch (e: CancellationException) {
-                    AppLogger.info(TAG_STREAM, "retryLast streamJob CANCELLED waiting for slot")
-                    Log.d(TAG, "Cancelled while waiting for concurrency slot")
+                    AppLogger.info(TAG_STREAM, "retryLast streamJob CANCELLED")
+                    Log.d(TAG, "Cancelled while waiting or running")
+                } finally {
+                    releaseTurnLease(turnLease)
                 }
                 // [T-android-stale-streamjob-clears-isstreaming] guard.
                 if (streamJob === coroutineContext[Job]) {
@@ -7651,6 +7777,7 @@ class ChatViewModel(
             }
             } finally {
                 if (!streamLaunched) {
+                    releaseTurnLease(turnLease)
                     AppLogger.info(TAG_STREAM, "retryLast _isStreaming=false (setup aborted)")
                     _isStreaming.value = false
                 }
@@ -8235,7 +8362,7 @@ class ChatViewModel(
             // Mark where this turn's blocks start in allToolBlocks so we can persist
             // only the NEW parts from this turn (not the full accumulated history).
             // Matches iOS's per-turn RawMessage persistence.
-            val turnStartBlockIndex = allToolBlocks.size
+            var turnStartBlockIndex = allToolBlocks.size
             // T307: per-delta StringBuilder for the running turn text + the
             // currently-open trailing text block. `turnText` snapshots are
             // taken (via .toString()) at flush boundaries only, never per
@@ -8903,6 +9030,10 @@ class ChatViewModel(
                         turnThinking.clear()
                         toolCalls.clear()
                         toolCallSignatures.clear()  // [T-android-gemini3-thoughtsig / #179]
+                        toolInputChunkRings.clear()
+                        dedupeStartCounts.clear()
+                        dedupeCompleteCounts.clear()
+                        inFlightRenamedId.clear()
                         // T94 fix 2 + T256: throttle bookkeeping is per-stream
                         // attempt; reset alongside the partial-block rollback so
                         // the next attempt's first delta fires through immediately
@@ -8996,7 +9127,9 @@ class ChatViewModel(
                             persistBinding("""{"type":"entry","entryId":"${newEntry.id}"}""")
                         }
                         val infoText = fallbackReasons.joinToString("\n") + "\n🔄 Switched to ${currentProvider.model.displayName}"
+                        val removedBeforeTurn = allToolBlocks.take(turnStartBlockIndex).count { it.kind == "info" }
                         allToolBlocks.removeAll { it.kind == "info" }
+                        turnStartBlockIndex = (turnStartBlockIndex - removedBeforeTurn).coerceAtLeast(0)
                         allToolBlocks.add(0, AssistantBlock(
                             id = "fallback_info_$turn",
                             kind = "info",
@@ -9004,6 +9137,7 @@ class ChatViewModel(
                             toolTitle = "Switched model",
                             toolStatus = ToolBlockStatus.SUCCESS,
                         ))
+                        turnStartBlockIndex += 1
                         // [T-android-fallback-text-rewind] Same as the retry-
                         // rollback path above: preserve this turn's streamed text
                         // (`turnTextSb`) on screen while we switch providers.
@@ -9024,6 +9158,10 @@ class ChatViewModel(
                         turnThinking.clear()
                         toolCalls.clear()
                         toolCallSignatures.clear()  // [T-android-gemini3-thoughtsig / #179]
+                        toolInputChunkRings.clear()
+                        dedupeStartCounts.clear()
+                        dedupeCompleteCounts.clear()
+                        inFlightRenamedId.clear()
                         // loop continues — will retry collect with currentProvider
                     } else {
                         // All fallbacks exhausted. Surface the trail of tried
@@ -9808,6 +9946,14 @@ class ChatViewModel(
             //   …assistant(responds-to-queued).
             // The bridge lives in agentHistory only (NOT persisted) —
             // it's purely a wire-format spacer for the API call.
+            when (supervisorIntervention?.action) {
+                SupervisorAction.STOP -> {
+                    loopExitedNormally = true
+                    break@agentTurns
+                }
+                SupervisorAction.REDIRECT -> continue@agentTurns
+                else -> Unit
+            }
             if (_promptQueue.value.isNotEmpty()) {
                 AppLogger.info(
                     TAG_STREAM,
@@ -9819,6 +9965,8 @@ class ChatViewModel(
                         finishedAccumulatedText = accumulatedText,
                         finishedAllToolBlocks = allToolBlocks,
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "injectQueuedPromptsAsNewTurn failed", e)
                     null
@@ -9841,14 +9989,6 @@ class ChatViewModel(
                 // null return = empty-after-build / drain rejected; fall
                 // through to normal next-turn dispatch so the queue doesn't
                 // pin the loop indefinitely.
-            }
-            when (supervisorIntervention?.action) {
-                SupervisorAction.REDIRECT -> continue@agentTurns
-                SupervisorAction.STOP -> {
-                    loopExitedNormally = true
-                    break@agentTurns
-                }
-                else -> Unit
             }
         }
         // Two ways to leave the for-loop above:
@@ -10586,7 +10726,7 @@ class ChatViewModel(
         isStreaming: Boolean,
         toolBlocks: List<AssistantBlock>,
         isAwaitingModelResponse: Boolean = false,
-    ) {
+    ) = synchronized(streamFlushLock) {
         // T-streaming-side-channel: during a live turn, write high-frequency
         // fields into [_streamingById] instead of mutating the canonical
         // message list. This keeps the `messages` StateFlow reference stable
@@ -10670,12 +10810,17 @@ class ChatViewModel(
                     val wait = (throttle - elapsed).coerceAtLeast(16L)
                     st.trailingJob = viewModelScope.launch {
                         kotlinx.coroutines.delay(wait)
-                        val pc = st.pendingContent
-                        if (pc != null) {
-                            publish(pc, st.pendingBlocks, st.pendingAwaiting)
-                            st.pendingContent = null
+                        synchronized(streamFlushLock) {
+                            // Cancellation cannot interrupt a callback already
+                            // waiting for this monitor; reject any retired state.
+                            if (streamFlushStates[id] !== st) return@synchronized
+                            val pc = st.pendingContent
+                            if (pc != null) {
+                                publish(pc, st.pendingBlocks, st.pendingAwaiting)
+                                st.pendingContent = null
+                            }
+                            st.trailingJob = null
                         }
-                        st.trailingJob = null
                     }
                 }
             }
@@ -10757,8 +10902,8 @@ class ChatViewModel(
      * canonical message reflects all accumulated content even if the last
      * [updateAssistantMessage] call had isStreaming=true.
      */
-    private fun flushStreamingDelta(id: String) {
-        val delta = _streamingById.value[id] ?: return
+    private fun flushStreamingDelta(id: String) = synchronized(streamFlushLock) {
+        val delta = _streamingById.value[id] ?: return@synchronized
         val current = _messages.value
         val idx = current.indexOfLast { it.id == id }
         if (idx >= 0) {
@@ -10781,7 +10926,7 @@ class ChatViewModel(
     }
 
     /** Drain ALL outstanding streaming deltas (called on global resets). */
-    private fun flushAllStreamingDeltas() {
+    private fun flushAllStreamingDeltas() = synchronized(streamFlushLock) {
         clearAllStreamFlushStates()
         val pending = _streamingById.value
         if (pending.isEmpty()) return
@@ -11974,12 +12119,14 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 val (title, category, folderName) = parseTitleResponse(response.text)
                 if (title.isNotEmpty()) {
                     val sid = realSessionId.ifEmpty { sessionId }
-                    chatRepository.updateSessionTitleAndCategory(sid, title, category)
-                    withContext(Dispatchers.Main) {
-                        _sessionTitle.value = title
-                        _sessionCategory.value = category
+                    val applied = chatRepository.updateAutoTitleIfUnset(sid, title, category)
+                    if (applied) {
+                        withContext(Dispatchers.Main) {
+                            _sessionTitle.value = title
+                            _sessionCategory.value = category
+                        }
                     }
-                    AppLogger.info("TitleGen", "outcome=set title='$title' category='$category'")
+                    AppLogger.info("TitleGen", "outcome=${if (applied) "set" else "preserved-current-title"} title='$title' category='$category'")
                     // [T-android-auto-grouping] Group assignment is best-effort
                     // and strictly SUBORDINATE to the title: a name that
                     // resolves to nothing is silently dropped (never create a
@@ -12337,9 +12484,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
 
     /**
      * T189: spawn a fresh agent loop to drain whatever the user queued during
-     * the cancelled stream. 200ms delay matches iOS resumeQueueAfterCancel
-     * (Task.sleep(200_000_000)) — gives the cancelled streamJob's finally block
-     * room to release the concurrency slot + write back state. Race-guards on
+     * the cancelled stream. Waits for the previous TurnLease to be released
+     * rather than relying on a fixed delay, then race-guards on
      * entry: empty queue (user withdrew) or already streaming (user manually
      * retried) → noop return.
      *
@@ -12349,8 +12495,18 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      */
     private fun resumeQueueAfterCancel() {
         viewModelScope.launch {
-            kotlinx.coroutines.delay(200)
-            if (_promptQueue.value.isEmpty()) return@launch
+            val (previousLease, localReleaseSignal) = synchronized(activeTurnLeaseLock) {
+                val lease = activeTurnLease
+                lease to lease?.let { turnLeaseReleaseSignals[it] }
+            }
+            if (previousLease != null) {
+                previousLease.awaitReleased()
+                // SessionConcurrencyManager publishes its release before this
+                // ViewModel clears the local owner pointer; wait for both.
+                localReleaseSignal?.await()
+            }
+            val anotherLeaseIsActive = synchronized(activeTurnLeaseLock) { activeTurnLease != null }
+            if (anotherLeaseIsActive || _promptQueue.value.isEmpty()) return@launch
             if (_isStreaming.value) return@launch
             // [T-android-compact-queued-drain] Defer while a compact is in
             // flight — draining would mutate agentHistory mid-marker-write.
@@ -12364,11 +12520,27 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
 
             val initialProvider = currentProvider
             if (initialProvider == null) {
-                AppLogger.warning(TAG, "resumeQueueAfterCancel: no provider, dropping queue")
-                _promptQueue.value = emptyList()
-                _messages.value = _messages.value.filterNot { it.isQueued }
+                AppLogger.warning(TAG, "resumeQueueAfterCancel: no provider; keeping queued prompts")
                 return@launch
             }
+            val turnLease = reserveTurnLease() ?: return@launch
+            val setupJob = coroutineContext[Job]
+            val handedToStream = java.util.concurrent.atomic.AtomicBoolean(false)
+            setupJob?.invokeOnCompletion {
+                if (!handedToStream.get()) {
+                    releaseTurnLease(turnLease)
+                    if (streamJob === setupJob) {
+                        streamJob = null
+                        _isStreaming.value = false
+                    }
+                }
+            }
+            streamJob = setupJob
+            nmStartStreaming()
+            _canResume.value = false
+            _error.value = null
+            turnLease.acquire()
+            turnLease.rebind(activeSessionId)
             var provider: LLMProvider = initialProvider
 
             // Refresh OAuth token if needed (mirrors sendMessage L2477-2501).
@@ -12391,6 +12563,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                             }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     Log.w(TAG, "OAuth token refresh failed (resumeQueueAfterCancel): ${e.message}")
                 }
@@ -12403,19 +12577,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 else "$prefix\n\n${baseSystemPrompt ?: ""}"
             } else baseSystemPrompt
 
-            // T145: claim the streaming flag synchronously before launching
-            // the streamJob so a concurrent send/retry tap is rejected by the
-            // entry guard. Mirrors sendMessage discipline.
-            AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel _isStreaming=true (sync, sid=$activeSessionId)")
-            nmStartStreaming() // nanoMuse: a live turn supersedes a disk reload.
-            _canResume.value = false
-            _error.value = null
-
-            streamJob = launch(Dispatchers.IO) {
+            val childJob = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob ENTER sid=$activeSessionId")
                 try {
-                    SessionConcurrencyManager.acquireSlot(activeSessionId)
-                    AppLogger.debug(TAG_STREAM, "resumeQueueAfterCancel streamJob slot acquired")
+                    AppLogger.debug(TAG_STREAM, "resumeQueueAfterCancel streamJob entered with owned TurnLease")
                     SessionActivityTracker.setActive(activeSessionId, onStop = { cancelStream() })
 
                     val activeFallbackStrategy = run {
@@ -12452,11 +12617,12 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                         // we're in the finally block of the agent loop and
                         // the stream has already flushed its last delta.
                         finishTrackedReply(activeSessionId)
-                        SessionConcurrencyManager.releaseSlot(activeSessionId)
                         AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob FINALLY exit")
                     }
                 } catch (e: CancellationException) {
-                    AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob CANCELLED waiting for slot")
+                    AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob CANCELLED")
+                } finally {
+                    releaseTurnLease(turnLease)
                 }
                 // [T-android-stale-streamjob-clears-isstreaming] guard.
                 if (streamJob === coroutineContext[Job]) {
@@ -12467,6 +12633,15 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 }
                 AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob EXIT")
             }
+            streamJob = childJob
+            handedToStream.set(true)
+            childJob.invokeOnCompletion { cause ->
+                if (cause != null) {
+                    releaseTurnLease(turnLease)
+                    if (streamJob === childJob) _isStreaming.value = false
+                }
+            }
+            childJob.start()
         }
     }
 
@@ -12647,6 +12822,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             _error.value = context.getString(R.string.nm_chat_no_model) // nanoMuse: where to fix it, in the person's language
             return
         }
+        val turnLease = reserveTurnLease() ?: return
         _canResume.value = false
         _nmContinueAsk.value = null // nanoMuse
         _error.value = null
@@ -12662,31 +12838,21 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         // streams — ChatScreen would otherwise leave the placeholder
         // behind the input bar.
         _forceScrollToBottom.tryEmit(Unit)
+        nmStartStreaming()
 
-        // If history ends with assistant (Case 2: text-cancel committed a
-        // partial assistant turn), append a continue reminder as a user
-        // message. If it ends with user tool_result (Case 1), it's already
-        // a valid starting point for the next API call — no reminder needed.
-        val historyEndsWithAssistant =
-            agentHistory.lastOrNull()?.role == LLMMessage.Role.ASSISTANT
-        if (historyEndsWithAssistant) {
-            val reminder =
-                "<system-reminder>The user stopped the previous response but now wants to continue. Pick up exactly where you left off.</system-reminder>"
-            val parts = listOf<AgentContentPart>(AgentContentPart.Text(reminder))
-            agentHistory.add(
-                LLMMessage(
-                    role = LLMMessage.Role.USER,
-                    content = reminder,
-                    contentParts = parts,
-                )
-            )
-            viewModelScope.launch(Dispatchers.IO) {
+        val handedToStream = java.util.concurrent.atomic.AtomicBoolean(false)
+        val setupJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            turnLease.acquire()
+            val sid = activeSessionId
+            turnLease.rebind(sid)
+            val historyEndsWithAssistant = agentHistory.lastOrNull()?.role == LLMMessage.Role.ASSISTANT
+            if (historyEndsWithAssistant) {
+                val reminder = "<system-reminder>The user stopped the previous response but now wants to continue. Pick up exactly where you left off.</system-reminder>"
                 val partsJson = """[{"type":"text","value":${escapeJson(reminder)}}]"""
-                chatRepository.appendMessage(activeSessionId, "user", partsJson)
+                chatRepository.appendMessage(sid, "user", partsJson)
+                agentHistory.add(LLMMessage(role = LLMMessage.Role.USER, content = reminder,
+                    contentParts = listOf(AgentContentPart.Text(reminder))))
             }
-        }
-
-        viewModelScope.launch {
             val baseSystemPrompt = buildSystemPrompt()
             val systemPrompt =
                 if ((provider as? com.openminis.app.provider.anthropic.AnthropicProvider)?.isOAuth == true) {
@@ -12695,13 +12861,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     else "$prefix\n\n${baseSystemPrompt ?: ""}"
                 } else baseSystemPrompt
 
-            AppLogger.info(TAG_STREAM, "resume _isStreaming=true (sid=$activeSessionId)")
-            nmStartStreaming() // nanoMuse: a live turn supersedes a disk reload.
-            streamJob = launch(Dispatchers.IO) {
+            val childJob = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 AppLogger.info(TAG_STREAM, "resume streamJob ENTER sid=$activeSessionId")
                 try {
-                    SessionConcurrencyManager.acquireSlot(activeSessionId)
-                    AppLogger.debug(TAG_STREAM, "resume streamJob slot acquired")
+                    AppLogger.debug(TAG_STREAM, "resume streamJob entered with owned TurnLease")
                     SessionActivityTracker.setActive(activeSessionId, onStop = { cancelStream() })
                     val activeFallbackStrategy = run {
                         val groupId = _selectedGroupId.value
@@ -12741,12 +12904,13 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                         // we're in the finally block of the agent loop and
                         // the stream has already flushed its last delta.
                         finishTrackedReply(activeSessionId)
-                        SessionConcurrencyManager.releaseSlot(activeSessionId)
                         AppLogger.info(TAG_STREAM, "resume streamJob FINALLY exit")
                     }
                 } catch (e: CancellationException) {
-                    AppLogger.info(TAG_STREAM, "resume streamJob CANCELLED waiting for slot")
-                    Log.d(TAG, "Cancelled while waiting for concurrency slot (resume)")
+                    AppLogger.info(TAG_STREAM, "resume streamJob CANCELLED")
+                    Log.d(TAG, "Cancelled while waiting or running (resume)")
+                } finally {
+                    releaseTurnLease(turnLease)
                 }
                 // [T-android-stale-streamjob-clears-isstreaming] guard.
                 if (streamJob === coroutineContext[Job]) {
@@ -12757,7 +12921,31 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 }
                 AppLogger.info(TAG_STREAM, "resume streamJob EXIT")
             }
+            streamJob = childJob
+            handedToStream.set(true)
+            childJob.invokeOnCompletion { cause ->
+                if (cause != null) {
+                    releaseTurnLease(turnLease)
+                    if (streamJob === childJob) {
+                        _isStreaming.value = false
+                        _canResume.value = true
+                    }
+                }
+            }
+            childJob.start()
         }
+        streamJob = setupJob
+        setupJob.invokeOnCompletion {
+            if (!handedToStream.get()) {
+                releaseTurnLease(turnLease)
+                if (streamJob === setupJob) {
+                    streamJob = null
+                    _isStreaming.value = false
+                    _canResume.value = true
+                }
+            }
+        }
+        setupJob.start()
     }
 
     override fun onCleared() {
@@ -12798,15 +12986,14 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         if (_attachments.value.isNotEmpty()) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val count = chatRepository.messageCount(sid)
-                if (count > 0) return@launch
-                // nanoMuse: protection may have been enabled while the message count was loading.
+                // nanoMuse: protection may have been enabled before the atomic DELETE statement.
                 if (io.github.nanomuse.guard.SessionAccess.isProtected(sid)) return@launch
                 AppLogger.info(
                     TAG,
                     "cleanupIfEmptyOnExit: deleting empty session $sid (no persisted messages)",
                 )
-                chatRepository.deleteSession(sid)
+                if (!chatRepository.deleteSessionIfEmpty(sid)) return@launch
+                sessionMutationRevision.incrementAndGet()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     ChatViewModelStore.release(sid)
                 }
@@ -13078,7 +13265,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             // or messages that were entirely a system-reminder). A user message that is
             // *only* an image attachment (no caption) still has visible content and must
             // not be skipped — restoredImageUris carries it.
-            if (entity.role == "user" && text.isBlank() && restoredImageUris.isEmpty()) return@mapNotNull null
+            if (entity.role == "user" && text.isBlank() && restoredImageUris.isEmpty() &&
+                restoredAttachmentUris.isEmpty()) return@mapNotNull null
             // Skip assistant messages that became empty after stripping system-reminders
             // and have no tool / thinking blocks to fall back on — would otherwise
             // render as a phantom blank assistant bubble.

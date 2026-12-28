@@ -90,6 +90,15 @@ interface ChatDao {
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: String)
 
+    /** Single-statement guard: a session that gained a message is never deleted as empty. */
+    @Query("DELETE FROM sessions WHERE id = :id AND NOT EXISTS (SELECT 1 FROM messages WHERE session_id = :id)")
+    suspend fun deleteSessionIfEmpty(id: String): Int
+
+    /** Auto-generated titles may replace only the untouched default title. */
+    @Query("UPDATE sessions SET title = :title, category = COALESCE(category, :category), updated_at = :updatedAt " +
+        "WHERE id = :id AND (title IS NULL OR title = '' OR title = 'New Chat')")
+    suspend fun updateAutoTitleIfUnset(id: String, title: String, category: String?, updatedAt: Long): Int
+
     // Full-text search across session titles and message content
     @Query("""
         SELECT DISTINCT s.* FROM sessions s
@@ -224,6 +233,10 @@ interface ChatDao {
 
     @Query("DELETE FROM messages WHERE session_id = :sessionId AND sort_order >= :keepCount")
     suspend fun deleteMessagesAfter(sessionId: String, keepCount: Int)
+
+    /** Delete only the exact failed assistant row; never truncate later rows by sort order. */
+    @Query("DELETE FROM messages WHERE id = :messageId")
+    suspend fun deleteMessageById(messageId: String): Int
 
     @Query("SELECT COUNT(*) FROM messages")
     suspend fun totalMessageCount(): Int

@@ -137,6 +137,7 @@ jobs:
             --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
             --tests 'com.openminis.app.util.*' \
             --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
+            --tests 'com.openminis.app.service.SessionConcurrencyManagerTest' \
             --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
             --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
             --tests 'com.openminis.app.ui.chat.AttachmentMetadataXmlTest' \

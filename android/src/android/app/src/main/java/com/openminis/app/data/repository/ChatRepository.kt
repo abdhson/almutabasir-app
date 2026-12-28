@@ -125,6 +125,22 @@ class ChatRepository(internal val dao: ChatDao) {
         io.github.nanomuse.sync.ConversationSync.changed() // nanoMuse: a tombstone goes to the other devices
     }
 
+    /** Atomically delete only if no message has appeared since the caller's last observation. */
+    suspend fun deleteSessionIfEmpty(id: String): Boolean {
+        if (dao.deleteSessionIfEmpty(id) == 0) return false
+        io.github.nanomuse.hands.HandsRunMemory.shared.clear(id)
+        io.github.nanomuse.guard.SessionAccess.deleted(id)
+        io.github.nanomuse.guard.Grants.clearSession(id)
+        io.github.nanomuse.sync.ConversationSync.changed()
+        return true
+    }
+
+    suspend fun deleteMessageById(messageId: String): Boolean =
+        dao.deleteMessageById(messageId) > 0
+
+    suspend fun updateAutoTitleIfUnset(id: String, title: String, category: String?): Boolean =
+        dao.updateAutoTitleIfUnset(id, title, category, System.currentTimeMillis()) > 0
+
     // ─── Session groups ("folders") ────────────────────────────────────────
     // [T-android-session-grouping] Ported from iOS ChatStore's Folders section.
     // Code says Folder, UI says Group — see FolderEntity for why.

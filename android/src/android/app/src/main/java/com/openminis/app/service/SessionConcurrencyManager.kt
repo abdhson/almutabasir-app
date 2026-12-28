@@ -1,23 +1,32 @@
 package com.openminis.app.service
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import java.util.LinkedList
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.resume
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.util.UUID
 
 /**
- * Limits concurrent agent loop sessions to [maxConcurrent].
- * Excess sessions are suspended in a FIFO queue until a slot frees up.
+ * Limits concurrent agent turns. A [TurnLease] is reserved synchronously at
+ * the operation boundary and owns both preparation and streaming. Global slot
+ * acquisition is FIFO and cancellation-safe; release is idempotent and scoped
+ * to the lease token, never to a mutable session id.
  */
 object SessionConcurrencyManager {
     const val MAX_CONCURRENT = 5
-
-    /** [T-STALL-DIAG] Heartbeat cadence while a turn is blocked on a slot. */
     private const val SLOT_WAIT_WARN_MS = 10_000L
+
+    private val semaphore = Semaphore(MAX_CONCURRENT)
+    private val lock = Any()
+    private val leasesByToken = LinkedHashMap<String, TurnLease>()
+    private val activeTokenBySession = HashMap<String, String>()
+    private val waitingByToken = LinkedHashMap<String, String>()
+    private val holdersByToken = LinkedHashMap<String, String>()
+    private val legacyBySession = HashMap<String, TurnLease>()
 
     private val _runningSessions = MutableStateFlow<Set<String>>(emptySet())
     val runningSessions: StateFlow<Set<String>> = _runningSessions.asStateFlow()
@@ -25,107 +34,138 @@ object SessionConcurrencyManager {
     private val _suspendedSessions = MutableStateFlow<List<String>>(emptyList())
     val suspendedSessions: StateFlow<List<String>> = _suspendedSessions.asStateFlow()
 
-    private data class Waiter(val sessionId: String, val continuation: Continuation<Unit>)
-    private val waitQueue = LinkedList<Waiter>()
+    class TurnLease internal constructor(
+        internal val token: String,
+        sessionId: String,
+        private val manager: SessionConcurrencyManager,
+    ) {
+        @Volatile var sessionId: String = sessionId
+            private set
+        private val released = CompletableDeferred<Unit>()
 
-    suspend fun acquireSlot(sessionId: String) {
-        if (_runningSessions.value.size < MAX_CONCURRENT) {
-            _runningSessions.value = _runningSessions.value + sessionId
-            // [T-STALL-DIAG] Fast path taken — record who now holds slots so a
-            // later leak can be traced back to the turn that opened it.
-            println(
-                "[T-STALL-DIAG] slot ACQUIRED-fast sid=$sessionId " +
-                    "running=${_runningSessions.value.size}/$MAX_CONCURRENT " +
-                    "holders=${_runningSessions.value.joinToString(",")}",
-            )
-            return
+        suspend fun acquire() = manager.acquire(this)
+        fun rebind(newSessionId: String) = manager.rebind(this, newSessionId)
+        fun release() = manager.release(this)
+        suspend fun awaitReleased() = released.await()
+
+        internal fun setSessionId(value: String) { sessionId = value }
+        internal fun markReleased() { released.complete(Unit) }
+        val isReleased: Boolean get() = released.isCompleted
+    }
+
+    /** Reserve this session synchronously before any history/DB preparation. */
+    fun reserveTurn(sessionId: String): TurnLease? {
+        if (sessionId.isBlank()) return null
+        synchronized(lock) {
+            if (activeTokenBySession.containsKey(sessionId)) return null
+            val lease = TurnLease(UUID.randomUUID().toString(), sessionId, this)
+            leasesByToken[lease.token] = lease
+            activeTokenBySession[sessionId] = lease.token
+            return lease
         }
+    }
 
-        // [T-STALL-DIAG] SLOW PATH — every slot is taken, so this turn is about
-        // to suspend with NO timeout. This is the prime suspect for the reported
-        // "new session sits on thinking… forever, nothing in the UI, stop button
-        // still armed": if a streamJob is killed before its `finally`
-        // (process death, cancellation gap), its id is never removed from
-        // _runningSessions, and after MAX_CONCURRENT such leaks EVERY new turn
-        // blocks here silently and indefinitely.
-        //
-        // Log WHO holds the slots at the moment we start waiting, then emit a
-        // heartbeat while still blocked, so the log distinguishes:
-        //   - "waiting, holders are real live sessions"  → legitimate queueing
-        //   - "waiting, holders are stale/unknown ids"   → leaked slots (bug)
-        val holdersAtWait = _runningSessions.value.toList()
-        val waitStartMs = android.os.SystemClock.elapsedRealtime()
-        println(
-            "[T-STALL-DIAG] slot WAIT-BEGIN sid=$sessionId " +
-                "running=${holdersAtWait.size}/$MAX_CONCURRENT " +
-                "holders=${holdersAtWait.joinToString(",")} " +
-                "queueDepth=${_suspendedSessions.value.size}",
-        )
-        val watchdog = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            var waited = 0L
-            while (true) {
-                kotlinx.coroutines.delay(SLOT_WAIT_WARN_MS)
-                waited += SLOT_WAIT_WARN_MS
-                println(
-                    "[T-STALL-DIAG] slot STILL-WAITING sid=$sessionId waitedMs=$waited " +
-                        "holders=${_runningSessions.value.joinToString(",")} " +
-                        "queueDepth=${_suspendedSessions.value.size} " +
-                        "— if these holders are not live turns, slots have LEAKED",
-                )
+    private suspend fun acquire(lease: TurnLease) {
+        synchronized(lock) {
+            check(leasesByToken[lease.token] === lease && !lease.isReleased) {
+                "Cannot acquire a released or foreign turn lease"
             }
+            check(lease.token !in holdersByToken && lease.token !in waitingByToken) {
+                "Turn lease is already acquired or waiting"
+            }
+            waitingByToken[lease.token] = lease.sessionId
+            publishStateLocked()
         }
-
-        // Queue and suspend
-        _suspendedSessions.value = _suspendedSessions.value + sessionId
+        val waitStarted = System.nanoTime()
         try {
-            suspendCancellableCoroutine { cont ->
-                synchronized(this@SessionConcurrencyManager) {
-                    waitQueue.add(Waiter(sessionId, cont))
-                }
-                cont.invokeOnCancellation {
-                    synchronized(this@SessionConcurrencyManager) {
-                        waitQueue.removeAll { it.sessionId == sessionId }
-                        _suspendedSessions.value = _suspendedSessions.value - sessionId
-                    }
-                }
+            // kotlinx.coroutines.Semaphore is fair and removes cancelled waiters.
+            semaphore.acquire()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            synchronized(lock) {
+                waitingByToken.remove(lease.token)
+                publishStateLocked()
             }
-        } finally {
-            watchdog.cancel()
-            println(
-                "[T-STALL-DIAG] slot WAIT-END sid=$sessionId " +
-                    "waitedMs=${android.os.SystemClock.elapsedRealtime() - waitStartMs}",
-            )
+            throw cancelled
         }
-    }
-
-    /**
-     * [T-STALL-DIAG] Snapshot for the send path to log BEFORE it tries to
-     * acquire — so a turn that never reaches "slot acquired" still leaves a
-     * record of what the manager looked like at that moment.
-     */
-    fun diagSnapshot(): String =
-        "running=${_runningSessions.value.size}/$MAX_CONCURRENT " +
-            "holders=${_runningSessions.value.joinToString(",")} " +
-            "suspended=${_suspendedSessions.value.joinToString(",")}"
-
-    @Synchronized
-    fun releaseSlot(sessionId: String) {
-        val had = sessionId in _runningSessions.value
-        _runningSessions.value = _runningSessions.value - sessionId
+        synchronized(lock) {
+            waitingByToken.remove(lease.token)
+            if (lease.isReleased || leasesByToken[lease.token] !== lease) {
+                semaphore.release()
+                publishStateLocked()
+                throw kotlinx.coroutines.CancellationException("Turn lease released while waiting")
+            }
+            holdersByToken[lease.token] = lease.sessionId
+            publishStateLocked()
+        }
         println(
-            "[T-STALL-DIAG] slot RELEASED sid=$sessionId wasHeld=$had " +
-                "running=${_runningSessions.value.size}/$MAX_CONCURRENT " +
-                "holders=${_runningSessions.value.joinToString(",")}",
+            "[T-STALL-DIAG] slot ACQUIRED token=${lease.token.take(8)} sid=${lease.sessionId} " +
+                "waitedMs=${(System.nanoTime() - waitStarted) / 1_000_000} " + diagSnapshot(),
         )
+    }
 
-        // Resume next waiter
-        val next = synchronized(this) { waitQueue.pollFirst() }
-        if (next != null) {
-            _suspendedSessions.value = _suspendedSessions.value - next.sessionId
-            _runningSessions.value = _runningSessions.value + next.sessionId
-            next.continuation.resume(Unit)
+    private fun rebind(lease: TurnLease, newSessionId: String) {
+        require(newSessionId.isNotBlank())
+        synchronized(lock) {
+            check(leasesByToken[lease.token] === lease && !lease.isReleased) {
+                "Cannot rebind an inactive turn lease"
+            }
+            val conflictingToken = activeTokenBySession[newSessionId]
+            check(conflictingToken == null || conflictingToken == lease.token) {
+                "Session $newSessionId already has an active turn lease"
+            }
+            activeTokenBySession.remove(lease.sessionId, lease.token)
+            activeTokenBySession[newSessionId] = lease.token
+            lease.setSessionId(newSessionId)
+            if (waitingByToken.containsKey(lease.token)) waitingByToken[lease.token] = newSessionId
+            if (holdersByToken.containsKey(lease.token)) holdersByToken[lease.token] = newSessionId
+            publishStateLocked()
         }
     }
 
-    fun isSuspended(sessionId: String): Boolean = sessionId in _suspendedSessions.value
+    private fun release(lease: TurnLease) {
+        var releasePermit = false
+        synchronized(lock) {
+            if (leasesByToken[lease.token] !== lease) return
+            leasesByToken.remove(lease.token)
+            activeTokenBySession.remove(lease.sessionId, lease.token)
+            waitingByToken.remove(lease.token)
+            releasePermit = holdersByToken.remove(lease.token) != null
+            legacyBySession.remove(lease.sessionId, lease)
+            lease.markReleased()
+            publishStateLocked()
+        }
+        if (releasePermit) semaphore.release()
+        println("[T-STALL-DIAG] slot RELEASED token=${lease.token.take(8)} sid=${lease.sessionId} held=$releasePermit ${diagSnapshot()}")
+    }
+
+    private fun publishStateLocked() {
+        _runningSessions.value = holdersByToken.values.toSet()
+        _suspendedSessions.value = waitingByToken.values.toList()
+    }
+
+    /** Snapshot for diagnostics before a turn attempts its global slot. */
+    fun diagSnapshot(): String = synchronized(lock) {
+        "running=${holdersByToken.size}/$MAX_CONCURRENT holders=${holdersByToken.values.joinToString(",")} " +
+            "suspended=${waitingByToken.values.joinToString(",")}"
+    }
+
+    /** Compatibility bridge for call sites not yet migrated to explicit leases. */
+    @Deprecated("Use reserveTurn() and TurnLease.acquire()/release()")
+    suspend fun acquireSlot(sessionId: String) {
+        val lease = synchronized(lock) { legacyBySession[sessionId] } ?: reserveTurn(sessionId)?.also {
+            synchronized(lock) { legacyBySession[sessionId] = it }
+        } ?: throw IllegalStateException("Session $sessionId already owns a turn lease")
+        lease.acquire()
+    }
+
+    /** Compatibility bridge; an unowned session never releases a permit. */
+    @Deprecated("Release the exact TurnLease")
+    fun releaseSlot(sessionId: String) {
+        val lease = synchronized(lock) { legacyBySession[sessionId] } ?: return
+        lease.release()
+    }
+
+    fun isSuspended(sessionId: String): Boolean = synchronized(lock) {
+        waitingByToken.values.any { it == sessionId }
+    }
 }
