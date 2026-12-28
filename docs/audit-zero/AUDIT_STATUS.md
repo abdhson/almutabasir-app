@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-16: `ad6db9e85e7216d3a7b62aafe23297ef6fdd9636` (branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-22 complete**
-- Tracked files: **4156** (includes batch-22 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-23 complete**
+- Tracked files: **4157** (includes batch-23 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3867**
-- Text lines in ledger: **2216418**
+- Text files in ledger: **3868**
+- Text lines in ledger: **2216655**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -48,11 +48,11 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **161 / 830** |
+| P0 | Android production + build | **181 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
-| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **18 / 1438** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **19 / 1438** |
 | مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
 
 أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
@@ -61,7 +61,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4156 paths accounted for, including batch-22 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4157 paths accounted for, including batch-23 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -87,6 +87,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 | batch-20 | complete | OAuth/MCP/backup crypto/foreground service/share flows reviewed; F-078..F-085; see batches/batch-20.md |
 | batch-21 | complete | ScheduledAgentRunner, scheduled task model, agent tool definitions, loop detectors, Bashism helpers, and OnDemandBash fully reviewed; no new findings; see batches/batch-21.md |
 | batch-22 | complete | RelayAddress, RelayRefusal, RelayRequestPolicy, and AllowanceSignal reviewed with callers; no new findings; see batches/batch-22.md |
+| batch-23 | complete | Agent-loop/provider persistence, thinking rules and soul-icon handling reviewed; F-086..F-089; see batches/batch-23.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -201,3 +202,14 @@ VERIFY FAILED: 5458 issue(s)
 ```
 
 The verifier still fails because remaining ledger ranges are `PENDING`. Structural-only validation passes after the self-coverage ranges are refreshed. No operational files or settings outside `docs/audit-zero/` were modified; GitHub Actions were not run.
+
+
+## Latest verifier result after batch-23
+
+```text
+Files Audited / Total = 200 / 3868 = 5.2%
+Lines Audited / Total = 83185 / 2216655 = 3.8%
+VERIFY FAILED: 5438 issue(s)
+```
+
+Remaining verifier issues are `PENDING` ranges. Structural-only validation passes; this verification includes the staged batch-23 report.

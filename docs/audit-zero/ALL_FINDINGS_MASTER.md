@@ -220,3 +220,98 @@ No new finding was confirmed in the fully reviewed scheduled-agent, agent-tool, 
 ## Batch-22 review note
 
 RelayAddress, RelayRefusal, RelayRequestPolicy, and AllowanceSignal were fully reviewed with their callers; no independent new finding was confirmed. The next finding ID remains F-086.
+
+
+## Findings added by batch-23
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-086 | Medium | confirmed | ThinkingRuleResolver.kt:488-492; ThinkingRuleEditor.kt:244-251 | UI exposes wire formats that the OpenAI thinking emitter rejects with an exception, failing the model request locally | PENDING |
+| F-087 | Medium | potential | ProviderConfigMapping.kt:196-205; ProviderConfig.kt:85-95; ProviderRepository.kt:304-345 | unknown provider enum from newer persisted data fails DB conversion and may also prevent JSON-mirror fallback on older app | PENDING |
+| F-088 | Medium | potential | SoulIcon.kt:155-183; ConfigBuiltins.kt:1042-1069 | sensitive soul.icon accepts unbounded string/image input and decodes Base64/image without a pre-decode size bound, risking memory exhaustion after user approval | PENDING |
+| F-089 | Low | confirmed | SoulIcon.kt:267-275,376-385 | any multi-codepoint cluster containing ZWJ is accepted as an emoji, including non-emoji text joined by ZWJ | PENDING |
+
+### F-086 evidence excerpt
+
+```kotlin
+// ThinkingRuleEditor.kt:244-251
+    OMIT(R.string.thinking_fmt_omit_title, R.string.thinking_fmt_omit_desc),
+    REASONING_EFFORT(R.string.thinking_fmt_effort_title, R.string.thinking_fmt_effort_desc),
+    REASONING_EFFORT_NESTED(R.string.thinking_fmt_effort_nested_title, R.string.thinking_fmt_effort_nested_desc),
+    BOOLEAN_TOGGLE(R.string.thinking_fmt_bool_title, R.string.thinking_fmt_bool_desc),
+    EXTRA_BODY_TOGGLE(R.string.thinking_fmt_extrabody_title, R.string.thinking_fmt_extrabody_desc),
+    DEEPSEEK_SIBLING(R.string.thinking_fmt_deepseek_title, R.string.thinking_fmt_deepseek_desc),
+    QWEN_DUAL(R.string.thinking_fmt_qwen_title, R.string.thinking_fmt_qwen_desc),
+    CUSTOM_PATH(R.string.thinking_fmt_custom_title, R.string.thinking_fmt_custom_desc);
+```
+
+```kotlin
+// ThinkingRuleResolver.kt:488-492
+            else -> {
+                // Phase 1: declared for vocabulary completeness, never resolved to on this
+                // path. Reaching here means the registry named a format the OpenAI emitter
+                // cannot produce — a programmer error, not a runtime condition.
+                error("ThinkingWireFormat $format is not emitted on the OpenAI path in Phase 1")
+            }
+```
+
+### F-087 evidence excerpt
+
+```kotlin
+// ProviderConfigMapping.kt:196-205
+fun ProviderConfigSnapshot.toProviderConfig(jsonForBlobs: Json): ProviderConfig {
+    val instances = this.instances.map { row ->
+        ProviderInstance(
+            id = row.id,
+            label = row.label,
+            providerType = ProviderType.valueOf(row.providerType),
+            credentialType = ProviderCredential.valueOf(row.credentialType),
+            isEnabled = row.isEnabled != 0,
+            createdAt = row.createdAt,
+            customBaseURL = row.customBaseURL,
+            appendV1Suffix = row.appendV1Suffix != 0,
+```
+
+### F-088 evidence excerpt
+
+```kotlin
+// ConfigBuiltins.kt:1042-1054
+                valueSchema = ConfigSchema.Str(),
+                risk = ConfigRisk.SENSITIVE,
+                revertable = false,
+                reader = {
+                    val raw = loadCurrent().metadata.icon
+                    ConfigValue.Str(
+                        if (com.openminis.app.agent.SoulIcon.isDataUri(raw)) "<image>" else raw,
+                    )
+                },
+                writer = { v ->
+                    val raw = (v as? ConfigValue.Str)?.value
+                        ?: throw ConfigError.TypeMismatch("string")
+                    val trimmed = raw.trim()
+```
+
+```kotlin
+// SoulIcon.kt:178-183
+    private fun decodeBase64(s: String): ByteArray? = runCatching {
+        Base64.decode(s.trim(), Base64.DEFAULT)
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun looksLikeBareBase64(v: String): Boolean =
+        v.length >= 32 && v.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' }
+```
+
+### F-089 evidence excerpt
+
+```kotlin
+// SoulIcon.kt:267-275
+        if (codePoints.size > 1) {
+            // A variation selector-16 or keycap makes an otherwise-text base
+            // render as emoji; a ZWJ or regional-indicator pair is emoji by
+            // construction.
+            if (codePoints.any { it == 0xFE0F || it == 0x20E3 || it == 0x200D }) return true
+            if (codePoints.all { it in 0x1F1E6..0x1F1FF }) return true
+            return codePoints.any { hasEmojiPresentation(it) }
+        }
+        return hasEmojiPresentation(codePoints[0])
+```
