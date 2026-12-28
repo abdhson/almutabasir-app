@@ -2,17 +2,22 @@ package com.openminis.app.sandbox
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * Executes shell commands inside the PRoot sandbox via ProcessBuilder.
@@ -180,52 +185,81 @@ object ShellExecutor {
         var exitCode = -1
         var process: Process? = null
         try {
-            withTimeout(timeout) {
-                val started = processBuilder.start()
-                process = started
-                registerProcess(started)
-                onProcessStarted?.invoke(started)
-                val cancelProcessWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        runCatching { started.destroyForcibly() }
-                    }
-                }
-                try {
-                    // Preserve carriage returns for TerminalSanitizer's progress folding.
-                    InputStreamReader(started.inputStream, StandardCharsets.UTF_8).use { reader ->
-                        val buf = CharArray(4096)
-                        val lastLineForCallback = StringBuilder()
-                        var n: Int
-                        while (reader.read(buf).also { n = it } != -1) {
-                            output.append(buf, 0, n)
-                            if (lineCallback != null) {
-                                for (i in 0 until n) {
-                                    val c = buf[i]
-                                    if (c == '\n') {
-                                        lineCallback.invoke(lastLineForCallback.toString())
-                                        lastLineForCallback.clear()
-                                    } else if (c != '\r') {
-                                        lastLineForCallback.append(c)
-                                    }
+            val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeout.coerceAtLeast(0L))
+            val started = processBuilder.start()
+            process = started
+            registerProcess(started)
+            onProcessStarted?.invoke(started)
+            val outputReader = async(Dispatchers.IO) {
+                // Drain stdout independently so a blocked read cannot prevent timeout handling.
+                InputStreamReader(started.inputStream, StandardCharsets.UTF_8).use { reader ->
+                    val buf = CharArray(4096)
+                    val lastLineForCallback = StringBuilder()
+                    var n: Int
+                    while (reader.read(buf).also { n = it } != -1) {
+                        output.append(buf, 0, n)
+                        if (lineCallback != null) {
+                            for (i in 0 until n) {
+                                val c = buf[i]
+                                if (c == '\n') {
+                                    lineCallback.invoke(lastLineForCallback.toString())
+                                    lastLineForCallback.clear()
+                                } else if (c != '\r') {
+                                    lastLineForCallback.append(c)
                                 }
                             }
                         }
-                        if (lineCallback != null && lastLineForCallback.isNotEmpty()) {
-                            lineCallback.invoke(lastLineForCallback.toString())
-                        }
                     }
-                    exitCode = started.waitFor()
-                } finally {
-                    cancelProcessWatcher.cancel()
+                    if (lineCallback != null && lastLineForCallback.isNotEmpty()) {
+                        lineCallback.invoke(lastLineForCallback.toString())
+                    }
                 }
             }
-        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            Log.w(TAG, "Command timed out after ${timeout}ms: $command")
-            process?.let(::destroyOwnedProcess)
-            output.appendLine("\n[Command timed out after ${timeout / 1000}s]")
-            exitCode = 124
+            val cancelProcessWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    runCatching { started.destroyForcibly() }
+                    runCatching { started.inputStream.close() }
+                }
+            }
+            try {
+                val remainingNanos = (deadlineNanos - System.nanoTime()).coerceAtLeast(0L)
+                val processExited = started.waitFor(remainingNanos, TimeUnit.NANOSECONDS)
+                currentCoroutineContext().ensureActive()
+
+                val outputDrained = if (processExited) {
+                    val remainingMillis = TimeUnit.NANOSECONDS.toMillis(
+                        (deadlineNanos - System.nanoTime()).coerceAtLeast(0L),
+                    )
+                    if (outputReader.isCompleted) {
+                        true
+                    } else if (remainingMillis > 0L) {
+                        withTimeoutOrNull(remainingMillis) {
+                            outputReader.await()
+                            true
+                        } ?: false
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+
+                if (!processExited || !outputDrained) {
+                    destroyOwnedProcess(started)
+                    runCatching { started.inputStream.close() }
+                    outputReader.cancelAndJoin()
+                    Log.w(TAG, "Command timed out after ${timeout}ms: $command")
+                    output.appendLine("\n[Command timed out after ${timeout / 1000}s]")
+                    exitCode = 124
+                } else {
+                    outputReader.await()
+                    exitCode = started.exitValue()
+                }
+            } finally {
+                cancelProcessWatcher.cancel()
+            }
         } catch (e: CancellationException) {
             process?.let(::destroyOwnedProcess)
             throw e
