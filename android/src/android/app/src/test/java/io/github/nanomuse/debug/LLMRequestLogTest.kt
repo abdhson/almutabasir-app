@@ -15,7 +15,8 @@ import org.junit.Test
 class LLMRequestLogTest {
     private val credentialNames = listOf(
         "Authorization", "PROXY-AUTHORIZATION", "x-api-key", "Api-Key", "apikey",
-        "X-Goog-Api-Key", "cookie", "Set-Cookie", "X-Access-Token",
+        "X-Goog-Api-Key", "cookie", "Set-Cookie", "X-Access-Token", "X-Session-Key",
+        "X-Auth-Context", "X-Request-Token",
     )
 
     private fun entry(headers: Map<String, String>, body: String = "{\"model\":\"m\"}") =
@@ -30,13 +31,13 @@ class LLMRequestLogTest {
         json.getJSONArray("requests").getJSONObject(index).getJSONObject("requestHeaders")
 
     private fun assertMasked(headers: Map<String, String>) {
-        for (name in credentialNames) assertEquals(name, "***", headers[name])
+        for (name in credentialNames) assertEquals(name, "[REDACTED]", headers[name])
         assertEquals("application/json", headers["Content-Type"])
         assertFalse(headers.values.any { it.contains("secret") })
     }
 
     private fun assertMasked(headers: JSONObject) {
-        for (name in credentialNames) assertEquals(name, "***", headers.getString(name))
+        for (name in credentialNames) assertEquals(name, "[REDACTED]", headers.getString(name))
         assertEquals("application/json", headers.getString("Content-Type"))
         for (key in headers.keys()) assertFalse(key, headers.getString(key).contains("secret"))
     }
@@ -72,6 +73,21 @@ class LLMRequestLogTest {
         assertFalse(json.has("X-API-Key"))
     }
 
+    @Test fun `credentials are masked in url headers and body`() {
+        val marker = "TEST_API_KEY_MARKER"
+        LLMRequestLog.add(
+            entry(
+                mapOf("Authorization" to "Bearer $marker", "X-Trace" to "safe"),
+                "{\"api_key\":\"$marker\",\"nested_token\":\"$marker\"}",
+            ).copy(requestURL = "https://api.example.com/v1?key=$marker&token=$marker&safe=yes"),
+        )
+        val recorded = LLMRequestLog.getAll().single()
+        assertFalse(recorded.requestURL.contains(marker))
+        assertFalse(recorded.requestBody.contains(marker))
+        assertEquals("[REDACTED]", recorded.requestHeaders["Authorization"])
+        assertTrue(recorded.requestURL.contains("safe=yes"))
+    }
+
     @Test fun `a long body is still truncated and the headers still masked`() {
         val body = "x".repeat(64 * 1024 + 100)
         LLMRequestLog.add(entry(mapOf("Authorization" to "Bearer secret", "Content-Type" to "application/json"), body))
@@ -79,7 +95,7 @@ class LLMRequestLogTest {
         val recorded = LLMRequestLog.getAll().single()
         assertTrue(recorded.requestBody.endsWith("[truncated 100 chars]"))
         assertEquals(64 * 1024, recorded.requestBody.indexOf('\n'))
-        assertEquals("***", recorded.requestHeaders["Authorization"])
+        assertEquals("[REDACTED]", recorded.requestHeaders["Authorization"])
         assertEquals("application/json", recorded.requestHeaders["Content-Type"])
     }
 

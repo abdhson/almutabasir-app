@@ -924,6 +924,8 @@ fun ChatSplitScaffoldRoute(
                     navController.safeNavigate(Routes.FILE_PREVIEW)
                 },
                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
+                onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
             )
         },
     )

@@ -50,6 +50,7 @@ class AnthropicProvider(
     private val customUserAgent: String? = null,
 ) : LLMProvider {
     override val name = "Anthropic"
+    override val concurrencyKey: String get() = basePath.trimEnd('/').lowercase()
     override val defaultMaxOutputTokens: Int get() = 64_000
 
     /**
@@ -145,8 +146,9 @@ class AnthropicProvider(
             headerMap[name] = request.headers[name] ?: ""
         }
 
+        val call = client.newCall(request)
         val response = try {
-            client.newCall(request).execute()
+            call.execute()
         } catch (e: java.io.IOException) {
             coroutineContext.ensureActive()
             throw LLMError.NetworkError(e)
@@ -299,7 +301,7 @@ class AnthropicProvider(
             response.close()
         }
         channel.close()
-        awaitClose()
+        awaitClose { call.cancel() }
     }
 
     /**

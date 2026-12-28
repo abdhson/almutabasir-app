@@ -14,7 +14,10 @@ import androidx.room.PrimaryKey
  */
 @Entity(
     tableName = "sessions",
-    indices = [androidx.room.Index(value = ["folder_id"], name = "index_sessions_folder_id")],
+    indices = [
+        androidx.room.Index(value = ["folder_id"], name = "index_sessions_folder_id"),
+        androidx.room.Index(value = ["bot_id"], name = "index_sessions_bot_id"),
+    ],
 )
 data class ChatSessionEntity(
     @PrimaryKey val id: String,
@@ -53,4 +56,9 @@ data class ChatSessionEntity(
      * in its old section.
      */
     @ColumnInfo(name = "folder_id") val folderId: String? = null,
+    /** NULL keeps all pre-Lab conversations ordinary/global. */
+    @ColumnInfo(name = "bot_id") val botId: String? = null,
+    /** Frozen at bot-session creation so later bot edits do not rewrite history. */
+    @ColumnInfo(name = "bot_system_prompt_snapshot") val botSystemPromptSnapshot: String? = null,
+    @ColumnInfo(name = "bot_config_version") val botConfigVersion: Int? = null,
 )

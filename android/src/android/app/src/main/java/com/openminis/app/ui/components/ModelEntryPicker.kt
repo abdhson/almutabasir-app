@@ -71,6 +71,8 @@ import com.openminis.app.data.model.normalizeModalities
  * seedCollapse: multi-voice vendors would fold all-but-one voice).
  */
 enum class PickerModalityFilter {
+    /** General chat/bot picker: all visible provider models, no modality gate. */
+    ALL,
     AUDIO_INPUT,
     AUDIO_OUTPUT,
     TEXT_OUTPUT,
@@ -79,6 +81,7 @@ enum class PickerModalityFilter {
     IMAGE_INPUT;
 
     fun matches(model: LLMModel): Boolean = when (this) {
+        ALL -> true
         AUDIO_INPUT -> model.hasAudioInput
         AUDIO_OUTPUT -> model.hasAudioOutput
         TEXT_OUTPUT -> model.isTextOutput
@@ -87,6 +90,7 @@ enum class PickerModalityFilter {
 
     /** System virtual entries that serve this direction, in display order. */
     fun systemEntries(): List<ModelEntry> = when (this) {
+        ALL -> emptyList()
         AUDIO_INPUT -> listOf(SystemVoiceEntries.asrOnline, SystemVoiceEntries.asrOffline)
         AUDIO_OUTPUT -> listOf(SystemVoiceEntries.tts)
         TEXT_OUTPUT -> emptyList()

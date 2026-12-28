@@ -45,12 +45,11 @@ object DatabaseVersionGuard {
      * The schema version this build understands. MUST equal the `version` in
      * [AppDatabase]'s `@Database` annotation.
      *
-     * Kept as a separate constant because the annotation value is not readable
-     * at runtime without reflection. [AppDatabaseVersionTest] asserts the two
-     * agree, so they cannot drift apart silently — a stale copy here would
-     * either disable the guard or trip it on every launch.
+     * It points to the same compile-time constant used by the annotation because
+     * the annotation value is not readable at runtime without reflection. The
+     * unit test asserts the shared value remains the actual AppDatabase version.
      */
-    const val CODE_DB_VERSION = 12
+    const val CODE_DB_VERSION = APP_DATABASE_VERSION
 
     /** Filename must match the one passed to `Room.databaseBuilder`. */
     private const val DB_NAME = "minis.db"
@@ -81,9 +80,8 @@ object DatabaseVersionGuard {
      * True when the on-disk database is newer than this build supports, i.e.
      * the user has downgraded and Room may be unable to open it.
      *
-     * Note this returns true even when a no-op downgrade migration WOULD have
-     * handled it. That is intentional for versions we cannot vouch for: see
-     * [isHandledDowngrade].
+     * A newer on-disk version is always treated as unsafe here; Room must not
+     * be asked to open a database whose schema is newer than this build.
      */
     fun isFromNewerBuild(context: Context): Boolean {
         val onDisk = readOnDiskVersion(context) ?: return false
@@ -96,20 +94,6 @@ object DatabaseVersionGuard {
         }
         return newer
     }
-
-    /**
-     * Whether a registered downgrade migration covers this jump, in which case
-     * the app can open the database normally and the guidance screen is
-     * unnecessary.
-     *
-     * Only versions with an explicit, verified no-op downgrade belong here.
-     * Anything else falls through to the guidance screen rather than being
-     * optimistically opened — being wrong in that direction costs the user a
-     * screen they can dismiss by upgrading; being wrong the other way costs
-     * them a crash.
-     */
-    fun isHandledDowngrade(onDiskVersion: Int): Boolean =
-        onDiskVersion == 12 && CODE_DB_VERSION == 11
 
     /** Result of the launch-time check. */
     enum class Decision {
@@ -126,7 +110,6 @@ object DatabaseVersionGuard {
     fun evaluate(context: Context): Decision {
         val onDisk = readOnDiskVersion(context) ?: return Decision.PROCEED
         if (onDisk <= CODE_DB_VERSION) return Decision.PROCEED
-        if (isHandledDowngrade(onDisk)) return Decision.PROCEED
         return Decision.SHOW_NEWER_DB_GUIDANCE
     }
 }

@@ -73,7 +73,7 @@ android {
         // Single source of truth for the package metadata embedded in every APK.
         // Each uploaded build advances both values and carries its source revision.
         versionCode = 71
-        versionName = "v2.10.1 ($buildCommitShort)"
+        versionName = "v2.11 ($buildCommitShort)"
         // nanoMuse: carry the exact build revision to the runtime capsule title.
         buildConfigField("String", "GIT_COMMIT_SHORT", "\"$buildCommitShort\"")
 
@@ -188,6 +188,13 @@ android {
 }
 
 // nanoMuse: verify the sandbox and 16 KiB ELF alignment even when Gradle reuses a cached APK.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 androidComponents.onVariants { variant ->
     if (variant.buildType == "debug" && providers.gradleProperty("nm.abi").orNull == "x86_64") {
         return@onVariants

@@ -6,12 +6,14 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice, fix/chat-core]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/chat-core]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: android-${{ github.ref }}
+  # Share the concurrency group between a branch push and its same-repository PR,
+  # so the newer run cancels a duplicate instead of building the same commit twice.
+  group: android-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -125,29 +127,35 @@ jobs:
             echo "all_present=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Our unit tests (io.github.nanomuse.*: the guards, the hub client, the sandbox paths, the
-      # strings' parity), plus the upstream provider and sandbox tests, the two OpenMinis packages
-      # our edits touch (#333, #334, #335). Same Gradle invocation as AGENTS.md; the compiled
-      # classes are warm.
+      # Run the complete JVM unit-test suite without package filters so all Android module tests
+      # participate in the same required check.
       - name: Unit tests
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.*' \
-            --tests 'com.openminis.app.provider.*' --tests 'com.openminis.app.sandbox.*' \
-            --tests 'com.openminis.app.util.*' \
-            --tests 'com.openminis.app.ui.settings.*' --tests 'com.openminis.app.backup.*' \
-            --tests 'com.openminis.app.service.SessionConcurrencyManagerTest' \
-            --tests 'com.openminis.app.service.SessionMutationBarrierTest' \
-            --tests 'com.openminis.app.data.repository.ChatRepositoryTest' \
-            --tests 'com.openminis.app.browser.*' --tests 'com.openminis.app.tools.*' \
-            --tests 'com.openminis.app.ui.chat.ToolPreflightTest' \
-            --tests 'com.openminis.app.ui.chat.AttachmentMetadataXmlTest' \
-            --tests 'com.openminis.app.ui.chat.ShellCommandValueWrapperTest' \
-            --tests 'com.openminis.app.ui.chat.ModelSupervisorTest' \
-            --tests 'com.openminis.app.ui.chat.ToolDetailPresentationTest' \
-            --tests 'com.openminis.app.ui.markdown.MarkdownParserArabicListTest' \
-            --console=plain --no-daemon
+          ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
+
+      - name: Print unit-test totals
+        if: always()
+        working-directory: android/src/android
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
+          files = glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except (ET.ParseError, OSError) as error:
+                  print(f"Could not parse {path}: {error}")
+                  continue
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, 0))
+          print("JVM unit-test totals: " + ", ".join(f"{key}={value}" for key, value in totals.items()))
+          print(f"JUnit XML files: {len(files)}")
+          PY
 
       - name: Unit test counts
         if: always()
@@ -184,7 +192,7 @@ jobs:
           badging="$($bt/aapt dump badging "$apk")"
           printf '%s\n' "$badging" | grep -E "^package:|application-label:|native-code"
           expected_sha="${GITHUB_SHA::7}"
-          expected_version="v2.10.1 (${expected_sha})"
+          expected_version="v2.11 (${expected_sha})"
           printf '%s\n' "$badging" | grep -F "versionCode='71'" >/dev/null
           printf '%s\n' "$badging" | grep -F "versionName='${expected_version}'" >/dev/null
           echo "Verified APK metadata: versionCode=71 versionName=${expected_version}"
@@ -195,7 +203,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ALMUTABASIR-v2.10.1-${{ steps.build_meta.outputs.short_sha }}-debug-apk
+          name: ALMUTABASIR-v2.11-${{ steps.build_meta.outputs.short_sha }}-debug-apk
           path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error

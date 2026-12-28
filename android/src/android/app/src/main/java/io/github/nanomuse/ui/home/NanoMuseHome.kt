@@ -113,6 +113,7 @@ fun NanoMuseHome(
     memoryRepository: MemoryRepository?,
     skillRepository: SkillRepository?,
     mcpRepository: MCPRepository?,
+    botRepository: com.openminis.app.data.repository.BotRepository,
 ) {
     val context = LocalContext.current
     val chatBackground = io.github.nanomuse.ui.chat.rememberChatBackgroundColor()
@@ -493,6 +494,8 @@ fun NanoMuseHome(
                                     navController.safeNavigate(Routes.FILE_PREVIEW)
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                                onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
+                                onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
@@ -581,6 +584,7 @@ fun NanoMuseHome(
                                     },
                                     onOpenSession = { showSession(it) },
                                     onOpenTab = { tab = it },
+                                    onOpenBots = { navController.safeNavigate(com.openminis.app.ui.navigation.Routes.BOTS) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit

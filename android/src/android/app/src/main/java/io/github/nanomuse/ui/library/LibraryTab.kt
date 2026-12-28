@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -90,6 +91,7 @@ fun LibraryTab(
     onPreview: (FileItem) -> Unit,
     onOpenSession: (String) -> Unit,
     onOpenTab: (HomeTab) -> Unit,
+    onOpenBots: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
