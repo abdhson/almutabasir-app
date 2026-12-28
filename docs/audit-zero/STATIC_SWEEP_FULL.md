@@ -1,0 +1,3779 @@
+# STATIC_SWEEP_FULL
+
+هذا ملف جرد آلي كامل للمطابقات النصية، وليس حكمًا بأن كل مطابقة مشكلة. فصلت النتائج إلى إنتاج واختبارات.
+
+## كود الإنتاج
+
+- **Forced non-null (`!!`)** — `android/deps/lame-3.100/ltmain.sh:6472` — `# !!ONLY CALL THIS FOR SUN CC AFTER $compile_command IS FULLY EXPANDED!!`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:6502` — `# FIXME: Unfortunately, there are problems with the above when trying`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:6896` — `# FIXME: remove this flag sometime in the future.`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:7553` — `## FIXME: Find the place where the list is rebuilt in the wrong`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:8579` — `# FIXME: Pedantically, this is the right thing to do, so`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:9531` — `# FIXME: should test the right _cmds variable.`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:9721` — `# FIXME: $output_objdir/$libname.filter potentially contains lots of`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:9748` — `# TODO: could optimize this to just extract one archive.`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:9970` — `# FIXME: $output_objdir/$libname.filter potentially contains lots of`
+- **TODO/FIXME/HACK** — `android/deps/lame-3.100/ltmain.sh:11027` — `# FIXME: should reinstall the best remaining shared library.`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:149` — `android.util.Log.w("MainActivity", "restart toast failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:200` — `android.util.Log.w("MainActivity", "ACTION_VIEW after save failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:203` — `android.util.Log.w("MainActivity", "crash zip save failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:253` — `android.util.Log.w("MainActivity", "showing newer-database guidance screen")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:259` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:291` — `android.util.Log.w("MainActivity", "CREATE_DOCUMENT launch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:673` — `AppLogger.info("LaunchSession", "resume → mode=NewChat, navigating to $newRoute")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:700` — `AppLogger.info("KeepScreenAwake", "screen-on lock acquired (active sessions present)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:703` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:814` — `AppLogger.warning("DeepLink", "OpenAlarmList: no Clock app handles SHOW_ALARMS")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:148` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:199` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:202` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:290` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:388` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:463` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt:813` — `} catch (_: android.content.ActivityNotFoundException) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:218` — `// that AppLogger.listLogFiles already filters for, so reports surface`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:259` — `Log.i("MinisApp", "skipping app init in :acra reporter process")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:264` — `// any early-return below can skip AppLogger.init(). This costs`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:268` — `AppLogger.primeContext(this)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:293` — `Log.w("MinisApp", "NativeCrashHandler install failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:317` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:330` — `Log.w("MinisApp", "FGS-timeout handler internal failure: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:337` — `Log.w("MinisApp", "install FGS-timeout handler failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:355` — `Log.w("MinisApp", "safe-mode ON — skipping app subsystem init")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:364` — `AppLogger.init(this)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:374` — `Log.w("MinisApp", "LaunchCycleBeacon.recordLaunch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:458` — `.onFailure { Log.w("MinisApp", "Cloud session credential reset deferred: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:464` — `Log.e("MinisApp", "subsystem init failed — app will start in degraded mode", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:790` — `Log.w("MinisApp", "broadcastTimezoneChange failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:797` — `Log.w("MinisApp", "broadcastProxyChange failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:816` — `Log.w("MinisApp", "Failed to start debug server: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:829` — `.onFailure { Log.w("MinisApp", "ghost alarm migration failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:899` — `Log.i("MinisApp", "T268 ghost alarm migration: migrated=$migrated skipped=$skipped (prefs cleared)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:957` — `Log.i("MinisApp", "onTrimMemory(level=$level): releasing formula bitmap caches")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:959` — `.onFailure { Log.w("MinisApp", "KatexWebViewPool.evictAll failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:961` — `.onFailure { Log.w("MinisApp", "KaTeXRendererCache.evictAll failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:964` — `Log.i("MinisApp", "onTrimMemory(level=$level): tearing down the offscreen KaTeX WebView")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:966` — `.onFailure { Log.w("MinisApp", "KatexWebViewPool.releaseWebView failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:979` — `Log.w("MinisApp", "LaunchCycleBeacon.recordCleanExit failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:292` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:329` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:336` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:373` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:459` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:789` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:796` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:815` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt:978` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:149` — `AppLogger.info(TAG, "grant latched (first successful connect)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:187` — `AppLogger.warning(TAG, "isGrantRevoked read failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:250` — `AppLogger.info(TAG, "repair skipped: Shizuku not ready")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:268` — `AppLogger.warning(TAG, "repair failed writing service list: exit=${r1.exitCode} ${r1.combined}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:275` — `AppLogger.warning(TAG, "repair failed writing accessibility_enabled: exit=${r2.exitCode} ${r2.combined}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:288` — `AppLogger.info(TAG, "repair via Shizuku wrote grant; rebound=$bound")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:320` — `AppLogger.info(TAG, "repair prompt timed out after ${PROMPT_TIMEOUT_MS}ms — treating as cancel")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:345` — `AppLogger.info(TAG, "grant revoked — prompting (shizukuReady=$shizuku)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:185` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt:260` — `} catch (_: Throwable) { emptyList() }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:140` — `AppLogger.info(TAG, "service created; awaiting framework connection")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:163` — `AppLogger.info(TAG, "service connected (manufacturer=${android.os.Build.MANUFACTURER})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:172` — `AppLogger.warning(TAG, "markGranted failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:195` — `AppLogger.info(TAG, "service interrupted by framework; connection state unchanged")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:202` — `AppLogger.warning(TAG, "service unbound by framework")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:214` — `AppLogger.info(TAG, "service rebound by framework")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:226` — `AppLogger.info(TAG, "service destroyed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:407` — `AppLogger.warning(TAG, "takeScreenshot timed out after ${timeoutMs}ms")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:70` — `} catch (failure: DeadObjectException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:73` — `} catch (failure: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:76` — `} catch (failure: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:82` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:171` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:391` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt:411` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:149` — `AppLogger.info(TAG, "install flagged restricted (packageSource=$source)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:153` — `AppLogger.info(TAG, "install-source probe unavailable: ${t.javaClass.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:183` — `AppLogger.info(TAG, "clear skipped: Shizuku not ready")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:193` — `AppLogger.warning(TAG, "appops set failed: exit=${set.exitCode} ${set.combined}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:207` — `AppLogger.info(TAG, "cleared restricted settings via Shizuku; ok=$ok (${get.combined.trim()})")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt:152` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:343` — `AppLogger.info(TAG, "seeded SOUL.md at ${file.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:345` — `AppLogger.warning(TAG, "ensureExists failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:365` — `AppLogger.warning(TAG, "SOUL.md load failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:538` — `AppLogger.info(TAG, "personality body exceeds recommended length ($check) — keeping body with safety cap.")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:344` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt:364` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt:106` — `AppLogger.warning("ToolLoopDetector",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt:119` — `AppLogger.warning("ToolLoopDetector",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt:130` — `AppLogger.warning("ToolLoopDetector",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt:138` — `AppLogger.debug("ToolLoopDetector",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt:152` — `AppLogger.debug("ToolLoopDetector",`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:126` — `while (m.find()) delims.add(m.group(1)!!)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:63` — `Log.e(TAG, "bashism_rules.json missing or malformed — detector disabled", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:91` — `Log.e(TAG, "rule '${r.optString("name")}' has an invalid regex — skipped", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:104` — `Log.i(TAG, "loaded ${out.size} bashism rules")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:107` — `Log.e(TAG, "bashism_rules.json missing or malformed — detector disabled", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:152` — `Log.i(TAG, "scan fuse tripped at ${hits.size} hits — fail-open")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:62` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:90` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt:106` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/OnDemandBash.kt:86` — `Log.i(TAG, "installing bash (budget ${INSTALL_BUDGET_MS / 1000}s)…")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/OnDemandBash.kt:96` — `Log.i(TAG, "bash installed OK")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/OnDemandBash.kt:100` — `Log.e(TAG, "bash install failed (rc=$rc)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/agent/shell/OnDemandBash.kt:139` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:116` — `Log.w(TAG, "Failed to fetch email", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:134` — `Log.i(TAG, "Antigravity project discovered via $baseURL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:138` — `Log.w(TAG, "Antigravity project discovery failed on all base URLs")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:157` — `Log.d(TAG, "loadCodeAssist failed on $baseURL: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:115` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/AntigravityOAuthManager.kt:156` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:127` — `Log.i(TAG, "=== Anthropic OAuth login started (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:145` — `Log.i(TAG, "Callback server started on port $callbackPort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:160` — `Log.i(TAG, "Opened Custom Tab for Anthropic authorization")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:165` — `Log.i(TAG, "Callback received — code length: ${code.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:177` — `Log.i(TAG, "=== Anthropic OAuth login complete (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:195` — `Log.d(TAG, "Token exchange: POST $tokenURL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:207` — `Log.e(TAG, "Token exchange failed: $responseCode ${OAuthManager.sanitizeBody(responseBody)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:224` — `Log.i(TAG, "Token exchange successful. Expires in ${expiresIn}s, has refresh: ${json.has("refresh_token")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:269` — `Log.d(TAG, "Refresh skipped — fresher token already present (concurrent refresh coalesced)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:280` — `Log.d(TAG, "Refreshing OAuth token via JSON POST to $tokenURL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:300` — `Log.i(TAG, "Token refresh successful. Expires in ${expiresIn}s")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:310` — `Log.e(TAG, "Refresh token invalid ($responseCode): ${OAuthManager.sanitizeBody(responseBody)} — clearing credentials")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:315` — `Log.w(TAG, "Token refresh transient failure ($responseCode): ${OAuthManager.sanitizeBody(responseBody)} — keeping token")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:319` — `Log.w(TAG, "Token refresh transient error — keeping token", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/ClaudeOAuthManager.kt:317` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:98` — `Log.w(TAG, "Failed to fetch email", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:129` — `Log.d(TAG, "loadCodeAssist failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:157` — `Log.w(TAG, "onboardUser failed", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:214` — `Log.d(TAG, "Refresh skipped — fresher token already present (concurrent refresh coalesced)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:247` — `Log.i(TAG, "Gemini token refresh successful. Expires in ${expiresIn}s")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:260` — `Log.e(TAG, "Refresh token invalid ($responseCode): ${OAuthManager.sanitizeBody(responseBody)} — clearing credentials")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:264` — `Log.w(TAG, "Gemini token refresh transient failure ($responseCode): ${OAuthManager.sanitizeBody(responseBody)} — keeping token")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:267` — `Log.w(TAG, "Gemini token refresh transient error — keeping token", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:97` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:128` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:156` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:177` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/GeminiOAuthManager.kt:266` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:131` — `Log.i(TAG, "Requesting device authorization (instance: $instanceId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:140` — `Log.e(TAG, "device_authorization failed: $desc")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:145` — `.also { Log.e(TAG, "device_authorization parse failure: ${sanitizeBody(json.toString())}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:167` — `Log.i(TAG, "Device login success (instance: $instanceId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:173` — `Log.d(TAG, "slow_down — interval now ${interval}s")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:191` — `Log.i(TAG, "Device code issued — user_code=${auth.userCode} interval=${auth.intervalSeconds}s expires=${auth.expiresInSeconds}s")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:226` — `Log.d(TAG, "Refresh skipped — fresher token already present (coalesced)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:252` — `Log.i(TAG, "Token refresh successful (expires in ${expiresIn}s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:271` — `Log.w(TAG, "Stale invalid_grant ignored — refresh token was rotated concurrently; keeping new credentials")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:274` — `Log.e(TAG, "Refresh token invalid — clearing credentials")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:278` — `Log.w(TAG, "Token refresh transient failure — keeping token")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:281` — `Log.w(TAG, "Token refresh transient error — keeping token: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:92` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:121` — `val json = try { JSONObject(body) } catch (_: Exception) { JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/KimiOAuthManager.kt:280` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:84` — `val allowOrigin = if (origin != null && trustedHosts.any { origin!!.contains(it) }) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:51` — `Log.w(TAG, "Port $p in use, trying next...")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:55` — `Log.e(TAG, "All ports unavailable: $portsToTry")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:58` — `Log.d(TAG, "Listening on port $boundPort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:64` — `Log.d(TAG, "Request: $requestLine")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:126` — `Log.w(TAG, "Error handling connection", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:131` — `if (running) Log.e(TAG, "Server error", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:151` — `Log.w(TAG, "onExternalCancel threw: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:50` — `} catch (e: java.net.BindException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:125` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:127` — `try { socket.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:130` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:139` — `try { serverSocket?.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt:150` — `try { cancel?.invoke() } catch (e: Exception) {`
+- **GlobalScope** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:8` — `import kotlinx.coroutines.GlobalScope`
+- **GlobalScope** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:172` — `kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:168` — `Log.w(TAG, "State mismatch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:200` — `Log.e(TAG, "Token exchange failed: $responseCode ${sanitizeBody(responseBody)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:209` — `Log.e(TAG, "Token exchange error", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:252` — `Log.e(TAG, "Token refresh failed: $responseCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:264` — `Log.e(TAG, "Token refresh error", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:286` — `Log.w(TAG, "Token expired and refresh failed — clearing credentials")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:208` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:263` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:320` — `return try { JSONObject(str) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthManager.kt:368` — `val obj = try { JSONObject(json) } catch (_: Exception) { return }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:27` — `Log.i(TAG, "OAuth redirect received: $uri")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:40` — `Log.d(TAG, "Forwarding to local server: $localUrl")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:47` — `Log.i(TAG, "Local server response: $responseCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:50` — `Log.e(TAG, "Failed to forward to local server", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:54` — `Log.w(TAG, "No 'code' parameter in redirect URI")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OAuthRedirectActivity.kt:49` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:52` — `AppLogger.info(TAG, "=== OAuth login started (instance=$instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:62` — `AppLogger.info(TAG, "authorize URL: $redactedAuthUrl")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:63` — `AppLogger.info(TAG, "redirect_uri=$redirectUri callbackPort=$callbackPort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:75` — `AppLogger.info(TAG, "callback server listening on port $callbackPort path=$redirectPath")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:89` — `AppLogger.info(TAG, "Custom Tab launched")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:95` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:100` — `AppLogger.warning(TAG, "state mismatch — proceeding anyway to mirror prior behaviour")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:107` — `AppLogger.info(TAG, "=== OAuth login complete (instance=$instanceId tokenLen=${accessToken.length}) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:124` — `AppLogger.debug(TAG, "PKCE: verifierLen=${verifier.length} stateLen=${state.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:177` — `AppLogger.info(TAG, "token exchange POST $tokenURL bodyLen=${jsonBody.toString().length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:193` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:202` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:211` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:218` — `AppLogger.error(TAG, "token exchange non-2xx: $responseCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:225` — `AppLogger.error(TAG, "no access_token field in response")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:242` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:273` — `AppLogger.info(TAG, "dns: $host → ${addr.hostAddress}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:275` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:282` — `AppLogger.info(TAG, "proxy chain for $host: $proxies")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:284` — `AppLogger.warning(TAG, "proxy lookup failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:302` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:322` — `AppLogger.warning(TAG, "id_token parse failed: ${e.javaClass.simpleName}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:192` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:274` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:283` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenAIOAuthManager.kt:321` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:51` — `Log.i(TAG, "=== OpenRouter OAuth login started (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:57` — `Log.i(TAG, "PKCE generated — verifier length: ${verifier.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:69` — `Log.i(TAG, "Callback server started on port $boundPort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:83` — `Log.d(TAG, "Auth URL: $authUrl")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:91` — `Log.i(TAG, "Opened Custom Tab for OpenRouter authorization")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:96` — `Log.i(TAG, "Callback received — code length: ${code.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:104` — `Log.i(TAG, "=== OpenRouter OAuth login complete (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:114` — `Log.i(TAG, "Logout — cleared API key (instance: $instanceId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:126` — `Log.d(TAG, "PKCE verifier (${verifier.length} chars): ${verifier.take(20)}...")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:127` — `Log.d(TAG, "PKCE challenge (${challenge.length} chars): $challenge")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:154` — `Log.d(TAG, "Exchange request body: ${body.toString()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:155` — `Log.d(TAG, "Code: $code")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:156` — `Log.d(TAG, "Verifier (${verifier.length} chars): ${verifier.take(20)}...${verifier.takeLast(10)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:168` — `Log.i(TAG, "Response status: ${response.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/OpenRouterOAuthManager.kt:171` — `Log.d(TAG, "Response body received (len=${responseBody.length})")`
+- **GlobalScope** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:11` — `import kotlinx.coroutines.GlobalScope`
+- **GlobalScope** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:548` — `GlobalScope.launch {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:257` — `Log.e(TAG, "xAI token exchange failed: $code0 ${OAuthManager.sanitizeBody(body)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:273` — `Log.i(TAG, "xAI token exchange OK, expires in ${expiresIn}s, has refresh: ${json.has("refresh_token")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:325` — `Log.w(TAG, "Failed to parse xAI id_token: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:365` — `Log.w(TAG, "xAI refresh returned 403 — preserving token (subscription tier issue)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:369` — `Log.e(TAG, "xAI refresh failed: $code")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:381` — `Log.e(TAG, "xAI refresh error", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:405` — `Log.w(TAG, "xAI login already in progress — ignoring re-entrant call (instance: $instanceId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:420` — `Log.i(TAG, "=== xAI OAuth login started (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:457` — `Log.i(TAG, "Callback server started on port $callbackPort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:472` — `Log.i(TAG, "Opened Custom Tab for xAI authorization")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:495` — `Log.i(TAG, "xAI callback received — code length: ${code.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:504` — `Log.i(TAG, "=== xAI OAuth login complete (instance: $instanceId) ===")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:551` — `Log.w(TAG, "App resumed without OAuth callback — treating as user dismissal, stopping server")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:563` — `Log.w(TAG, "armDismissalDetector failed to attach observer: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:324` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:380` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:562` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/auth/XAIOAuthManager.kt:574` — `} catch (_: Exception) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupBlobStore.kt:116` — `if (restored > 0) AppLogger.info(TAG, "[Backup] resume: recovered $restored blob(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupBlobStore.kt:138` — `AppLogger.info(TAG, "[Backup] skip (size cap) $logicalPath size=$size > $capBytes")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupBlobStore.kt:88` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt:132` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt:245` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt:275` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupCrypto.kt:286` — `} catch (e: IllegalArgumentException) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:235` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:285` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:592` — `AppLogger.info(TAG, "[Backup] exported ${rows.size} custom thinking rule(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:656` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:689` — `AppLogger.info(TAG, "[Backup] encrypted ${members.size} member(s)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupExporter.kt:765` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupFileTreeExporter.kt:147` — `AppLogger.error(TAG, "[Backup] unreadable file $logicalPath: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupFileTreeExporter.kt:144` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupHistory.kt:137` — `.onFailure { AppLogger.error(TAG, "[Backup] history write failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:225` — `AppLogger.error(TAG, "[Restore] category ${category.key} failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:248` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:261` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:280` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:416` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:427` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:498` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:674` — `AppLogger.error(TAG, "[Restore] provider_config.json unreadable: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:683` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:959` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:981` — `AppLogger.warning(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:224` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:672` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:746` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt:856` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupPackageReader.kt:131` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupPackageReader.kt:165` — `AppLogger.error(TAG, "[Backup] integrity check failed for ${failures.size} member(s)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupPackageReader.kt:43` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupRestoreFiles.kt:85` — `AppLogger.error(TAG, "[Restore] REJECTED path escaping its category root: ${entry.path}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupRestoreFiles.kt:97` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupRestoreFiles.kt:138` — `AppLogger.error(TAG, "[Restore] failed to write $logicalPath: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupRestoreFiles.kt:137` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/BackupZip.kt:395` — `AppLogger.info(TAG, "[Backup] package root is wrapped in '${wrapped.name}'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:48` — `AppLogger.info(TAG, "[Rclone] initialised")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:115` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:121` — `AppLogger.warning(TAG, "[Rclone] couldn't set timeouts: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:141` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:146` — `AppLogger.warning(TAG, "[Rclone] couldn't set TLS option: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:203` — `AppLogger.info(TAG, "[Rclone] smoke OK version=$version go=$goVersion arch=$arch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:206` — `AppLogger.error(TAG, "[Rclone] smoke FAILED: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt:205` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneBrowser.kt:102` — `AppLogger.info(TAG, "[Rclone] created folder: $full on ${remote.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:190` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:203` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:250` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:269` — `AppLogger.info(TAG, "[Rclone] deleted $packageName from ${remote.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:288` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:484` — `AppLogger.error(TAG, "[Rclone] copyfile returned no jobid; falling back to blocking copy")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:582` — `AppLogger.info(TAG, "[Rclone] downloaded ${pkg.displayName} ($local bytes, verified)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:635` — `AppLogger.info(TAG, "[Rclone] reassembled ${names.size} legacy part(s) -> ${destination.name}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:143` — `} catch (_: InterruptedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt:195` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:341` — `if (secretNeedsObscuring(backend)) obscure(secret!!) ?: secret else secret`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:154` — `AppLogger.info(TAG, "[Rclone] remote added: $trimmed ($backend)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:161` — `AppLogger.info(TAG, "[Rclone] remote removed: $name")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:169` — `AppLogger.info(TAG, "[Rclone] remote '$name' ${if (on) "enabled" else "disabled"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:226` — `AppLogger.error(TAG, "[Rclone] config/create failed for '${r.name}': ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/backup/remote/RcloneRemoteStore.kt:229` — `AppLogger.info(TAG, "[Rclone] synced ${remotes.size} remote(s) into rclone config")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserActionInput.kt:85` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt:116` — `Log.w(TAG, "Failed to save history: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt:137` — `Log.w(TAG, "Failed to load history: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt:115` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt:136` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt:145` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:570` — `else _tabs.value.maxByOrNull { it.lastActivityDate }!!.id`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1043` — `val tab = createTab(currentTabs)!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:246` — `Log.i(TAG, "Idle timeout set to $clamped min")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:400` — `Log.w(TAG, "download rejected: no session bound to pool")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:440` — `Log.i(TAG, "download cancelled: ${dest.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:444` — `Log.w(TAG, "download failed: ${dest.name} — ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:456` — `Log.w(TAG, "blob download rejected: no session bound to pool")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:477` — `Log.w(TAG, "blob download save failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:490` — `Log.i(TAG, "download finished: ${dest.name} ($sizeText) → ${dest.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:836` — `Log.i(TAG, "Created tab $id (total: ${tabs.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:902` — `Log.w(TAG, "window.open rejected: max tabs reached")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:932` — `Log.i(TAG, "window.open → created tab $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:945` — `Log.i(TAG, "window.close → removed tab $closedId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1084` — `Log.i(TAG, "Evicted idle tab ${tab.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1226` — `Log.w(TAG, "Failed to save tab state: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1262` — `Log.w(TAG, "Failed to load tab state: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:437` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:443` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:473` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:476` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1021` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1225` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt:1261` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:594` — `ensureMetaViewport(localFile.readBytes(), lastAppliedViewport!!.first)`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1471` — `// offload handler's \`runBlocking { ... execute(...) }\` dispatches on`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:205` — `Log.w(TAG, "blob download: malformed data URL (len=${dataUrl.length})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:219` — `Log.w(TAG, "blob download: payload decode failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:222` — `Log.i(TAG, "blob download decoded: $filename (${bytes.size} bytes, mime=$mime)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:228` — `Log.w(TAG, "blob download failed in page JS: $error")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:241` — `Log.i(TAG, "onDownloadStart: ${url.take(120)} mime=$mimetype len=$contentLength")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:418` — `Log.w(TAG, "applyShrinkToFit: implausible scale $scalePct% (container=${containerPx}px, css=${cssWidthPx}px) — using default")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:506` — `Log.e(TAG, "Navigation error: $reason")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:521` — `Log.e(TAG, "Main-frame HTTP error: $status $reasonPhrase")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:602` — `Log.w(TAG, "minis:// intercept error: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:757` — `Log.i(TAG, "[JSDialog] intercepted $kind on $url — answered $defaultResponse")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:835` — `Log.w(TAG, "Auto-snapshot failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:866` — `Log.w(TAG, "Navigation timed out for $normalized")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:975` — `Log.i(TAG, "full_page stretch: ${savedW}x$cssCappedHeight CSS (px=$cappedPx, original=$scrollHeightPx, truncated=$truncated)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:998` — `Log.i(TAG, "Screenshot saved: ${file.absolutePath}, ${w}x$h, ${jpegBytes.size} bytes (full_page=$fullPage)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1097` — `Log.d(TAG, "captureWebViewBitmap ${w}x$h")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1100` — `Log.e(TAG, "captureWebViewBitmap failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:218` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:601` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:834` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:911` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:963` — `} catch (_: Exception) { /* best-effort */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1041` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1099` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1262` — `val json = try { JSONObject(raw) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1272` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1305` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1336` — `try { Base64.decode(it, Base64.DEFAULT) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1358` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1583` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1597` — `val json = try { JSONObject(raw) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1607` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1615` — `val json = try { JSONObject(raw) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1625` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:2034` — `} catch (_: Exception) { /* ignore malformed batches */ }`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt:1869` — `// the cross-site captcha flows. TODO [set-cookies-samesite].`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/GoogleAuthRouter.kt:59` — `AppLogger.info(TAG, "opened in Custom Tab: $url")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/browser/GoogleAuthRouter.kt:61` — `AppLogger.warning(TAG, "Custom Tab launch failed, falling back to ACTION_VIEW: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/browser/GoogleAuthRouter.kt:60` — `} catch (t: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:332` — `val coll = ConfigRegistry.get().collection(resolvePath)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:729` — `earlyError!!`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:28` — `* thread is on a background pool, so write paths block via runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:286` — `return runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:955` — `val res = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:705` — `AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:714` — `AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:723` — `AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:725` — `AppLogger.error(TAG, "write failed for ${r.rawPath}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:227` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:423` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:724` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBridge.kt:818` — `val v = try { field.read() } catch (_: Throwable) { ConfigValue.Null }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:23` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:131` — `val session = runBlocking { chatRepo.dao.getSession(sid) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:146` — `runBlocking { chatRepo.dao.updateThinkingOverride(sid, level.name) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:162` — `val session = runBlocking { chatRepo.dao.getSession(sid) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:173` — `runBlocking { chatRepo.dao.updateSessionBinding(sid, "", "") }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:204` — `runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:536` — `ConfigValue.Bool(com.openminis.app.logging.AppLogger.isEnabled(context))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:541` — `com.openminis.app.logging.AppLogger.setEnabled(context, b)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:815` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:849` — `com.openminis.app.logging.AppLogger.warning(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt:260` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigSchema.kt:66` — `val re = try { Regex(regex) } catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/ConfigValue.kt:118` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/audit/ConfigAuditLog.kt:244` — `AppLogger.info(TAG, "audit log opened (cap=$MAX_ROWS)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/config/collections/ThinkingRulesCollection.kt:196` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/config/confirm/ConfigConfirmationGate.kt:131` — `AppLogger.info(TAG, "timeout for change $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFileReporter.kt:17` — `* [com.openminis.app.logging.AppLogger.listLogFiles] already filters`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:109` — `android.util.Log.i(TAG, "safe-mode cleared, firing ${listeners.size} listener(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:118` — `android.util.Log.w(TAG, "getDismissedAt failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:127` — `android.util.Log.w(TAG, "setDismissedAt failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:136` — `android.util.Log.w(TAG, "setSuppressUntil failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:153` — `android.util.Log.w(TAG, "setForceHomeUntil failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:215` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:251` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:273` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:279` — `android.util.Log.w(TAG, "checkAtLaunch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:347` — `android.util.Log.i(TAG, "file picker cancelled — 24h suppress applied")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:351` — `android.util.Log.w(TAG, "dialog failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:527` — `android.util.Log.w(TAG, "applyRoundedBackground failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:610` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:617` — `android.util.Log.i(TAG, "safe-mode OFF (flow finished)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:669` — `android.util.Log.w(TAG, "share dispatch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:742` — `android.util.Log.w(TAG, "mailto selector: no email app resolved")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:748` — `android.util.Log.w(TAG, "mailto launch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:776` — `android.util.Log.w(TAG, "share launch failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:811` — `android.util.Log.w(TAG, "save (picker) failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:876` — `android.util.Log.w(TAG, "save failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:914` — `android.util.Log.w(TAG, "zip skip ${f.name}: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:117` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:126` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:135` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:144` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:152` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:174` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:278` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:350` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:526` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:668` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:747` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:775` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:810` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:875` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/CrashFrequencyDetector.kt:913` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:14` — `* (same \`.log\` extension AppLogger.listLogFiles already filters for, so`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:30` — `Log.w(TAG, "loadLibrary failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:37` — `Log.i(TAG, "installed; dir=${logsDir.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:39` — `Log.w(TAG, "nativeInstall failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:29` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/crash/NativeCrashHandler.kt:38` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/BPETokenizer.kt:94` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/ContextOffload.kt:80` — `AppLogger.warning(TAG, "offloadContent failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/ContextOffload.kt:112` — `AppLogger.warning(TAG, "offloadImage failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/ContextOffload.kt:79` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/ContextOffload.kt:111` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:114` — `AppLogger.warning(TAG, "add: rejected non-resolvable URI $treeUri")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:136` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:261` — `AppLogger.warning(TAG, "resolvePosixPath: rejecting non-externalstorage authority=$authority")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:271` — `AppLogger.warning(TAG, "resolvePosixPath: unknown volume=$volume in docId=$docId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:277` — `AppLogger.warning(TAG, "resolvePosixPath: path missing or not dir: ${full.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:285` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:291` — `AppLogger.info(TAG, "resolvePosixPath: ${full.absolutePath} ok childCount=${children.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/MountedFoldersStore.kt:310` — `AppLogger.warning(TAG, "probeWritable: $hostPath not writable: ${e.message}")`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:58` — `return prefs!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:70` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:88` — `AppLogger.warning(TAG, "stored JSON malformed, discarding")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:101` — `AppLogger.info(TAG, "pending update expired age=${age}ms; clearing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:110` — `AppLogger.info(TAG, "clearPending")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:125` — `AppLogger.warning(TAG, "verify: file missing ${pending.apkPath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:129` — `AppLogger.warning(TAG, "verify: size mismatch expected=${pending.apkSize} actual=${f.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/PendingUpdateStore.kt:135` — `AppLogger.warning(TAG, "verify: sha256 mismatch expected=${pending.sha256} actual=$actual")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:60` — `AppLogger.warning(TAG, "duplicateSession: $sessionId not found")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:140` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:161` — `AppLogger.info(TAG, "duplicateSession: copied $copied/${markers.size} compact marker(s) to ${new.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:164` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:180` — `AppLogger.warning(TAG, "copySkill: SkillRepository not injected")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:194` — `AppLogger.warning(TAG, "copyMemory: rejecting unsafe fileName '$fileName'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:202` — `AppLogger.warning(TAG, "copyMemory: write failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/SessionForkManager.kt:201` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:221` — `apkUrl = upgradeCandidate.apkUrl!!,`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:109` — `AppLogger.info(TAG, "Update checks disabled until an ALMUTABASIR release feed is published")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:113` — `AppLogger.info(TAG, "GET $url (local=${BuildConfig.VERSION_NAME})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:121` — `AppLogger.info(TAG, "HTTP ${resp.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:129` — `AppLogger.warning(TAG, "GitHub API ${resp.code} — geo-block or rate-limit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:134` — `AppLogger.warning(TAG, msg)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:140` — `AppLogger.info(TAG, "releases list empty")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:174` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:198` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:212` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:235` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:242` — `AppLogger.info(TAG, "Up to date: local=$localVer highest=${highest.versionName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:246` — `AppLogger.error(TAG, "check failed: UnknownHostException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:249` — `AppLogger.error(TAG, "check failed: ConnectException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:252` — `AppLogger.error(TAG, "check failed: SocketTimeoutException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:258` — `AppLogger.error(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:261` — `AppLogger.error(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:356` — `AppLogger.info(TAG, "Downloaded ${outFile.length()} bytes to ${outFile.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:362` — `.onFailure { AppLogger.warning(TAG, "sha256 compute failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:378` — `AppLogger.error(TAG, "download failed: ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:434` — `AppLogger.info(TAG, "pending target ${pending.targetVersionName} <= local; clearing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:440` — `AppLogger.info(TAG, "pending APK failed integrity; clearing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:457` — `AppLogger.info(TAG, "installApk launched apk=${apk.absolutePath} size=${apk.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:465` — `AppLogger.error(TAG, "installApk failed: ${e.javaClass.simpleName}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:245` — `} catch (e: UnknownHostException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:248` — `} catch (e: ConnectException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:251` — `} catch (e: SocketTimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:254` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:260` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:377` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/UpdateChecker.kt:464` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/db/DatabaseVersionGuard.kt:75` — `AppLogger.warning(TAG, "could not probe db version: ${it.javaClass.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/db/DatabaseVersionGuard.kt:92` — `AppLogger.warning(`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/data/model/LLMModel.kt:204` — `brandRewrites.containsKey(lower) -> brandRewrites[lower]!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/AppIconRepository.kt:78` — `Log.i(TAG, "icon switched ${current.id} → ${target.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/AppIconRepository.kt:81` — `Log.w(TAG, "icon switch failed: ${t.message}", t)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/AppIconRepository.kt:80` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:285` — `android.util.Log.w(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:298` — `} catch (e: SQLiteBlobTooBigException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:302` — `} catch (e: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:327` — `} catch (e: SQLiteBlobTooBigException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:329` — `} catch (e: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:697` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:708` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:784` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ChatRepository.kt:861` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:82` — `Log.i(TAG, "Added env var: $normalizedKey")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:108` — `Log.i(TAG, "Updated env var: ${current.key} → $normalizedKey")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:117` — `Log.i(TAG, "Deleted env var: ${entry.key}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:152` — `Log.e(TAG, "Failed to save metadata: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:178` — `Log.e(TAG, "Failed to load metadata: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:151` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/EnvVarRepository.kt:177` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:127` — `Log.w(TAG, "Failed to read servers.json: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:132` — `Log.w(TAG, "servers.json is not valid JSON: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:179` — `Log.e(TAG, "Failed to write servers.json: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:282` — `Log.i(TAG, "Added MCP server: ${server.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:297` — `Log.i(TAG, "Deleted MCP server: $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:386` — `Log.w(TAG, "importJSON: not valid JSON: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:396` — `Log.i(TAG, "Imported ${parsed.size} MCP server(s)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:126` — `val text = try { file.readText() } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:131` — `val root = try { JSONObject(text) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:178` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:385` — `val root = try { JSONObject(text.trim()) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MCPRepository.kt:405` — `val root = try { JSONObject(text.trim()) } catch (_: Exception) { return 0 }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:95` — `Log.i(TAG, "Memory written to $fileName (${next.length} chars, replace=$replace)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:98` — `Log.e(TAG, "Failed to write $fileName", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:124` — `Log.i(TAG, "Memory written to $fileName (${content.length} chars)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:127` — `Log.e(TAG, "Failed to write memory", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:365` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:506` — `Log.i(TAG, "Revoked memory entry from $dateStr.md")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:509` — `Log.e(TAG, "Failed to write $dateStr.md after revoke", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:548` — `Log.i(TAG, "Replaced memory entry body in $dateStr.md")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:551` — `Log.e(TAG, "Failed to write $dateStr.md after edit", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:97` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:126` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:189` — `val content = try { file.readText() } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:300` — `val content = try { globalFile.readText() } catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:330` — `val content = try { file.readText() } catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:399` — `val globalContent = if (globalFile.exists()) try { globalFile.readText() } catch (_: Exception) { "" } else ""`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:416` — `val content = try { file.readText() } catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:431` — `return if (file.exists()) try { file.readText() } catch (_: Exception) { "" } else ""`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:440` — `return if (file.exists()) try { file.readText() } catch (_: Exception) { "" } else ""`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:492` — `val content = try { file.readText() } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:508` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:531` — `val content = try { file.readText() } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:550` — `} catch (e: Exception) {`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/MemoryRepository.kt:44` — `"task", "continue", "resume", "TODO",`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:48` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:259` — `private fun loadConfig(): ProviderConfig = runBlocking { loadConfigSuspending() }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:575` — `runBlocking { persistToDbAndMirror(config) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:849` — `runBlocking { providerDao.deleteThinkingRulesForInstance(instanceId) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1642` — `fun thinkingRules(instanceId: String): List<ThinkingRule> = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1648` — `fun thinkingRuleIds(instanceId: String): List<String> = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1661` — `val rows = runBlocking { providerDao.loadAllThinkingRules() }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1678` — `fun saveThinkingRule(instanceId: String, rule: ThinkingRule, id: String? = null): String = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1697` — `fun deleteThinkingRule(instanceId: String, id: String) = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1708` — `fun reorderThinkingRules(instanceId: String, orderedIds: List<String>) = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2841` — `): Pair<Int, Int> = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2842` — `if (rules.isEmpty()) return@runBlocking 0 to 0`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:218` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:225` — `android.util.Log.e(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:239` — `android.util.Log.w("ProviderRepo", "[Voice] ensureVoiceTemplateModels failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:294` — `android.util.Log.w("ProviderRepo", "[ProviderStore] DAO instanceCount failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:298` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:319` — `android.util.Log.w("ProviderRepo", "[ProviderStore] DB load failed, falling back to JSON: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:335` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:345` — `android.util.Log.w("ProviderRepo", "[ProviderStore] JSON decode failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:352` — `android.util.Log.w("ProviderRepo", "[ProviderStore] JSON→DB import failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:371` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:377` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:395` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:411` — `android.util.Log.e(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:483` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:522` — `android.util.Log.e(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:577` — `android.util.Log.e(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:672` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:691` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:740` — `android.util.Log.i("ProviderRepo", "[VoiceTemplateMigrate] ${instance.label}: removed stale voice entries: ${staleSeedIds.sorted()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:751` — `android.util.Log.i("ProviderRepo", "[VoiceTemplateMigrate] ${instance.label}: added ${newEntries.size} new entries: ${toAdd.sorted()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:762` — `android.util.Log.i("ProviderRepo", "[VoiceTemplateMigrate] ${instance.label}: healing modality for ${e.baseModel.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1169` — `android.util.Log.i("ProviderRepo", "[ModelList] replaceEntries preserved ${preservedVoice.size} voice-template seed entries: ${preservedVoice.map { it.baseModel.id }.take(10)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1178` — `android.util.Log.w("ProviderRepo", "[ModelList] replaceEntries SUSPICIOUS SHRINK before=${existing.size} after=${models.size} — group references PRESERVED as stale")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1185` — `android.util.Log.i("ProviderRepo", "[ModelList] replaceEntries pruned $removed stale refs from group '${config.modelGroups[i].name}'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1197` — `android.util.Log.i("ProviderRepo", "[ModelList] replaceEntries pruned $agentRemoved stale agent-loop entry pins")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1777` — `android.util.Log.i("ProviderRepo", "[Voice] auto-created default Voice Input group ${group.id.take(8)} [System ASR online+offline]")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:1800` — `android.util.Log.i("ProviderRepo", "[Voice] auto-created default Voice Output group ${group.id.take(8)} [System Voice (Auto)]")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2201` — `android.util.Log.i("ProviderRepo", "refreshModels: OAuth token refreshed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2204` — `android.util.Log.w("ProviderRepo", "OAuth token refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2208` — `android.util.Log.i("ProviderRepo", "refreshModels: id=${instance.id} type=${instance.providerType} credential=${instance.credentialType} hasKey=${apiKey != null} keyLen=${apiKey?.length ?: 0} baseURL=${instance.effectiveBaseURL}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2321` — `android.util.Log.e("ProviderRepo", "refreshModels fetch error: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2324` — `android.util.Log.i("ProviderRepo", "refreshModels: got ${models.size} models")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2341` — `android.util.Log.i("ProviderRepo", "models.dev fallback returned ${fallbackModels.size} models for ${instance.label}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2344` — `android.util.Log.i("ProviderRepo", "Third-party endpoint, no models.dev match — preserving existing models for ${instance.label}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2357` — `android.util.Log.i("ProviderRepo", "[ModelList] autoRefresh SKIP ${instance.label} — has custom models")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2379` — `android.util.Log.i("ProviderRepo", "[ModelList] SWR refresh — ${stale.size} stale instance(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2395` — `android.util.Log.i("ProviderRepo", "[ModelList] refreshAllModelsIfNeeded SKIP — already refreshed today")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2409` — `android.util.Log.i("ProviderRepo", "[ModelList] refreshAllModelsIfNeeded SKIP — no enabled instances")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2413` — `android.util.Log.i("ProviderRepo", "[ModelList] refreshAllModelsIfNeeded FIRE — ${enabled.size} instances")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2819` — `android.util.Log.i(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:224` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:238` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:293` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:318` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:344` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:351` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:521` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:576` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2203` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2320` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2873` — `val dict = try { JSONObject(jsonStr) } catch (_: Exception) { return null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2875` — `val providerType = try { ProviderType.valueOf(providerTypeRaw) } catch (_: Exception) { return null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2880` — `} catch (_: Exception) { ProviderCredential.apiKey }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2915` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2927` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2943` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2952` — `val email = try { String(Base64.decode(b64, Base64.NO_WRAP)) } catch (_: Exception) { b64 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/ProviderRepository.kt:2956` — `val project = try { String(Base64.decode(b64, Base64.NO_WRAP)) } catch (_: Exception) { b64 }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:949` — `outcome.recordReason(lastReason!!)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:134` — `Log.e(TAG, "loadAll failed — continuing with ${_skills.value.size} skill(s): ${it.message}", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:137` — `Log.e(TAG, "installBundledSkills failed — continuing: ${it.message}", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:162` — `Log.i(TAG, "Added skill: ${skill.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:202` — `Log.i(TAG, "Deleted skill: $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:395` — `Log.w(TAG, "Failed to read zip archive: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:428` — `Log.w(TAG, "Failed to write $relativePath: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:495` — `Log.w(TAG, "importFromGitHub partial for ${skill.id}: ${outcome.reason ?: "${outcome.filesFailed} file(s) failed"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:623` — `Log.w(TAG, "exportSkillToZip: no directory for $skillId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:628` — `Log.w(TAG, "exportSkillToZip: $skillId has no files to export")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:636` — `Log.w(TAG, "exportSkillToZip: could not create $exportDir")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:662` — `Log.w(TAG, "exportSkillToZip: produced an empty zip for $skillId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:666` — `Log.i(TAG, "exportSkillToZip: $skillId -> ${zipFile.name} (${zipFile.length()} bytes, ${relPaths.size} files)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:669` — `Log.w(TAG, "exportSkillToZip failed for $skillId: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:689` — `.onFailure { Log.w(TAG, "sweepStaleExports: could not delete ${entry.name}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:735` — `Log.i(TAG, "Rescan found no SKILL.md — removed orphan skill: $skillId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:799` — `Log.i(TAG, "[siblings] start skill=${skill.id} dir=${ghInfo.dirPath} repo=${ghInfo.user}/${ghInfo.repo}@${ghInfo.branch}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:813` — `Log.i(TAG, "[siblings] done skill=${skill.id} written=${agg.filesWritten} failed=${agg.filesFailed} reason=${finalReason ?: "(none)"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:849` — `Log.w(TAG, "[siblings] $msg")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:869` — `Log.w(TAG, "[siblings] $msg (${e.javaClass.simpleName}: ${e.message})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:896` — `Log.w(TAG, "[siblings] missing download_url for $relPath — skipping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:904` — `Log.w(TAG, "[siblings] $msg")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:913` — `Log.i(TAG, "[siblings] wrote $relPath (${fileData.size}B)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:915` — `Log.i(TAG, "[siblings] kept $relPath (unchanged, ${fileData.size}B)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:948` — `Log.w(TAG, "[siblings] non-retryable ${lastReason}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:958` — `Log.w(TAG, "[siblings] retrying after transient failure: $lastReason")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:962` — `Log.w(TAG, "[siblings] both attempts failed: $lastReason")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:976` — `Log.w(TAG, "[siblings] HTTP ${resp.code} non-retryable for $url")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:979` — `Log.w(TAG, "[siblings] HTTP ${resp.code} on $url (attempt ${attempt + 1})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:982` — `Log.w(TAG, "[siblings] ${e.javaClass.simpleName}: ${e.message} for $url (attempt ${attempt + 1})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1067` — `Log.w(TAG, "httpGetString failed $url: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1077` — `Log.w(TAG, "httpGetBytes failed $url: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1107` — `Log.i(TAG, "Upgraded bundled skill: $bundledId → v$bundledVersion")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1117` — `Log.i(TAG, "Installed bundled skill: $bundledId (v$bundledVersion)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1184` — `Log.i(TAG, "Pruned orphan skill row (no SKILL.md on disk): $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1272` — `Log.i(TAG, "Self-healed skill name/description for $id")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1291` — `Log.e(TAG, "skipping unreadable skill row: ${t.message}", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1312` — `Log.i(TAG, "Auto-discovered skill: ${dir.name}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:394` — `val entries = try { readZipEntries(input) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:406` — `val skillContent = try { String(skillMdEntry.data, Charsets.UTF_8) } catch (_: Exception) { return null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:427` — `try { destFile.writeBytes(entry.data) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:553` — `val content = try { httpGetString(rawURL) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:668` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:781` — `return try { file.readText() } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:795` — `} catch (_: Exception) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:864` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:954` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:959` — `try { delay(1500) } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:981` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:985` — `try { delay(1500) } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:999` — `val uri = try { Uri.parse(normalized) } catch (_: Exception) { return null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1031` — `val uri = try { Uri.parse(normalized) } catch (_: Exception) { return null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1066` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1076` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1290` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1342` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1420` — `} catch (_: Exception) { /* column may already exist */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/repository/SkillRepository.kt:1425` — `} catch (_: Exception) { /* column may already exist */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/data/storage/MediaStore.kt:75` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/BrowserDebugMethods.kt:117` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/BrowserDebugMethods.kt:171` — `} catch (_: Exception) { 0 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ChatDebugMethods.kt:135` — `val parts = try { org.json.JSONArray(m.partsJson) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ChatDebugMethods.kt:158` — `obj.put("tokenUsage", try { JSONObject(it) } catch (_: Exception) { it })`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ChatDebugMethods.kt:186` — `val usage = try { JSONObject(raw) } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ChatMutationMethods.kt:423` — `} catch (_: Exception) { null } ?: continue`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ChatMutationMethods.kt:431` — `} catch (_: Exception) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1347` — `kotlinx.coroutines.runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:220` — `put("logFiles", AppLogger.listLogFiles().size)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:221` — `put("totalLogSize", AppLogger.totalSize())`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:418` — `val files = AppLogger.listLogFiles()`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:428` — `put("totalSize", AppLogger.totalSize())`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:440` — `val content = AppLogger.readLog(name)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:775` — `AppLogger.setEnabled(context, enabled)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:776` — `return JSONObject().put("enabled", AppLogger.isEnabled(context))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1170` — `AppLogger.info("DebugRPC", "debug.shizuku.exec argv=${argvTail.joinToString(" ")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1222` — `AppLogger.info("DebugRPC", "debug.modelUse.exec argv=${finalArgv.joinToString(" ")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1260` — `AppLogger.info("DebugRPC", "debug.sessions.exec argv=${argvTail.joinToString(" ")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1341` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1369` — `AppLogger.info("DebugRPC", "debug.minisConfig.exec get path=$path")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:46` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:66` — `} catch (e: RPCException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:68` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:510` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:833` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:845` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:859` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:868` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:913` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:977` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugRPCHandler.kt:1078` — `} catch (e: IllegalArgumentException) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:9` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:255` — `val responseJSON = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:97` — `Log.i(TAG, "Debug server listening on port $port (all interfaces)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:98` — `Log.i(TAG, "Remote (non-loopback) clients must send X-Minis-Token: $authToken")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:105` — `if (!stopped) Log.w(TAG, "Accept error: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:109` — `Log.e(TAG, "Failed to start server on port $port: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:120` — `Log.i(TAG, "Server stopped")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:182` — `Log.w(TAG, "401 unauthorized ${if (isLoopback) "loopback" else s.inetAddress?.hostAddress ?: "?"} (missing/wrong token)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:261` — `Log.w(TAG, "Connection error: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:104` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:108` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:116` — `try { serverSocket?.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:260` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:273` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/DebugServer.kt:323` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/HeadlessChatRunner.kt:584` — `} catch (_: Exception) { partsJson.ifEmpty { null } }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/LLMRequestLog.kt:102` — `put("requestBody", try { JSONObject(entry.requestBody) } catch (_: Exception) { entry.requestBody })`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderDebugMethods.kt:216` — `parsed.optJSONObject("config")!!.toString()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderDebugMethods.kt:212` — `val parsed = try { JSONObject(raw) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderDebugMethods.kt:327` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderMutationMethods.kt:45` — `val type = try { ProviderType.valueOf(typeRaw) } catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderMutationMethods.kt:52` — `val credentialType = try { ProviderCredential.valueOf(credTypeStr) } catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderMutationMethods.kt:265` — `} catch (_: Exception) { -1 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderMutationMethods.kt:273` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/debug/ProviderMutationMethods.kt:422` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/EnvironmentBanner.kt:47` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/EnvironmentBanner.kt:55` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/EnvironmentBanner.kt:63` — `AppLogger.info(TAG, "[Env] memory ${MemorySnapshot.capture().toLogString()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/EnvironmentBanner.kt:66` — `AppLogger.warning(TAG, "[Env] banner failed: ${t.javaClass.simpleName}: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/EnvironmentBanner.kt:64` — `} catch (t: Throwable) {`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:140` — `println(banner)`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:205` — `println("[T-HANG-DIAG] HangDetector watchLoop entered")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:228` — `println("[T-HANG-DIAG] HangDetector tick=$ticks sinceHeartbeat=${since}ms")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:238` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:295` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:305` — `println(msg)`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:332` — `println("[T-HANG-DIAG] $tail")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:124` — `Log.w(TAG, "render breaker seeded ACTIVE from persisted hang count")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:141` — `Log.i(TAG, banner)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:162` — `Log.i(TAG, "hang count reset after quiet period")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:306` — `Log.w(TAG, msg)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:328` — `Log.w(TAG, "render breaker TRIPPED at hang count=$newCount — streaming markdown degrades to plain text")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:333` — `Log.w(TAG, tail)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:218` — `} catch (e: InterruptedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:275` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/HangDetector.kt:303` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LargeAllocProbe.kt:85` — `AppLogger.error(TAG, "$head FAILED=${failure.javaClass.name}: ${failure.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LargeAllocProbe.kt:89` — `AppLogger.error(TAG, "[MemProbe] $label stack:\n${stackOf(failure)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LargeAllocProbe.kt:92` — `AppLogger.warning(TAG, "$head HEAP_PRESSURE")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LargeAllocProbe.kt:93` — `else -> AppLogger.info(TAG, head)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LargeAllocProbe.kt:57` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:102` — `AppLogger.info(TAG, "launch verdict for previous cycle: $previousVerdict")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:119` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:193` — `AppLogger.warning(TAG, "tail read failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:254` — `AppLogger.warning(TAG, "append failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:167` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:192` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:237` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/LaunchCycleBeacon.kt:253` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/MemorySnapshot.kt:88` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/PerfLongCtx.kt:136` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/diagnostics/StreamPerfMonitor.kt:90` — `AppLogger.info(`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:135` — `System.setOut(PrintStream(LineCapturingStream(originalOut!!, "STDOUT"), true))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:136` — `System.setErr(PrintStream(LineCapturingStream(originalErr!!, "STDERR"), true))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:337` — `return writer!!`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:190` — `w.println("[LOGCAT] $rawLine")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:264` — `w.println("[$timestamp] [$channel] $line")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:321` — `w.println("[$timestamp] [$level] [$category] $message")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:85` — `// Logcat tail child process — captures Log.d/i/w/e/v from the framework,`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:126` — `* \`Log.d/i/w/e\` calls go through the Android native logging bridge and`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:267` — `Log.w(TAG, "Failed to write captured line: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:291` — `* Log.d + file-write cost off the hot path. The string formatting at`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:293` — `* but \`Log.d → liblog → LogcatTailer → file write\` is more expensive`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:311` — `"ERROR" -> Log.e(logcatTag, message)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:312` — `"WARN" -> Log.w(logcatTag, message)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:313` — `"DEBUG" -> Log.d(logcatTag, message)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:314` — `else -> Log.i(logcatTag, message)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:324` — `Log.w(TAG, "Failed to write log: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:164` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:192` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:242` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:266` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/AppLogger.kt:323` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:9` — `* by line to a sink callback. This is how we capture \`Log.d/i/w/e/v\` calls —`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:78` — `Log.w("LogcatTailer", "Failed to spawn logcat: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:66` — `try { sink(l) } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:68` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:71` — `try { reader.close() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:77` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/logging/LogcatTailer.kt:87` — `try { process?.destroy() } catch (_: Throwable) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:91` — `AppLogger.info(TAG, "[Authorize] '$server' callback server on :$port")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:102` — `AppLogger.info(TAG, "[Authorize] '$server' opened Custom Tab")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:111` — `AppLogger.warning(TAG, "[Authorize] '$server' state mismatch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:152` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:162` — `AppLogger.error(TAG, "[Authorize] token exchange failed: $code")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthController.kt:159` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/mcp/oauth/MCPOAuthStore.kt:75` — `}.onFailure { AppLogger.warning(TAG, "corrupt tokens for $server: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:80` — `Log.e(TAG, "ConnectivityManager not available")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:92` — `Log.d(TAG, "Initial network status: ${_status.value}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:109` — `Log.d(TAG, "Network transition: DISCONNECTED -> CONNECTED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:120` — `Log.d(TAG, "Network transition: CONNECTED -> DISCONNECTED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:137` — `Log.d(TAG, "Network capabilities changed: ${_status.value} -> $newStatus")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:147` — `Log.d(TAG, "Network monitoring started")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:157` — `Log.d(TAG, "Network monitoring stopped")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:159` — `Log.w(TAG, "Callback was not registered: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:177` — `Log.d(TAG, "OkHttp connection pools evicted (shared LLM pool + registered client)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:196` — `Log.d(TAG, "[DNS] sandbox resolv.conf refreshed ($reason)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:198` — `Log.w(TAG, "[DNS] refresh failed ($reason): ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:158` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/network/NetworkMonitor.kt:197` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:89` — `AppLogger.warning(TAG, "notifyTaskCompleted failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:137` — `AppLogger.info(TAG, "notify denied (POST_NOTIFICATIONS not granted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:166` — `AppLogger.warning(TAG, "cancelAllCompletedNotifications failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:88` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:134` — `} catch (se: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt:165` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt:53` — `AppLogger.info(TAG, "bg-notify skipped id=${change.id} — taskNotificationsEnabled=false")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt:100` — `AppLogger.info(TAG, "bg-notify post id=${change.id} bodyLen=${body.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt:103` — `AppLogger.info(TAG, "notify denied (POST_NOTIFICATIONS not granted)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/notification/ConfigConfirmNotifier.kt:102` — `} catch (se: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:111` — `AppLogger.error(TAG, "Cannot schedule exact alarm – missing SCHEDULE_EXACT_ALARM permission: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:148` — `AppLogger.error(TAG, "Cannot schedule exact alarm: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:227` — `AppLogger.info(TAG, "swept $removed expired ONCE alarm(s)/timer(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:245` — `AppLogger.info(TAG, "alarm id=$alarmId mode=$mode fired — keeping entry (repeats)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:250` — `AppLogger.info(TAG, "alarm id=$alarmId mode=$mode fired — removed from prefs")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:253` — `AppLogger.warning(TAG, "alarm id=$alarmId fired but no matching prefs entry")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:110` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:147` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmOffloadManager.kt:326` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:26` — `AppLogger.info(TAG, "BOOT_COMPLETED — alarm receiver resident")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:36` — `AppLogger.warning(TAG, "scheduled-task rescheduleAll failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:44` — `AppLogger.debug(TAG, "Alarm triggered: id=$alarmId label=$label")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:53` — `AppLogger.warning(TAG, "onAlarmFired($alarmId) failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:90` — `AppLogger.error(TAG, "Cannot post notification – missing POST_NOTIFICATIONS permission: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:35` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:52` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/AlarmReceiver.kt:89` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/CalendarManager.kt:108` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:79` — `Log.d(TAG, "Playback completed: session=$sessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:84` — `Log.e(TAG, "MediaPlayer error: session=$sessionId what=$what extra=$extra")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:95` — `Log.e(TAG, "Failed to play $filePath", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:204` — `Log.w(TAG, "Error releasing player: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:94` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:113` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:131` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:148` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:179` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MediaPlayerManager.kt:203` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt:70` — `AppLogger.warning(TAG, "awaitPosted($pkg#$id) called but listener not connected")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt:95` — `if (!ok) AppLogger.warning(TAG, "awaitPosted($key) timed out after ${timeoutMs}ms")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt:80` — `} catch (_: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt:92` — `} catch (_: SecurityException) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/MinisNotificationListenerService.kt:109` — `} catch (_: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/OffloadPermissionManager.kt:324` — `try { PermissionLevel.valueOf(stored) } catch (_: Exception) { info.defaultLevel }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt:83` — `AppLogger.debug(TAG, "scheduled notification fired: id=$id title='$title'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt:89` — `AppLogger.warning(TAG, "remove($id) failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt:106` — `AppLogger.error(TAG, "post denied — POST_NOTIFICATIONS missing: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt:88` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationReceiver.kt:105` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ScheduledNotificationStore.kt:57` — `return try { JSONArray(raw) } catch (_: Exception) { JSONArray() }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:50` — `AppLogger.info(TAG, "binder received")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:54` — `AppLogger.warning(TAG, "binder died")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:59` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:123` — `}.onFailure { AppLogger.warning(TAG, "init listeners failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:147` — `.onFailure { AppLogger.warning(TAG, "open $pkg failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:158` — `.onFailure { AppLogger.warning(TAG, "openInstallPage($url) failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:164` — `AppLogger.warning(TAG, "permission permanently denied — user must enable in the manager app")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:168` — `.onFailure { AppLogger.warning(TAG, "requestPermission failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:211` — `AppLogger.warning(TAG, "newProcess reflection failed: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:245` — `AppLogger.info(TAG, "Using polling fallback for Shizuku RemoteProcess.waitFor(timeout) (SDK bug — throws IllegalArgumentException)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:264` — `AppLogger.warning(TAG, "Shizuku waitFor failed: type=${t::class.java.name} msg=${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:241` — `} catch (t: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:254` — `} catch (e: RuntimeException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuBackend.kt:263` — `} catch (t: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuManager.kt:129` — `return backend!!.runProcess(argv, env, cwd, timeoutMs)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuManager.kt:68` — `.onFailure { AppLogger.warning(TAG, "registerListeners failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/ShizukuManager.kt:155` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/offload/WeatherManager.kt:71` — `Log.e(TAG, "Weather fetch failed", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/offload/WeatherManager.kt:70` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:70` — `AppLogger.info(TAG, "battery-opt direct dialog launched")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:75` — `AppLogger.info(TAG, "battery-opt list page launched (fallback)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:78` — `AppLogger.warning(TAG, "no battery-opt settings page available on this device")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:168` — `AppLogger.info(TAG, "OEM autostart settings launched: ${component.flattenToShortString()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:172` — `AppLogger.warning(TAG, "no OEM autostart Activity matched on ${Build.MANUFACTURER}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:190` — `AppLogger.warning(TAG, "startActivity SecurityException: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:187` — `} catch (_: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/power/PowerOptimizationManager.kt:189` — `} catch (e: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:114` — `AppLogger.warning(TAG, "compressBytes failed (${input.size}B → keeping original): ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:139` — `AppLogger.info(TAG, "compressUnderBudget hit: ${input.size}B → ${candidate.size}B (edge=$edge q=$q)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:143` — `AppLogger.warning(TAG, "compressUnderBudget exhausted ladder: ${input.size}B → ${best.size}B (target=${targetMaxBytes}B)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:187` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:280` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:351` — `AppLogger.warning(TAG, "ensureSpillover mkdirs failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:360` — `AppLogger.warning(TAG, "ensureSpillover write failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:113` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:341` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:350` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ImageBudget.kt:359` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/LLMProvider.kt:156` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelReleaseIndex.kt:86` — `AppLogger.info(TAG, "release index built: full=${full.size} tail=${tail.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:66` — `Log.d(TAG, "Exact match ${provider.id} (api=$api) — ${models.size} models")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:80` — `Log.d(TAG, "Host match ${provider.id} (host=$providerHost) — ${models.size} models")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:86` — `Log.d(TAG, "No models.dev match for base URL: $forBaseURL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:286` — `Log.e(TAG, "models.dev HTTP error: ${response.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:300` — `Log.d(TAG, "Background-refreshed models.dev registry: ${parsed.size} providers")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:303` — `Log.e(TAG, "Failed to fetch models.dev: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:322` — `Log.e(TAG, "Failed to parse models.dev JSON: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:437` — `Log.d(TAG, "Loaded bundled models.dev registry: ${parsed?.size ?: 0} providers")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:440` — `Log.e(TAG, "Failed to load bundled models-dev-api.json: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:471` — `Log.e(TAG, "Failed to save disk cache: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:212` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:302` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:321` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:439` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:461` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ModelsDevApi.kt:470` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/ToolJsonRepair.kt:122` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:95` — `android.util.Log.d("AnthropicModels", "Fetching models (level=$idx): ${request.url} isOAuth=$isOAuth headers=${request.headers}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:100` — `android.util.Log.e("AnthropicModels", "Fetch error (level=$idx): ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:104` — `android.util.Log.w("AnthropicModels", "Empty response body (level=$idx)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:109` — `android.util.Log.e("AnthropicModels", "Fetch failed (level=$idx): ${response.code} ${body.take(200)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:121` — `android.util.Log.i("AnthropicModels", "Parent-path fallback succeeded at level=$idx base=$candidate")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:123` — `android.util.Log.d("AnthropicModels", "Response ${response.code}, body length: ${body.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:128` — `android.util.Log.e("AnthropicModels", "All ${candidateBases.size} fallback levels failed; lastCode=$lastFailureCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:160` — `android.util.Log.i("AnthropicModels", "Parsed ${parsed.size} models: ${parsed.map { it.id }.joinToString()}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:99` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt:163` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:195` — `val reader = BufferedReader(InputStreamReader(response.body!!.byteStream()))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:233` — `send(LLMStreamChunk.ToolUseStart(currentToolId!!, currentToolName!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:252` — `send(LLMStreamChunk.ToolInputDelta(currentToolId!!, toolInputBuffer.toString()))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:265` — `send(LLMStreamChunk.ToolCallComplete(currentToolId!!, currentToolName!!, args))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:177` — `android.util.Log.e("AnthropicProvider", "Stream failed: ${response.code} isOAuth=$isOAuth body=${errorBody.take(300)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:216` — `android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:232` — `android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart id=$currentToolId name=$currentToolName")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:251` — `android.util.Log.d("ToolChain[Provider]", "→ ToolInputDelta id=$currentToolId accumulated=${toolInputBuffer.length}chars")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:264` — `android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=$currentToolId name=$currentToolName args=${args.toString().take(300)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:395` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:511` — `android.util.Log.i(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:150` — `} catch (e: java.io.IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:215` — `val event = try { JSONObject(payload) } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:261` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:295` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt:1080` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/antigravity/AntigravityModelsApi.kt:66` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/antigravity/AntigravityModelsApi.kt:86` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiModelsApi.kt:97` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:182` — `val reader = BufferedReader(InputStreamReader(response.body!!.byteStream()))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:464` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:520` — `android.util.Log.d("ModelUseImage", "gemini inlineData base64 decode failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:529` — `android.util.Log.d("ModelUseImage", "gemini inlineData received: mime=$mime bytes=${bytes.size}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:171` — `} catch (e: java.io.IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:197` — `val rawJson = try { JSONObject(payload) } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:242` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt:519` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt:76` — `AppLogger.info(TAG, "Codex OAuth model list (${it.size} models): ${it.joinToString { m -> m.id }}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt:100` — `AppLogger.warning(TAG, "Codex live models fetch failed: ${e.javaClass.simpleName}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt:97` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt:99` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt:228` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:926` — `val reader = BufferedReader(InputStreamReader(response.body!!.byteStream()))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:454` — `// through AppLogger.info at the OkHttpEvents tag with the call's`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:688` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:755` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:817` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:852` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:868` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:890` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1040` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1046` — `android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1062` — `com.openminis.app.logging.AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1074` — `com.openminis.app.logging.AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1110` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1134` — `android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart (Responses) id=$combined name=$name")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1154` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1173` — `android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete (Responses) id=$combined name=${acc.name} args=${args.toString().take(300)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1190` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1244` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1258` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1308` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1315` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1356` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1402` — `android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart id=${acc.id} name=${acc.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1407` — `android.util.Log.d("ToolChain[Provider]", "→ ToolInputDelta id=${acc.id} accumulated=${acc.args.length}chars")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1419` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1430` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1454` — `android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=${acc.id} name=${acc.name} args=${args.toString().take(300)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1468` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1518` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1525` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1532` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1545` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1620` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1721` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1736` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1745` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1845` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1860` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1869` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1917` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1939` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:2431` — `android.util.Log.w("OpenAIProvider", "[dedupe-tool-call-id] renamed $renamedCount duplicate tool_call_id(s) across messages — likely DB-loaded history or cross-provider switch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:2625` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3222` — `else -> com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3658` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3665` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3672` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3679` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3686` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3693` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3700` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3707` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3719` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3732` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3743` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3751` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3758` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3765` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3772` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3782` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3789` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3796` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3803` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3810` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3817` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3827` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3834` — `com.openminis.app.logging.AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:715` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:827` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:834` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:937` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:939` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1039` — `val event = try { JSONObject(payload) } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1171` — `val args = try { JSONObject(argsStr) } catch (_: Exception) { JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1453` — `val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1466` — `val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1538` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1754` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1878` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1916` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:1938` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:2772` — `val event = try { JSONObject(payload) } catch (e: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:2808` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt:3547` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/openrouter/OpenRouterModelsApi.kt:64` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/thinking/ThinkingRuleCoding.kt:108` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/provider/thinking/ThinkingRuleCoding.kt:132` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProvider.kt:83` — `Log.i(TAG, "Using chat-based ASR for ${model.displayName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProvider.kt:211` — `Log.e(TAG, "Voice auth failed: HTTP ${response.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProvider.kt:214` — `Log.e(TAG, "Voice request failed: HTTP ${response.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderFactory.kt:57` — `Log.i(TAG, "Doubao voice provider: base=$normalizedBase keyLen=${apiKey?.length ?: -1}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt:874` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt:941` — `Log.e("VoiceProvider", "OpenRouter voice auth failed: HTTP ${response.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt:944` — `Log.e(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/voice/VoiceProviderVendors.kt:983` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/provider/xai/XAIModelsApi.kt:34` — `AppLogger.info(TAG, "xAI OAuth model list (${models.size} models): ${models.joinToString { it.id }}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:112` — `Log.i(TAG, "[$sessionId] Auto-booting PRootKernel")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:121` — `Log.w(TAG, "execute sessionId=$sessionId commandLength=${command.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:176` — `Log.w(TAG, "[diag] reuse existing shell for sessionId=$sessionId attachmentsMount=${existing.debugBindMount("/var/minis/attachments")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:185` — `Log.w(TAG, "[diag] reuse existing shell (post-lock) for sessionId=$sessionId attachmentsMount=${recheck.debugBindMount("/var/minis/attachments")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:191` — `Log.w(TAG, "[$sessionId] Shell died unexpectedly, recreating")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:199` — `Log.i(TAG, "[$sessionId] Shell created with ${bindMounts.size} bind mounts")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:200` — `Log.w(TAG, "[diag] new shell created sessionId=$sessionId attachmentsMount=${bindMounts["/var/minis/attachments"]}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:228` — `Log.w(TAG, "[diag] buildSessionBindMounts sessionId=$sessionId " +`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:283` — `if (shell != null) Log.i(TAG, "[$sessionId] Shell terminated")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt:296` — `Log.i(TAG, "[$sessionId] Shell stopped by user")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:94` — `Log.d(TAG, "register '$name' (total=${handlers.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:123` — `Log.i(TAG, "listening on abstract socket '$boundName' " + // nanoMuse: the bound name, see bindWithRetry (#271)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:176` — `Log.i(TAG, "swept $removed stale reply file(s), freed ${bytes / 1024}KB (all=$all)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:179` — `Log.w(TAG, "sweepStaleReplies failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:191` — `Log.w(TAG, "bind attempt ${attempt + 1}/${delays.size} failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:201` — `Log.w(TAG, "'$SOCKET_NAME' is still held; listening on '$fallback' instead")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:204` — `Log.w(TAG, "fallback bind '$fallback' failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:221` — `Log.i(TAG, "accept loop terminated: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:224` — `Log.d(TAG, "accepted client from proot extension")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:229` — `Log.w(TAG, "worker error: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:243` — `Log.w(TAG, "bad magic: 0x${magic.toUInt().toString(16)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:248` — `Log.w(TAG, "unsupported version $version")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:269` — `Log.d(TAG, "recv pid=$pid name='$name' argc=$argc argv=$argv cwd=$cwd envc=$envc")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:274` — `Log.w(TAG, "no handler registered for '$name' (known=${handlers.keys})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:286` — `Log.w(TAG, "handler '$name' threw: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:308` — `Log.d(TAG, "reply name='$name' exit=${result.exitCode} outBytes=${result.output.length} " +`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:178` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:190` — `} catch (e: java.io.IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:203` — `} catch (e: java.io.IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:211` — `try { serverSocket?.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:220` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:228` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:231` — `try { client.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/NativeOffload.kt:285` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:721` — `val hostBase = bindMounts[mountPoint]!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:56` — `Log.d(TAG, "Already booted")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:174` — `Log.i(TAG, "PRoot kernel booted " +`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:293` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:299` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:317` — `Log.w(TAG, "materializeMountTargets: rootfs not yet available: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:406` — `Log.w(TAG, "resolveTreeUriToHostPath: unknown volume '$volumeId' for $treeUriString")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:417` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:424` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:431` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:441` — `Log.w(TAG, "resolveTreeUriToHostPath failed for $treeUriString: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:529` — `Log.i(TAG, "Updated TZ=$tz")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:568` — `Log.w(TAG, "Failed to read system proxy: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:591` — `Log.i(TAG, "Updated proxy — ${if (hasProxy) "active=${env["http_proxy"]}" else "cleared"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:649` — `Log.i(TAG, "proot bind mount: $hostPath -> $linuxPath")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:665` — `Log.d(TAG, "proot cmd: ${cmd.take(cmd.size - 1).joinToString(" ")} <shellCommand ${shellCommand.length} bytes>")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:754` — `Log.d(TAG, "installHandlerStubs dir=${binDir.absolutePath} created=$created existed=$existed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:869` — `Log.d(TAG, "installShellWrappers: /usr/local/bin/top installed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:908` — `Log.i(TAG, "installMountWriteGuards: no read-only mounts, guards cleared")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:942` — `Log.i(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:316` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:440` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:567` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PRootKernel.kt:893` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:187` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:196` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:216` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:237` — `Log.i(TAG, "Starting persistent shell process")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:249` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:355` — `// investigations. Logged to the FILE log (AppLogger, not Log.i) because`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:360` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:368` — `Log.i(TAG, "Persistent shell started")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:454` — `Log.d(TAG, "Reader loop ended: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:459` — `Log.d(TAG, "UTF-8 decoder finish failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:480` — `com.openminis.app.logging.AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:488` — `Log.i(TAG, "Persistent shell process exited")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:607` — `Log.w(TAG, "Failed to apply env vars: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:624` — `Log.i(TAG, "Persistent shell stopped")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:206` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:348` — `} catch (_: InterruptedException) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:453` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:458` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:548` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:606` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/PersistentShell.kt:616` — `try { stdinWriter?.close() } catch (_: Exception) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:85` — `Log.i(TAG, "Installing Alpine rootfs...")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:127` — `Log.i(TAG, "Rootfs installation complete")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:130` — `Log.e(TAG, "Rootfs installation failed", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:194` — `Log.d(TAG, "PRoot binary available at $prootBinary")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:248` — `Log.i(TAG, "User data restored from $backupDir")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:296` — `Log.i(TAG, "[DNS] search domains: $domains")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:305` — `Log.i(TAG, "[DNS] system server: $addr")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:310` — `Log.w(TAG, "[DNS] Failed to read system DNS: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:315` — `Log.i(TAG, "[DNS] no system DNS — using fallback: 8.8.8.8, 8.8.4.4")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:324` — `Log.i(TAG, "[DNS] resolv.conf updated:\n$resolvConf")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:326` — `Log.e(TAG, "[DNS] Failed to write resolv.conf: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:344` — `Log.d(TAG, "[DefaultMount] rootfs missing, skipping overlay")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:357` — `Log.d(TAG, "[DefaultMount] no default_mount assets found, skipping overlay")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:366` — `Log.w(TAG, "[DefaultMount] overlay failed: ${t.message}", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:386` — `Log.i(TAG, "[DefaultMount] Done. $fileCount file(s) overlaid, $markerRemoved EXTERNALLY-MANAGED marker(s) removed, $lockedCount minis-mcp-cli lib path(s) locked read-only in %.1fms".format(elapsedMs))`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:430` — `Log.i(TAG, "[DefaultMount] Removed EXTERNALLY-MANAGED from ${entry.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:532` — `Log.w(TAG, "Failed to create symlink: $fullName -> $linkName")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:129` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:143` — `} catch (_: java.io.FileNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:152` — `} catch (_: Exception) { 0L }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:309` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:325` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:353` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:365` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/RootfsManager.kt:530` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:67` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:76` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:102` — `Log.d(TAG, "Executing: $command")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:179` — `Log.w(TAG, "Command timed out after ${timeout}ms: $command")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:185` — `Log.e(TAG, "Command failed: $command", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:193` — `Log.d(TAG, "Command completed in ${durationMs}ms with exit code $exitCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:207` — `Log.i(TAG, "Destroying current process")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:178` — `} catch (e: kotlinx.coroutines.TimeoutCancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/ShellExecutor.kt:184` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:177` — `Log.e(TAG, "forkExec failed: errno=${-fd}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:186` — `Log.i(TAG, "PTY started: fd=$fd pid=$childPid cols=$cols rows=$rows")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:199` — `Log.i(TAG, "Child exited: status=$status")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:215` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:232` — `Log.e(TAG, "Failed to start PTY session", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:246` — `if (n < 0) Log.d(TAG, "readBytes returned errno=${-n}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:327` — `if (rc < 0) Log.w(TAG, "setWindowSize failed: errno=${-rc}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:386` — `Log.w(TAG, "writeBytes failed: errno=${-rc}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:391` — `Log.w(TAG, "writeBytes returned 0 at off=$off size=${bytes.size}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/TerminalSession.kt:231` — `} catch (t: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:125` — `// runBlocking matches the established pattern for permission gates in`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:132` — `val usable = kotlinx.coroutines.runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:195` — `AppLogger.warning(TAG, "uncaught: ${e.javaClass.simpleName} ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:454` — `AppLogger.warning(TAG, "screenshot write failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:194` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt:453` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:58` — `AppLogger.warning(TAG, "SecurityException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:64` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:102` — `AppLogger.warning(TAG, "set: system Clock dispatch failed — $systemErr")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:107` — `AppLogger.info(TAG, "set: time=$hour:$minute repeat=$mode label='$label' → system Clock")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:205` — `AppLogger.warning(TAG, "timer: system Clock dispatch failed — $systemErr")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:210` — `AppLogger.info(TAG, "timer: duration=${secs}s label='$label' → system Clock")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:254` — `AppLogger.info(TAG, "open: launched system Clock SHOW_ALARMS")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:57` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:63` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:165` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:167` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:172` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:230` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:232` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:234` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:259` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/AlarmOffloadHandler.kt:264` — `} catch (e: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:16` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:102` — `runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:119` — `Log.w(TAG, "execute failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:284` — `Log.w(TAG, "Failed to persist screenshot to ${dest.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:288` — `Log.w(TAG, "No /var/minis/browser mount — falling back to base64-only output")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:313` — `Log.w(TAG, "Failed to persist fetched file to ${dest.absolutePath}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:77` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:114` — `} catch (_: TimeoutCancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:118` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:143` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:267` — `try { it.mkdirs() } catch (_: Throwable) { /* non-fatal — write will fail below */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt:274` — `catch (_: Exception) { null }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:14` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:95` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:66` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:94` — `AppLogger.warning(TAG, "$humanLabel not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:100` — `AppLogger.info(TAG, "Calendar $humanLabel permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:291` — `AppLogger.info(TAG, "create: id=$eventId title='$title' alarm=$alarmMinutes")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:358` — `AppLogger.info(TAG, "update: id=$id rows=$updated alarm=$alarmMinutes")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:397` — `AppLogger.info(TAG, "delete: id=$id rows=$rows")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:479` — `AppLogger.info(TAG, "freebusy: busy=${busy.length()} free=${free.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:502` — `AppLogger.warning(TAG, "insertReminder failed for event=$eventId: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:515` — `AppLogger.warning(TAG, "replaceReminder delete failed for event=$eventId: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:587` — `AppLogger.warning(TAG, "--calendar '$name' not matched; falling back to auto-pick")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:656` — `AppLogger.warning(TAG, "listWritableCalendars: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:65` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:180` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:182` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:302` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:304` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:365` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:367` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:400` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:402` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:438` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:440` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:501` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:514` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:655` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/CalendarOffloadHandler.kt:731` — `} catch (_: Throwable) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:70` — `Log.w(TAG, "SecurityException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:76` — `Log.w(TAG, "uncaught: ${e.message}", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:53` — `} catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:69` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:75` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:96` — `val text = try { clip.getItemAt(0).coerceToText(context).toString() } catch (_: Throwable) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ClipboardOffloadHandler.kt:193` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ConfigOffloadHandler.kt:148` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ConfigOffloadHandler.kt:147` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ConfigOffloadHandler.kt:292` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ConfigOffloadHandler.kt:387` — `return try { hostFile.readText() } catch (_: Throwable) { null }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:13` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:98` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:58` — `AppLogger.warning(TAG, "SecurityException from ContactsProvider2: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:65` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:97` — `AppLogger.warning(TAG, "${perms.joinToString("+")} not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:103` — `AppLogger.info(TAG, "Contacts permission granted during post-DENY poll")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:57` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ContactsOffloadHandler.kt:64` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:82` — `Log.w(TAG, "uncaught: ${e.message}", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:53` — `} catch (e: BadArgsException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:63` — `val obj = try { JSONObject(response) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:75` — `} catch (e: SocketTimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:81` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:158` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:178` — `catch (_: Exception) { throw BadArgsException("--args must be a JSON array of strings") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:209` — `} catch (e: java.net.ConnectException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DebugOffloadHandler.kt:229` — `try { socket.close() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DeviceOffloadHandler.kt:45` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/DeviceOffloadHandler.kt:131` — `} catch (e: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:17` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:121` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:69` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:116` — `AppLogger.warning(TAG, "ACCESS_FINE/COARSE_LOCATION not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:126` — `AppLogger.info(TAG, "Location permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:191` — `AppLogger.debug(TAG, "last-known hit provider=${best.provider} age=${System.currentTimeMillis() - best.time}ms")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:196` — `AppLogger.debug(TAG, "no last-known, requesting fresh fix (enabled=$enabled)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:199` — `AppLogger.debug(TAG, "fresh fix provider=${fresh.provider} accuracy=${fresh.accuracy}m")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:281` — `AppLogger.debug(TAG, "fresh fix via '$provider' failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:363` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:371` — `AppLogger.warning(TAG, "forward: Locale.CHINA retry threw: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:377` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:396` — `AppLogger.info(TAG, "forward: '$address' → ${addr.latitude},${addr.longitude}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:68` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:110` — `catch (_: Throwable) { emptyList() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:170` — `} catch (_: Throwable) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:269` — `try { @Suppress("DEPRECATION") lm.removeUpdates(listener) } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:280` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:310` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:325` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:370` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/LocationOffloadHandler.kt:408` — `} catch (e: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:193` — `args.get("input") != null -> readLinuxPath(args.get("input")!!)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1109` — `instance.imageEndpointResolved != null -> instance.imageEndpointResolved!!`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:16` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:263` — `// Build provider + call — runBlocking is acceptable here: this handler`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:380` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:931` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1126` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1150` — `runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:54` — `Log.w(TAG, "uncaught: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:342` — `Log.i(TAG, "[ModelUseRoute] CHAT-PASSTHROUGH extra_body keys=[${chatExtra.keys.sorted().joinToString(",")}]")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:352` — `Log.i(TAG, "[ModelUseRoute] CUSTOM-ENDPOINT absolute path=$customPath")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:383` — `if (attempt > 0) Log.w(TAG, "sendMessage for ${entry.model.id}: attempt ${attempt + 1} after a transient failure")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:394` — `Log.w(TAG, "sendMessage failed for ${entry.model.id}: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:436` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:940` — `Log.w(TAG, "raw passthrough failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:989` — `Log.i(TAG, "[ModelUseRoute] raw-passthrough done status=${result.status} bytes=${result.data.size} url=${result.url} warnings=${warnings.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1076` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1098` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1112` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1134` — `Log.w(TAG, "[ModelUseRoute] images/${if (inputImages.isEmpty()) "generations" else "edits"} (forced) failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1166` — `Log.i(TAG, "[ModelUseRoute] auto probe → route missing (${msg.take(120)}) — caching chat_completions, falling back")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1173` — `Log.w(TAG, "[ModelUseRoute] auto probe failed (non-route): ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1295` — `Log.i(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:53` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:393` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:504` — `} catch (_: Throwable) { null } ?: return ImageGenConfig()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:585` — `} catch (_: Throwable) { null } ?: return ImagePassthrough()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:660` — `} catch (_: Throwable) { null } ?: return result`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:700` — `} catch (_: Throwable) { null } ?: return PassthroughSpec()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:811` — `} catch (_: Throwable) { null } ?: return emptyMap()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:832` — `} catch (_: Throwable) { null } ?: return emptyMap()`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:871` — `} catch (_: Throwable) { null } ?: return null`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:939` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:970` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1000` — `val text = try { String(data, Charsets.UTF_8).takeIf { data.isEmpty() || it.toByteArray(Charsets.UTF_8).contentEquals(data) } } catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1133` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1161` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1454` — `return try { hostFile.readText() } catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1509` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1560` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1607` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt:1641` — `} catch (e: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:26` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:117` — `val result = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:453` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:96` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:129` — `AppLogger.info(TAG, "Notification permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:220` — `AppLogger.warning(TAG, "listener did not observe posted id=$notifId within timeout — list may not see it immediately")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:223` — `AppLogger.info(TAG, "send (immediate): id=$id title='$title'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:296` — `AppLogger.info(TAG, "schedule: id=$id title='$title' trigger=${formatIso(triggerAtMs)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:328` — `AppLogger.info(TAG, "cancel --all: pending=$n")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:346` — `AppLogger.info(TAG, "cancel: id=$id pending=${entry != null}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:413` — `AppLogger.info(TAG, "settings: can_post=$canPost listener=${MinisNotificationListenerService.isEnabled(context)}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:90` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:95` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:280` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:409` — `val canSchedule = try { am?.canScheduleExactAlarms() == true } catch (_: Throwable) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:440` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/NotificationOffloadHandler.kt:529` — `} catch (_: Throwable) { pkg }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadGate.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadGate.kt:21` — `*     bridge with \`runBlocking\`. The block is fine on this thread —`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadGate.kt:40` — `fun allow(toolName: String, displayName: String, sessionId: String? = null): Boolean = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadOutput.kt:99` — `AppLogger.warning(TAG, "serialize failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadOutput.kt:82` — `return try { JSONObject(s) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadOutput.kt:88` — `return try { JSONArray(s) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OffloadOutput.kt:98` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:65` — `Log.d(TAG, "startActivity url='$url' action=${intent.action} resolved=${resolved?.flattenToShortString()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:69` — `Log.w(TAG, "no handler for '$url'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:81` — `Log.w(TAG, "parseUri failed for '$url': ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:88` — `Log.w(TAG, "uncaught: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:108` — `Log.d(TAG, "market: redirect → AppGallery $ag")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:68` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:71` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:77` — `} catch (e: java.net.URISyntaxException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OpenOffloadHandler.kt:87` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OsCompat.kt:34` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/OsCompat.kt:47` — `} catch (_: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:408` — `selArgs = arrayOf("%${bucketName!!}%")`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:19` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:232` — `val result = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:293` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:84` — `AppLogger.warning(TAG, "SecurityException: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:90` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:107` — `AppLogger.info(TAG, "list: type=$type limit=$limit range=${startMs?.let { formatIso(it) }}..${endMs?.let { formatIso(it) }}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:189` — `AppLogger.info(TAG, "near: lat=$lat lon=$lon radius=${radius}km max=$max")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:223` — `AppLogger.warning(TAG, "media permission not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:237` — `AppLogger.info(TAG, "Photos permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:292` — `AppLogger.warning(TAG, "ACCESS_MEDIA_LOCATION not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:300` — `AppLogger.info(TAG, "Media location permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:382` — `AppLogger.info(TAG, "albums: type=$type count=${items.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:442` — `AppLogger.info(TAG, "album: id=$bucketId name='$bucketName' count=${arr.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:550` — `AppLogger.info(TAG, "export: id=$id size=$size bytes=$bytesWritten path=${outFile.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:711` — `AppLogger.info(TAG, "import: path='${src.name}' id=$newId bytes=$written album='$albumName'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:739` — `AppLogger.info(TAG, "create-album: name='$name' (Android implicit-create)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:794` — `AppLogger.info(TAG, "favorite: id=$id was=$currentlyFavorite now=$newState rows=$rows")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:857` — `AppLogger.info(TAG, "delete: requested=${ids.size} deleted=${deletedIds.length()} failed=${failed.length()}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:83` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:89` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:581` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:720` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:800` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:844` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:847` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:902` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PhotosOffloadHandler.kt:982` — `} catch (_: Throwable) { null } ?: continue`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/PlayerOffloadHandler.kt:67` — `} catch (e: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ScheduledTaskOffloadHandler.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ScheduledTaskOffloadHandler.kt:135` — `val sessionId = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ScheduledTaskOffloadHandler.kt:68` — `AppLogger.warning(TAG, "handle failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ScheduledTaskOffloadHandler.kt:65` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ScheduledTaskOffloadHandler.kt:67` — `} catch (e: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:8` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:91` — `val metas = runBlocking { repo.querySessionsMeta(ids, kws, limit, startMs, endMs) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:133` — `val matches = runBlocking { repo.searchMessages(ids, kws, limit, startMs, endMs) }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:181` — `val (page, total) = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:75` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SessionsOffloadHandler.kt:71` — `} catch (e: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:487` — `val r = ShizukuManager.runProcess(arrayOf("settings", "get", ns!!, key))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:513` — `val r = ShizukuManager.runProcess(arrayOf("settings", "put", ns!!, key, value))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:524` — `val r = ShizukuManager.runProcess(arrayOf("settings", "delete", ns!!, key))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:531` — `val r = ShizukuManager.runProcess(arrayOf("settings", "list", ns!!), timeoutMs = 8_000)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:105` — `AppLogger.warning(TAG, "group=$group failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:1046` — `AppLogger.warning(TAG, "$code: $message")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/ShizukuOffloadHandler.kt:104` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:73` — `Log.w(TAG, "uncaught: ${e.message}", e)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:72` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:187` — `try { probe.shutdown() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:213` — `try { Thread.sleep(50) } catch (_: InterruptedException) { break }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:225` — `try { probe.shutdown() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeakOffloadHandler.kt:227` — `} catch (_: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:23` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:253` — `val result = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:78` — `AppLogger.warning(TAG, "uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:127` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:196` — `AppLogger.warning(TAG, "languages broadcast failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:242` — `AppLogger.warning(TAG, "resolveSourcePath('$trimmed') failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:252` — `AppLogger.warning(TAG, "RECORD_AUDIO not granted — routing through permission flow")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:260` — `AppLogger.info(TAG, "Mic permission granted during post-DENY poll")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:321` — `AppLogger.warning(TAG, "recognizer destroy threw: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:77` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:90` — `val ok = try { SpeechRecognizer.isRecognitionAvailable(context) } catch (_: Throwable) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:101` — `val available = try { SpeechRecognizer.isRecognitionAvailable(context) } catch (_: Throwable) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:195` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:241` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:320` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:335` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/SpeechOffloadHandler.kt:341` — `} catch (e: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:47` — `return handleSubcommand(sub!!, args)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:69` — `AppLogger.warning(TAG, "fetchWeatherJson uncaught: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:73` — `AppLogger.info(TAG, "$sub: lat=$lat lon=$lon hours=$maxHours days=$maxDays")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:68` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:206` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/sandbox/offload/WeatherOffloadHandler.kt:239` — `} catch (_: Throwable) { false }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:96` — `AppLogger.error(TAG, "Application is not MinisApp — skipping task ${task.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:100` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:124` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:210` — `AppLogger.error(TAG, "task ${task.id} dispatch failed: $error")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:224` — `AppLogger.warning(TAG, "task ${task.id}: follow-up session ${mode.sessionId} gone — abort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:232` — `AppLogger.warning(TAG, "task ${task.id}: re-run session ${mode.sessionId} gone — abort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:281` — `AppLogger.warning(TAG, "task ${task.id}: no provider — abort")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:362` — `AppLogger.warning(TAG, "POST_NOTIFICATIONS denied — completion notice suppressed")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt:361` — `} catch (e: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:42` — `AppLogger.info(TAG, "fire received: task=$taskId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:58` — `AppLogger.warning(TAG, "task $taskId not found in store — skipping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:62` — `AppLogger.info(TAG, "task $taskId disabled — skipping fire")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:103` — `AppLogger.error(TAG, "task $taskId fire failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:111` — `AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskAlarmReceiver.kt:99` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:69` — `AppLogger.info(TAG, "rescheduleAll: no tasks")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:78` — `AppLogger.info(TAG, "rescheduleAll: re-registered $count enabled task(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:132` — `AppLogger.warning(TAG, "task ${task.id} has no next trigger — skipping register")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:140` — `AppLogger.info(TAG, "registered task=${task.id} label=\"${task.label}\" triggerAt=$triggerAt")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:144` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:151` — `AppLogger.error(TAG, "inexact fallback failed for task=${task.id}: ${t2.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:141` — `} catch (e: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskManager.kt:150` — `} catch (t2: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskStore.kt:28` — `.onFailure { AppLogger.warning(TAG, "skip malformed row: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskStore.kt:32` — `AppLogger.warning(TAG, "load failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/scheduled/ScheduledTaskStore.kt:31` — `} catch (t: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:784` — `val endMs = if (isCompleted) finishedAtMs!! else SystemClock.elapsedRealtime()`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:215` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:325` — `println(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:192` — `Log.w(TAG, "safe-mode ON — skipping overlay/wake-lock bring-up")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:200` — `Log.d(TAG, "Service created")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:251` — `Log.w(TAG, "safe-mode stub startForeground failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:338` — `Log.d(TAG, "onTaskRemoved with no active sessions, stopping self")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:342` — `Log.d(TAG, "onTaskRemoved with ${SessionActivityTracker.activeSessions.value.size} active session(s) — keeping service alive")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:385` — `Log.d(TAG, "Service destroyed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:520` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:549` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:659` — `Log.w(TAG, "refreshOngoingNotification failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:676` — `Log.d(TAG, "WakeLock acquired (PARTIAL_WAKE_LOCK)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:678` — `Log.w(TAG, "WakeLock acquire failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:687` — `Log.d(TAG, "WakeLock released")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:691` — `Log.w(TAG, "WakeLock release failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:765` — `Log.d(TAG, "overlay permission nudge posted (SAW not granted but toggle is ON)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:767` — `Log.w(TAG, "overlay permission nudge failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:1029` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:1040` — `Log.d(TAG, "promoted notification OK — hasPromotableCharacteristics=true")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:250` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:381` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:658` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:677` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:690` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/AgentForegroundService.kt:766` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/DynamicIslandSupport.kt:50` — `Log.w(TAG, "canPostPromotedNotifications() failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/DynamicIslandSupport.kt:46` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:356` — `Log.d(TAG, "Session activated: $sessionId (total: ${_activeSessions.value.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:389` — `Log.d(TAG, "Session deactivated: $sessionId (total: ${_activeSessions.value.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:456` — `Log.d(TAG, "Presence set: $sessionId (present total: ${_presentSessions.value.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:473` — `Log.d(TAG, "Presence cleared: $sessionId (present total: ${_presentSessions.value.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:491` — `Log.d(TAG, "Presence cleared (all)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:512` — `Log.d(TAG, "cancelAllActiveStreams: dispatching to ${snapshot.size} session(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:517` — `Log.w(TAG, "stream canceller threw: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:634` — `Log.w(TAG, "Context not initialized, cannot start service")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:705` — `Log.w(TAG, "Context not initialized, cannot stop service")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:709` — `Log.d(TAG, "All sessions complete, service stopped")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionActivityTracker.kt:516` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionBadgeStore.kt:115` — `Log.d(TAG, "init: restored ${restored.size} sessions with badges, ${restoredStamps.size} stamped")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionBadgeStore.kt:268` — `Log.d(TAG, "reconcileInterruptedSessions: ${interruptedIds.size} interrupted")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionBadgeStore.kt:314` — `.onFailure { Log.w(TAG, "persist failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionBadgeStore.kt:329` — `Log.d(TAG, "loadFromDisk: migrated ${migrated.size} sessions from v1 (unstamped → stale)")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionConcurrencyManager.kt:36` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionConcurrencyManager.kt:58` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionConcurrencyManager.kt:69` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionConcurrencyManager.kt:94` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/service/SessionConcurrencyManager.kt:115` — `println(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:170` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:185` — `Log.d(TAG, "show() attach() — view was null")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:190` — `Log.w(TAG, "show failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:203` — `Log.w(TAG, "removeView failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:624` — `Log.w(TAG, "updateViewLayout failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:669` — `Log.w(TAG, "tap-to-foreground failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:750` — `Log.w(TAG, "onConfigurationChanged relayout failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:189` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:202` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:623` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:668` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:684` — `try { onDismissByUser?.invoke() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/service/ToolOverlayController.kt:749` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt:127` — `AppLogger.info(LOG_CATEGORY, "exportToZip ok: ${zipFile.absolutePath} (${zipFile.length()} bytes, ${summary.messageCount} msgs)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt:131` — `AppLogger.error(LOG_CATEGORY, "exportToZip failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt:129` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt:288` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ChatExporter.kt:305` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:48` — `AppLogger.info(TAG, "[Share] processPendingShare: no pending share")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:53` — `AppLogger.info(TAG, "[Share] processPendingShare: stale (age=${ageMs}ms), discarding")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:76` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:83` — `AppLogger.info(TAG, "[Share] processPendingShare: buffering ${pending.items.size} item(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:123` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:169` — `AppLogger.info(TAG, "[Share] consumeBuffer: expired (age=${ageMs}ms)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:170` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:180` — `AppLogger.info(TAG, "[Share] consumeBuffer: ${buf.share.items.size} item(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareCoordinator.kt:186` — `AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareHandoffPolicy.kt:72` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareHandoffPolicy.kt:79` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareHandoffPolicy.kt:89` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:61` — `else -> AppLogger.warning(TAG, "unhandled action: ${intent?.action}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:64` — `AppLogger.error(TAG, "extraction failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:81` — `AppLogger.warning(TAG, "provider-JSON detection failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:107` — `AppLogger.info(TAG, "no shareable items extracted")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:110` — `AppLogger.error(TAG, "savePendingShare failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:120` — `AppLogger.warning(TAG, "finish() failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:142` — `AppLogger.warning(TAG, "providerExportJsonOrNull read failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:182` — `AppLogger.error(TAG, "provider import failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:200` — `AppLogger.warning(TAG, "provider-import dialog could not be shown: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:217` — `AppLogger.warning(TAG, "providerRepository unavailable; cannot import")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:223` — `AppLogger.info(TAG, "imported provider \"$label\" from shared JSON")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:226` — `AppLogger.warning(TAG, "importInstanceJSON returned null")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:278` — `AppLogger.warning(TAG, "ACTION_VIEW with no data uri")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:282` — `AppLogger.info(TAG, "ACTION_VIEW uri=$uri type=$type")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:306` — `AppLogger.warning(TAG, "copyUriToStaging($uri): ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:370` — `AppLogger.error(TAG, "$stage startActivity(MainActivity) failed: ${t.javaClass.simpleName}: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:377` — `AppLogger.info(TAG, "MainActivity launched via NEW_TASK-only fallback")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:385` — `AppLogger.warning(TAG, "failure toast failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:63` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:80` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:109` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:119` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:141` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:147` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:181` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:199` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:305` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/ShareReceiverActivity.kt:384` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/SharedShareStore.kt:68` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/SharedShareStore.kt:79` — `AppLogger.info(TAG, "saved pending share with ${merged.items.size} item(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/share/SharedShareStore.kt:88` — `AppLogger.warning(TAG, "failed to decode pending share: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/share/SharedShareStore.kt:87` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/shared/JiebaEngine.kt:47` — `android.util.Log.e(TAG, "Jieba init failed", t)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/shared/JiebaEngine.kt:44` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:219` — `Log.e(TAG, "capture failed: ${e.message}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:255` — `Log.w(TAG, "candidate ${instance.label} cannot serve voice input — skipping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:282` — `Log.e(TAG, "transcribe failed on ${entry.model.displayName}: ${e.message} — trying next candidate")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:332` — `Log.i(TAG, "[vad] speech start")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:362` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:376` — `Log.i(TAG, "[vad] hold expired at ${"%.2f".format(held)}s — settling")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:397` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:418` — `Log.i(TAG, "[vad] session limit $limit — stopping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:468` — `Log.w(TAG, "candidate ${instance.label} cannot serve voice input — skipping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:492` — `Log.e(TAG, "transcribe failed on ${entry.model.displayName}: ${e.message} — trying next candidate")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:194` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:218` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:279` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:281` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:489` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/ProviderSpeechRecognitionEngine.kt:491` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:148` — `.onFailure { AppLogger.error(TAG, "utterance failed: $it") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:227` — `AppLogger.info(TAG, "enqueue dropped — mic capturing (state=$recState)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:275` — `AppLogger.info(TAG, "suspended for mic capture — held ${heldForCapture.size} utterance(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:289` — `AppLogger.info(TAG, "resumed after mic capture — re-queued ${toSpeak.size} utterance(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:344` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:369` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:400` — `?: return false.also { AppLogger.error(TAG, "provider TTS skipped: repository unavailable") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:402` — `?: return false.also { AppLogger.error(TAG, "provider TTS skipped: no API key for ${instance.id}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:404` — `?: return false.also { AppLogger.error(TAG, "provider TTS skipped: no voice adapter for ${instance.providerType}/${instance.customBaseURL}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:406` — `AppLogger.error(TAG, "provider TTS skipped: ${voice.javaClass.simpleName} does not support output")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:433` — `AppLogger.error(TAG, "provider TTS returned empty audio (model=${modelEntry.model.id})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:473` — `AppLogger.error(TAG, "MediaPlayer error what=$what extra=$extra")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:492` — `AppLogger.error(TAG, "playback speed $speed rejected by this ROM's MediaPlayer, playing at 1×: $it")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:496` — `AppLogger.error(TAG, "MediaPlayer setup failed: $it")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:522` — `AppLogger.info(TAG, "audio focus not granted ($granted) — playing anyway")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/ReadAloudPlayer.kt:585` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SpeechRecognitionManager.kt:207` — `}.onFailure { Log.w(TAG, "lifecycle observer failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SpeechRecognitionManager.kt:321` — `Log.d(TAG, "startRecording ignored; state=${_state.value}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SpeechRecognitionManager.kt:379` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:110` — `Log.w(TAG, "ACTION_GET_LANGUAGE_DETAILS failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:313` — `Log.i(TAG, "[vad] API ${Build.VERSION.SDK_INT} < 33 — platform endpointing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:319` — `Log.w(TAG, "[vad] pipe creation failed, platform endpointing: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:333` — `Log.i(TAG, "[vad] speech start")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:374` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:385` — `Log.i(TAG, "[vad] hold expired at ${"%.2f".format(held)}s — settling")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:401` — `Log.i(TAG, "[vad] silence close, spoken=${"%.2f".format(spokenSeconds)}s — finalising")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:409` — `Log.i(TAG, "[vad] session limit $limit — finalising")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:417` — `Log.w(TAG, "[vad] endpointing unavailable, platform timing applies: $message")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:434` — `Log.i(TAG, "[vad] audio pipe closed by reader: ${t.javaClass.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:444` — `Log.i(TAG, "[vad] capture started, feeding recogniser via EXTRA_AUDIO_SOURCE")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:450` — `Log.w(TAG, "[vad] could not start, platform endpointing applies: $err")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:491` — `Log.w(TAG, "[continuous] no locale to restart with — ending dictation")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:503` — `Log.w(TAG, "[continuous] could not re-open pipe — ending dictation: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:605` — `Log.w(TAG, "startListening threw: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:650` — `catch (e: Throwable) { Log.w(TAG, "stopListening: ${e.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:657` — `catch (e: Throwable) { Log.w(TAG, "cancel: ${e.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:867` — `Log.i(TAG, "[partial] reset detected (${prev.length}→${text.length}) — folding previous into transcript")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:883` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:900` — `Log.i(TAG, "[continuous] segment done (+${committed.length}), restarting recogniser")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:920` — `Log.i(TAG, "[segmented] segment result len=${text.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:939` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:961` — `Log.i(TAG, "[commit] duplicate terminal callback ignored (len=${text.length})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:966` — `Log.w(TAG, "[commit] speech heard but zero text — surfacing TRANSCRIPTION_FAILED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:991` — `Log.i(TAG, "on-device recognizer lacks a pack for the locale — retrying via the default recognizer")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1003` — `Log.i(TAG, "Arabic locale $retryLanguageTag unsupported; retrying with ${fallbackTag ?: "system default"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1023` — `Log.i(TAG, "[continuous] pause (error $errorCode) — restarting recogniser")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1027` — `Log.w(TAG, "recognizer error $errorCode ($msg)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1034` — `Log.i(TAG, "[error] post-commit error $errorCode ignored")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1059` — `Log.i(TAG, "[continuous] salvaging ${salvaged.length} chars from error $errorCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:1076` — `Log.w(TAG, "[error] NO_MATCH but VAD heard speech — surfacing TRANSCRIPTION_FAILED")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:60` — `catch (_: Throwable) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:65` — `} catch (_: Throwable) { emptyList() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:109` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:318` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:431` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:495` — `try { recognizer?.destroy() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:502` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:590` — `catch (_: Throwable) { SpeechRecognizer.createSpeechRecognizer(appContext) }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:604` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:650` — `catch (e: Throwable) { Log.w(TAG, "stopListening: ${e.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:657` — `catch (e: Throwable) { Log.w(TAG, "cancel: ${e.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemSpeechRecognitionEngine.kt:671` — `try { recognizer?.destroy() } catch (_: Throwable) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemTtsVoiceCatalog.kt:78` — `AppLogger.info(TAG, "no voices enumerated (initOk=$ok)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/SystemTtsVoiceCatalog.kt:106` — `AppLogger.info(TAG, "enumerated ${mapped.size} voices (raw=${raw.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:121` — `Log.d(TAG, "TTS initialized successfully")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:147` — `Log.d(TAG, "pre-init replay dropped — engine shut down during init")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:155` — `Log.e(TAG, "TTS initialization failed with status: $status")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:209` — `Log.w(TAG, "speak rejected by engine (rc=$rc len=${text.length})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:227` — `Log.i(TAG, "speakQueued deferred (init pending) len=${text.length} initFailed=$initFailed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:234` — `Log.i(TAG, "speakQueued len=${text.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:243` — `Log.w(TAG, "speakQueued rejected by engine (rc=$rc len=${text.length})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:347` — `Log.w(TAG, "Language not supported: ${locale.toLanguageTag()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:349` — `Log.d(TAG, "Language set to: ${locale.toLanguageTag()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:361` — `Log.d(TAG, "TTS shut down")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:383` — `Log.w(TAG, "setVoice($wanted) rejected (rc=$rc) — falling back to auto language")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:385` — `Log.w(TAG, "preferred voice '$wanted' not found on this engine — falling back to auto language")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:430` — `Log.e(TAG, "TTS error for utterance: $utteranceId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/TextToSpeechManager.kt:435` — `Log.e(TAG, "TTS error for utterance $utteranceId, code: $errorCode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:305` — `Log.e(TAG, "VAD init failed", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:392` — `Log.e(TAG, "startRecording failed", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:407` — `Log.i(TAG, "session hit ${MAX_TOTAL_RECORDING_MS / 1000}s cap — stopping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:412` — `Log.i(TAG, "no speech for ${IDLE_TIMEOUT_MS / 1000}s — stopping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:419` — `Log.i(TAG, "backgrounded ${BACKGROUND_TIMEOUT_MS / 1000}s — stopping")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:427` — `Log.e(TAG, "read failed", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:503` — `Log.e(TAG, "processAudio failed", err)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:520` — `Log.w(TAG, "segment exceeded ${maxSegmentSeconds}s — will report MAX_LENGTH_REACHED")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:302` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:328` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:391` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:426` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/VoiceActivityDetector.kt:498` — `try { w.processAudio(frame) } catch (t: Throwable) { failure = t }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/CorrectionContextBuilder.kt:161` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/CorrectionStrategy.kt:78` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/CorrectionStrategy.kt:119` — `Log.e(TAG, "no correction model available (neither sub nor primary group resolves)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/PhoneticNormalizer.kt:81` — `android.util.Log.e(TAG, "ICU Han-Latin unavailable — phonetic keys disabled", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/TypedVocabularyBuilder.kt:67` — `Log.e(TAG, "failed to load messages", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/TypedVocabularyBuilder.kt:117` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VocabularyFilter.kt:187` — `Log.w(TAG, "word-frequency list unavailable — every term scores as rare", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VocabularyFilter.kt:190` — `Log.i(TAG, "loaded ${map.size} background terms")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrection.kt:51` — `Log.w(TAG, "database unavailable — correction disabled for this process")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrection.kt:182` — `.onFailure { Log.w(TAG, "transcript capture failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrection.kt:201` — `.onFailure { Log.w(TAG, "text-input capture failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrection.kt:216` — `.onFailure { Log.w(TAG, "accept capture failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrection.kt:226` — `.onFailure { Log.w(TAG, "vocabulary build failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:129` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:134` — `}.onFailure { Log.e(TAG, "upsertConfusion failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:156` — `}.onFailure { Log.e(TAG, "recordNegativeFeedback failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:209` — `Log.e(TAG, "lookupConfusion failed", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:276` — `}.onFailure { Log.e(TAG, "upsertVocabulary failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:328` — `Log.e(TAG, "lookupVocabulary failed", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:351` — `}.onFailure { Log.e(TAG, "setMetaValue failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:373` — `}.onFailure { Log.e(TAG, "recordCorrectionEvent failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:405` — `Log.i(TAG, "[Privacy] all correction learning data cleared")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:406` — `}.onFailure { Log.e(TAG, "clearAll failed", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:416` — `Log.e(TAG, "[DBHealth] open failed — rebuilding empty (size=${file.length()})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:423` — `if (it == null) Log.e(TAG, "[DBHealth] rebuild failed — correction disabled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:447` — `}.onFailure { Log.e(TAG, "[DBHealth] openAndPrepare failed", it) }.getOrNull()`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:470` — `if (patched > 0) Log.i(TAG, "[Migration] at v$current, columns patched=$patched")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:545` — `Log.i(TAG, "[Migration] schema $current → $SCHEMA_VERSION")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:572` — `Log.i(TAG, "[Migration] schema repair: added $table.$column")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionDb.kt:573` — `}.onFailure { Log.e(TAG, "column repair failed for $table.$column", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionEngine.kt:88` — `Log.w(TAG, "correction failed", t)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionEngine.kt:108` — `Log.i(TAG, "[Correct] rejected diff_too_large ratio=${"%.2f".format(ratio)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionEngine.kt:170` — `Log.i(TAG, "[Retrieve] OVER BUDGET ${elapsed}ms keys=${keys.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionEngine.kt:254` — `}.onFailure { Log.w(TAG, "warmUp failed", it) }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionEngine.kt:87` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/speech/correction/VoiceCorrectionRecorder.kt:118` — `Log.i(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileEditTool.kt:44` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileEditTool.kt:124` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileReadTool.kt:53` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileReadTool.kt:72` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileReadTool.kt:118` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileReadTool.kt:195` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:124` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:130` — `com.openminis.app.logging.AppLogger.warning(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:43` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:48` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:96` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/FileWriteTool.kt:139` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/MemoryTools.kt:135` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/MemoryTools.kt:149` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/ReadImageTool.kt:98` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:195` — `android.util.Log.w("VisionGroup", "[Vision] candidate ${idx + 1} (${entry.model.id}) returned empty — trying next")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:199` — `android.util.Log.i("VisionGroup", "[Vision] succeeded on fallback candidate ${idx + 1} (${entry.model.id})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:204` — `android.util.Log.w("VisionGroup", "[Vision] candidate ${idx + 1} (${entry.model.id}) timed out — trying next")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:208` — `android.util.Log.w("VisionGroup", "[Vision] candidate ${idx + 1} (${entry.model.id}) failed: $reason — trying next")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:232` — `android.util.Log.i("VisionGroup", "[Vision] describing via ${provider.name} model=${entry.model.id} bytes=${imageData.size}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:202` — `} catch (e: TimeoutCancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/tools/VisionGroupResolver.kt:205` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/MinisImageFetcher.kt:125` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/MinisImageFetcher.kt:131` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserDownloadsSheet.kt:246` — `android.util.Log.w("BrowserDownloads", "open failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserDownloadsSheet.kt:245` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:190` — `AppLogger.info(TAG, "blocked unknown scheme: $scheme (uri=$uri, origin=$origin)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:205` — `AppLogger.warning(TAG, "parseUri failed for $url: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:222` — `AppLogger.info(TAG, "No app handles $url; fallback=${fallback != null}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:224` — `AppLogger.warning(TAG, "startActivity failed for $url: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:236` — `AppLogger.warning(TAG, "fallback $fallback failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:261` — `AppLogger.warning(TAG, "ACTION_VIEW failed for $uri: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:221` — `} catch (_: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:223` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:235` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:254` — `} catch (_: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserExternalSchemeHandler.kt:260` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:238` — `AppLogger.info("BrowserSettings", "viewportMode → DEFAULT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:241` — `AppLogger.info("BrowserSettings", "viewport set to UA default")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:249` — `AppLogger.info("BrowserSettings", "viewportMode → CUSTOM")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:256` — `AppLogger.info("BrowserSettings", "viewport set to ${w}x$h (custom)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:271` — `AppLogger.info("BrowserSettings", "viewport applied ${cw}x$ch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:281` — `AppLogger.info("BrowserSettings", "viewport preset ${w}x$h")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSettingsSheet.kt:80` — `?.let { try { UserAgentProfile.valueOf(it) } catch (_: Exception) { null } }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/browser/BrowserSheet.kt:185` — `.let { url -> try { java.net.URI(url).host } catch (_: Exception) { null } }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatAssistantMessageUI.kt:655` — `android.util.Log.d("ToolChain[UI]", "ToolCallPill render: id=${block.id} name=${block.toolName} title=${block.toolTitle} status=${block.toolStatus} contentLen=${block.content.length} argsLen=${block.toolArgs.length}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatAssistantMessageUI.kt:605` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt:750` — `bitmap = bitmap!!.asImageBitmap(),`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt:470` — `try { org.json.JSONObject(block.toolArgs) } catch (_: Exception) { org.json.JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt:669` — `try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt:712` — `try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt:745` — `try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatLinkResolver.kt:53` — `android.util.Log.w("ChatLinkDiag",`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatMiscViews.kt:495` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatModelPickerSheet.kt:317` — `AppLogger.info("ModelPicker", "[ModelPicker] open triggered")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatModelPickerSheet.kt:320` — `AppLogger.info("ModelPicker", "[ModelPicker] first frame rendered: ${"%.1f".format(ms)}ms (total since trigger)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatModelPickerSheet.kt:357` — `AppLogger.info("ModelPicker", "[ModelPicker] filter groups: ${result.size}/${groups.size}, ${"%.1f".format(ms)}ms")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatModelPickerSheet.kt:390` — `AppLogger.info("ModelPicker", "[ModelPicker] provider \"${instance.label.ifEmpty { instance.providerType.displayName }}\" models loaded: ${filtered.size} items, ${"%.1f".format(pms)}ms")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatModelPickerSheet.kt:396` — `AppLogger.info("ModelPicker", "[ModelPicker] all providers loaded: total $totalCount items, ${"%.1f".format(ms)}ms")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:878` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:884` — `println("[T-HANG-DIAG] ChatScreen UNMOUNT session=$sessionId")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4189` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4196` — `println("[T-HANG-DIAG] FINISH-RENDER key=${item.key} (composed → disposed)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:823` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:854` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:916` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1165` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1191` — `AppLogger.warning("Camera", "launch failed: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1298` — `AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1308` — `AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1317` — `// skip the AppLogger.debug call (which builds a long format string and`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1418` — `AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1441` — `AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:1789` — `}.collect { AppLogger.debug("ScrollFAB2", it) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:2210` — `AppLogger.debug(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:2227` — `AppLogger.debug(tagScroll, "focus request skipped: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:2342` — `com.openminis.app.logging.AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4220` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4234` — `AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:2209` — `} catch (e: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:2226` — `} catch (e: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:3893` — `} catch (_: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4483` — `try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:4668` — `try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:5205` — `} catch (_: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:5832` — `} catch (_: android.content.ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:6811` — `try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:5754` — `// TODO(webapp-hidden): long-press opened`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt:5843` — `// TODO(webapp-hidden): WebApp / "Add to Home`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:1189` — `bitmap = bitmap!!.asImageBitmap(),`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:427` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:443` — `AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:388` — `try { org.json.JSONObject(block.toolArgs) } catch (_: Exception) { org.json.JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:410` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:485` — `try { org.json.JSONObject(block.toolArgs) } catch (_: Exception) { org.json.JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:897` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:922` — `try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:931` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:1116` — `else try { BitmapFactory.decodeFile(f.absolutePath) } catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatToolDetailUI.kt:1171` — `try { BitmapFactory.decodeFile(screenPath) } catch (_: Exception) { null }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:904` — `)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8494` — `currentTextBlockSb!!.append(chunk.text)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8495` — `currentTextBlockSb!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8497` — `currentTextBlockSb!!.append(chunk.text)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8498` — `currentTextBlockSb!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10364` — `command = if (healed is OnDemandBash.Outcome.Available) wrapForBash(bashScript!!) else bashScript!!`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12187` — `// the existing error/fallback handling. runBlocking is safe here — this`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12192` — `val freshToken = kotlinx.coroutines.runBlocking { manager?.validAccessToken() }`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4120` — `println("[T-HANG-DIAG] loadSession ENTER session=$sessionId isDraft=$isDraft")`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4276` — `println("[T-HANG-DIAG] messages-shape session=$sessionId total=${headers.size} " +`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4334` — `println("[T-HANG-DIAG] agentHistory restored session=$sessionId count=${agentHistory.size} " +`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4457` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7196` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8358` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8369` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8423` — `println(`
+- **println** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8817` — `println(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1075` — `AppLogger.info(TAG, "[Paste] stashed #${entry.id} (${text.length} chars)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1116` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1122` — `AppLogger.warning(TAG, "[Paste] failed to write oversize paste: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1281` — `AppLogger.info(TAG, "[Compact] cancelled by user")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1505` — `Log.i(TAG, "revokeMemoryWritesInDeletedMessages: ${deletedContents.size} write(s) to revoke")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1514` — `Log.i(TAG, "  revoke result: ${result::class.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2001` — `AppLogger.info(TAG, "[Slash] tap skill id=${cmd.id} title=${cmd.title} → composer fill only")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2019` — `AppLogger.info(TAG, "[Slash] tap id=${cmd.id} title=${cmd.title} streaming=${_isStreaming.value} compacting=${_isCompacting.value}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2029` — `else -> AppLogger.info(TAG, "[Slash] unrecognized id=${cmd.id} — no dispatch")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2203` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2211` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2258` — `AppLogger.info(TAG, "[Compact] compactAll() invoked streaming=${_isStreaming.value} compacting=${_isCompacting.value} historySize=${agentHistory.size} anchorOverride=$anchorIdxOverride inLoop=$allowDuringProcessing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2260` — `AppLogger.info(TAG, "[Compact] aborted: stream in progress")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2268` — `AppLogger.info(TAG, "[Compact] aborted: another compact already in flight")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2377` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2447` — `Log.w(TAG, "[Compact] No agentHistory entry has a DB-persisted dbMessageId; aborting")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2454` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2462` — `Log.w(TAG, "[Compact] verified anchor at idx=$verifiedAnchorIdx lost dbMessageId; aborting")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2487` — `AppLogger.info(TAG, "[Compact] checkpoint rejected: before=$beforeSize after=$afterSize")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2550` — `AppLogger.info(TAG, "[Compact] divider: $compactedUICount UI bubbles compacted (history entries: ${toCompact.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2576` — `Log.w(TAG, "[Compact] timed out after ${elapsed}s ($calls model call(s) issued)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2609` — `Log.w(TAG, "Compact failed", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2619` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2641` — `AppLogger.info(TAG, "[Compact] success with ${_promptQueue.value.size} queued prompt(s) — kicking drain")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2678` — `AppLogger.info(TAG, "[Compact] ━━━ REVERT ━━━ session=${sid.take(8)} markerId=${current.id.take(8)} v=${current.version}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2681` — `Log.w(TAG, "[Compact] revert: deleteCompactMarker returned 0 rows for id=${current.id.take(8)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2715` — `AppLogger.info(TAG, "[Compact] revert DONE: now showing previous marker id=${next.id.take(8)} v=${next.version}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2717` — `AppLogger.info(TAG, "[Compact] revert DONE: no remaining markers, full history active")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2884` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2937` — `Log.w(TAG, "[Compact] effectiveAgentHistory v2: anchorId=${anchorId?.take(8) ?: "nil"} not in agentHistory(size=${agentHistory.size}) — degrading to full history (no summary)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3030` — `Log.w(TAG, "[Compact] effectiveAgentHistory: marker ${marker.id.take(8)} unresolvable in agentHistory (size=${agentHistory.size}); returning full history")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3093` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3301` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3311` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3423` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3429` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3517` — `AppLogger.info(TAG, "[AutoCompact] attempt=$attempt estimated=$tokens " +`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3530` — `AppLogger.info(TAG, "[AutoCompact] deferred: estimated=$afterTokens window=${budget.window}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3716` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3749` — `AppLogger.info(TAG, "🔀RESOLVE ${if (isMain) "main chat" else "draft"} follows the chat slot: group=${pick.groupId} entry=${_activeEntryId.value} model=${currentModel?.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3819` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3834` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3857` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3872` — `AppLogger.info(TAG, "🔀RESOLVE pinned entry=${pinned.id} provider disabled — falling back to the default")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4053` — `android.util.Log.w("ChatViewModel",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4100` — `android.util.Log.w(TAG, "loadSession: safe-mode active, skipping session restore")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4445` — `Log.i(TAG, "loadSession: detected interrupted agent loop, canResume=true (lastRole=${lastEntry.role} shape=$shape)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4558` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4573` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4598` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4605` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4621` — `.onFailure { Log.w(TAG, "updateCompactMarker (self-heal) failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5126` — `Log.i(TAG, "clearChat: session=$sid wiped (files preserved)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5172` — `Log.w(TAG, "failed to copy staged share file ${file.name}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5277` — `Log.i(TAG, "rerunFromToolBlock degenerate → retryFromMessage(precedingUser) tuId=${targetToolUseId.take(12)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5305` — `AppLogger.info(TAG_STREAM, "rerunFromToolBlock _isStreaming=true (sync, sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5336` — `Log.w(TAG, "rerunFromToolBlock: toolUseId ${targetToolUseId.take(12)} not found in DB — aborting")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5356` — `Log.i(TAG, "rerunFromToolBlock cut at row start (empty trim) tuId=${targetToolUseId.take(12)} keepCount=${row.sortOrder} row=${row.id.take(8)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5365` — `Log.i(TAG, "rerunFromToolBlock sub-message cut tuId=${targetToolUseId.take(12)} keepCount=${row.sortOrder + 1} partIdx=$cutPartIdx trimmedRow=${row.id.take(8)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5423` — `AppLogger.info(TAG_STREAM, "rerunFromToolBlock _isStreaming=false (setup aborted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5494` — `AppLogger.info(TAG_STREAM, "retry _isStreaming=true (sync, sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5555` — `AppLogger.info(TAG_STREAM, "retry _isStreaming=false (setup aborted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5644` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5742` — `Log.w(TAG, "OAuth token refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5756` — `AppLogger.info(TAG_STREAM, "$label streamJob ENTER sid=$activeSessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5759` — `AppLogger.debug(TAG_STREAM, "$label streamJob slot acquired")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5768` — `AppLogger.info(TAG_STREAM, "$label runAgentLoop CALL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5775` — `AppLogger.info(TAG_STREAM, "$label runAgentLoop RETURN normal")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5777` — `AppLogger.info(TAG_STREAM, "$label runAgentLoop CANCELLED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5778` — `Log.d(TAG, "Agent loop cancelled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5780` — `AppLogger.error(TAG_STREAM, "$label runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5781` — `Log.e(TAG, "Agent loop error ($label)", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5788` — `AppLogger.info(TAG_STREAM, "$label streamJob FINALLY enter")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5799` — `AppLogger.info(TAG_STREAM, "$label streamJob FINALLY exit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5802` — `AppLogger.info(TAG_STREAM, "$label streamJob CANCELLED waiting for slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5803` — `Log.d(TAG, "Cancelled while waiting for concurrency slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5813` — `AppLogger.info(TAG_STREAM, "$label _isStreaming=false (about to set)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5816` — `AppLogger.info(TAG_STREAM, "$label _isStreaming SKIPPED (stale job; current=${streamJob?.hashCode()} this=${coroutineContext[Job]?.hashCode()})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5818` — `AppLogger.info(TAG_STREAM, "$label streamJob EXIT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5905` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5935` — `AppLogger.info(TAG_STREAM, "✏️ cancelEdit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6035` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6076` — `Log.i(TAG, "Enqueued prompt (${trimmed.length}ch, ${pendingAttachments.size} attachments), queue=${_promptQueue.value.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6092` — `Log.i(TAG, "Withdrew queued message, queue=${_promptQueue.value.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6167` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6284` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6306` — `Log.i(TAG, "📨[DRAIN] Draining ${queued.size} queued prompt(s): " +`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6390` — `Log.d(TAG, "Agent loop (queued-drain) cancelled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6396` — `Log.e(TAG, "Agent loop (queued-drain) error", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7019` — `AppLogger.info(TAG_STREAM, "send _isStreaming=true (sync, sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7035` — `AppLogger.warning(TAG_STREAM, "send: sweeping ${_streamingById.value.size} orphan streaming delta(s) before new turn")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7165` — `android.util.Log.i(TAG, "OAuth token refreshed before send")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7170` — `android.util.Log.w(TAG, "OAuth token refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7189` — `AppLogger.info(TAG_STREAM, "send streamJob ENTER sid=$activeSessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7202` — `AppLogger.debug(TAG_STREAM, "send streamJob slot acquired")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7216` — `AppLogger.info(TAG_STREAM, "send runAgentLoop CALL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7223` — `AppLogger.info(TAG_STREAM, "send runAgentLoop RETURN normal")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7233` — `AppLogger.info(TAG_STREAM, "send drainQueuedPrompts RETURN")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7236` — `AppLogger.info(TAG_STREAM, "send runAgentLoop CANCELLED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7237` — `Log.d(TAG, "Agent loop cancelled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7240` — `AppLogger.error(TAG_STREAM, "send runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7241` — `Log.e(TAG, "Agent loop error (all fallbacks exhausted)", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7246` — `AppLogger.info(TAG_STREAM, "send streamJob FINALLY enter")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7257` — `AppLogger.info(TAG_STREAM, "send streamJob FINALLY exit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7261` — `AppLogger.info(TAG_STREAM, "send streamJob CANCELLED waiting for slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7262` — `Log.d(TAG, "Cancelled while waiting for concurrency slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7267` — `AppLogger.info(TAG_STREAM, "send _isStreaming=false (about to set)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7270` — `AppLogger.info(TAG_STREAM, "send _isStreaming SKIPPED (stale job)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7272` — `AppLogger.info(TAG_STREAM, "send streamJob EXIT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7282` — `AppLogger.error(TAG_STREAM, "send setup failed: ${e.javaClass.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7288` — `AppLogger.info(TAG_STREAM, "send _isStreaming=false (setup aborted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7348` — `catch (e: Exception) { Log.w(TAG, "persist error_info failed: ${e.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7398` — `} catch (e: Exception) { Log.w(TAG, "clear error_info failed: ${e.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7420` — `catch (e: Exception) { Log.w(TAG, "clear error_info (persisted) failed: ${e.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7526` — `AppLogger.info(TAG_STREAM, "retryLast _isStreaming=true (sync, sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7548` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7554` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7579` — `Log.w(TAG, "OAuth token refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7593` — `AppLogger.info(TAG_STREAM, "retryLast streamJob ENTER sid=$activeSessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7596` — `AppLogger.debug(TAG_STREAM, "retryLast streamJob slot acquired")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7605` — `AppLogger.info(TAG_STREAM, "retryLast runAgentLoop CALL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7612` — `AppLogger.info(TAG_STREAM, "retryLast runAgentLoop RETURN normal")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7615` — `AppLogger.info(TAG_STREAM, "retryLast drainQueuedPrompts RETURN")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7617` — `AppLogger.info(TAG_STREAM, "retryLast runAgentLoop CANCELLED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7618` — `Log.d(TAG, "Agent loop cancelled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7620` — `AppLogger.error(TAG_STREAM, "retryLast runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7621` — `Log.e(TAG, "Agent loop error (retryLast)", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7626` — `AppLogger.info(TAG_STREAM, "retryLast streamJob FINALLY enter")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7637` — `AppLogger.info(TAG_STREAM, "retryLast streamJob FINALLY exit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7640` — `AppLogger.info(TAG_STREAM, "retryLast streamJob CANCELLED waiting for slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7641` — `Log.d(TAG, "Cancelled while waiting for concurrency slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7645` — `AppLogger.info(TAG_STREAM, "retryLast _isStreaming=false (about to set)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7648` — `AppLogger.info(TAG_STREAM, "retryLast _isStreaming SKIPPED (stale job)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7650` — `AppLogger.info(TAG_STREAM, "retryLast streamJob EXIT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7654` — `AppLogger.info(TAG_STREAM, "retryLast _isStreaming=false (setup aborted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7710` — `Log.w(TAG, "sanitize: injecting ${placeholders.size} placeholder tool_result(s) after history[$i]")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7784` — `android.util.Log.i(TAG, "dynamicMaxTokens: $result (remaining=$remaining, ceiling=$maxOutputCeiling, window=$contextWindow, input=$inputTokens, model=${model.id})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7800` — `AppLogger.info(TAG_STREAM, "runAgentLoop ENTER provider=${provider.javaClass.simpleName} historySize=${agentHistory.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7839` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8004` — `AppLogger.info(TAG, "[ContextTrim] ${result.beforeTokens} -> ${result.afterTokens}; " +`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8107` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8133` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8171` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8316` — `AppLogger.warning(TAG_STREAM, "[ToolDedupe] duplicate tool_call id on stream start: '$raw' #$n -> renamed '$renamed'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8489` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8567` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] ToolUseStart id=$toolUseId name=${chunk.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8633` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] ToolInputDelta id=$toolInputId len=${chunk.accumulated.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8708` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] ToolCallComplete id=$toolCompleteId name=${chunk.name} argsChars=${chunk.args.toString().length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8858` — `Log.w(TAG, "🔁 Transient error on ${currentProvider.model.displayName}, retry $retryAttempt/${AUTO_RETRY_DELAYS_SEC.size} in ${delaySec}s: $errDesc")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8955` — `Log.i(TAG, "🔀 $reason on ${currentProvider.model.displayName}, switching to ${next.model.displayName} (realModelChange=$isRealModelChange)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9091` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9101` — `AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn no tool calls → break (finishReason=$turnFinishReason)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9218` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9265` — `AppLogger.warning(TAG_STREAM, "empty turn after tool result — injecting <system-reminder> and retrying one round (turn=$turn)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9366` — `AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn dispatching ${toolCalls.size} tool call(s), continuing")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9425` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9448` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9503` — `android.util.Log.w("ToolChain[VM]",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9505` — `AppLogger.warning("ChatViewModel",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9553` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9558` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9565` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9596` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name argsChars=${argsStr.length} argCount=${args.length()}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9598` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} outputLen=${result.output.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9612` — `AppLogger.debug("ChatViewModel",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9664` — `android.util.Log.d("ToolChain[VM]", "[turn=$turn] block[$blockIdx] status→$finalStatus titleChars=${result.toolTitle.length} contentLen=${finalContent.length}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9812` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9823` — `Log.e(TAG, "injectQueuedPromptsAsNewTurn failed", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9864` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9872` — `AppLogger.info(TAG_STREAM, "runAgentLoop EXIT (loop body ended naturally)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10063` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10212` — `AppLogger.info("ChatViewModel", "Unwrapped value# shell command wrapper")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10279` — `android.util.Log.w("ShellExecDiag",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10390` — `android.util.Log.i("EnvVarRedact", "shell_execute: masked $redactHits env-var value(s) in tool result")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10504` — `android.util.Log.w("ChatViewModel", "persistBrowserArtifact failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11175` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11415` — `Log.w(TAG, "image read failed for ${attachment.fileName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11426` — `Log.e(TAG, "Failed to persist image attachment ${attachment.fileName}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11450` — `Log.w(TAG, "uploads write failed for ${attachment.fileName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11496` — `Log.w(TAG, "non-image upload write failed for ${attachment.fileName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11512` — `Log.e(TAG, "Failed to persist non-image attachment ${attachment.fileName}", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11557` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11711` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11726` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11787` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11793` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11801` — `AppLogger.info("TitleGen", "skip guard=title-already-set title='${_sessionTitle.value.take(200)}'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11811` — `AppLogger.info("TitleGen", "resolveTitleProvider=null — falling back to currentProvider")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11815` — `AppLogger.warning("TitleGen", "no provider available (sub + current both null) — fallback-to-first-message path")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11834` — `AppLogger.warning("TitleGen", "skip guard=no-user-message (nothing to summarize)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11942` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11969` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11982` — `AppLogger.info("TitleGen", "outcome=set title='$title' category='$category'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12018` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12023` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12037` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12044` — `AppLogger.warning("TitleGen", "outcome=gave-up ($titleGenerationAttempts/$TITLE_MAX_ATTEMPTS) — applying first-message fallback title")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12053` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12059` — `AppLogger.warning("TitleGen", "outcome=gave-up ($titleGenerationAttempts/$TITLE_MAX_ATTEMPTS) — applying first-message fallback title")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12081` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12116` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12139` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12152` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12198` — `Log.w(TAG, "TitleGen OAuth refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12289` — `AppLogger.info(TAG_STREAM, "cancelStream invoked _isStreaming=false (sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12333` — `AppLogger.info(TAG_STREAM, "cancel — ${pending.size} queued prompt(s) remain, restarting drain")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12361` — `AppLogger.info(TAG, "resumeQueueAfterCancel: compact in flight — deferring to its completion kick")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12367` — `AppLogger.warning(TAG, "resumeQueueAfterCancel: no provider, dropping queue")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12395` — `Log.w(TAG, "OAuth token refresh failed (resumeQueueAfterCancel): ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12409` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel _isStreaming=true (sync, sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12415` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob ENTER sid=$activeSessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12418` — `AppLogger.debug(TAG_STREAM, "resumeQueueAfterCancel streamJob slot acquired")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12429` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel drainQueuedPrompts CALL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12436` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel drainQueuedPrompts RETURN")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12438` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel drain CANCELLED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12440` — `AppLogger.error(TAG_STREAM, "resumeQueueAfterCancel drain EXCEPTION ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12441` — `Log.e(TAG, "Queued drain error (resumeQueueAfterCancel)", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12446` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob FINALLY enter")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12456` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob FINALLY exit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12459` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob CANCELLED waiting for slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12463` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel _isStreaming=false (about to set)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12466` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel _isStreaming SKIPPED (stale job)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12468` — `AppLogger.info(TAG_STREAM, "resumeQueueAfterCancel streamJob EXIT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12592` — `.onFailure { AppLogger.warning(TAG_STREAM, "cancel: interrupted reply not persisted: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12658` — `AppLogger.info(TAG, "▶️ resume: continuing partial assistant message (no new header emitted)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12698` — `AppLogger.info(TAG_STREAM, "resume _isStreaming=true (sid=$activeSessionId)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12701` — `AppLogger.info(TAG_STREAM, "resume streamJob ENTER sid=$activeSessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12704` — `AppLogger.debug(TAG_STREAM, "resume streamJob slot acquired")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12714` — `AppLogger.info(TAG_STREAM, "resume runAgentLoop CALL")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12721` — `AppLogger.info(TAG_STREAM, "resume runAgentLoop RETURN normal")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12724` — `AppLogger.info(TAG_STREAM, "resume drainQueuedPrompts RETURN")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12726` — `AppLogger.info(TAG_STREAM, "resume runAgentLoop CANCELLED")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12727` — `Log.d(TAG, "Agent loop cancelled (resume)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12729` — `AppLogger.error(TAG_STREAM, "resume runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12730` — `Log.e(TAG, "Agent loop error (resume)", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12735` — `AppLogger.info(TAG_STREAM, "resume streamJob FINALLY enter")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12745` — `AppLogger.info(TAG_STREAM, "resume streamJob FINALLY exit")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12748` — `AppLogger.info(TAG_STREAM, "resume streamJob CANCELLED waiting for slot")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12749` — `Log.d(TAG, "Cancelled while waiting for concurrency slot (resume)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12753` — `AppLogger.info(TAG_STREAM, "resume _isStreaming=false (about to set)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12756` — `AppLogger.info(TAG_STREAM, "resume _isStreaming SKIPPED (stale job)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12758` — `AppLogger.info(TAG_STREAM, "resume streamJob EXIT")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12805` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12814` — `AppLogger.warning(TAG, "cleanupIfEmptyOnExit failed for $sid: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13068` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13247` — `AppLogger.warning(TAG, "[Paste] restore failed for $rel: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13265` — `AppLogger.warning(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:910` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1121` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1500` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:1926` — `} catch (_: Exception) { /* skip malformed row */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2558` — `} catch (e: CompactSummaryIdleTimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2568` — `} catch (e: io.github.nanomuse.chat.CompactSummaryDeadlineException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2584` — `} catch (e: CompactSummaryOutputException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2589` — `} catch (e: TimeoutCancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2596` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:2608` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3292` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:3294` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4755` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:4998` — `} catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5171` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5320` — `val arr = try { org.json.JSONArray(entity.partsJson) } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5530` — `} catch (_: Exception) { true }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5693` — `} catch (_: Exception) { true }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5741` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5776` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5779` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:5801` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6013` — `} catch (_: Exception) { true }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6389` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:6395` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7169` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7234` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7238` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7259` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7274` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7280` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7348` — `catch (e: Exception) { Log.w(TAG, "persist error_info failed: ${e.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7398` — `} catch (e: Exception) { Log.w(TAG, "clear error_info failed: ${e.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7420` — `catch (e: Exception) { Log.w(TAG, "clear error_info (persisted) failed: ${e.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7578` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7616` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7619` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:7639` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:8823` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9408` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9822` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:9949` — `val toolTitle = try { JSONObject(argsJson).optString("tool_title", name) } catch (_: Exception) { name }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10033` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10185` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10190` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10411` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10430` — `} catch (_: Exception) { "browser_use" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10448` — `} catch (_: Exception) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10485` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10503` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10554` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10570` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10829` — `val inputJson = try { JSONObject(inputStr) } catch (_: Exception) { JSONObject() }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:10992` — `val modelUseCount = try { providerRepository.resolvedAgentLoopEntries().size } catch (_: Exception) { 0 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11235` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11251` — `} catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11275` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11321` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11414` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11425` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11449` — `val uploadOk = try { dest.writeBytes(rawBytes); true } catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11495` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11511` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:11706` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12048` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12197` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12220` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12394` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12437` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12439` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12458` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12725` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12728` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12747` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12813` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:12903` — `} catch (_: Exception) { /* skip malformed */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13057` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13192` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13246` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13277` — `val bytes = try { file.readBytes() } catch (_: Exception) { continue }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13290` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt:13388` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelMentionExt.kt:131` — `Log.i(ChatViewModel.TAG, "mention menu open anchor=$anchor filter=\"$filter\"")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:94` — `Log.d(TAG, "allocate store for $key (total=${stores.size + 1})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:114` — `Log.d(TAG, "release store for $key (remaining=${stores.size})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:155` — `Log.d(TAG, "rename store $fromSessionId -> $toSessionId (alias kept)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:193` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:212` — `Log.d(TAG, "consumePendingTransfer: dropping stale stash (target=${t.targetId})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:223` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt:230` — `Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:113` — `android.util.Log.i(TAG, "evictAll: released ~${before / 1024}KB of cached formula bitmaps")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:125` — `android.util.Log.i(TAG, "releaseWebView: offscreen KaTeX WebView destroyed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:185` — `android.util.Log.w(TAG, "render failed latex='${latex.take(40)}' err=$err w=$w h=$h")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:280` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:292` — `android.util.Log.w(TAG, "snapshot failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:304` — `if (!ok) android.util.Log.w(TAG, "WebView never reached ready state")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:291` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/KatexWebViewPool.kt:319` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:131` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:229` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:251` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:282` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:370` — `AppLogger.warning("LargeContentGuard", "export failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt:369` — `} catch (t: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/MinisTextKitGesture.kt:788` — `live!!.point - anchorWindow`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/MinisTextKitSelection.kt:298` — `val (curBest, _) = best!!`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:160` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:162` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:168` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:170` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:192` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ModelSupervisor.kt:195` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/SessionMemorySheet.kt:171` — `} catch (_: Exception) { /* fall through; UI toast omitted on failure */ }`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1083` — `* the suspend version under a runBlocking on the calling thread — frozen`
+- **runBlocking** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1087` — `kotlinx.coroutines.runBlocking { parseMarkdownBlocks(content) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:434` — `android.util.Log.d(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:907` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1486` — `android.util.Log.d("MdStream", "media match: alt=\"$alt\" url=$url -> ${blk::class.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1890` — `android.util.Log.d("MdStream", "render Image url=${block.url}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1977` — `android.util.Log.d("MdStream", "render Video url=${block.url}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:1982` — `android.util.Log.d("MdStream", "render Audio url=${block.url}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2298` — `android.util.Log.d("MdStream", "resolveMdMediaFile url=$url sid=$sessionId -> primary=${primary.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2308` — `android.util.Log.d("MdStream", "resolveMdMediaFile primary miss url=$url (non-minis scheme, no fallback)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2319` — `android.util.Log.d("MdStream", "resolveMdMediaFile url=$url -> fallback=${candidate.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2327` — `android.util.Log.d("MdStream", "resolveMdMediaFile url=$url -> global=${globalCandidate.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2330` — `android.util.Log.w("MdStream", "resolveMdMediaFile url=$url -> NOT FOUND (primary=${primary?.absolutePath})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2342` — `android.util.Log.d("MdStream", "openMdMediaExternally file=${file.absolutePath} mime=$mime")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2347` — `android.util.Log.w("MdStream", "FileProvider failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2359` — `android.util.Log.w("MdStream", "startActivity failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2385` — `android.util.Log.d("MdStream", "video thumbnail ${f.name} -> ${bmp?.width}x${bmp?.height}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2388` — `android.util.Log.w("MdStream", "video thumbnail failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2411` — `android.util.Log.d("MdStream", "open fullscreen video for ${file?.absolutePath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2472` — `android.util.Log.w("MdStream", "audio prepare failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2922` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:3121` — `com.openminis.app.logging.AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2338` — `return try { java.net.URLDecoder.decode(last, "UTF-8") } catch (_: Throwable) { last }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2346` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2358` — `try { context.startActivity(chooser) } catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2387` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2391` — `try { retriever.release() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2471` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2477` — `onDispose { try { player?.release() } catch (_: Throwable) {} }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2485` — `positionMs = try { player.currentPosition } catch (_: Throwable) { 0 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2494` — `try { player.seekTo(0) } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2496` — `onDispose { try { player?.setOnCompletionListener(null) } catch (_: Throwable) {} }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2511` — `if (isPlaying) { try { player.pause() } catch (_: Throwable) {} ; isPlaying = false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2512` — `else { try { player.start(); isPlaying = true } catch (_: Throwable) {} }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt:2681` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/SystemResourceMonitor.kt:173` — `} catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/SystemResourceMonitor.kt:181` — `} catch (_: Throwable) { /* keep prior value */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/SystemResourceMonitor.kt:189` — `} catch (_: Throwable) { /* keep prior value */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/TitlePromptLocale.kt:58` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/chat/voice/InlineVoiceInputPanel.kt:248` — `choice.entry!!.second.model.displayName`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/FullscreenImageViewer.kt:378` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/FullscreenImageViewer.kt:431` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/FullscreenImageViewer.kt:476` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/FullscreenImageViewer.kt:511` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:380` — `AppLogger.warning(TAG, "[QuickTest] audio playback failed: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:421` — `AppLogger.info(TAG, "[QuickTest] start model=${entry.model.id} kind=${run.kind}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:429` — `AppLogger.warning(TAG, "[QuickTest] FAIL model=${entry.model.id} kind=${run.kind}: ${result.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:431` — `AppLogger.info(TAG, "[QuickTest] OK model=${entry.model.id} kind=${run.kind} in ${run.elapsedMs}ms")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:612` — `AppLogger.warning(TAG, "[QuickTest] test clip synthesis failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/components/QuickTestSheet.kt:611` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt:184` — `bitmap = renderedBitmap!!.asImageBitmap(),`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt:100` — `android.util.Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt:232` — `AppLogger.warning(TAG, "KaTeX render failed: $error · latex=${latex.take(80)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt:237` — `AppLogger.warning(TAG, "KaTeX render produced zero dimensions · latex=${latex.take(80)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt:276` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownParser.kt:98` — `android.util.Log.d("MdParser", "parse() len=${markdown.length} preview=${markdown.take(160).replace("\n","\\n")}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownParser.kt:215` — `android.util.Log.d("MdParser", "media match: alt=\"$alt\" url=$url -> ${blk::class.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownParser.kt:220` — `android.util.Log.d("MdParser", "image-like line did NOT match standalone regex: ${line.take(160)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:109` — `android.util.Log.d("MdRender", "BlockContent: ${block::class.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:713` — `android.util.Log.d("MdMedia", "resolveMediaFile url=$url -> host=${hostFile?.absolutePath} exists=$ok")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:731` — `android.util.Log.d("MdMedia", "openMediaExternally file=${file.absolutePath} mime=$mime")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:773` — `android.util.Log.d("MdMedia", "MinisVideoBlock url=${block.url} alt=${block.alt}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:784` — `android.util.Log.d("MdMedia", "video thumbnail skipped (no file)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:793` — `android.util.Log.d("MdMedia", "video thumbnail for ${f.name} -> ${bmp?.width}x${bmp?.height}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:796` — `android.util.Log.w("MdMedia", "video thumbnail failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:722` — `} catch (_: Throwable) { last }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:735` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:746` — `try { context.startActivity(chooser) } catch (_: Throwable) { /* no handler */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:795` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:799` — `try { retriever.release() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:871` — `} catch (_: Throwable) { null }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:874` — `onDispose { try { player?.release() } catch (_: Throwable) {} }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:884` — `positionMs = try { player.currentPosition } catch (_: Throwable) { 0 }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:893` — `try { player?.seekTo(0) } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:896` — `onDispose { try { player?.setOnCompletionListener(null) } catch (_: Throwable) {} }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:916` — `if (isPlaying) { try { player.pause() } catch (_: Throwable) {} ; isPlaying = false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt:917` — `else { try { player.start(); isPlaying = true } catch (_: Throwable) {} }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:400` — `val v = videoView!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:280` — `android.util.Log.w("InlineVideoPlayer",`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:459` — `android.util.Log.w("FullscreenVideo", "VideoView error for ${file.absolutePath}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:108` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:116` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:128` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:363` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:403` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:432` — `try { videoView?.pause() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:499` — `try { videoView?.pause() } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:547` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:573` — `try { v.seekTo(target) } catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:647` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/media/InlineMediaPlayer.kt:658` — `try { context.startActivity(chooser) } catch (_: Throwable) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt:409` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt:450` — `com.openminis.app.logging.AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:160` — `AppLogger.info("WebPreviewSheet", "dismiss")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:182` — `AppLogger.info("WebPreviewSheet", "edgeToEdge: dialogWindow=${win?.javaClass?.simpleName ?: "null"}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:242` — `AppLogger.info("WebPreviewSheet", "expand → fullscreen")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:472` — `AppLogger.info("WebPreviewSheet", "open external: $url")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:496` — `AppLogger.warning("WebPreviewSheet", "could not build external intent for $url")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:501` — `AppLogger.warning("WebPreviewSheet", "external open failed: ${it.message}")`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:86` — `// TODO(webapp-hidden): flip to \`true\` to restore the WebApp "Pin to Home`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewBottomSheet.kt:225` — `// TODO(webapp-hidden): WebApp "Pin to Home Screen" entry`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewFullscreenScreen.kt:129` — `AppLogger.info("WebPreviewFullscreen", "dismiss")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewFullscreenScreen.kt:171` — `AppLogger.info("WebPreviewFullscreen", "back → collapse to sheet")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewFullscreenScreen.kt:174` — `AppLogger.info("WebPreviewFullscreen", "back → dismiss")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewShortcut.kt:32` — `AppLogger.warning(TAG, "refuse to pin non-file URL: ${url.take(80)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewShortcut.kt:36` — `AppLogger.warning(TAG, "pin: empty sessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewShortcut.kt:50` — `AppLogger.warning(TAG, "pin: empty path in $url")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebPreviewShortcut.kt:91` — `AppLogger.info(TAG, "pin shortcut id=$shortcutId requested=$ok")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:129` — `AppLogger.debug(TAG, "onPageStarted url=${url.take(160)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:135` — `AppLogger.debug(TAG, "onPageFinished title=${pageTitle.take(60)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:298` — `AppLogger.info(TAG, "loadUrl (attached) ${currentUrl.take(160)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:309` — `AppLogger.info(TAG, "loadUrl (post-attach) ${currentUrl.take(160)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:317` — `AppLogger.info(TAG, "loadUrl (post-layout) ${currentUrl.take(160)}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:330` — `AppLogger.info(TAG, "reload")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:357` — `AppLogger.info(TAG, "toggleDesktopMode → $desktopMode")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:384` — `AppLogger.info(TAG, "stopLoading")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:410` — `AppLogger.info(TAG, "destroyed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:412` — `AppLogger.warning(TAG, "destroy failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/preview/WebViewHolder.kt:411` — `} catch (e: Throwable) {`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserScreen.kt:391` — `// WebApp entry point (TODO webapp-hidden).`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserScreen.kt:419` — `// TODO(webapp-hidden): WebApp / "Add to Home Screen" item temporarily`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserViewModel.kt:155` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserViewModel.kt:377` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserViewModel.kt:449` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FileBrowserViewModel.kt:470` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:317` — `error!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:332` — `bitmap = bitmap!!.asImageBitmap(),`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:340` — `text = "${bitmap!!.width} x ${bitmap!!.height} px  |  ${item.formattedSize}",`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:390` — `Text(error!!, color = MaterialTheme.colorScheme.error)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:421` — `text = content!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:469` — `Text(error!!, color = MaterialTheme.colorScheme.error)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:479` — `content = content!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:600` — `error != null -> PdfOpenExternalFallback(item, error!!)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:604` — `pages!!.isEmpty() -> PdfOpenExternalFallback(item, stringResource(R.string.filepreview_pdf_empty))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:606` — `val rendered = pages!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:680` — `parsed.add(parseCsvLine(line!!, sep))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:693` — `Text(error!!, color = MaterialTheme.colorScheme.error)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:699` — `val table = rows!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:795` — `Text(error!!, color = MaterialTheme.colorScheme.error)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:823` — `text = pretty!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1031` — `Text(error!!, color = MaterialTheme.colorScheme.error)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1037` — `val list = entries!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:154` — `AppLogger.warning("FilePreview", "Save-As failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:462` — `AppLogger.warning("FilePreview", "markdown read failed for ${item.name}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:593` — `AppLogger.warning("FilePreview", "PdfRenderer failed for ${item.name}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:907` — `AppLogger.warning("FilePreview", "APK parse failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1147` — `AppLogger.warning("FilePreview", "openExternally failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1257` — `AppLogger.warning("FilePreview", "share failed for ${item.name}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1316` — `AppLogger.warning("FilePreview", "print failed for ${item.name}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1371` — `AppLogger.warning("FilePreview", "saveImageToGallery failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:153` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:296` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:378` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:460` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:592` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:685` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:786` — `} catch (_: Exception) { raw }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:787` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:906` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1023` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1146` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1228` — `} catch (_: Exception) { }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1256` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1315` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt:1370` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:289` — `Log.i(TAG, "Mirror speed test complete: ${sorted.mapValues { it.value.size }}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:396` — `Log.i(TAG, "Fresh rootfs detected — running auto mirror detection")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:411` — `Log.i(TAG, "Auto mirror detection applied")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:439` — `Log.i(TAG, "Backed up ${category.configPath} -> .bak")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:442` — `Log.w(TAG, "Failed to backup ${category.configPath}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:464` — `Log.i(TAG, "Applied mirror ${mirror.name} to ${category.configPath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:466` — `Log.e(TAG, "Failed to write ${category.configPath}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:476` — `Log.i(TAG, "No .bak for ${category.configPath}, skipping restore")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:482` — `Log.i(TAG, "Restored ${category.configPath} from .bak")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:484` — `Log.e(TAG, "Failed to restore ${category.configPath}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:346` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:441` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:449` — `val host = try { URI(mirror.baseURL).host ?: "" } catch (_: Exception) { "" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:465` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt:483` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/RootfsManagementViewModel.kt:85` — `} catch (_: Exception) { }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/RootfsManagementViewModel.kt:110` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/RootfsManagementViewModel.kt:148` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sandbox/RootfsManagementViewModel.kt:188` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/scheduled/ScheduledTaskRunsScreen.kt:145` — `.then(if (tappable) Modifier.clickable { onOpenSession(run.sessionId!!) } else Modifier)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListScreen.kt:3397` — `} catch (t: Throwable) {`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListScreen.kt:1250` — `onExport = { /* TODO: export */ },`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:298` — `android.util.Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:479` — `AppLogger.error(TAG, "[GroupSuggest] FAILED reason=no-sessions-selected")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:486` — `AppLogger.info(TAG, "[GroupSuggest] START sessions=${sessionIds.size}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:496` — `AppLogger.error(TAG, "[GroupSuggest] FAILED reason=exception error=${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:541` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:570` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:611` — `Log.w(TAG, "GroupSuggest OAuth refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:617` — `Log.w(TAG, "GroupSuggest provider creation failed for ${entry.model.displayName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:636` — `AppLogger.info(TAG, "[GroupSuggest] OK model=${entry.model.id} result=$parsed")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:639` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:646` — `Log.w(TAG, "GroupSuggest via ${entry.model.displayName} failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:650` — `AppLogger.error(TAG, "[GroupSuggest] FAILED reason=all-candidates-exhausted last=${lastError?.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:684` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:730` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:755` — `AppLogger.info(TAG, "[Group] dissolved ${folderId.take(8)}, freed ${freed.size} session(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:896` — `Log.w(TAG, "OAuth refresh failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:903` — `Log.w(TAG, "Provider creation failed for ${entry.model.displayName}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:907` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:947` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:957` — `Log.w(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:965` — `Log.w(TAG, "Title regen via ${entry.model.displayName} failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:970` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:977` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1001` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1009` — `AppLogger.warning(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1018` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1107` — `AppLogger.warning(TAG, "Device authentication required before duplicating a protected conversation")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:78` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:492` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:610` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:616` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:644` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:895` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:902` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:963` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:976` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1076` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1090` — `} catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt:1106` — `} catch (_: SecurityException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:143` — `val creds = availableCredentials(selectedType!!)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:183` — `providerType = selectedType!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:191` — `providerType = selectedType!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:192` — `credentialType = selectedCredential!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:771` — `maskedToken!!,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:890` — `errorMessage!!,`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:846` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt:851` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/BackgroundSettingsScreen.kt:199` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/BackgroundSettingsScreen.kt:203` — `try { context.startActivity(intent) } catch (_: Throwable) {}`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/EnvironmentVariablesScreen.kt:340` — `envVarRepository.update(editEntry!!.id, keyText, valueText, noteText)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:496` — `val log = lazyLog!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:76` — `// screen called AppLogger.listLogFiles() + totalSize() synchronously on`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:83` — `val dailyLogs = remember { mutableStateListOf<AppLogger.LogFileMeta>() }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:84` — `val crashLogs = remember { mutableStateListOf<AppLogger.LogFileMeta>() }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:88` — `var loggingEnabled by remember { mutableStateOf(AppLogger.isEnabled(context)) }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:107` — `val d = AppLogger.listLogFileMetas(prefix = "minis-", limit = 100)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:108` — `val cJ = AppLogger.listLogFileMetas(prefix = "crash-", limit = 100)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:109` — `val cN = AppLogger.listLogFileMetas(prefix = "native-crash-", limit = 100)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:165` — `AppLogger.setEnabled(context, it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:182` — `AppLogger.clearLogs()`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:202` — `dailyLogs: List<AppLogger.LogFileMeta>,`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:203` — `crashLogs: List<AppLogger.LogFileMeta>,`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:550` — `AppLogger.warning(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:368` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:373` — `fun close() = try { raf.close() } catch (_: Exception) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:434` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:544` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/LogManagementScreen.kt:554` — `val text = try { file.readText().take(100_000) } catch (_: Exception) { return }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MCPIntegrationsScreen.kt:187` — `val id = deleteId!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MCPIntegrationsScreen.kt:652` — `Text(errorText!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MCPIntegrationsScreen.kt:900` — `Text(errorText!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MCPIntegrationsScreen.kt:950` — `} catch (_: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MemoryManagementScreen.kt:373` — `saveError!!,`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MemoryManagementScreen.kt:329` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/MinisSkillsBrowserScreen.kt:325` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ModelGroupDetailScreen.kt:583` — `val removingId = entryToRemove!!`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt:236` — `AppLogger.info("PermissionsScreen", "user confirmed Reset All — all tool permissions cleared, minis-config switch reset to default")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt:502` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt:509` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt:526` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt:533` — `} catch (_: Throwable) {}`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:145` — `AppLogger.info(TAG, "Export instance ${instance.id} (${instance.label})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:167` — `AppLogger.info(TAG, "Updated label for ${instance.id}: '$label'")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:218` — `AppLogger.info(TAG, "Saved API key for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:341` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:407` — `AppLogger.info(TAG, "Set azureMode=$on for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:507` — `AppLogger.info(TAG, "Set enabled=$it for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:571` — `AppLogger.info(TAG, "Refreshed models for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:703` — `AppLogger.info(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:792` — `AppLogger.info(TAG, "Deleted provider instance ${instance.id} (${instance.label})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:811` — `AppLogger.info(TAG, "Deleted model entry ${e.id} (${e.model.displayName})")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:902` — `AppLogger.info(TAG, "OAuth signed out for ${instance.id} (tokens + apiKey cleared)")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:947` — `AppLogger.info(TAG, "OAuth signed in for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:950` — `AppLogger.warning(TAG, "OAuth sign-in failed for ${instance.id}: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:1130` — `AppLogger.info(TAG, "Manual bearer token set for ${instance.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:1170` — `AppLogger.info(TAG, "Manual bearer token removed for ${instance.id}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:949` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt:1064` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:95` — `Log.w(TAG, "rejected zip-slip entry: $rawName")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:106` — `Log.w(TAG, "zip extract failed", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:110` — `Log.w(TAG, "io while extracting zip", e)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:129` — `Log.w(TAG, "skip import for ${file.name}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:45` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:105` — `} catch (e: ZipException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:109` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt:128` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderListScreen.kt:378` — `AppLogger.info(`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderListScreen.kt:120` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SettingsScreen.kt:255` — `hub = selectedHub!!,`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SettingsScreen.kt:150` — `// About row below still has a TODO onClick in HEAD; future settings-bucket`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SkillsManagementScreen.kt:511` — `Text(errorText!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SkillsManagementScreen.kt:438` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SkillsManagementScreen.kt:533` — `} catch (e: Exception) { errorText = "Error: ${e.message}" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SkillsManagementScreen.kt:633` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SkillsManagementScreen.kt:1022` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SoulSettingsScreen.kt:222` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt:383` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/SystemPermissionsScreen.kt:390` — `} catch (_: Throwable) {}`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/ThinkingRuleEditor.kt:312` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/UsageStatsScreen.kt:176` — `val usage = try { JSONObject(record.tokenUsage) } catch (_: Exception) { continue }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt:875` — `RestoreReport(report!!, onDone = { vm.dismissReport() })`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt:970` — `val p = pending!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt:1059` — `val p = restoreProgress!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt:1063` — `stringResource(R.string.backup_restoring_counted, name, p.done, p.total!!)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt:278` — `} catch (error: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:84` — `AppLogger.info(TAG, "[Backup] user requested stop")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:345` — `AppLogger.info(TAG, "[Backup] $msg")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:398` — `AppLogger.info(TAG, "[Backup] export cancelled by user")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:409` — `AppLogger.error(TAG, "[Backup] export failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:482` — `AppLogger.error(`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:534` — `AppLogger.error(TAG, "[Backup] delivery to ${remote.name} failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:590` — `AppLogger.error(TAG, "[Restore] load failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:651` — `AppLogger.error(TAG, "[Restore] list server packages failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:703` — `AppLogger.error(TAG, "[Restore] listing '$path' failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:737` — `AppLogger.info(TAG, "[Restore] user cancelled download")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:781` — `AppLogger.info(TAG, "[Restore] user cancelled package open")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:817` — `AppLogger.error(TAG, "[Backup] delete '${pkg.displayName}' failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:857` — `AppLogger.info(TAG, "[Restore] download cancelled")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:865` — `AppLogger.info(TAG, "[Restore] download cancelled by user")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:869` — `AppLogger.error(TAG, "[Restore] server download failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:964` — `AppLogger.error(TAG, "[Restore] failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:393` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:408` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:533` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:589` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:650` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:702` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:816` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:856` — `} catch (e: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:862` — `} catch (e: com.openminis.app.backup.remote.RcloneChunkedUpload.CancelledException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:868` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt:963` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt:129` — `AppLogger.error(TAG, "[Rclone] connect failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt:125` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt:158` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt:181` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/ui/settings/backup/RcloneDestinationsViewModel.kt:217` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/util/EncryptedPrefsFactory.kt:41` — `.onFailure { Log.w(TAG, "first create($fileName) failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/util/EncryptedPrefsFactory.kt:51` — `Log.e(TAG, "rebuild($fileName) after wipe failed: ${it.message}", it)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/util/EncryptedPrefsFactory.kt:54` — `Log.w(TAG, "falling back to plain SharedPreferences for $fileName — credentials lost")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/util/EncryptedPrefsFactory.kt:78` — `}.onFailure { Log.w(TAG, "wipe prefs files failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/util/EncryptedPrefsFactory.kt:85` — `}.onFailure { Log.w(TAG, "wipe master-key alias failed: ${it.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/util/StrictJsonValues.kt:34` — `} catch (_: ArithmeticException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/util/StrictJsonValues.kt:36` — `} catch (_: NumberFormatException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/com/openminis/app/webapp/AddToHomeSheet.kt:193` — `selectedIcon = IconChoice.Webpage(webpageIconPath!!)`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:162` — `AppLogger.warning(logTag, "WebApp source missing for shortcut ${shortcut.id}: ${shortcut.htmlPath}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:436` — `AppLogger.warning(logTag, "No browser app for WebApp preview: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:458` — `AppLogger.warning(logTag, "Share chooser failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:479` — `AppLogger.warning(logTag, "FileProvider staging failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:524` — `AppLogger.info(logTag, "Blocked external navigation: $url")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:435` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:457` — `} catch (e: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/com/openminis/app/webapp/WebAppActivity.kt:478` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:81` — `.onFailure { AppLogger.warning(TAG, "owner not written for $sessionId: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:109` — `runCatching { reconcile(ctx, account) }.onFailure { AppLogger.warning(TAG, "reconcile before leaving: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:133` — `}.onFailure { AppLogger.warning(TAG, "routines not put aside: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:135` — `AppLogger.info(TAG, "account left: ${if (keep) "kept aside" else "removed"}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:182` — `}.onFailure { AppLogger.warning(TAG, "preferences not restored: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:189` — `}.onFailure { AppLogger.warning(TAG, "routines not restored: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:219` — `}.onFailure { AppLogger.warning(TAG, "chat $id not removed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/account/AccountData.kt:222` — `AppLogger.info(TAG, "removed ${ids.size} chat(s) of the account that left")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarExport.kt:84` — `.onFailure { AppLogger.warning(TAG, "${item.name}: ${it.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarExport.kt:106` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarMotion.kt:105` — `AppLogger.warning(TAG, "clip $mood failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStore.kt:133` — `.onFailure { AppLogger.warning(TAG, "cannot decode ${file.name}: ${it.message}") }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStudio.kt:222` — `check(pending!!.renameTo(ready.file)) { "could not save candidate $i" }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStudio.kt:225` — `AppLogger.warning(TAG, "candidate $i failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStudio.kt:263` — `.onFailure { AppLogger.warning(TAG, "mood $mood failed: ${it.message}"); failed += mood }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStudio.kt:92` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/AvatarStudio.kt:94` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:347` — `AppLogger.warning(TAG, "DashScope $what HTTP ${resp.code}: ${text.take(300)}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:271` — `} catch (e: ImageGenException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:273` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:275` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:294` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/ImageGen.kt:296` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt:182` — `}.onFailure { AppLogger.info(TAG, "metadata: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt:195` — `}.onFailure { AppLogger.info(TAG, "tracks: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt:251` — `}.onFailure { AppLogger.info(TAG, "first frame: ${it.message}") }.getOrNull()`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt:254` — `AppLogger.warning(TAG, "import: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/avatar/OwnClip.kt:253` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/AndroidRestoreRecovery.kt:37` — `} catch (error: Exception) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt:10` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt:45` — `val record = runBlocking { BackupRun.run(context) }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt:37` — `AppLogger.warning(TAG, "handle failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupOffloadHandler.kt:36` — `} catch (e: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt:135` — `AppLogger.error(TAG, "[Backup] run failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt:165` — `AppLogger.error(TAG, "[Backup] delivery to ${remote.name} failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt:134` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/BackupRun.kt:164` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/ExportResume.kt:42` — `return pending()!!.also { it.staging.mkdirs() }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/backup/RestoreRecovery.kt:72` — `check(current!!.startsWith(base) && current != base) { "Recovery target escaped its storage boundary" }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/chat/ContextTrimStore.kt:46` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/chat/ContextTrimStore.kt:48` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/chat/ContextTrimStore.kt:55` — `} catch (_: SecurityException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/chat/ContextTrimming.kt:100` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/chat/ContextTrimming.kt:102` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ClientEvents.kt:149` — `AppLogger.info(TAG, "a batch of ${batch.length()} events was not sent: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ClientEvents.kt:147` — `} catch (t: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/Guidance.kt:117` — `(0 until (arr?.length() ?: 0)).map { arr!!.optString(it) }.filter { it.isNotBlank() }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/Guidance.kt:166` — `.map { v -> SignIn(v, v.signIn!!, v.capabilitiesFor(v.signIn), planName(v.signIn!!, v, chinese)) },`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:575` — `account(context)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:957` — `return account(context)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1143` — `val mods = (0 until (out?.length() ?: 0)).map { out!!.optString(it) }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1217` — `return (0 until (mods?.length() ?: 0)).any { mods!!.optString(it) == "image" }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1387` — `return (0 until (out?.length() ?: 0)).any { out!!.optString(it) == "video" }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1408` — `kinds = (0 until (kinds?.length() ?: 0)).map { kinds!!.optString(it) },`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:621` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:632` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:643` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:653` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:665` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:676` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:685` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:700` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:714` — `val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:980` — `} catch (e: CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1447` — `} catch (e: CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1449` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/NanoMuseCloud.kt:1462` — `} catch (e: IOException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:208` — `AppLogger.info(TAG, "an own-key turn was not sent: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:252` — `AppLogger.info(TAG, "a turn of ${messages.size} messages is past the relay's size and was not sent")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:112` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:115` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:134` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:137` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/OwnTurns.kt:206` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:119` — `AppLogger.info(TAG, "pull: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:138` — `if (!still(context, account)) { AppLogger.info(TAG, "pull: the account changed meanwhile, nothing worn"); return }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:176` — `if (!still(context, account)) { AppLogger.info(TAG, "pull: the account changed meanwhile, the face not worn"); return }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:196` — `AppLogger.info(TAG, "wearing rev $rev from the account ($avatar)")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:238` — `AppLogger.warning(TAG, "push: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:305` — `if (!still(context, account)) { AppLogger.info(TAG, "push: the account changed meanwhile, nothing recorded"); return }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:318` — `AppLogger.info(TAG, "shared with the account as rev ${out.optInt("rev")}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:349` — `val got = try { NanoMuseCloud.getBlob(context, sha) } catch (e: Exception) { AppLogger.warning(TAG, "clip $key: ${e.message}"); continue } ?: continue`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:353` — `if (sha256(bytes) != sha) { AppLogger.warning(TAG, "clip $key: the file does not match its hash"); continue }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:362` — `AppLogger.info(TAG, "$taken clip(s) of the face taken from the account")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:388` — `AppLogger.info(TAG, "the $key clip shared with the account")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:390` — `AppLogger.warning(TAG, "clip $key not shared: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:118` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:237` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:349` — `val got = try { NanoMuseCloud.getBlob(context, sha) } catch (e: Exception) { AppLogger.warning(TAG, "clip $key: ${e.message}"); continue } ?: continue`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProfileSync.kt:389` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/Provenance.kt:135` — `} catch (_: IllegalStateException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/cloud/ProviderCatalogue.kt:163` — `(0 until (arr?.length() ?: 0)).map { arr!!.optString(it) }.filter { it.isNotBlank() }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/community/Nudges.kt:209` — `AppLogger.info(TAG, "GET /v1/nudges → HTTP ${r.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/community/Nudges.kt:215` — `AppLogger.info(TAG, "GET /v1/nudges failed: ${e.javaClass.simpleName}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/community/Nudges.kt:214` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/community/UpdateCheck.kt:131` — `AppLogger.info(TAG, "GET $url → HTTP ${r.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/community/UpdateCheck.kt:136` — `AppLogger.info(TAG, "GET $url failed: ${e.javaClass.simpleName}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/community/UpdateCheck.kt:135` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:88` — `refreshScope.launch { runCatching { refreshStale(app) }.onFailure { AppLogger.warning(TAG, "refresh pass failed: ${it.message}") } }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:109` — `AppLogger.warning(TAG, "probe '${connector.id}' failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:182` — `AppLogger.info(TAG, "refreshed '${server.id}'")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:186` — `AppLogger.warning(TAG, "token refresh failed: $code")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:108` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/Connectors.kt:184` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/McpAuthDiscovery.kt:155` — `AppLogger.info(TAG, "registered at $endpoint (secret=${reg.has("client_secret")})")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/McpOAuthTokens.kt:26` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/McpOAuthTokens.kt:31` — `val json = try { JSONObject(body) } catch (_: Exception) { null }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/connectors/SharedConnectors.kt:137` — `AppLogger.info(TAG, "this phone's connections changed")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/ChatCheckIns.kt:303` — `if (e !is Withdrawn) AppLogger.warning("ChatCheckIns", "check deferred: ${e.javaClass.simpleName}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/ChatCheckIns.kt:290` — `try { manager.notify(CODE, notice) } catch (_: SecurityException) { /* Chat delivery is independent of OS notifications. */ }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/ChatCheckIns.kt:302` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:145` — `if (sessionId != null && withContext(Dispatchers.IO) { app.chatRepository.getSession(sessionId!!) } == null) sessionId = null`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:89` — `scope.launch { runCatching { ensureRoutine(context) }.onFailure { AppLogger.warning(TAG, "ensure failed: ${it.message}") } }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:115` — `scope.launch { runCatching { ensureRoutine(context) }.onFailure { AppLogger.warning(TAG, "ensure failed: ${it.message}") } }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:166` — `AppLogger.info(TAG, "feed routine created: task=${task.id} session=$sessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:193` — `AppLogger.warning(TAG, "no model configured; cannot write the feed")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:231` — `if (titleDropped > 0) AppLogger.warning(TAG, "feed run dropped $titleDropped draft(s) with a title already posted today")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:234` — `if (bodyDropped > 0) AppLogger.warning(TAG, "feed run dropped $bodyDropped draft(s) with a body already posted")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:247` — `AppLogger.warning(TAG, "feed run in $sessionId wrote 0 of ${drafts.size} post(s)")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:250` — `AppLogger.info(TAG, "feed run in $sessionId wrote ${result.written.size} post(s), ${result.droppedByLimit} omitted by daily limit")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:321` — `AppLogger.warning(TAG, "POST_NOTIFICATIONS denied; the feed's notice was not shown")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedFlow.kt:320` — `} catch (_: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:57` — `}.onFailure { AppLogger.warning(TAG, "preferences not saved: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:65` — `.onFailure { AppLogger.warning(TAG, "like not saved: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:83` — `AppLogger.warning(TAG, "daily limit of $MAX_POSTS_PER_DAY posts reached; ${plan.droppedByLimit} draft(s) not written")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:95` — `.onFailure { AppLogger.warning(TAG, "post not written: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:100` — `AppLogger.info(TAG, "wrote ${written.size} post(s) for $day")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/FeedStore.kt:114` — `.onFailure { AppLogger.warning(TAG, "sandbox feed not refreshed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:45` — `AppLogger.warning("PublicWatches", "check deferred: ${error.javaClass.simpleName}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:75` — `catch (error: Exception) { AppLogger.warning("PublicWatches", "foreground check deferred: ${error.javaClass.simpleName}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:42` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:44` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:74` — `catch (cancelled: CancellationException) { throw cancelled }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:75` — `catch (error: Exception) { AppLogger.warning("PublicWatches", "foreground check deferred: ${error.javaClass.simpleName}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:113` — `} catch (cancelled: CancellationException) { throw cancelled }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchJob.kt:114` — `catch (_: Exception) { JSONObject().put("failed", true) }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/feed/PublicWatchStore.kt:99` — `}.onFailure { com.openminis.app.logging.AppLogger.warning("PublicWatches", "discovery deferred: ${it.javaClass.simpleName}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFlow.kt:121` — `AppLogger.warning(TAG, "goal block is not JSON: ${it.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFlow.kt:154` — `AppLogger.warning(TAG, "goal ${goal.id}: no provider, no session")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFlow.kt:180` — `AppLogger.info(TAG, "goal ${goal.id} '${goal.title}': session=$sessionId task=${task.id}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFlow.kt:182` — `AppLogger.warning(TAG, "goal setup failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFlow.kt:181` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalFollowUps.kt:159` — `try { manager.notify(NOTIFICATION, notice) } catch (_: SecurityException) { /* System permission was revoked. */ }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalStore.kt:77` — `}.onFailure { AppLogger.warning(TAG, "goals.json unreadable: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/goals/GoalStore.kt:91` — `}.onFailure { AppLogger.warning(TAG, "goals.json write failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/BrowserGuard.kt:108` — `AppLogger.info(TAG, "allowing user-provided login credential in local unattended turn on ${t.host}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/BrowserGuard.kt:111` — `AppLogger.info(TAG, "refused typing into a secret field on ${t.host}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:84` — `AppLogger.info(TAG, "session grant ${key(riskClass, target)} for $sessionId")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:94` — `AppLogger.info(TAG, "always grant $k")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:132` — `AppLogger.warning(TAG, "grants.json unreadable: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:152` — `AppLogger.warning(TAG, "grants.json not saved: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:131` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/Grants.kt:151` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/RiskApprovalNotifier.kt:75` — `AppLogger.info(TAG, "notify denied (POST_NOTIFICATIONS not granted)")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/RiskApprovalNotifier.kt:74` — `} catch (_: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/RiskGate.kt:183` — `AppLogger.info(TAG, "request $id → $decision")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/RiskGate.kt:185` — `AppLogger.info(TAG, "request $id withdrawn (caller cancelled)")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/RiskGate.kt:274` — `AppLogger.info(TAG, "covered by a grant: ${Grants.key(assessment.riskClass, assessment.target)}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/guard/SafetyLevels.kt:92` — `} catch (_: PackageManager.NameNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:192` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:281` — `} catch (_: InterruptedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:290` — `} catch (_: java.util.concurrent.TimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:292` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:362` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:383` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:399` — `} catch (failure: ExecutionException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:401` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:523` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/BackgroundHandsDisplay.kt:538` — `} catch (failure: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:32` — `AppLogger.warning(TAG, "query failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:85` — `AppLogger.warning(TAG, "open ${app.packageName} failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:31` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:84` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:97` — `} catch (_: PackageManager.NameNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsApps.kt:99` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:463` — `AppLogger.warning(TAG, "pass-through: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:507` — `AppLogger.warning(TAG, "dodge: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:531` — `AppLogger.warning(TAG, "restore dodge: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:542` — `if (Looper.myLooper() == Looper.getMainLooper()) runCatching(block).onFailure { AppLogger.warning(TAG, "capsule: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:543` — `else main.post { runCatching(block).onFailure { AppLogger.warning(TAG, "capsule: ${it.message}") } }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:862` — `AppLogger.warning(TAG, "addView failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:1308` — `AppLogger.warning(TAG, "bring to front failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:462` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:506` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:530` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:861` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsCapsule.kt:1307` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsChatTool.kt:36` — `} catch (_: JSONException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsChatTool.kt:56` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsChatTool.kt:58` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayBridgeMain.kt:93` — `android.util.Log.w("HandsDisplay", "Local activation ended at $stage ($line): " + reason.javaClass.simpleName)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayBridgeMain.kt:89` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayHost.kt:39` — `return try { block() } catch (failure: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayHost.kt:65` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayHost.kt:99` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayInput.kt:50` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayInput.kt:64` — `} catch (failure: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayInput.kt:121` — `} catch (failure: InvocationTargetException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayInput.kt:128` — `} catch (_: ReflectiveOperationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayInput.kt:130` — `} catch (_: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayUserService.kt:117` — `android.util.Log.i("HandsDisplay", "Unsupported task layout: sameDisplay=$sameDisplay, sameUser=$sameUser, singleLeaf=" +`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayUserService.kt:135` — `android.util.Log.i("HandsDisplay", "Task handoff unavailable: " + (failure.cause ?: failure).javaClass.simpleName)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayUserService.kt:91` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsDisplayUserService.kt:134` — `} catch (failure: ReflectiveOperationException) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsModelCall.kt:37` — `* Unlike \`runBlocking { withTimeout(...) { ... } }\`, which stays parked until every child`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsModelCall.kt:70` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsModelCall.kt:98` — `} catch (ie: InterruptedException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOffloadHandler.kt:151` — `AppLogger.info(TAG, "run: ${opts.task.take(80)} app=${opts.appHint} maxSteps=${opts.maxSteps}")`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:55` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:647` — `HandsWireless.hasIdentity(context) && runBlocking(runModelJob) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:2008` — `val outcome = runBlocking(approvalContext) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:2052` — `val outcome = runBlocking(approvalContext) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1193` — `AppLogger.warning(TAG, "screen model rate limited: ${model.label}; retryAfterS=${rateLimit.retryAfterS}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1224` — `AppLogger.warning(TAG, "model call failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1825` — `AppLogger.warning(TAG, "Background input stopped: ${failure.reason.name}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1833` — `AppLogger.warning(TAG, "run failed: ${t.javaClass.simpleName} ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1846` — `if (::display.isInitialized) runCatching { display.close() }.onFailure { AppLogger.warning(TAG, "closing background display: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:2318` — `AppLogger.warning(TAG, "screenshot failed (${shot.errorCode}): ${shot.errorMessage}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:358` — `} catch (_: InterruptedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:650` — `} catch (cancelled: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1167` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsOperator.kt:1832` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsSettingsTarget.kt:40` — `} catch (_: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsSettingsTarget.kt:43` — `} catch (_: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:66` — `runCatching { ensure() }.onFailure { AppLogger.warning(TAG, "stage: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:74` — `AppLogger.warning(TAG, "stage: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:146` — `if (Looper.myLooper() == Looper.getMainLooper()) runCatching(block).onFailure { AppLogger.warning(TAG, "stage: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:147` — `else main.post { runCatching(block).onFailure { AppLogger.warning(TAG, "stage: ${it.message}") } }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:179` — `AppLogger.warning(TAG, "addView failed: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:73` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/HandsStage.kt:178` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/ScreenWords.kt:31` — `} catch (_: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:360` — `Log.i(TAG, "transient recognition event ${error?.name}; re-arming quietly")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:399` — `Log.w(TAG, "turn failed", failure)`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:699` — `Log.i(TAG, "timing route=hands epoch=$epoch hands_total_ms=$handsTotalMs interrupt=${info.interrupt}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:703` — `Log.i(TAG, "ignoring stale hands result for epoch $epoch")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:737` — `Log.w(TAG, "screen task failed: ${failure.message}", failure)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:123` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:395` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:397` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:734` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:736` — `} catch (failure: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/SkydiveVoice.kt:761` — `} catch (_: Throwable) { }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:116` — `} catch (_: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:123` — `val ok = try { ch.finishConnect() } catch (_: IOException) { false }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:163` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:165` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:225` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:227` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:236` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbConnectPort.kt:238` — `} catch (e: AdbConnectionException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbMessage.kt:55` — `} catch (e: EOFException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:52` — `} catch (e: SSLException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:54` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:70` — `} catch (e: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:84` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:90` — `} catch (e: AEADBadTagException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbPairing.kt:123` — `} catch (e: EOFException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbTls.kt:43` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/AdbTls.kt:60` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/DeveloperSettings.kt:122` — `} catch (_: ActivityNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/DeveloperSettings.kt:124` — `} catch (_: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:121` — `Log.i(TAG, if (port != null) "found pairing window on port $port" else "no pairing window found")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:177` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:179` — `} catch (e: AdbPairingException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:191` — `} catch (retryCancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:193` — `} catch (retryErr: AdbPairingException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:195` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:204` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:245` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:247` — `} catch (e: AdbConnectionException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:250` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:272` — `} catch (_: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:308` — `} catch (cause: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:326` — `} catch (cancelled: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/HandsWireless.kt:328` — `} catch (_: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/PairingCodeReader.kt:38` — `Log.w(TAG, "no system settings app found; skipping automatic code reading")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/PairingCodeReader.kt:45` — `Log.i(TAG, "accessibility service not running; pairing code goes through notification")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/PairingCodeReader.kt:48` — `Log.i(TAG, "watching system settings pairing window for $settings")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/PairingCodeReader.kt:63` — `Log.i(TAG, "saw $summary")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/PairingCodeReader.kt:69` — `Log.i(TAG, "read pairing code from system dialog; starting automatic pairing")`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/Spake2.kt:58` — `val peerMask = (if (role == Role.ALICE) N else M).times(passwordScalar!!)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/Spake2.kt:59` — `val shared = (qStar - peerMask).times(privateKey!!).encode()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/Spake2.kt:74` — `put(passwordHash!!)`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:28` — `} catch (e: SSLException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:30` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:49` — `} catch (e: AdbConnectionException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:51` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:98` — `} catch (e: AdbConnectionException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:100` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:109` — `} catch (e: SSLException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:115` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hands/pairing/WirelessDisplayStream.kt:123` — `} catch (cause: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/ComputerCards.kt:59` — `AppLogger.info(TAG, "$computerName asks about a step of “${request.elementText}”")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/ComputerCards.kt:70` — `.onFailure { AppLogger.warning(TAG, "answer to $computerName not delivered: ${it.message}") }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/DeviceConversations.kt:77` — `} catch (error: HubException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/Hub.kt:116` — `AppLogger.info(TAG, "joining the hub at $url as ${deviceId(app)}")`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:37` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:118` — `val outcome = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:145` — `val r = runBlocking { ShellExecutor.execute(context, full, timeout = timeoutS * 1000L) }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:162` — `runBlocking { PRootKernel.boot(context.applicationContext) }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:304` — `runBlocking { createTaskSession(app, call.senderName) } ?: throw Refused("no_model", "The phone has no model configured")`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:307` — `if (runBlocking { app.chatRepository.dao.getSession(sessionId) } == null) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:313` — `val sessionId = runBlocking { sessionFor(app, conversation, call.senderName) }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:335` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:420` — `runBlocking { runCatching { HeadlessChatRunner.cancel(context, sessionId, call.args.optString("turn_id").takeIf { call.args.has("turn_id") }) }.getOrDefault(false) }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:76` — `AppLogger.info(TAG, "${call.senderName} → ${call.action}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:163` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:238` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubActions.kt:286` — `} catch (e: SecurityException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:90` — `AppLogger.info("HubClient", "$action for $senderName: ${frame.optString("type")} not sent, ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:203` — `AppLogger.warning(TAG, "a frame of ${text.length} characters is past the limit; closing")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:241` — `AppLogger.info(TAG, "hub socket failed: ${t.message}" + (status?.let { " (HTTP $it)" } ?: ""))`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:286` — `AppLogger.warning(TAG, "${call.action} from ${call.senderName} failed: ${t.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:297` — `if (frame.optString("type") == "error" && id.isBlank()) AppLogger.warning(TAG, "hub error: ${frame.optString("code")} ${frame.optString("message")}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:360` — `AppLogger.warning(TAG, "event handler: ${t.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:89` — `} catch (e: HubException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:285` — `} catch (t: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:332` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubClient.kt:359` — `} catch (t: Throwable) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubService.kt:48` — `AppLogger.warning(TAG, "startForeground: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubService.kt:112` — `AppLogger.warning(TAG, "could not start: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubService.kt:47` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/HubService.kt:110` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/PersistentTaskEndpoint.kt:43` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/PersistentTaskEndpoint.kt:67` — `} catch (_: FileNotFoundException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/hub/PersistentTaskEndpoint.kt:76` — `} catch (error: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ideas/Ideas.kt:92` — `}.onFailure { AppLogger.warning(TAG, "$name unreadable: ${it.message}") }.getOrDefault(emptyList())`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:13` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:63` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:91` — `runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:67` — `AppLogger.warning(TAG, "image failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:95` — `AppLogger.warning(TAG, "video failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:66` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/media/MediaOffloadHandler.kt:94` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/media/VideoGen.kt:128` — `AppLogger.warning(TAG, "probe $model: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/media/VideoGen.kt:294` — `AppLogger.warning(TAG, "create HTTP ${resp.code}: ${text.take(300)}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/media/VideoGen.kt:127` — `} catch (e: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/net/ModelBlip.kt:35` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/net/ModelBlip.kt:37` — `} catch (e: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/net/OkHttpAwait.kt:33` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/net/OwnProviderProxy.kt:237` — `} catch (e: IOException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/oauth/LoopbackCallback.kt:75` — `AppLogger.info(TAG, "pasted callback forwarded to port ${callback.port ?: target.port}: ${conn.responseCode}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/oauth/LoopbackCallback.kt:78` — `AppLogger.warning(TAG, "pasted callback not delivered: ${e.javaClass.simpleName}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/oauth/LoopbackCallback.kt:77` — `} catch (e: IOException) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/Computers.kt:152` — `AppLogger.info(TAG, "${c.name} unreachable: ${t.message}"); false`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/Computers.kt:72` — `} catch (e: HubException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/Computers.kt:112` — `val r = try { hub(c, "screen", timeoutMs = 60_000L) } catch (e: ReachException) { if (e.message?.contains("no_screen") == true || e.code == 400) return null else throw e }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/Computers.kt:151` — `} catch (t: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:16` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:216` — `val outcome = runBlocking {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:73` — `AppLogger.warning(TAG, "$sub on ${computer.name}: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:68` — `} catch (e: Computers.ReachException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:72` — `} catch (e: java.io.IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/reach/ReachOffloadHandler.kt:178` — `val exists = try { Computers.files(c, remote); true } catch (e: Computers.ReachException) { if (e.code == 404) false else throw e }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sandbox/AlpineShellFiles.kt:47` — `} catch (_: FileAlreadyExistsException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/skills/SkillDocuments.kt:65` — `} catch (_: Exception) { return null }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:449` — `AppLogger.info(TAG, "the relay refused the key; sync waits for the next sign-in")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:453` — `AppLogger.info(TAG, "sync is off for the account")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:456` — `else -> AppLogger.info(TAG, "relay: ${x.status} ${x.code}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:459` — `AppLogger.warning(TAG, "sync: ${x.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:470` — `if (r.applied > 0) AppLogger.info(TAG, "pulled ${r.applied} change(s) up to ${r.cursor}" + if (r.skipped > 0) " (${r.skipped} older left on the relay)" else "")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:445` — `} catch (x: SyncException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ConversationSync.kt:458` — `} catch (x: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:85` — `.onFailure { AppLogger.warning(TAG, "syncAll failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:98` — `.onFailure { AppLogger.warning(TAG, "push $docName failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:128` — `AppLogger.info(TAG, "relay does not expose /v1/me/docs yet; skipping")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:195` — `AppLogger.warning(TAG, "skipped $name sync: secret-like token detected")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:125` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/DocsSync.kt:189` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:23` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:236` — `runBlocking { r.awaitConfigLoaded() }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:259` — `runBlocking { r.awaitConfigLoaded() }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:293` — `runBlocking { r.awaitConfigLoaded() }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:438` — `runCatching { runBlocking { r.refreshModels(targetInstance) } }`
+- **runBlocking** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:451` — `runBlocking { r.awaitConfigLoaded() }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:136` — `.onFailure { AppLogger.warning(TAG, "syncAll failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:150` — `.onFailure { AppLogger.warning(TAG, "push $instanceId failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:170` — `.onFailure { AppLogger.warning(TAG, "delete $knownSyncId failed: ${it.message}") }`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:273` — `AppLogger.info(TAG, "relay does not expose /v1/me/providers yet; skipping")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:186` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:216` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:270` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:476` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/ProviderSync.kt:511` — `} catch (e: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteChatBridge.kt:79` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteChatBridge.kt:82` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteChatBridge.kt:93` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteDeviceTask.kt:35` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskChat.kt:40` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/RemoteTaskChat.kt:43` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncApi.kt:285` — `} catch (e: IOException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEngine.kt:251` — `rehome(local, mainClash.cidMain!!, "", "")`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/sync/SyncEngine.kt:378` — `store.putConversation(store.conversation(mainId)!!.copy(pushedTitle = c.title))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/avatar/AgentAvatar.kt:259` — `bitmap = remember(emoji) { io.github.nanomuse.avatar.EmojiPortrait.bitmap(emoji!!).asImageBitmap() },`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudAccountScreen.kt:145` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudAccountScreen.kt:587` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudAccountScreen.kt:737` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudAccountScreen.kt:779` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudAccountScreen.kt:865` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:140` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:142` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:157` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:159` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:174` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:176` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/CloudSignInScreen.kt:479` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/DataControlsScreen.kt:146` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/DeviceConversationPanel.kt:68` — `try { work() } catch (cancelled: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/DeviceConversationPanel.kt:70` — `} catch (_: Exception) { error = true }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/DeviceConversationPanel.kt:108` — `} catch (cancelled: kotlinx.coroutines.CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/DeviceConversationPanel.kt:110` — `} catch (_: Exception) { error = true }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/SyncProvidersCard.kt:65` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/cloud/SyncProvidersCard.kt:162` — `} catch (e: Exception) {`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:130` — `AppLogger.info("CodingScreen", "list failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:474` — `AppLogger.info("CodingScreen", "transcript failed: ${e.message}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:506` — `AppLogger.info("CodingScreen", "send failed: ${e.message}")`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:129` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:473` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/coding/CodingScreen.kt:505` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/feed/FeedTab.kt:139` — `} catch (e: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/feed/FeedTab.kt:141` — `} catch (_: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/feed/PublicWatchSettings.kt:93` — `val watch = watches!!.getJSONObject(i)`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsPairingCoordinator.kt:68` — `Log.i(TAG, "starting wireless pairing with ${if (port != null) "port $port" else "discovered port"}")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsPairingCoordinator.kt:84` — `Log.i(TAG, "pairing watch already active; deadline extended")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsPairingCoordinator.kt:87` — `Log.i(`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsPairingCoordinator.kt:123` — `Log.i(TAG, "stopped watching after ${WINDOW_MS / 60_000} min without pairing")`
+- **Log calls** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsPairingNotice.kt:251` — `.onFailure { Log.w(TAG, "pairing notification not posted", it) }`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt:352` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/hands/HandsScreen.kt:374` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/HomeBus.kt:65` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/HomeBus.kt:88` — `} catch (_: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/HomeBus.kt:109` — `} catch (_: IllegalArgumentException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt:238` — `FirstRunSetup.needed(signedIn == true, hasProviders, sessions!!.isNotEmpty(), setupDone) -> HomePhase.SETUP`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt:322` — `?.let { it.first!! to it.second!! }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/models/SlotPickerScreen.kt:638` — `text = if (hasDistinctName) option.displayName!! else option.modelId,`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt:336` — `} catch (e: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt:693` — `} catch (_: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt:703` — `} catch (_: Throwable) {`
+- **TODO/FIXME/HACK** — `android/src/ios/Agent/BrowserUse/BrowserUseManager.swift:1354` — `// TODO [set-cookies-samesite]: wire through once a write path exists.`
+- **Log calls** — `android/src/ios/Agent/MessageList/CollectionViewMessageListV3.swift:3109` — `// \`AppLogger.debug\` is \`#if DEBUG\` internally AND takes an`
+- **TODO/FIXME/HACK** — `android/src/ios/Debug/SessionDataSimulator.swift:344` — `3. Image blocks are not yet lazy-loaded (TODO)`
+- **Forced non-null (`!!`)** — `android/src/ios/MinisTests/BackupCryptoTests.swift:240` — `XCTAssertFalse(BackupCrypto.verifierMatches("!!!not base64!!!", keys: keys))`
+- **Log calls** — `android/src/ios/MinisTests/TestSupport_AppLogger.swift:3` — `// Test-target-only stand-in for the app's AppLogger (Shared/AppLogger.swift).`
+- **TODO/FIXME/HACK** — `android/src/ios/Providers/OpenAI/OpenAIAgentProvider.swift:870` — `/// TODO: if a specific non-\`forceResponsesAPI\` gateway is later confirmed to`
+- **TODO/FIXME/HACK** — `android/src/ios/WebApp/WebAppHtmlMetadata.swift:161` — `// presets". TODO if user demand surfaces.`
+- **Forced non-null (`!!`)** — `harness/dsh-nanomuse/cordis.patch.yml:71` — `disabled: !!js process.platform !== 'win32'`
+- **Forced non-null (`!!`)** — `harness/dsh-nanomuse/cordis.patch.yml:83` — `baseURL: !!js process.env.NANOMUSE_CLOUD_URL || 'https://cloud.nanomuse.cn'`
+- **Forced non-null (`!!`)** — `harness/dsh-nanomuse/presets/nanomuse.patch.yml:38` — `disabled: !!js process.platform === 'win32'`
+- **Forced non-null (`!!`)** — `harness/dsh-nanomuse/presets/nanomuse.patch.yml:41` — `disabled: !!js process.platform !== 'win32'`
+- **Forced non-null (`!!`)** — `tests/test_web_fetch_encoding.py:178` — `"invalid", [b"not a gzip stream", gzip.compress(JSON_BODY, mtime=0)[:-8] + b"badcrc!!"]`
+
+**عدد المطابقات في هذا القسم:** 3055
+
+## الاختبارات
+
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:8` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:28` — `fun setUp() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:48` — `fun executeSetsMountedSessionId() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:60` — `fun executeSwitchesSessionMounts() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:75` — `fun executeSameSessionDoesNotRemount() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:92` — `fun executeCreatesSessionBindMounts() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:115` — `fun executeCreatesHostDirectories() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:135` — `fun sessionBindMountsPointToCorrectHostDirs() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:157` — `fun executeReturnsCorrectOutput() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:166` — `fun executeAppendsExitCodeOnFailure() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:175` — `fun executeDoesNotAppendExitCodeOnSuccess() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:184` — `fun executeDoesNotAppendExitCodeOnTimeout() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:193` — `fun executeWithLineCallback() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:211` — `fun executeSerializesConcurrentCalls() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:241` — `fun sessionDidTerminateClearsMountsForMatchingSession() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:257` — `fun sessionDidTerminateIgnoresMismatchedSession() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:288` — `fun differentSessionsHaveIsolatedWorkspaces() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:320` — `fun globalDirsAreSharedAcrossSessions() = runBlocking {`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:351` — `println("SKIP: PRoot not booted (assets not available)")`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:344` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ExecutionCoordinatorInstrumentedTest.kt:361` — `} catch (_: Exception) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:187` — `assertEquals("/host/workspace", result!!.path)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:196` — `assertEquals("/host/workspace/file.txt", result!!.path)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:206` — `assertEquals("/host/workspace/deep/file.txt", result!!.path)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:237` — `assertTrue("Should resolve inside rootfs", result!!.path.contains("alpine-rootfs"))`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:47` — `fun bootSetsIsBootedTrue() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:50` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:58` — `fun bootIsIdempotent() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:61` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:103` — `fun buildProotCommandIncludesBasicFlags() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:106` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:141` — `fun buildProotCommandIncludesBindMounts() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:144` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:158` — `fun buildProotCommandWithMultipleBindMounts() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:161` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:227` — `fun resolveHostPathFallsBackToRootfs() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:230` — `return@runBlocking`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:49` — `println("SKIP: assets not available for boot")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:60` — `println("SKIP: assets not available for boot")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:105` — `println("SKIP: assets not available for boot")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:143` — `println("SKIP: assets not available for boot")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:160` — `println("SKIP: assets not available for boot")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:229` — `println("SKIP: assets not available for boot")`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:271` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/PRootKernelInstrumentedTest.kt:281` — `} catch (_: Exception) { }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:79` — `fun installIfNeededExtractsRootfsFromAssets() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:84` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:113` — `fun installIfNeededIsIdempotent() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:116` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:132` — `fun installIfNeededCleansPartialInstall() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:135` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:151` — `fun installProotIfNeededExtractsBinary() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:154` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:165` — `fun installProotIfNeededIsIdempotent() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:168` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:215` — `fun resetDeletesAndReinstalls() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:218` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:234` — `fun resetKeepsUserDataWhenRequested() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:237` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:258` — `fun extractTarHandlesSyntheticTarGz() = runBlocking {`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:83` — `println("SKIP: alpine-minirootfs.tar.gz not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:115` — `println("SKIP: alpine-minirootfs.tar.gz not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:134` — `println("SKIP: alpine-minirootfs.tar.gz not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:153` — `println("SKIP: proot-aarch64 not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:167` — `println("SKIP: proot-aarch64 not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:217` — `println("SKIP: alpine-minirootfs.tar.gz not in assets")`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:236` — `println("SKIP: alpine-minirootfs.tar.gz not in assets")`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:329` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/RootfsManagerInstrumentedTest.kt:339` — `} catch (_: Exception) { }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:26` — `fun setUp() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:44` — `fun executeEchoCommand() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:54` — `fun executeMultilineOutput() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:67` — `fun executeCommandWithExitCode() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:75` — `fun executeCommandWithStderr() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:87` — `fun executeWithPerCallEnvironment() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:101` — `fun executeWithCustomKernelEnvironment() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:113` — `fun executeCanReadRootfs() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:122` — `fun executeCanListRoot() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:132` — `fun executeCanWriteAndReadFile() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:144` — `fun executeCanAccessMinisDirectories() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:156` — `fun executeLineCallbackReceivesLines() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:174` — `fun executeLineCallbackWorksWithEmptyOutput() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:191` — `fun executeTimesOutLongRunningCommand() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:206` — `fun executeShortCommandDoesNotTimeout() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:235` — `fun executePipeCommand() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:244` — `fun executeCommandSubstitution() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:253` — `fun executeForLoop() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:262` — `fun executeWhichSh() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:273` — `fun executeNonexistentCommand() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:281` — `fun executeSyntaxError() = runBlocking {`
+- **println** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:302` — `println("SKIP: PRoot not booted (assets not available)")`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:295` — `} catch (_: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/sandbox/ShellExecutorInstrumentedTest.kt:312` — `} catch (_: Exception) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/androidTest/java/com/openminis/app/speech/correction/CorrectionInstrumentedTest.kt:18` — `private fun db() = VoiceCorrectionDb.getInstance(ctx)!!`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/speech/correction/CorrectionInstrumentedTest.kt:118` — `val candidates = kotlinx.coroutines.runBlocking {`
+- **Log calls** — `android/src/android/app/src/androidTest/java/com/openminis/app/speech/correction/CorrectionInstrumentedTest.kt:121` — `android.util.Log.i("Ph5", "candidates=${candidates.map { it.term }}")`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/ui/DisplayBitmapLimitsInstrumentedTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/com/openminis/app/ui/DisplayBitmapLimitsInstrumentedTest.kt:77` — `private fun decode(file: File, capped: Boolean): Bitmap = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/androidTest/java/com/openminis/app/ui/DisplayBitmapLimitsInstrumentedTest.kt:123` — `} catch (t: Throwable) {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:21` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:64` — `runBlocking { job.get().join() }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:87` — `runBlocking { dao.insertSession(ChatSessionEntity(sid, modelId = "fixture", createdAt = 0, updatedAt = 0)) }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:90` — `runBlocking { dao.deleteSession(sid) }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:96` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:117` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:149` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:166` — `runBlocking { pending.get().join() }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:168` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:199` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:222` — `runBlocking { automationWait.await() }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:227` — `runBlocking { assertEquals(1, db.chatDao().messageCountForSession(sid)) }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:248` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:277` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:294` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/chat/SessionRestoreInstrumentedTest.kt:324` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/BackgroundHandsDisplayInstrumentedTest.kt:22` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/BackgroundHandsDisplayInstrumentedTest.kt:59` — `runBlocking { HandsWireless.reconnect(context) }`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/HandsReplayInstrumentedTest.kt:27` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/HandsReplayInstrumentedTest.kt:64` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/HandsReplayInstrumentedTest.kt:87` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/HandsReplayInstrumentedTest.kt:121` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/hands/HandsReplayInstrumentedTest.kt:154` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/models/CodexCatalogueStateTest.kt:8` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/models/CodexCatalogueStateTest.kt:16` — `@Test fun offlineRefreshKeepsOnlyMenusConfirmedForThisAccountAndProvider() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/chat/ToolStepBubbleTest.kt:29` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/chat/ToolStepBubbleTest.kt:75` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/hands/HandsPairingNoticeTest.kt:11` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/hands/HandsPairingNoticeTest.kt:45` — `fun enterCodeNoticeUsesOneLocalInlineReplyAction() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/hands/HandsPairingNoticeTest.kt:60` — `fun workingAndDoneReplaceThePairingPrompt() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/agent/SoulIconConfigEdgeTest.kt:131` — `"data:image/png;base64,!!!not-base64!!!",`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/auth/KimiDeviceFlowTest.kt:28` — `val auth = KimiDeviceFlow.parseDeviceAuthorization(json)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/auth/KimiDeviceFlowTest.kt:43` — `val auth = KimiDeviceFlow.parseDeviceAuthorization(json)!!`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupCryptoInteropTest.kt:91` — `} catch (e: BackupCrypto.ManifestTamperedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupCryptoInteropTest.kt:132` — `} catch (e: BackupCrypto.CorruptMemberException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupCryptoInteropTest.kt:167` — `} catch (e: BackupCrypto.UnsupportedKDFException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupFormatToleranceTest.kt:74` — `} catch (e: Exception) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupJsonlWriterTest.kt:64` — `val names = dir.list()!!.sorted()`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupPackageReaderTest.kt:41` — `} catch (e: BackupException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupPackageReaderTest.kt:115` — `} catch (e: BackupCrypto.WrongPassphraseException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupPackageReaderTest.kt:136` — `} catch (e: BackupException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupPackageReaderTest.kt:169` — `} catch (e: BackupCrypto.ManifestTamperedException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupPackageReaderTest.kt:190` — `} catch (e: BackupException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupRecordRoundTripTest.kt:68` — `assertEquals("SessionV2", env["t"]!!.jsonPrimitive.content)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupRecordRoundTripTest.kt:69` — `assertEquals("1", env["v"]!!.jsonPrimitive.content)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupRestoreFilesTest.kt:150` — `val leftovers = File(dest, "notes").list()!!.filter { it.startsWith(".restore-") }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupZipStoreByContentTest.kt:124` — `ZipEntry.DEFLATED, byName["data/messages.jsonl"]!!.method,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupZipStoreByContentTest.kt:128` — `ZipEntry.STORED, byName["blobs/ff/${"ff".repeat(32)}"]!!.method,`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupZipTest.kt:110` — `} catch (e: BackupZip.ZipException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/backup/BackupZipTest.kt:139` — `} catch (e: BackupZip.ZipException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/CrossPlatformSessionShapeTest.kt:39` — `BackupFormat.json.parseToJsonElement(line).jsonObject["d"]!!.jsonObject`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:40` — `assertTrue("smb user must be optional", key("smb", "user")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:41` — `assertTrue("smb pass must be optional", key("smb", "pass")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:47` — `assertTrue("$type user must be optional", key(type, "user")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:48` — `assertTrue("$type pass must be optional", key(type, "pass")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:58` — `assertFalse("sftp user stays required", key("sftp", "user")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:59` — `assertFalse("sftp pass stays required", key("sftp", "pass")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:60` — `assertFalse("s3 access key stays required", key("s3", "access_key_id")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/backup/RcloneBackendCatalogFieldsTest.kt:61` — `assertFalse("s3 secret stays required", key("s3", "secret_access_key")!!.isOptional)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:43` — `assertTrue("names the kind", r!!.contains("alert()"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:56` — `val r = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:68` — `val r = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:78` — `assertTrue(queue.drainReport()!!.contains("show 2 dialogs"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:85` — `assertTrue(queue.drainReport()!!.contains("once"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:97` — `val r = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:107` — `val r = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:116` — `assertTrue(queue.drainReport()!!.contains("(1 earlier dialog dropped"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:123` — `assertTrue(queue.drainReport()!!.contains("1 earlier dialog dropped"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:125` — `val second = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:133` — `val r = queue.drainReport()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/browser/InterceptedDialogQueueTest.kt:143` — `val r = queue.drainReport()!!`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/data/CompactBudgetTest.kt:68` — `} catch (_: TimeoutCancellationException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/data/repository/PreviewFlickerTest.kt:95` — `assertEquals(true, out!!.contains("Second"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:142` — `assertTrue(request.path!!.contains("/v1/messages"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:358` — `assertTrue(e.message!!.contains("invalid_request_error"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:359` — `assertTrue(e.message!!.contains("max_tokens too large"))`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:11` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:46` — `fun \`sendMessage parses response correctly\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:67` — `fun \`sendMessage parses multiple content blocks\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:86` — `fun \`sendMessage parses cache usage tokens\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:108` — `fun \`sendMessage returns null cache tokens when zero\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:132` — `fun \`sendMessage includes correct headers\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:146` — `fun \`sendMessage includes system prompt in body\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:160` — `fun \`sendMessage omits system when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:171` — `fun \`sendMessage includes temperature when set\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:182` — `fun \`sendMessage omits temperature when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:193` — `fun \`sendMessage uses correct model and max_tokens\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:205` — `fun \`sendMessage maps roles correctly\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:227` — `fun \`streamMessage parses SSE events\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:266` — `fun \`streamMessage ignores non-data lines\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:288` — `fun \`streamMessage treats EOF after message_delta without stop reason as retryable failure\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:310` — `fun \`streamMessage includes temperature in request\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:330` — `fun \`sendMessage throws InvalidApiKey on 401\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:337` — `fun \`sendMessage throws InvalidApiKey on 403\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:344` — `fun \`sendMessage throws RateLimited on 429\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:351` — `fun \`sendMessage parses error body for ProviderError\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:360` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:500` — `fun \`interleaved compat model echoes thinking block first on assistant turn\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:520` — `fun \`interleaved compat model injects empty thinking placeholder when reasoning missing\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:550` — `fun \`interleaved compat model echoes thinking on plain-text assistant turn\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:574` — `fun \`non-interleaved model does NOT echo thinking block\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:602` — `fun \`adaptive thinking request sets display summarized so summary text is returned\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/AnthropicProviderTest.kt:622` — `fun \`OAuth request omits redact-thinking beta so thinking text is not blanked\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:143` — `assertTrue(request.path!!.contains("key=test-key"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:144` — `assertTrue(request.path!!.contains("generateContent"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:347` — `assertTrue(request.path!!.contains("streamGenerateContent"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:348` — `assertTrue(request.path!!.contains("alt=sse"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:398` — `assertTrue(e.message!!.contains("500"))`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:9` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:43` — `fun \`sendMessage parses Gemini response\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:71` — `fun \`sendMessage maps STOP to end_turn\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:87` — `fun \`sendMessage maps MAX_TOKENS to max_tokens\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:103` — `fun \`sendMessage defaults to end_turn when no finishReason\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:118` — `fun \`sendMessage parses multiple text parts\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:137` — `fun \`sendMessage includes API key in URL\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:148` — `fun \`sendMessage maps roles correctly\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:169` — `fun \`sendMessage includes system instruction\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:182` — `fun \`sendMessage omits system instruction when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:193` — `fun \`sendMessage includes temperature in generationConfig\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:206` — `fun \`sendMessage omits temperature when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:224` — `fun \`sendMessage never sends empty text part for empty content\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:238` — `fun \`sendMessage keeps real content intact\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:253` — `fun \`streamMessage parses SSE chunks\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:282` — `fun \`streamMessage extracts finishReason from SSE\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:298` — `fun \`streamMessage maps MAX_TOKENS finishReason\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:314` — `fun \`streamMessage treats EOF without finishReason as retryable failure\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:335` — `fun \`streamMessage includes temperature in request\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:352` — `fun \`streamMessage parses usage metadata\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:371` — `fun \`sendMessage throws on 401\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:378` — `fun \`sendMessage throws on 403\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:385` — `fun \`sendMessage throws RateLimited on 429\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:392` — `fun \`sendMessage throws TransientError with message on 500\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:399` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/GeminiProviderTest.kt:406` — `fun \`400 retains nested Gemini diagnostic after first 200 characters\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/MistralReasoningFieldTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/MistralReasoningFieldTest.kt:84` — `runCatching { runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/ModelReleaseIndexTest.kt:50` — `val older = ModelReleaseIndex.parseReleaseDay("2026-02-24")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/ModelReleaseIndexTest.kt:51` — `val newer = ModelReleaseIndex.parseReleaseDay("2026-03-05")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:82` — `recorded.path!!.endsWith("/images/edits"),`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:70` — `fun \`editImage posts multipart to images-edits with image and prompt\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:103` — `fun \`editImage sends b64_json response_format by default\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:113` — `fun \`editImage sends extra images as image array parts, dropping none\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:141` — `fun \`editImage retries without response_format when provider rejects b64_json\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:160` — `fun \`editImage rejects an empty image list instead of posting\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:174` — `fun \`editImage surfaces HTTP errors rather than returning empty media\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIEditImageTest.kt:188` — `fun \`editImage does not hit the generations endpoint\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:153` — `assertFalse(retry!!.has("reasoning_effort"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:177` — `assertTrue(request.path!!.contains("/chat/completions"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:386` — `assertTrue(e.message!!.contains("400"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:387` — `assertTrue(e.message!!.contains("The model does not exist"))`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:74` — `fun \`sendMessage parses ChatCompletions response\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:95` — `fun \`sendMessage parses cached tokens from prompt_tokens_details\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:114` — `fun \`sendMessage returns null cacheReadInputTokens when zero\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:129` — `fun \`HTTP 400 for unsupported response_format retries once without only that field\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:160` — `fun \`sendMessage treats empty choices as a transient error\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:170` — `fun \`sendMessage includes Bearer auth header\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:181` — `fun \`sendMessage includes system prompt as system message\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:200` — `fun \`sendMessage omits system message when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:213` — `fun \`sendMessage includes temperature when set\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:224` — `fun \`sendMessage omits temperature when null\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:235` — `fun \`sendMessage uses max_completion_tokens for OpenAI\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:249` — `fun \`sendMessage streams on the wire and asks for usage\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:263` — `fun \`streamMessage parses SSE events with DONE\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:300` — `fun \`streamMessage includes stream_options with include_usage\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:319` — `fun \`streamMessage includes temperature in request\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:336` — `fun \`streamMessage parses cached tokens in usage\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:358` — `fun \`sendMessage throws InvalidApiKey on 401\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:365` — `fun \`sendMessage throws InvalidApiKey on 403\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:372` — `fun \`sendMessage throws RateLimited on 429\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:379` — `fun \`sendMessage parses error body for ProviderError\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:388` — `return@runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenAIProviderTest.kt:418` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenRouterCacheControlTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/OpenRouterCacheControlTest.kt:64` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesApiFinishedTest.kt:10` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesApiFinishedTest.kt:57` — `return runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesIncompletePartialTest.kt:9` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesIncompletePartialTest.kt:62` — `return runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesTopLevelImageTest.kt:100` — `val last = input!!.getJSONObject(input.length() - 1)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesTopLevelImageTest.kt:192` — `val input = body.optJSONArray("input")!!`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesTopLevelImageTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ResponsesTopLevelImageTest.kt:85` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/StreamDropNoFinishTest.kt:10` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/StreamDropNoFinishTest.kt:47` — `return runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/StreamDropNoFinishTest.kt:79` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingRulesRegressionTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingRulesRegressionTest.kt:106` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingRulesRegressionTest.kt:209` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingRulesRegressionTest.kt:250` — `runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingWireGoldenSnapshotTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/ThinkingWireGoldenSnapshotTest.kt:134` — `runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/provider/ToolResultImageSerializationTest.kt:132` — `assertEquals("call_abc123", toolMsg!!.optString("tool_call_id"))`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/VisionRequestCancellationTest.kt:11` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/VisionRequestCancellationTest.kt:37` — `@Test fun cancellingOneDecisionDisconnectsOnlyThatRequest() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/provider/VisionRequestCancellationTest.kt:67` — `val closed = try { incoming.exhausted() } catch (failure: SocketException) {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/XAIDynamicCatalogTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/provider/XAIDynamicCatalogTest.kt:56` — `runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/sandbox/BrowserCookiesSessionPathTest.kt:29` — `assertNotEquals(first!!.canonicalPath, second!!.canonicalPath)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/sandbox/BrowserCookiesSessionPathTest.kt:30` — `first.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/sandbox/BrowserCookiesSessionPathTest.kt:31` — `second.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/sandbox/SandboxPathContainmentTest.kt:18` — `assertTrue(SandboxPathContainment.isContained(root, child!!))`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/sandbox/TarExtractionTest.kt:361` — `} catch (_: Exception) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/speech/WavSegmentMergerTest.kt:35` — `val out = WavSegmentMerger.merge(listOf(wav(100, 1), wav(60, 2)))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/speech/WavSegmentMergerTest.kt:48` — `val out = WavSegmentMerger.merge(listOf(wav(100, 1), wav(60, 2)))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/speech/WavSegmentMergerTest.kt:65` — `val out = WavSegmentMerger.merge(listOf(headerOnly, real, ByteArray(0)))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/speech/WavSegmentMergerTest.kt:90` — `val merged = WavSegmentMerger.merge(listOf(a, b))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:102` — `assertTrue("got ${s.rejectedReason}", s.rejectedReason!!.startsWith("llm_error:"))`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:3` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:73` — `fun \`empty input is rejected without calling the model\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:82` — `fun \`unchanged output is not a failure\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:91` — `fun \`a wholesale rewrite is rejected as diff_too_large\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:100` — `fun \`a strategy exception preserves the original text\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:108` — `fun \`a targeted fix is accepted and summarised\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:119` — `fun \`unsupported locale yields no candidates\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/speech/correction/CorrectionEngineTest.kt:159` — `fun \`a failing source degrades to no candidates instead of failing the pass\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/AppendToInputTest.kt:48` — `val result = join(draft, "snippet")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/AppendToInputTest.kt:113` — `listOf("alpha", "beta", "gamma").forEach { draft = join(draft, it)!! }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/FallbackEntryIdentityTest.kt:81` — `val persisted = entries.find { it.id == servedBy.id }!!.id`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ModelSupervisorTest.kt:262` — `assertTrue(result!!.timedOut)`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ModelSupervisorTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ModelSupervisorTest.kt:23` — `@Test fun \`OFF does not construct provider or build context\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ModelSupervisorTest.kt:37` — `@Test fun \`missing supervisor provider applies safe fallback without building prompt\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ModelSupervisorTest.kt:244` — `@Test fun \`MockWebServer timeout cancels a real OpenAI request and leaves parent active\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:3` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:11` — `fun \`balanced multiline wrapper is unwrapped before RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:29` — `fun \`balanced wrapper without newlines is unwrapped\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:42` — `fun \`balanced CRLF wrapper preserves blank lines quoted content and surrounding whitespace\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:55` — `fun \`single opening prefix is unwrapped and passed to RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:71` — `fun \`opening prefix with a multiline command is unwrapped and passed to RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:88` — `fun \`stray closing tag is rejected with a precise reason before RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:100` — `fun \`mismatched hashes are rejected with a precise reason before RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:114` — `fun \`embedded and nested tags are rejected before RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:132` — `fun \`empty and malformed wrappers are rejected before RiskGate\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ShellCommandValueWrapperTest.kt:150` — `fun \`ordinary shell command is unchanged and passed to RiskGate\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:113` — `assertTrue("got: $err", err!!.contains("new_string"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:124` — `assertTrue("got: $err", err!!.contains("old_string"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:131` — `assertTrue("got: $err", err!!.contains("path"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:138` — `assertTrue("got: $err", err!!.contains("command"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:159` — `assertTrue("got: $err", err!!.contains("new_string"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:168` — `assertTrue("got: $err", err!!.contains("command"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:185` — `assertTrue("got: $err", err!!.contains("empty arguments"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:211` — `assertTrue("got: $err", err!!.contains("old_string"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:247` — `assertTrue("got: $error", error!!.contains("timeout"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:264` — `assertTrue("got: $error", error!!.contains("must be boolean"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:290` — `assertTrue("got: $error", error!!.contains("count"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:298` — `assertTrue("got: $err", err!!.contains("count"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:308` — `assertTrue("got: $err", err!!.contains("max_length"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/chat/ToolPreflightTest.kt:315` — `val reason = validate("integer_tool", """{"count":2.5}""")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/com/openminis/app/ui/sessions/GroupSuggestionParseTest.kt:111` — `assertEquals(FolderEntity.DESC_MAX_CHARS, create.description!!.length)`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/util/StrictJsonValuesTest.kt:32` — `} catch (expected: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/util/StrictJsonValuesTest.kt:46` — `} catch (expected: IllegalArgumentException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/com/openminis/app/util/StrictJsonValuesTest.kt:66` — `} catch (expected: IllegalArgumentException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:66` — `val first = AvatarStudio.candidateJob!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:74` — `AvatarStudio.candidateJob!!.join()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:93` — `AvatarStudio.candidateJob!!.join()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:106` — `AvatarStudio.candidateJob!!.join()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:144` — `val oldJob = AvatarStudio.candidateJob!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:189` — `withTimeout(5_000) { AvatarStudio.candidateJob!!.join() }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:238` — `val oldJob = AvatarStudio.candidateJob!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:248` — `withTimeout(5_000) { AvatarStudio.candidateJob!!.join() }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:255` — `AvatarStore.candidatesDir().list()!!.toSet())`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:21` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:54` — `@Test fun \`a cancelled run does not mark the tiles of its replacement failed\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:79` — `@Test fun \`a retry that finishes after a new set is asked for does not touch the new tiles\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:110` — `@Test fun \`an old failure cannot publish across a replacement during a slot update\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:114` — `@Test fun \`an old picture cannot publish across a replacement during a slot update\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:206` — `@Test fun \`a replacement does not wait for an old PNG and keeps its own files\`() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/AvatarStudioTest.kt:168` — `} catch (error: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/EmojiLookTest.kt:14` — `val look = EmojiLook.fromProfile(JSONObject().put("avatar", "emoji").put("emoji", " 👩🏽‍💻 ").put("color", "A1b2C3"))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/EmojiLookTest.kt:20` — `val look = EmojiLook.fromProfile(JSONObject().put("avatar", "emoji").put("color", "bad-colour"))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:98` — `assertEquals("/v1beta/models/gemini-2.5-flash-image:generateContent", request.requestUrl!!.encodedPath)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:99` — `assertEquals("test-key", request.requestUrl!!.queryParameter("key"))`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:19` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:80` — `@Test fun \`image request uses native Gemini URL and requests text plus image output\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:125` — `@Test fun \`native edit passes original image bytes and instruction to the provider\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:143` — `@Test fun \`native generation has no accidental edit input\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:150` — `@Test fun \`native image cancellation remains cancellation\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:161` — `@Test fun \`native provider failure is preserved for the caller\`() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:156` — `} catch (actual: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/ImageModelRequestsTest.kt:167` — `} catch (actual: IOException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/OwnClipTest.kt:91` — `assertFalse(dst.parentFile!!.exists())`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/OwnClipTest.kt:170` — `assertTrue(clip!!.key.startsWith(clip.file.path))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/OwnClipTest.kt:203` — `val first = OwnClip.current.value!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/avatar/OwnClipTest.kt:207` — `val now = OwnClip.current.value!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:25` — `val memory = File(root, "minis-global/memory/day.md").apply { parentFile!!.mkdirs(); writeText("original memory") }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:32` — `val pending = ExportResume(File(root, "backup-resume")).pending()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:61` — `File(root, "minis-global/memory/day.md").apply { parentFile!!.mkdirs(); writeText("encrypted original"); setLastModified(1) }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:103` — `File(root, "minis-global/memory/day.md").apply { parentFile!!.mkdirs(); writeText("snapshot"); setLastModified(1) }`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:8` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:17` — `@Test fun resumedExporterProducesAVerifiablePackageWithOriginalMemorySnapshot() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:53` — `@Test fun interruptedEncryptionResumesAsAnEncryptedVerifiableBackup() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:96` — `@Test fun cancellationKeepsCheckpointsAndDoesNotProduceAFinishedPackage() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:31` — `} catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:67` — `} catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:92` — `catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/BackupResumeIntegrationTest.kt:111` — `} catch (_: CancellationException) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:38` — `assertEquals("first", journal.pending()!!.signature)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:44` — `assertTrue(journal.pending()!!.encrypted)`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:37` — `catch (_: IllegalArgumentException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:43` — `catch (_: IllegalArgumentException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:54` — `catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/ExportResumeTest.kt:75` — `catch (_: IllegalStateException) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryIntegrationTest.kt:42` — `File(memory, "z.md/keep").apply { parentFile!!.mkdirs(); writeText("original directory") }`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryIntegrationTest.kt:9` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryIntegrationTest.kt:28` — `@Test fun importerRollsBackAFailedCategoryAndCanRetryTheSamePackage() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryTest.kt:58` — `} catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryTest.kt:65` — `catch (_: IllegalArgumentException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryTest.kt:73` — `catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/backup/RestoreRecoveryTest.kt:87` — `catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:62` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:80` — `} catch (error: CompactSummaryIdleTimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:104` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:144` — `} catch (error: Exception) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:157` — `} catch (error: CompactSummaryOutputException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:171` — `} catch (error: CompactSummaryOutputException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:186` — `} catch (error: CompactSummaryOutputException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/CompactSummaryTest.kt:196` — `} catch (error: CompactSummaryOutputException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextMaintenanceTest.kt:107` — `} catch (caught: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextRecoveryTest.kt:147` — `} catch (error: CompactSummaryIdleTimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextToolSequenceTest.kt:48` — `} catch (_: CancellationException) { }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:29` — `assertTrue(path!!.startsWith(ContextTrimStore.LINUX_BASE + "/"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:32` — `assertEquals(1, directory.listFiles()!!.size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:40` — `val path = store.write(original)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:47` — `assertEquals(1, directory.listFiles()!!.size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:55` — `val path = store.write(original)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:59` — `assertEquals(1, directory.listFiles()!!.size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:66` — `val first = store.write(spill("first evidence"))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:67` — `val second = store.write(spill("second evidence"))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:81` — `val path = store.write(original)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:87` — `assertEquals(1, directory.listFiles()!!.size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:97` — `val path = ContextTrimStore(directory).write(input)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimStoreTest.kt:101` — `assertEquals(1, directory.listFiles()!!.size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimmingTest.kt:200` — `val archived = JSONObject(archive!!).getJSONArray("messages")`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/ContextTrimmingTest.kt:128` — `} catch (_: CancellationException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/PromptDietTest.kt:33` — `val actions = before.parameters.getValue("action").enumValues!!`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/StreamCompletionTest.kt:15` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/StreamCompletionTest.kt:23` — `@Test fun \`partial text without terminal reason preserves deltas and raises retryable failure\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/StreamCompletionTest.kt:34` — `@Test fun \`normal stop and output length limits are completed turns\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/StreamCompletionTest.kt:42` — `@Test fun \`cancellation remains cancellation after partial output\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/chat/StreamCompletionTest.kt:58` — `@Test fun \`socket abort after text is an ordinary network error and the caller stays active\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ClaudeSignInTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ClaudeSignInTest.kt:54` — `@Test fun \`an OAuth send on a build without the identifier is refused with the sentence, not a crash\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ClientEventsTest.kt:49` — `)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ClientEventsTest.kt:69` — `val cloud = ClientEvents.event("turn.ended", mapOf("ended" to "aborted"), Provenance.TurnRef("req_1", own = false), "minis-c")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ClientEventsTest.kt:73` — `val own = ClientEvents.event("turn.ended", mapOf("ended" to "error"), Provenance.TurnRef("6f1a", own = true))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/CloudCapacityRefreshTest.kt:68` — `val result = refreshed!!.single()`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/CloudCapacityRefreshTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/CloudCapacityRefreshTest.kt:22` — `@Test fun \`hourly refresh changes capacities without erasing other model metadata\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/GuidanceTest.kt:44` — `val g = Guidance.parse(guidance)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/GuidanceTest.kt:68` — `)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ModelCapacityTest.kt:60` — `val budget = ContextBudget.forModel(model.contextWindow!!, model.maxOutputTokens!!)`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ModelCapacityTest.kt:10` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ModelCapacityTest.kt:39` — `@Test fun \`normal endpoint discovery reads capacities\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:82` — `@Test fun \`cancelling the code request hangs up on the relay at once\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:97` — `@Test fun \`cancelling while reading a successful relay body closes the call\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:101` — `@Test fun \`cancelling while reading a relay error body closes the call\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:133` — `@Test fun \`relay HTTP errors preserve their code and metadata\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:153` — `@Test fun \`auth code request does not follow redirect to another host\`() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:113` — `} catch (error: IOException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:144` — `} catch (error: NanoMuseCloud.CloudException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NanoMuseCloudCancelTest.kt:167` — `} catch (error: NanoMuseCloud.CloudException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NmStreamStatusTest.kt:24` — `val s = NmStreamStatus.latest.value!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/NmStreamStatusTest.kt:38` — `val s = NmStreamStatus.latest.value!!`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ProvenanceTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ProvenanceTest.kt:129` — `@Test fun \`the suspending headers read the coroutine the call goes out in\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ProviderCatalogueTest.kt:106` — `val openai = ProviderCatalogue.match(shipped, chatgpt)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ProviderCatalogueTest.kt:114` — `assertFalse("image" in ProviderCatalogue.match(shipped, inst(ProviderType.openAI, "https://api.deepseek.com/v1"))!!.capabilities)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/ProviderCatalogueTest.kt:115` — `assertEquals(setOf("chat", "vision", "image", "video"), ProviderCatalogue.match(shipped, inst(ProviderType.openAI, "https://dashscope.aliyuncs.com/compatible-mode/v1"))!!.capabilities)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:17` — `RelayRefusal.parse(status, """{"error":{"message":"$message","type":"nanomuse_cloud","code":"$code"$extra}}""")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:79` — `val r = RelayRefusal.parse(413, "<html><head><title>413 Request Entity Too Large</title></head></html>", fromRelay = true)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:84` — `assertEquals("Request too large", RelayRefusal.parse(413, "Request too large", fromRelay = true)!!.message)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:86` — `assertEquals(RelayRefusal.Kind.RELAY_DOWN, RelayRefusal.parse(502, "Bad Gateway", fromRelay = true)!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:93` — `assertEquals(RelayRefusal.Kind.TOO_LARGE, RelayRefusal.parse(413, """{"error":{"message":"too big","code":"too_large"}}""")!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:99` — `val fromRelay = RelayRefusal.parse(400, relayBody, fromRelay = true)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:106` — `assertEquals(RelayRefusal.Kind.CONTENT_REJECTED, RelayRefusal.parse(0, relayBody)!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:109` — `val own = RelayRefusal.parse(400, bailian)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:116` — `RelayRefusal.parse(400, """{"error":{"message":"<400> InternalError.Algo.DataInspectionFailed: Input data may contain inappropriate content.","type":"upstream","code":"upstream_400"}}""")!!.kind,`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/cloud/RelayRefusalTest.kt:144` — `assertEquals("a | b c", RelayRefusal.fromCanonical(RelayRefusal.canonical(odd))!!.message)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/AnnouncementFetchTest.kt:17` — `val request = server.takeRequest(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:46` — `val p = Nudges.Policy.parse("""{"star":{"enabled":false,"moments":{"tasks":[30,3,"x",3,0,-1,10]}}}""")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:60` — `)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:72` — `assertEquals(StarPrompt.REPO_URL, Nudges.Policy.parse("""{"star":{"url":"javascript:alert(1)"}}""")!!.url)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:73` — `assertEquals("https://example.org/star", Nudges.Policy.parse("""{"star":{"url":"https://example.org/star"}}""")!!.url)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:80` — `val p = Nudges.Policy.parse(contractDefault)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:92` — `val p = Nudges.Policy.parse("""{"star":{"text":"  Stars help.  ","text_zh":"\n点个 star。\t"}}""")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:97` — `val odd = Nudges.Policy.parse("""{"star":{"text":42,"text_zh":["x"]}}""")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:106` — `val p = Nudges.Policy.parse(JSONObject().put("star", JSONObject().put("text", ok).put("text_zh", tooLong)))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:111` — `assertEquals(astral, Nudges.Policy.parse(JSONObject().put("star", JSONObject().put("text", astral)))!!.text)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/community/NudgesPolicyTest.kt:114` — `assertEquals(ok, Nudges.Policy.parse(JSONObject().put("star", JSONObject().put("text", padded)))!!.text)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/connectors/McpOAuthTokensTest.kt:19` — `assertEquals("fixture-access", McpOAuthTokens.parse(response.code, response.body!!.string()).accessToken)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/ChatCommitmentsTest.kt:39` — `"Hello, does the museum have a step-free entrance for our visit?").toString(), pairs)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/ChatCommitmentsTest.kt:74` — `val saved = FeedPreparation.draft(result, FeedPreparation.revalidate(pair, local + choice))!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/ChatCommitmentsTest.kt:93` — `assertTrue(FeedPreparation.draft(answer.toString(), listOf(fresh))!!.source.any { it.contains(moved.text) })`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/ChatCommitmentsTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/ChatCommitmentsTest.kt:54` — `@Test fun writerReceivesNoConversationOrToolsAndRechecksBeforeShowingReply() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedOrderTest.kt:42` — `val readBack = dir.listFiles()!!.mapNotNull(FeedPost::parse).sortedWith(FeedStore.DAY_ORDER)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:36` — `val draft = FeedPreparation.draft(reply().toString(), offered)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:46` — `val saved = FeedPost.parse(file)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:51` — `assertEquals(listOf("original", "second"), FeedPost.parse(file)!!.source)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:52` — `assertTrue(FeedPost.parse(file)!!.visibleWith(setOf(source)))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:97` — `val prepared = FeedPreparation.draft(ready.toString(), offered)!!`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/feed/FeedPreparationTest.kt:55` — `@Test fun providerReceivesOnlyEvidenceWithNoToolsAndNoRequestForAnEmptyDay() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/RiskGateEventsTest.kt:94` — `val req = RiskGate.pending.value!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/RiskGateEventsTest.kt:166` — `RiskGate.decide(RiskGate.pending.value!!.id, RiskDecision.DENY)`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/SessionProtectionReviewTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/SessionProtectionReviewTest.kt:45` — `@Test fun lockedExportCannotReadMessagesOrCreateAnArchive(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/SessionProtectionReviewTest.kt:52` — `@Test fun lockedDuplicationCannotReadSourceOrCreateAnUnprotectedCopy(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/SessionProtectionReviewTest.kt:74` — `@Test fun draftPersistenceRunsOnlyAfterAuthenticationAndUsesTheSavedId(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/SessionProtectionReviewTest.kt:94` — `@Test fun actualDuplicateProtectsItsSavedIdentityBeforeCopyingMessages(): Unit = runBlocking {`
+- **TODO/FIXME/HACK** — `android/src/android/app/src/test/java/io/github/nanomuse/guard/ShellGuardTest.kt:51` — `"ls -la", "cat notes.md | head -20", "grep -rn TODO src/", "python3 report.py > out.csv",`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsBridgeTicketsTest.kt:16` — `assertTrue(permits.current(claim!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsBridgeTicketsTest.kt:29` — `val claim = permits.consume("in flight", 13)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInspectionTest.kt:9` — `val first = control.observation()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInspectionTest.kt:16` — `assertTrue(control.current(control.observation()!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:17` — `assertTrue(router.route("لو سمحت انزل", "s", "com.example", apps)!!.action is HandsAction.Scroll)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:18` — `assertTrue(router.route("انزل.", "s", "com.example", apps)!!.action is HandsAction.Scroll)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:19` — `assertTrue(router.route("go back", "s", "com.example", apps)!!.action is HandsAction.Back)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:20` — `assertTrue(router.route("افتح واتساب", "s", "com.example", apps)!!.action is HandsAction.OpenApp)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:21` — `assertEquals("wifi", (router.route("wifi settings", "s", "com.example", apps)!!.action as HandsAction.OpenSettings).target)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:22` — `assertEquals("wifi", (router.route("افتح الواي فاي", "s", "com.example", apps)!!.action as HandsAction.OpenSettings).target)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:32` — `assertEquals("Telegram", (router.route("افتح التليجرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:33` — `assertEquals("Telegram", (router.route("افتح ألتجرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:34` — `assertEquals("Telegram", (router.route("افتح التلقرام", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:35` — `assertEquals("YouTube", (router.route("افتح اليوتيوب", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:36` — `assertEquals("Notes", (router.route("افتح الملاحظات", "s", "com.example", apps)!!.action as HandsAction.OpenApp).appName)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:40` — `assertEquals(HandsAction.Home, router.route("اخرج", "s", "com.example", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:41` — `assertEquals(HandsAction.Home, router.route("اطلع", "s", "com.example", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:42` — `assertEquals(HandsAction.Home, router.route("ارجع للقائمة الرئيسية", "s", "com.example", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:43` — `assertEquals(HandsAction.Home, router.route("روح للرئيسية", "s", "com.example", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:47` — `val action = router.route("افتح واتساب", "s", "com.example", apps)!!.action as HandsAction.OpenApp`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:52` — `assertEquals(HandsAction.Home, router.route("سكر اليوتيوب", "s", "com.google.android.youtube", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:53` — `assertEquals(HandsAction.Home, router.route("افتح سكر اليوتيوب اغلق اليوتيوب", "s", "com.google.android.youtube", apps)!!.action)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:57` — `val first = router.route("انزل", "s", "com.example", apps)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:58` — `val key = first.scrollKey!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:66` — `val first = router.route("انزل", "s", "com.example", apps)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsInstantRouterTest.kt:67` — `val key = first.scrollKey!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsLoopWatchTest.kt:189` — `assertTrue(watch.observation(screen(0))!!.contains("does not confirm navigation"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsLoopWatchTest.kt:192` — `assertTrue(watch.observation(screen(0))!!.contains("visited earlier"))`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:22` — `val coroutineTimeout = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:26` — `} catch (error: kotlinx.coroutines.TimeoutCancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:64` — `} catch (e: IllegalStateException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:97` — `} catch (_: CancellationException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:123` — `} catch (_: TimeoutException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsModelCallTest.kt:147` — `} catch (_: CancellationException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:11` — `assertTrue(memory.begin("chat-a", "example.reader")!!.previous!!.contains("Read ten pages"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:12` — `assertNull(memory.begin("chat-b", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:13` — `assertNull(memory.begin("chat-a", "example.browser")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:25` — `assertNull(memory.begin("old", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:26` — `assertNotNull(memory.begin("middle", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:28` — `assertNull(memory.begin("middle", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:29` — `assertNull(memory.begin("recent", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:40` — `assertNull(memory.begin("chat", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:41` — `assertNull(memory.begin("chat", "example.browser")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:50` — `assertNull(memory.begin("chat", "example.reader")!!.previous)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsRunMemoryTest.kt:58` — `val note = memory.begin("chat", "example.reader")!!.previous!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/HandsTracesTest.kt:20` — `private fun shots(run: File): List<String> = run.listFiles()!!.map { it.name }.filter { it.endsWith(".jpg") }.sorted()`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/AdbConnectPortTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/AdbConnectPortTest.kt:19` — `fun triesCachePropertyMdnsScanInOrderAndSavesWinningPort() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/AdbConnectPortTest.kt:53` — `fun retriesTlsRejectionOnceBeforeGivingUpAndSkipsScanWhenUnauthorized() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/AdbConnectPortTest.kt:85` — `fun throwsUnauthorizedOverLaterConnectErrorsAndSkipsScan() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/AdbConnectPortTest.kt:117` — `fun manualPortBypassesDiscoveryAndScan() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/PairingNoticeAndDeadlineTest.kt:13` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/PairingNoticeAndDeadlineTest.kt:124` — `fun slidingDeadlineExtendsWindowAndReturnsTrueWhenJobFinishes() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hands/pairing/PairingNoticeAndDeadlineTest.kt:142` — `fun slidingDeadlineReturnsFalseWhenExpired() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/DeviceConversationsTest.kt:125` — `} catch (error: HubException) {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:4` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:24` — `@Test fun anUnstartedOrCompactingCallNeverReadsThePreviousAnswer() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:34` — `@Test fun setupFailureWithoutASavedUserRowCannotReuseHistory() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:39` — `@Test fun aSavedUserWithoutItsOwnAnswerDoesNotReuseTheOldAnswer() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:43` — `@Test fun identicalTextInANewAssistantRowIsAValidReply() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:47` — `@Test fun aLaterLocalTurnsAnswerCannotReplaceThisTurnsReply() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:56` — `@Test fun emptyAndErroredAnswersNeverCompleteTheTurn() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:62` — `@Test fun aRemovedUserRowCannotBorrowAnotherTurnsAnswer() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:66` — `@Test fun aLocalStopWithAPartialReplyStaysCancelled() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:71` — `@Test fun aHandledFailureWithAPartialReplyStaysFailed() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:76` — `@Test fun completionPinsTheResultBeforeARetryOrQueuedTurn() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:86` — `@Test fun aTimeoutStopsOnlyTheReceiptThatWasStarted() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:102` — `@Test fun aStopRequestDoesNotCompleteUntilItsOwningJobEnds() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:116` — `@Test fun cancelledIsPublishedOnlyAfterTheChildFinishesCleanup() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/HeadlessTurnTest.kt:159` — `@Test fun cancellationBeforeTheStreamStartsStillSettlesFromTheSetupJob() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:164` — `reply.finish(RemoteTaskReply.answer(result)!!)`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:12` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:136` — `@Test fun \`streamed frames reach the reply in order before its one final answer\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:169` — `@Test fun \`cancellation sends stop naming the original call\`() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:64` — `} catch (error: HubException) { assertEquals("timeout", error.code) }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:96` — `catch (error: Throwable) { failure.set(error); interrupted.set(Thread.currentThread().isInterrupted) }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/hub/RemoteTaskSocketTest.kt:131` — `catch (error: HubException) { assertEquals("timeout", error.code) }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/models/AnthropicApiKeyRequestTest.kt:57` — `val request = server.takeRequest(5, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/models/AnthropicApiKeyRequestTest.kt:69` — `val body = JSONObject(server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8())`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/AnthropicApiKeyRequestTest.kt:6` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/AnthropicApiKeyRequestTest.kt:51` — `fun \`an API key with no system prompt sends one request and no system field\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/AnthropicApiKeyRequestTest.kt:64` — `fun \`an API key sends the system prompt as the ordinary prompt\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/CodexCatalogueTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/CodexCatalogueTest.kt:14` — `fun unavailableAccountUsesUpdatedBuiltInsWhileLiveMenusKeepOnlyVisibleModels() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/QwenThinkingTest.kt:7` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/models/QwenThinkingTest.kt:39` — `): JSONObject = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/LanOnlyTest.kt:26` — `assertEquals(true, LanOnly.problem("http://api.example.com")!!.contains("https://"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/OwnProviderProxyTest.kt:87` — `assertEquals(okhttp3.Credentials.basic("me", "secret"), answered!!.header("Proxy-Authorization"))`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/net/OwnProviderProxyTest.kt:5` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/net/OwnProviderProxyTest.kt:92` — `@Test fun \`cancelling the probe hangs up on the proxy at once\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/net/OwnProviderProxyTest.kt:111` — `@Test fun \`cancelling the probe while peeking a 403 body closes the call\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:15` — `assertEquals(ProviderReach.Kind.UNREACHABLE, r!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:22` — `assertEquals("api.openai.com", ProviderReach.classify("Network error: Unable to resolve host \"api.openai.com\": No address associated with hostname")!!.host)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:23` — `val tls = ProviderReach.classify("Network error: SSL handshake aborted: ssl=0x7 I/O error during system call, Connection reset by peer", "chatgpt.com")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:26` — `assertEquals(ProviderReach.Kind.UNREACHABLE, ProviderReach.classify("Network error: timeout")!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:27` — `assertEquals(ProviderReach.Kind.UNREACHABLE, ProviderReach.classify("Network error: unexpected end of stream on https://chatgpt.com/...")!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:28` — `assertEquals("chatgpt.com", ProviderReach.classify("Network error: unexpected end of stream on https://chatgpt.com/...")!!.host)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:29` — `assertEquals("", ProviderReach.classify("Network error: Software caused connection abort")!!.host)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:41` — `val region = ProviderReach.classify("""[403] {"error":{"code":"unsupported_country_region_territory","message":"Country, region, or territory not supported"}}""", "chatgpt.com")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:44` — `val quota = ProviderReach.classify("""{"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}""", "api.openai.com")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:57` — `val out = ReachSignal.takeFresh()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:62` — `assertEquals(ProviderReach.Kind.REGION_BLOCKED, ReachSignal.takeFresh()!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:65` — `assertEquals(ProviderReach.Kind.UNREACHABLE, ReachSignal.takeFresh()!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:68` — `val quota = ReachSignal.takeFresh()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/net/ProviderReachTest.kt:74` — `assertEquals(ProviderReach.Kind.RATE_LIMITED, ReachSignal.takeFresh()!!.kind)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/oauth/LoopbackCallbackTest.kt:15` — `private val openAI = LoopbackCallback.target(ProviderType.openAI)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/oauth/LoopbackCallbackTest.kt:32` — `assertEquals("http://127.0.0.1:3001/callback?code=k", LoopbackCallback.forwardUrl(LoopbackCallback.target(ProviderType.openRouter)!!, cb))`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/oauth/LoopbackCallbackTest.kt:4` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/oauth/LoopbackCallbackTest.kt:35` — `@Test fun \`the waiting server gets the request and a 2xx counts as delivered\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/oauth/LoopbackCallbackTest.kt:51` — `@Test fun \`nobody listening is reported as not delivered\`() = runBlocking {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/onboarding/FirstConversationTest.kt:13` — `val b = FirstConversation.parseBlock(reply)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/onboarding/FirstConversationTest.kt:21` — `val b = FirstConversation.parseBlock("Fine — no name then. What would you like to call me?\n\`\`\`nanomuse-naming\n{\"user_address\": null, \"suggest\": [\"Pip\", \"Wren\"]}\n\`\`\`")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/onboarding/FirstConversationTest.kt:34` — `val b = FirstConversation.parseBlock("豆丁，我喜欢这个名字。\n\n- …\n\n\`\`\`nanomuse-naming\n{\"agent_name\": \"豆丁\"}\n\`\`\`")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/onboarding/FirstConversationTest.kt:50` — `val b = FirstConversation.parseBlock(text)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:69` — `previousLib.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:96` — `bash.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:125` — `entry.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:128` — `busybox.parentFile!!.mkdirs()`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:10` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:50` — `@Test fun completeFirstInstallOpensTheTarOnce(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:61` — `assertThrows(java.io.IOException::class.java) { runBlocking { manager.installIfNeeded() } }`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:67` — `@Test fun repairsTheShellAndDependenciesInAnInstalledRootfs(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:84` — `@Test fun repairsBehindAnAbsoluteGuestDirectoryLink(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:94` — `@Test fun leavesAReplacementShellAlone(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:107` — `@Test fun truncatedArchiveCanBeRetriedWithoutPublishingAPartialProgram(): Unit = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:112` — `assertThrows(java.io.EOFException::class.java) { runBlocking { manager.installIfNeeded() } }`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/RootfsRecoveryTest.kt:136` — `runBlocking { manager.installProotIfNeeded() }`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sandbox/SandboxPathsTest.kt:45` — `link.parentFile!!.mkdirs()`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/skills/SkillDocumentsTest.kt:171` — `assertNull(SkillDocuments.parse("---\nname: sample\nmetadata: !!java.lang.ProcessBuilder [unsafe]\n---\nBody"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:89` — `val request = server.takeRequest(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:92` — `val run = commands.poll(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:100` — `assertArrayEquals(wav, binaries.poll(1, TimeUnit.SECONDS)!!.toByteArray())`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:101` — `assertEquals("finish-task", action(commands.poll(1, TimeUnit.SECONDS)!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:114` — `val run = commands.poll(1, TimeUnit.SECONDS)!!.getJSONObject("payload")`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:119` — `val text = commands.poll(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:122` — `assertEquals("finish-task", action(commands.poll(1, TimeUnit.SECONDS)!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:133` — `val run = commands.poll(1, TimeUnit.SECONDS)!!.getJSONObject("payload")`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:153` — `val generate = server.takeRequest(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:161` — `val download = server.takeRequest(1, TimeUnit.SECONDS)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:187` — `assertTrue(failure!!.message!!.contains("InvalidParameter"))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:250` — `server.takeRequest(1, TimeUnit.SECONDS)!!.path)`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:17` — `import kotlinx.coroutines.runBlocking`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:74` — `@Test fun \`Paraformer uses native websocket and waits for final sentences\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:104` — `@Test fun \`CosyVoice sends text after start and collects binary audio until finish\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:125` — `@Test fun \`CosyVoice upgrades the legacy default voice name\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:137` — `@Test fun \`fixed format Qwen selects WAV and refuses an incompatible request\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:146` — `@Test fun \`Qwen TTS uses native HTTP and downloads without provider authorization\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:166` — `@Test fun \`unsupported realtime models never reach generic OpenAI audio endpoints\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:177` — `@Test fun \`task failure is terminal and unknown task results are ignored\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:190` — `@Test fun \`closing before task finish fails instead of returning incomplete audio\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:196` — `@Test fun \`empty synthesis result fails\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:202` — `@Test fun \`websocket timeout cancels the task\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:208` — `@Test fun \`caller cancellation remains cancellation\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:216` — `@Test fun \`HTTP authentication failure is surfaced without downloading\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:223` — `@Test fun \`Qwen missing audio URL is not treated as audio\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:229` — `@Test fun \`cancelling HTTP synthesis cancels the underlying call\`() = runBlocking {`
+- **runBlocking** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/DashScopeVoiceProviderTest.kt:245` — `@Test fun \`native URLs preserve an explicitly configured proxy prefix\`() = runBlocking {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechPipeOwnershipTest.kt:90` — `} catch (error: Throwable) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:35` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:44` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:66` — `fixture.callback!!.onError(code)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:78` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:81` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:91` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:101` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:105` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:114` — `fixture.callback!!.onError(SpeechRecognizer.ERROR_SERVER_DISCONNECTED)`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/SystemSpeechRecognizerFallbackTest.kt:178` — `} catch (error: Throwable) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/speech/VoiceActivityRecorderReleaseTest.kt:108` — `} catch (e: InvocationTargetException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/AccountScopeTest.kt:40` — `assertEquals("a", store.conversationByCid("cid-s2")!!.owner)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/AccountScopeTest.kt:89` — `assertEquals(listOf("b from the desk"), texts(bMain!!))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/AccountScopeTest.kt:150` — `val aMain = chats.main!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionMenuTest.kt:33` — `assertEquals(entry.nmDevice!!.id, DeviceMention.parse("@${entry.linuxPath} hello", targets)!!.target.id)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionMenuTest.kt:34` — `assertTrue(entry.linuxPath.contains(entry.nmDevice!!.name))`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:18` — `val m = DeviceMention.parse("@macbook pro tidy the downloads folder", devices)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:24` — `assertEquals("pixel-2", DeviceMention.parse("@Pixel 8 Pro open the camera", devices)!!.target.id)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:25` — `assertEquals("pixel-1", DeviceMention.parse("@Pixel 8 open the camera", devices)!!.target.id)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:29` — `val m = DeviceMention.parse("@mac: build the project", devices)!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:32` — `assertEquals("win-1", DeviceMention.parse("@office, open the report", devices)!!.target.id)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/DeviceMentionTest.kt:45` — `assertEquals("", DeviceMention.parse("@MacBook Pro", devices)!!.text)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/RemoteChatBridgeTest.kt:75` — `task.lateUpdate!!()`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/RemoteDeviceTaskTest.kt:57` — `} catch (e: io.github.nanomuse.hub.HubException) {`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/RemoteDeviceTaskTest.kt:82` — `} catch (_: IllegalStateException) { }`
+- **Broad/empty catches** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/RemoteDeviceTaskTest.kt:95` — `} catch (error: io.github.nanomuse.hub.HubException) {`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/SyncEngineTest.kt:107` — `assertEquals("cid-main", p.store.convs.getValue(main!!).cid)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/SyncEngineTest.kt:250` — `assertEquals(1500, p.chats.messages(p.store.conversationByCid("cid-s")!!.sessionId).size)`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/sync/SyncEngineTest.kt:478` — `val main = p.chats.mainSessionId()!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/ui/feedback/TurnFeedbackTest.kt:42` — `val ask = TurnFeedback.asking("s1")!!`
+- **Forced non-null (`!!`)** — `android/src/android/app/src/test/java/io/github/nanomuse/ui/feedback/TurnFeedbackTest.kt:56` — `val ask = TurnFeedback.asking("s2")!!`
+
+**عدد المطابقات في هذا القسم:** 706
+
+## ملاحظات نطاق إضافية
+
+- جرد `strings.xml` و`plurals.xml` بين `values`, `values-ar`, `values-zh`, و`values-zh-rTW` محفوظ في التقرير السابق ويعاد التحقق منه ضمن الدفعات العميقة.
+- التحقق من احتواء المسار والمهلات وتنظيف الموارد يحتاج مراجعة دلالية لكل caller/callee، ولذلك لا أضع علامة نجاح قبل الدفعات العميقة.

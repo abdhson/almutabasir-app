@@ -1,0 +1,16 @@
+# ALL_FINDINGS_MASTER
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| Z-01 | Medium | suspected | OAuthManager.kt:164-176 | GlobalScope around OAuth exchange | PENDING |
+| Z-02 | Medium | suspected | XAIOAuthManager.kt:543-553 | GlobalScope dismissal timer | PENDING |
+| Z-03 | Medium | suspected | ChatViewModel.kt:894-907 | Supervisor result forced unwrap | PENDING |
+| Z-04 | Medium | suspected | ProviderRepository.kt:259,575,1642+ | runBlocking around provider I/O | PENDING |
+| Z-05 | Medium | suspected | ChatViewModel.kt:4118+,4328+,4449+ | session diagnostics through println | PENDING |
+| Z-06 | Medium | suspected | BrowserActionInput.kt:41-85 | broad parse failure swallowing | PENDING |
+| Z-07 | Medium | suspected | PersistentShell.kt:445-468 | reader error becomes exit -1 | PENDING |
+| Z-08 | Medium | suspected | ExecutionCoordinator.kt:112+,174+ | session/path diagnostics | PENDING |
+| Z-09 | Low | suspected | ToolJsonRepair.kt:117-125 | catches Throwable | PENDING |
+| Z-10 | Low | improvement | Compose files listed in prior report | Static English UI strings | PENDING |
+
+No finding is marked cross-checked until the corresponding source ranges are reread in a completed deep-review batch.
