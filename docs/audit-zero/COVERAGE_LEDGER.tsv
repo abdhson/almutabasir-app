@@ -1280,15 +1280,10 @@ android/src/android/app/src/main/java/com/openminis/app/provider/UserAgentOverri
 android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsApi.kt	PRODUCTION	223	2f76f043f7e2	batch-11	1-223	FINDINGS	F-055	Reviewed in full with ProviderRepository caller; request header logging exposes credential.
 android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicModelsCache.kt	PRODUCTION	57	ae3e98447251	batch-11	1-57	AUDITED_OK	-	Full line-by-line review; credential is hashed and cache remains within cacheDir.
 android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt	PRODUCTION	1107	5fdac220160c	batch-19	1-1107	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
-android/src/android/app/src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt	PRODUCTION	1107	5fdac220160c	batch-19	1-1107	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
 android/src/android/app/src/main/java/com/openminis/app/provider/antigravity/AntigravityModelsApi.kt	PRODUCTION	124	9933dfad6b98	batch-11	1-124	AUDITED_OK	-	Full line-by-line review; no live production caller found.
 android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiModelsApi.kt	PRODUCTION	104	7eea47d3caa9	batch-11	1-104	AUDITED_OK	-	Full line-by-line review with ProviderRepository caller and fallback path.
 android/src/android/app/src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt	PRODUCTION	605	781e0679ca9d	batch-19	1-605	FINDINGS	F-076	Full-file review in batch-19; Gemini serializes original ImageData/imageParts bytes.
 android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIModelsApi.kt	PRODUCTION	259	e468ba222c7c	batch-11	1-259	AUDITED_OK	-	Full line-by-line review with ProviderRepository caller; Codex fetch rethrows cancellation.
-android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt	PRODUCTION	3839	6c4104adcd5f	batch-19	1-3839	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
-android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt	PRODUCTION	3839	6c4104adcd5f	batch-19	1-3839	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
-android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt	PRODUCTION	3839	6c4104adcd5f	batch-19	1-3839	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
-android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt	PRODUCTION	3839	6c4104adcd5f	batch-19	1-3839	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
 android/src/android/app/src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt	PRODUCTION	3839	6c4104adcd5f	batch-19	1-3839	FINDINGS	F-077	Full-file review in batch-19; raw SSE event payload is logged.
 android/src/android/app/src/main/java/com/openminis/app/provider/openai/ThinkPrefixStreamParser.kt	PRODUCTION	197	2c9bfc5ded5d	batch-19	1-197	AUDITED_OK	-	Full production file reviewed in batch-19; no independent new finding.
 android/src/android/app/src/main/java/com/openminis/app/provider/openrouter/OpenRouterModelsApi.kt	PRODUCTION	123	7aea28daf7ba	batch-11	1-123	AUDITED_OK	-	Full line-by-line review with ProviderRepository caller and cache.
@@ -4527,7 +4522,7 @@ docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	I
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	198	e6a88b1b3216	batch-19	1-198	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	184	bf44545c16d7	batch-19	1-184	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	184	787e02b81d0e	batch-19	1-184	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/EXCLUDED_BINARIES.md	DOC_OR_CONFIG	295	da7a060de0d6	inventory-01	1-295	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/HANDOFF_NEXT_ACCOUNT.md	DOC_OR_CONFIG	219	2cf023647331	batch-10	1-219	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/README_FOR_CHATGPT.md	DOC_OR_CONFIG	26	e8ba1c0399e7	inventory-01	1-26	PENDING	-	Inventory row length/hash/range refreshed to the current file; deep review remains pending.
@@ -5666,11 +5661,11 @@ docs/audit-zero/batches/batch-16.md	DOC_OR_CONFIG	164	87afc4440c07	batch-16	1-16
 docs/audit-zero/batches/batch-17.md	DOC_OR_CONFIG	194	1d1e26e7d374	batch-17	1-194	AUDITED_OK	F-069,F-070,F-071	Batch-17 report documents three findings and full-file offload-handler coverage.
 docs/audit-zero/batches/batch-18.md	DOC_OR_CONFIG	181	d2581b494787	batch-18	1-181	AUDITED_OK	F-072,F-073,F-074,F-075	Batch-18 report documents four sync/remote-task findings and fully reviewed production files.
 docs/audit-zero/batches/batch-19.md	DOC_OR_CONFIG	107	5eea31cc6546	batch-19	1-107	AUDITED_OK	F-076,F-077	Batch-19 documents the Gemini image-budget and provider SSE logging review.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5676	4a488b3d07d4	batch-10	5601-5676	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	5601-5671	AUDITED_OK	-	Ledger self-coverage partition; structural-only validation is run after each batch update.

@@ -10,7 +10,7 @@
 - Tracked files: **4153** (includes batch-19 report)
 - Binary/gitlink artifacts documented: **289**
 - Text files in ledger: **3864**
-- Text lines in ledger: **2216000**
+- Text lines in ledger: **2215995**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -165,11 +165,11 @@ Structural-only verification passes; the remaining failures are `PENDING` ledger
 
 ```text
 Files Audited / Total = 148 / 3864 = 3.8%
-Lines Audited / Total = 72070 / 2216000 = 3.3%
-VERIFY FAILED: 5489 issue(s)
+Lines Audited / Total = 72065 / 2215995 = 3.3%
+VERIFY FAILED: 5487 issue(s)
 ```
 
-The remaining verifier issues are `PENDING` ledger ranges. Structural-only verification passes.
+The 5487 remaining verifier issues are `PENDING` ranges. A structural-only run initially exposed duplicate full-file entries for AnthropicProvider.kt and OpenAIProvider.kt; those rows were consolidated, and structural-only verification now passes.
 
 
 ## Batch-18 headline findings
