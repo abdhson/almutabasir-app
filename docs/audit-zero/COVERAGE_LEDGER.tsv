@@ -1123,8 +1123,8 @@ android/src/android/app/src/main/java/com/openminis/app/browser/BrowserAction.kt
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserActionInput.kt	PRODUCTION	138	338e1f70d656	inventory-01	1-138	FINDINGS	F-005	Deep line-by-line review complete; broad parse failure swallowing documented in batch-01.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserActionResult.kt	PRODUCTION	36	77e2531f0571	inventory-01	1-36	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserHistory.kt	PRODUCTION	148	9d6e2d1c3a6b	inventory-01	1-148	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt	PRODUCTION	1269	548ea80237b5	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt	PRODUCTION	1269	548ea80237b5	inventory-02	801-1269	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt	PRODUCTION	1269	548ea80237b5	batch-15	1-800	PENDING	F-064	Targeted ranges 371-388 and 454-483 reviewed for F-064; complete file review remains pending.
+android/src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt	PRODUCTION	1269	548ea80237b5	batch-15	801-1269	PENDING	F-064	Targeted ranges 371-388 and 454-483 reviewed for F-064; complete file review remains pending.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseJS.kt	PRODUCTION	463	f44b49522022	inventory-01	1-463	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt	PRODUCTION	2081	647c63ab911b	batch-07	1-800	FINDINGS	F-018,F-019,F-020,F-021	Full line-by-line review complete; navigation, JS deferred/bridge, guards, cookies, screenshots, waiting, and collect paths reviewed.
 android/src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt	PRODUCTION	2081	647c63ab911b	batch-07	801-1600	FINDINGS	F-018,F-019,F-020,F-021	Full line-by-line review complete; navigation, JS deferred/bridge, guards, cookies, screenshots, waiting, and collect paths reviewed.
@@ -1607,8 +1607,8 @@ android/src/android/app/src/main/java/com/openminis/app/ui/settings/ModelGroupsS
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/MountDetailScreen.kt	PRODUCTION	324	7559b8044859	inventory-01	1-324	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/MountedFoldersScreen.kt	PRODUCTION	724	444e41938a3f	inventory-01	1-724	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/OffloadPermissionScreen.kt	PRODUCTION	560	92082795cbaa	inventory-01	1-560	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt	PRODUCTION	1225	f7592730f976	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt	PRODUCTION	1225	f7592730f976	inventory-02	801-1225	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt	PRODUCTION	1225	f7592730f976	batch-15	1-800	FINDINGS	F-007	Fully reviewed line by line; no new issue; rechecked prior provider-export finding F-007 and cacheDir temporary-file cleanup.
+android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt	PRODUCTION	1225	f7592730f976	batch-15	801-1225	FINDINGS	F-007	Fully reviewed line by line; no new issue; rechecked prior provider-export finding F-007 and cacheDir temporary-file cleanup.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderImportZip.kt	PRODUCTION	158	de30529b724a	inventory-01	1-158	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderListScreen.kt	PRODUCTION	542	b9f10de2f34c	inventory-01	1-542	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/ui/settings/SettingsComponents.kt	PRODUCTION	511	0d8f7e4087e2	inventory-01	1-511	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4529,9 +4529,9 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	155	ecd9f2f44cea	batch-14	1-155	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	161	95403f2268c4	batch-15	1-161	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	121	b25a0882802d	batch-14	1-121	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	122	74e9d1ec4603	batch-15	1-122	AUDITED_OK	-	Updated and reconciled with batch-12 review and progress.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5673	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
@@ -5673,3 +5673,4 @@ docs/audit-zero/batches/batch-11.md	DOC_OR_CONFIG	72	c28c13e15711	batch-11	1-72	
 docs/audit-zero/batches/batch-12.md	DOC_OR_CONFIG	78	8f7d1168f031	batch-12	1-78	AUDITED_OK	F-057	Batch 12 report records full review scope, caller traces, and the suspected path containment issue.
 docs/audit-zero/batches/batch-13.md	DOC_OR_CONFIG	60	3b0edc40db18	batch-13	1-60	AUDITED_OK	F-058	Batch-13 report documents full source review and caller analysis.
 docs/audit-zero/batches/batch-14.md	DOC_OR_CONFIG	215	82cfa69be933	batch-14	1-215	AUDITED_OK	F-059..F-063	Full-file Android production review documented for batch-14.
+docs/audit-zero/batches/batch-15.md	DOC_OR_CONFIG	80	e06b9f1d8f9d	batch-15	1-80	AUDITED_OK	F-064	Batch-15 report documents full ProviderDetailScreen review and targeted blob-download path review.

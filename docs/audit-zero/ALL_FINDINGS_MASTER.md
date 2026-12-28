@@ -153,3 +153,9 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-061 | Medium | confirmed | NotificationOffloadHandler.kt:69-89,447-493,515-539 | list path exposes notification contents without an agent permission gate | PENDING |
 | F-062 | Medium | confirmed | OffloadPermissionManager.kt:122,381-395; NativeOffload.kt:216-233 | concurrent ASK_ONCE requests overwrite the single pending continuation and may hang a CLI worker | PENDING |
 | F-063 | Medium | confirmed | LocationOffloadHandler.kt:241-251,275-279 | per-request location executor is never shut down, allowing worker thread accumulation | PENDING |
+
+## Findings added by batch-15
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-064 | Medium | confirmed | BrowserTabPool.kt:371-388,454-483 | untrusted blob filename is joined to workspace without containment validation before writing downloaded bytes | PENDING |
