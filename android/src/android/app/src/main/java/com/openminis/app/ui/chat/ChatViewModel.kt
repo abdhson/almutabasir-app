@@ -79,6 +79,7 @@ import com.openminis.app.tools.ToolExecutionResult
 import com.openminis.app.offload.OffloadPermissionManager
 import com.openminis.app.service.SessionActivityTracker
 import com.openminis.app.service.SessionConcurrencyManager
+import com.openminis.app.service.SessionMutationBarrier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +108,6 @@ import kotlinx.coroutines.withTimeoutOrNull // nanoMuse
 import kotlinx.coroutines.yield
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicLong
 
 // [T-android-split-chat] StreamingDelta / ChatMessage / QueuedPrompt /
 // ToolBlockStatus / SlashCommand / AssistantBlock moved verbatim to ChatModels.kt.
@@ -2227,17 +2227,22 @@ class ChatViewModel(
             "[Compact] compactBefore() id=${dbMessageId.take(8)} includesBoundary=$includesBoundary " +
                 "(v2: includesBoundary ignored — caller-supplied id becomes the anchor)",
         )
-        val history = agentHistory.toList()
+        val snapshot = sessionMutationBarrier.snapshotIfIdle { agentHistory.toList() }
+        if (snapshot == null) {
+            appendSystemInfo("Cannot compact while session history is being changed.", "compact")
+            return
+        }
+        val history = snapshot.value
         val idx = history.indexOfLast { it.dbMessageId == dbMessageId }
         if (idx < 0) {
             AppLogger.warning(
                 TAG,
                 "[Compact] compactBefore: id=${dbMessageId.take(8)} not in agentHistory — falling back to compactAll()",
             )
-            compactAll(anchorIdxOverride = null)
+            compactAll(anchorIdxOverride = null, expectedRevision = snapshot.revision)
             return
         }
-        compactAll(anchorIdxOverride = idx)
+        compactAll(anchorIdxOverride = idx, expectedRevision = snapshot.revision)
     }
 
     /**
@@ -2263,16 +2268,18 @@ class ChatViewModel(
     private fun compactAll(
         anchorIdxOverride: Int? = null,
         allowDuringProcessing: Boolean = false,
+        expectedRevision: Long? = null,
         onFinished: ((Boolean) -> Unit)? = null,
     ) {
         var started = false
-        compactAllImpl(anchorIdxOverride, allowDuringProcessing, onFinished) { started = true }
+        compactAllImpl(anchorIdxOverride, allowDuringProcessing, expectedRevision, onFinished) { started = true }
         if (!started) onFinished?.invoke(false)
     }
 
     private inline fun compactAllImpl(
         anchorIdxOverride: Int?,
         allowDuringProcessing: Boolean,
+        expectedRevision: Long?,
         noinline onFinished: ((Boolean) -> Unit)?,
         markStarted: () -> Unit,
     ) {
@@ -2298,7 +2305,15 @@ class ChatViewModel(
             appendSystemInfo("No provider configured. Cannot compact.", "compact")
             return
         }
-        val history = agentHistory.toList()
+        val compactSnapshot = sessionMutationBarrier.snapshotIfIdle { agentHistory.toList() }
+        if (compactSnapshot == null ||
+            (expectedRevision != null && compactSnapshot.revision != expectedRevision)
+        ) {
+            AppLogger.info(TAG, "[Compact] aborted: session mutation active or snapshot revision changed")
+            return
+        }
+        val compactRevision = compactSnapshot.revision
+        val history = compactSnapshot.value
         if (history.isEmpty()) {
             appendSystemInfo("Nothing to compact — the session is empty.", "compact")
             return
@@ -2378,8 +2393,7 @@ class ChatViewModel(
             return
         }
         // Past every precondition — from here the launch below owns the
-        // onFinished callback. A clear/delete increments this revision.
-        val compactRevision = sessionMutationRevision.get()
+        // onFinished callback. The snapshot revision is checked again at commit.
         markStarted()
         _isCompacting.value = true
         // [T-android-compact-runaway] Size the wall-clock budget off the actual
@@ -2514,21 +2528,21 @@ class ChatViewModel(
                     return@launch
                 }
                 val committed = sessionMutationMutex.withLock {
-                    if (sessionMutationRevision.get() != compactRevision) return@withLock false
+                    if (!sessionMutationBarrier.isIdleAndCurrent(compactRevision)) return@withLock false
                     chatRepository.dao.insertCompactMarker(marker)
                     // clear/delete can advance the revision even while this commit owns
                     // the mutex. Roll back the marker before publishing stale cache state.
-                    if (sessionMutationRevision.get() != compactRevision) {
+                    if (!sessionMutationBarrier.isIdleAndCurrent(compactRevision)) {
                         chatRepository.dao.deleteCompactMarker(marker.id)
                         return@withLock false
                     }
                     withContext(NonCancellable) {
-                        if (sessionMutationRevision.get() == compactRevision) {
+                        if (sessionMutationBarrier.isIdleAndCurrent(compactRevision)) {
                             _compactSummary.value = summary
                             _cachedLatestMarker = marker
                         }
                     }
-                    if (sessionMutationRevision.get() != compactRevision) {
+                    if (!sessionMutationBarrier.isIdleAndCurrent(compactRevision)) {
                         if (_cachedLatestMarker?.id == marker.id) {
                             _cachedLatestMarker = null
                             _compactSummary.value = null
@@ -2719,15 +2733,15 @@ class ChatViewModel(
 
         // Serialize revert with compact/clear/delete and invalidate any
         // checkpoint computation that started before this mutation.
-        val revertRevision = sessionMutationRevision.incrementAndGet()
+        val revertRevision = beginSessionMutation()
         _isCompacting.value = true
-        viewModelScope.launch(Dispatchers.IO) {
+        val revertJob = viewModelScope.launch(Dispatchers.IO) {
             var markerDeleted = false
             var next: CompactMarkerEntity? = null
             try {
                 AppLogger.info(TAG, "[Compact] ━━━ REVERT ━━━ session=${sid.take(8)} markerId=${current.id.take(8)} v=${current.version}")
                 val committed = sessionMutationMutex.withLock {
-                    if (sessionMutationRevision.get() != revertRevision) return@withLock false
+                    if (!sessionMutationBarrier.isRevisionCurrent(revertRevision)) return@withLock false
                     // The current marker may have changed while this coroutine
                     // was queued; only revert the still-latest marker.
                     withContext(NonCancellable) {
@@ -2739,11 +2753,11 @@ class ChatViewModel(
                         }
                         markerDeleted = true
                         val candidate = chatRepository.dao.latestCompactMarker(sid)
-                        if (sessionMutationRevision.get() != revertRevision) return@withContext false
+                        if (!sessionMutationBarrier.isRevisionCurrent(revertRevision)) return@withContext false
                         _cachedLatestMarker = candidate
                         _compactSummary.value = candidate?.summary
                         next = candidate
-                        if (sessionMutationRevision.get() != revertRevision) {
+                        if (!sessionMutationBarrier.isRevisionCurrent(revertRevision)) {
                             if (_cachedLatestMarker?.id == candidate?.id) {
                                 _cachedLatestMarker = null
                                 _compactSummary.value = null
@@ -2788,12 +2802,11 @@ class ChatViewModel(
                 withContext(Dispatchers.Main) {
                     appendSystemInfo("Revert failed: database error.", "compact")
                 }
-            } finally {
-                // Invalidate compact work that began while revert held the
-                // mutation lane, and allow a later compact to start.
-                sessionMutationRevision.incrementAndGet()
-                _isCompacting.value = false
             }
+        }
+        revertJob.invokeOnCompletion {
+            _isCompacting.value = false
+            finishSessionMutation()
         }
     }
 
@@ -3696,8 +3709,9 @@ class ChatViewModel(
     }
 
     // A per-ViewModel session revision forms a barrier against stale restore/compact results.
-    private val sessionMutationRevision = AtomicLong(0L)
+    private val sessionMutationBarrier = SessionMutationBarrier()
     private val sessionMutationMutex = Mutex()
+    private val ensureSessionMutex = Mutex()
     private val activeTurnLeaseLock = Any()
     private val turnLeaseReleaseSignals = java.util.IdentityHashMap<
         SessionConcurrencyManager.TurnLease,
@@ -3731,6 +3745,16 @@ class ChatViewModel(
     private fun nmInvalidateSessionRestore() {
         sessionLoadJob?.cancel()
         sessionLoadJob = null
+    }
+
+    private fun beginSessionMutation(): Long {
+        val revision = sessionMutationBarrier.beginMutation()
+        nmInvalidateSessionRestore()
+        return revision
+    }
+
+    private fun finishSessionMutation() {
+        sessionMutationBarrier.finishMutation()
     }
 
     private fun nmStartStreaming() {
@@ -4055,8 +4079,8 @@ class ChatViewModel(
     // nanoMuse: called only after device authentication, never persist protection against a draft key.
     suspend fun ensureSessionForProtection(): String = ensureSession()
 
-    private suspend fun ensureSession(): String {
-        if (realSessionId.isNotEmpty()) return realSessionId
+    private suspend fun ensureSession(): String = ensureSessionMutex.withLock {
+        if (realSessionId.isNotEmpty()) return@withLock realSessionId
         val modelId = currentModel?.id ?: providerRepository.allVisibleEntries().firstOrNull()?.model?.id ?: "unknown"
         // [T-memory-global-toggle-settings-ui-android] Snapshot the
         // current in-memory `_memoryEnabled` into the new row. For a
@@ -4119,7 +4143,7 @@ class ChatViewModel(
         if (binding != null) {
             chatRepository.updateSessionBinding(realSessionId, binding, modelId)
         }
-        return realSessionId
+        realSessionId
     }
 
     /**
@@ -4217,7 +4241,7 @@ class ChatViewModel(
             return
         }
         sessionLoadJob?.cancel() // nanoMuse: discard stale restores after sync or a retry.
-        val restoreRevision = sessionMutationRevision.get()
+        val restoreRevision = sessionMutationBarrier.revision
         sessionLoadJob = viewModelScope.launch {
             // [T-HANG-DIAG] timing markers to localise where session entry
             // stalls. Sentinel-tagged so a single grep -v can strip them
@@ -4394,7 +4418,7 @@ class ChatViewModel(
                 }
                 checkNotNull(snapshot)
             }
-            if (_isStreaming.value || sessionMutationRevision.get() != restoreRevision) return@launch
+            if (_isStreaming.value || sessionMutationBarrier.revision != restoreRevision) return@launch
             val ordered = loaded.ordered
 
             // Restore the most-recent compact summary, if any, so the first
@@ -4432,7 +4456,7 @@ class ChatViewModel(
             // nanoMuse: publish without suspending after the last IO operation. A live
             // turn or superseding reload must not be replaced by this older snapshot.
             ensureActive()
-            if (_isStreaming.value || sessionMutationRevision.get() != restoreRevision) return@launch
+            if (_isStreaming.value || sessionMutationBarrier.revision != restoreRevision) return@launch
             agentHistory.clear()
             agentHistory.addAll(loaded.llmHistory)
             _compactSummary.value = marker?.summary
@@ -5189,8 +5213,7 @@ class ChatViewModel(
      */
     fun clearChat() {
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
-        sessionMutationRevision.incrementAndGet()
-        nmInvalidateSessionRestore() // nanoMuse: Clear must also cancel an idle snapshot read.
+        beginSessionMutation() // Claim before any visible state is cleared.
         if (_isStreaming.value) cancelStream()
         val sid = activeSessionId
         io.github.nanomuse.guard.Grants.clearSession(sid) // nanoMuse: "allow for this chat" ends with the chat
@@ -5230,13 +5253,25 @@ class ChatViewModel(
         io.github.nanomuse.hands.HandsRunMemory.shared.clear(sid)
         // Persist: drop messages + compact markers. Files (workspace,
         // attachments, offloads) intentionally retained.
-        viewModelScope.launch {
-            sessionMutationMutex.withLock {
-                chatRepository.dao.deleteMessages(sid)
-                chatRepository.dao.deleteCompactMarkers(sid)
+        val clearJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                sessionMutationMutex.withLock {
+                    chatRepository.dao.deleteMessages(sid)
+                    chatRepository.dao.deleteCompactMarkers(sid)
+                    chatRepository.dao.updateLastMessage(sid, null, System.currentTimeMillis())
+                    agentHistory.clear()
+                    toolLoopDetector.reset()
+                    _compactSummary.value = null
+                    _cachedLatestMarker = null
+                }
+                Log.i(TAG, "clearChat: session=$sid wiped (files preserved)")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Throwable) {
+                Log.e(TAG, "clearChat: failed to wipe session=$sid", t)
             }
-            Log.i(TAG, "clearChat: session=$sid wiped (files preserved)")
         }
+        clearJob.invokeOnCompletion { finishSessionMutation() }
     }
 
     // ─── Share Injection (T51) ────────────────────────────────────────────
@@ -5708,17 +5743,17 @@ class ChatViewModel(
     fun deleteFromMessage(messageId: String) {
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
         if (_isStreaming.value) return
-        _canResume.value = false
-        _nmContinueAsk.value = null // nanoMuse
         val messages = _messages.value
         val index = messages.indexOfFirst { it.id == messageId }
         if (index < 0) return
+        val sid = activeSessionId
+        beginSessionMutation() // Claim before changing visible history or cancelling a restore.
+        _canResume.value = false
+        _nmContinueAsk.value = null // nanoMuse
 
         // Snapshot what's about to go so any memory_write tool blocks inside
         // can be revoked — otherwise the on-disk daily log keeps entries from
         // messages the user just deleted.
-        sessionMutationRevision.incrementAndGet()
-        nmInvalidateSessionRestore() // nanoMuse: deleted history cannot return from an older reload.
         val deletedMessages = messages.subList(index, messages.size).toList()
 
         // Truncate the UI to everything BEFORE the target message, and drop
@@ -5742,28 +5777,42 @@ class ChatViewModel(
 
         revokeMemoryWritesInDeletedMessages(deletedMessages)
 
-        val sid = activeSessionId ?: return
-        viewModelScope.launch {
+        val deleteJob = viewModelScope.launch(Dispatchers.IO) {
             val (cutoffSortOrder, remaining) = sessionMutationMutex.withLock {
                 val target = messages[index]
                 val cutoff = resolveDeleteCutoffSortOrder(sid, messages, index, target)
-                if (cutoff >= 0) chatRepository.deleteMessagesAfter(sid, cutoff)
+                if (cutoff >= 0) {
+                    chatRepository.deleteMessagesAfter(sid, cutoff)
+                    // The full history is rebuilt below, so prior compact markers
+                    // no longer describe the current transcript and must not survive.
+                    chatRepository.dao.deleteCompactMarkers(sid)
+                    _cachedLatestMarker = null
+                    _compactSummary.value = null
+                }
                 val rows = chatRepository.loadMessages(sid)
-                // Rebuild under the same mutation barrier; a compact that began
-                // against the old snapshot sees the revision change below.
                 agentHistory.clear()
                 toolLoopDetector.reset()
                 for (entity in rows) agentHistory.add(entity.toLLMMessage())
-                runCatching { chatRepository.updateSessionPreview(sid, rows.lastOrNull()?.partsJson ?: "[]") }
-                sessionMutationRevision.incrementAndGet()
+                val preview = rows.asReversed().firstNotNullOfOrNull {
+                    ChatRepository.extractTextPreview(it.partsJson)
+                }
+                chatRepository.dao.updateLastMessage(sid, preview, System.currentTimeMillis())
+                if (cutoff >= 0) {
+                    _messages.value = _messages.value
+                        .filterNot { msg ->
+                            msg.role == "system" && msg.toolBlocks.firstOrNull()?.toolName == "compact"
+                        }
+                        .map { msg -> if (msg.isCompactedHistory) msg.copy(isCompactedHistory = false) else msg }
+                }
                 cutoff to rows
             }
             AppLogger.info(
                 TAG,
                 "deleteFromMessage: cut at sortOrder=$cutoffSortOrder, " +
-                    "${deletedMessages.size} message(s) removed, ${remaining.size} remain",
+                "${deletedMessages.size} message(s) removed, ${remaining.size} remain",
             )
         }
+        deleteJob.invokeOnCompletion { finishSessionMutation() }
     }
 
     /**
@@ -12984,7 +13033,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         if (io.github.nanomuse.guard.SessionAccess.isProtected(sid)) return
         if (_isStreaming.value) return
         if (_attachments.value.isNotEmpty()) return
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        beginSessionMutation()
+        val cleanupJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 // nanoMuse: protection may have been enabled before the atomic DELETE statement.
                 if (io.github.nanomuse.guard.SessionAccess.isProtected(sid)) return@launch
@@ -12992,15 +13042,27 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     TAG,
                     "cleanupIfEmptyOnExit: deleting empty session $sid (no persisted messages)",
                 )
-                if (!chatRepository.deleteSessionIfEmpty(sid)) return@launch
-                sessionMutationRevision.incrementAndGet()
+                val deleted = sessionMutationMutex.withLock {
+                    if (io.github.nanomuse.guard.SessionAccess.isProtected(sid)) return@withLock false
+                    if (!chatRepository.deleteSessionIfEmpty(sid)) return@withLock false
+                    agentHistory.clear()
+                    toolLoopDetector.reset()
+                    _messages.value = emptyList()
+                    _compactSummary.value = null
+                    _cachedLatestMarker = null
+                    true
+                }
+                if (!deleted) return@launch
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     ChatViewModelStore.release(sid)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (t: Throwable) {
                 AppLogger.warning(TAG, "cleanupIfEmptyOnExit failed for $sid: ${t.message}")
             }
         }
+        cleanupJob.invokeOnCompletion { finishSessionMutation() }
     }
 
     fun clearError() {

@@ -1,13 +1,12 @@
 package com.openminis.app.service
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import java.util.UUID
 
 /**
@@ -77,25 +76,33 @@ object SessionConcurrencyManager {
             publishStateLocked()
         }
         val waitStarted = System.nanoTime()
+        var permitAcquired = false
         try {
             // kotlinx.coroutines.Semaphore is fair and removes cancelled waiters.
             semaphore.acquire()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            permitAcquired = true
+            // A cancellation can arrive in the same turn that Semaphore grants
+            // the permit. Do not publish a running lease for an already-cancelled
+            // waiter; the catch below returns the permit in that case.
+            currentCoroutineContext().ensureActive()
             synchronized(lock) {
                 waitingByToken.remove(lease.token)
+                if (lease.isReleased || leasesByToken[lease.token] !== lease) {
+                    throw kotlinx.coroutines.CancellationException("Turn lease released while waiting")
+                }
+                holdersByToken[lease.token] = lease.sessionId
+                permitAcquired = false // Ownership transfers to the holder map.
                 publishStateLocked()
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            var removedHolder = false
+            synchronized(lock) {
+                waitingByToken.remove(lease.token)
+                removedHolder = holdersByToken.remove(lease.token) != null
+                publishStateLocked()
+            }
+            if (permitAcquired || removedHolder) semaphore.release()
             throw cancelled
-        }
-        synchronized(lock) {
-            waitingByToken.remove(lease.token)
-            if (lease.isReleased || leasesByToken[lease.token] !== lease) {
-                semaphore.release()
-                publishStateLocked()
-                throw kotlinx.coroutines.CancellationException("Turn lease released while waiting")
-            }
-            holdersByToken[lease.token] = lease.sessionId
-            publishStateLocked()
         }
         println(
             "[T-STALL-DIAG] slot ACQUIRED token=${lease.token.take(8)} sid=${lease.sessionId} " +

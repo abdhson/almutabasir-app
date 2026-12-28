@@ -139,7 +139,20 @@ class ChatRepository(internal val dao: ChatDao) {
         dao.deleteMessageById(messageId) > 0
 
     suspend fun updateAutoTitleIfUnset(id: String, title: String, category: String?): Boolean =
-        dao.updateAutoTitleIfUnset(id, title, category, System.currentTimeMillis()) > 0
+        updateAutoTitleIfUnset(id, title, category) {
+            io.github.nanomuse.sync.ConversationSync.changed()
+        }
+
+    internal suspend fun updateAutoTitleIfUnset(
+        id: String,
+        title: String,
+        category: String?,
+        onChanged: () -> Unit,
+    ): Boolean {
+        val updated = dao.updateAutoTitleIfUnset(id, title, category, System.currentTimeMillis()) > 0
+        if (updated) onChanged()
+        return updated
+    }
 
     // ─── Session groups ("folders") ────────────────────────────────────────
     // [T-android-session-grouping] Ported from iOS ChatStore's Folders section.

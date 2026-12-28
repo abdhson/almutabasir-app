@@ -1,7 +1,12 @@
 package com.openminis.app.data.repository
 
+import com.openminis.app.data.db.ChatDao
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.*
 
 /**
  * Unit tests for the lastMessage preview filter. The repository's
@@ -10,6 +15,29 @@ import org.junit.Test
  * see internal nudges like "task tools haven't been used recently".
  */
 class ChatRepositoryTest {
+
+    @Test
+    fun autoTitleNotifiesSyncOnlyWhenConditionalUpdateChangesARow(): Unit = runBlocking {
+        val dao = mock(ChatDao::class.java)
+        val repository = ChatRepository(dao)
+        var syncNotifications = 0
+        `when`(
+            dao.updateAutoTitleIfUnset(eq("session"), eq("Automatic title"), isNull(String::class.java), anyLong()),
+        ).thenReturn(0)
+
+        assertFalse(
+            repository.updateAutoTitleIfUnset("session", "Automatic title", null) { syncNotifications++ },
+        )
+        assertEquals(0, syncNotifications)
+
+        `when`(
+            dao.updateAutoTitleIfUnset(eq("session"), eq("Automatic title"), isNull(String::class.java), anyLong()),
+        ).thenReturn(1)
+        assertTrue(
+            repository.updateAutoTitleIfUnset("session", "Automatic title", null) { syncNotifications++ },
+        )
+        assertEquals(1, syncNotifications)
+    }
 
     @Test
     fun `stripSystemReminders removes inline reminder block`() {
