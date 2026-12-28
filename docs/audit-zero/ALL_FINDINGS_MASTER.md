@@ -53,3 +53,12 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-012 | High | confirmed | ShellExecutor.kt:27-29,142-187,202-210 | global currentProcess lets concurrent commands destroy or clear the wrong process | PENDING |
 | F-013 | High | confirmed | ShellExecutor.kt:141-189 | broad Exception catch swallows coroutine cancellation and returns an error result | PENDING |
 | F-014 | Medium | confirmed | TerminalSession.kt:123-135,174-193 | start is not guarded during BOOTING, allowing concurrent PTYs to overwrite fd/pid state | PENDING |
+
+## Findings added by batch-06
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-015 | Medium | confirmed | FileReadTool.kt:96-113 | file_read loads the whole file before applying max_length, risking heap exhaustion on large text files | PENDING |
+| F-016 | Medium | suspected | FileWriteTool.kt:111-115; FileEditTool.kt:88-118 | read-modify-write and direct truncating writes are non-atomic and can lose concurrent updates | PENDING |
+| F-017 | Low | improvement | FileEditTool.kt:118-123 | edit result reports UTF-16 char length as bytes | PENDING |
+
