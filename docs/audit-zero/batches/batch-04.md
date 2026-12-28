@@ -102,3 +102,8 @@
 ## النتيجة
 
 اكتملت قراءة 1,990 سطرًا عبر ثلاثة ملفات إنتاج Android P0. النتائج الجديدة: F-010 وF-011. بقيت قيم `ChatGPT_CrossCheck` في الفهرس `PENDING`.
+
+## تحقق إضافي من مصدر الأرشيف وbind-mount
+
+- `RootfsManager.kt` يفتح `alpine-minirootfs.tar.gz` أو fallback `alpine-minirootfs.tar` من `context.assets`؛ المصدر محلي مدمج داخل APK وليس تنزيلًا من الإنترنت. Parser يدعم symlink (`typeFlag '2'`) وhardlink (`typeFlag '1'`) لكنه لا يتحقق من containment لاسم الإدخال أو هدف symlink.
+- `PRootKernel.buildProotCommand` و`TerminalSession.buildInteractiveCommand` يستخدمان `-b host:linux` فقط؛ لا يوجد bind-mount بخيار `ro` فعلي في PRoot. الحماية الحالية shell-level عبر wrappers، ولذلك يبقى F-011 قائمًا.

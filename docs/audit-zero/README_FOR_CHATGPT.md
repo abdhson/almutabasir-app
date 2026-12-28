@@ -17,3 +17,10 @@
 ## Prompt
 
 اقرأ `COVERAGE_LEDGER.tsv` و`ALL_FINDINGS_MASTER.md`، ثم افحص الكود الفعلي في كل نطاق. لا تعتبر أي finding صحيحًا تلقائيًا: صنّفه إلى إنذار كاذب أو عطل مؤكد أو ثغرة فائتة، وراجع أثر أي إصلاح على التزامن والأمان والتوافق. أخرج قرارات `أصلح فوراً / أجّل / ارفض` مع دليل أسطر فعلي. لا تعلن 100% إلا بعد نجاح `verify_coverage.py`.
+
+## Latest completed batch
+
+- `batch-05`: P0 sandbox terminal execution and policies; reviewed `MountedFolderCoordinator.kt`, `SandboxPathContainment.kt`, `SeccompFallbackPolicy.kt`, `ShellExecutor.kt`, `ShellTimeoutPolicy.kt`, and `TerminalSession.kt`.
+- New findings: F-012, F-013, F-014; all `ChatGPT_CrossCheck` values remain `PENDING`.
+- F-010 quick check: rootfs tar is bundled in APK assets, not downloaded; symlink/hardlink entries are supported without containment validation.
+- F-011 quick check: PRoot bind arguments have no actual `ro` flag; protection is shell-wrapper based.

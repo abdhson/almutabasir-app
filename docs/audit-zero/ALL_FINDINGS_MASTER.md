@@ -45,3 +45,11 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 |---|---|---|---|---|---|
 | F-010 | High | confirmed | RootfsManager.kt:496-516 | tar extraction joins untrusted entry names without containment validation, allowing traversal outside rootfs | PENDING |
 | F-011 | Medium | suspected | PRootKernel.kt:890-938 | read-only mount shell wrappers inspect only absolute argv paths and can be bypassed with relative targets | PENDING |
+
+## Findings added by batch-05
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-012 | High | confirmed | ShellExecutor.kt:27-29,142-187,202-210 | global currentProcess lets concurrent commands destroy or clear the wrong process | PENDING |
+| F-013 | High | confirmed | ShellExecutor.kt:141-189 | broad Exception catch swallows coroutine cancellation and returns an error result | PENDING |
+| F-014 | Medium | confirmed | TerminalSession.kt:123-135,174-193 | start is not guarded during BOOTING, allowing concurrent PTYs to overwrite fd/pid state | PENDING |
