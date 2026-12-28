@@ -46,6 +46,7 @@ class SessionCommandLockRegistryTest {
                 secondLease!!.mutex.withLock {
                     order += "second-enter"
                     secondEntered.complete(Unit)
+                    Unit
                 }
             }
             secondJob = second
