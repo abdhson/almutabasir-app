@@ -6,7 +6,7 @@
 - Branch: `audit/zero-errors`
 - Starting commit for continuation: `2f1e2b0f`
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 and batch-05 complete; batch-06 deep review pending**
+- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 and batch-05, batch-06, and batch-07 complete; batch-08 deep review pending**
 - Tracked files: **4133**
 - Binary/gitlink artifacts documented: **289**
 - Text files in ledger: **3849**
@@ -51,6 +51,8 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 | batch-03 | complete | PersistentShell, stream support, ExecutionCoordinator, and ModelSupervisor reviewed; see batches/batch-03.md |
 | batch-04 | complete | PRootKernel, RootfsManager, and NativeOffload reviewed; see batches/batch-04.md |
 | batch-05 | complete | Terminal execution, PTY lifecycle, containment, seccomp fallback, and timeout policy reviewed; see batches/batch-05.md |
+| batch-06 | complete | File tools, chat links, and env redaction reviewed; see batches/batch-06.md |
+| batch-07 | complete | BrowserUseManager (all ranges), offload handler, BrowserGuard, and RiskGate reviewed; see batches/batch-07.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -83,6 +85,17 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 - F-012 (High, confirmed): global `ShellExecutor.currentProcess` can destroy or clear the process belonging to another concurrent command.
 - F-013 (High, confirmed): `ShellExecutor` catches ordinary coroutine cancellation as `Exception` and returns an error result.
 - F-014 (Medium, confirmed): `TerminalSession.start()` permits concurrent starts during `BOOTING`, overwriting PTY fd/pid state.
+
+## Batch-06/07 headline findings
+
+- F-015 (Medium, confirmed): file_read loads the whole file before max_length.
+- F-016 (Medium, suspected): write/edit are non-atomic and can lose concurrent updates.
+- F-017 (Low, improvement): edit reports char length as bytes.
+- F-018 (Medium, confirmed): single navigationDeferred strands concurrent navigations.
+- F-019 (Medium, confirmed): shared asyncJsDeferred swaps/loses execute_js and fetch results.
+- F-020 (Medium, suspected): __minis__ bridge lets loaded pages forge tool results.
+- F-021 (Medium, suspected): browser click/type guard fails open when description fails.
+- Context: ShellExecutor is production-reachable via HubActions.shell and ExecutionCoordinator.destroyCurrent; F-010 tar source is a bundled local asset (preventive hardening).
 
 ## Integrity rule
 

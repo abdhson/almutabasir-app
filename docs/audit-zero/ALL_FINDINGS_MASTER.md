@@ -62,3 +62,12 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-016 | Medium | suspected | FileWriteTool.kt:111-115; FileEditTool.kt:88-118 | read-modify-write and direct truncating writes are non-atomic and can lose concurrent updates | PENDING |
 | F-017 | Low | improvement | FileEditTool.kt:118-123 | edit result reports UTF-16 char length as bytes | PENDING |
 
+## Findings added by batch-07
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-018 | Medium | confirmed | BrowserUseManager.kt:174,848-880,1509-1536 | single navigationDeferred slot lets concurrent navigations strand the earlier caller | PENDING |
+| F-019 | Medium | confirmed | BrowserUseManager.kt:182-194,1234-1261,1369-1393 | shared asyncJsDeferred lets concurrent execute_js/fetch swap or lose results | PENDING |
+| F-020 | Medium | suspected | BrowserUseManager.kt:185-234,1236-1255 | __minis__ JS bridge is reachable by any loaded page and can forge tool results | PENDING |
+| F-021 | Medium | suspected | BrowserUseManager.kt:1123-1128 | click/type guard fails open when element description fails outside unattended mode | PENDING |
+
