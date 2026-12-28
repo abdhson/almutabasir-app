@@ -6,11 +6,11 @@
 - Branch: `audit/zero-errors`
 - Starting commit for batch-16: `ad6db9e85e7216d3a7b62aafe23297ef6fdd9636` (branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01..batch-20 complete**
-- Tracked files: **4154** (includes batch-20 report)
+- Current phase: **Phase A inventory complete; batch-01..batch-21 complete**
+- Tracked files: **4155** (includes batch-21 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3865**
-- Text lines in ledger: **2216344**
+- Text files in ledger: **3866**
+- Text lines in ledger: **2216379**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -48,7 +48,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | الطبقة | النطاق | الملفات المكتملة / الإجمالي |
 |---|---|---:|
-| P0 | Android production + build | **146 / 830** |
+| P0 | Android production + build | **157 / 830** |
 | P1 | الموارد والترجمات | **0 / 104** |
 | P2 | iOS + scripts + CI | **0 / 1118** |
 | P3 | الاختبارات | **0 / 367** |
@@ -61,7 +61,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | reconciled with `git ls-files`; all 4154 paths accounted for, including batch-20 report |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4155 paths accounted for, including batch-21 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -85,6 +85,7 @@ The 5534 verifier issues are the remaining `PENDING` review ranges. Structural-o
 | batch-18 | complete | ProviderSync and remote-device task paths reviewed; F-072..F-075; see batches/batch-18.md |
 | batch-19 | complete | Image-budget bypass and raw SSE logging reviewed; F-076..F-077; see batches/batch-19.md |
 | batch-20 | complete | OAuth/MCP/backup crypto/foreground service/share flows reviewed; F-078..F-085; see batches/batch-20.md |
+| batch-21 | complete | ScheduledAgentRunner, scheduled task model, agent tool definitions, loop detectors, Bashism helpers, and OnDemandBash fully reviewed; no new findings; see batches/batch-21.md |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
@@ -188,3 +189,15 @@ The 5473 remaining verifier issues are `PENDING` ranges. A structural-only run i
 
 - F-078/F-080/F-081/F-082/F-083/F-084 (Medium, confirmed): OAuth wildcard bind and cleartext endpoint; uncapped backup KDF work; unbounded UI share copy; sticky foreground/wakelock revival; MCP OAuth secrets not purged on deletion.
 - F-079/F-085 (Low, confirmed): OAuth callback values and inline shared text are written to device logs.
+
+
+## Latest verifier result after batch-21
+
+```text
+Files Audited / Total = 174 / 3866 = 4.5%
+Lines Audited / Total = 78528 / 2216390 = 3.5%
+VERIFY FAILED: 5462 issue(s)
+```
+
+The verifier still fails on `PENDING` ranges; structural checks are being rerun after refreshing self-coverage ranges in the ledger. No operational files or GitHub Actions were touched.
+

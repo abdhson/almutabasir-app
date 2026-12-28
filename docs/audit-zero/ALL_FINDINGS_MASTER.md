@@ -30,7 +30,7 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
 |---|---|---|---|---|---|
 | F-006 | Medium | confirmed | ProviderRepository.kt:504-535,537-592,1642-1716 | runBlocking and blocking persistence can run on caller/UI paths | PENDING |
-| F-007 | High | confirmed | ProviderRepository.kt:2589-2617; ProviderDetailScreen.kt:1041-1073 | provider export shares API/OAuth credentials through ACTION_SEND | PENDING |
+| F-007 | High | confirmed | ProviderRepository.kt:2589-2617; ProviderDetailScreen.kt:1041-1073 | provider export shares API/OAuth credentials through ACTION_SEND; temporary JSON remains in cacheDir after sharing | PENDING |
 
 ## Findings added by batch-03
 
@@ -130,7 +130,7 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 
 | id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
 |---|---|---|---|---|---|
-| F-057 | High | confirmed | DeepLinkHandler.kt:130-145; ChatScreen.kt:2338-2350; WebViewHolder.kt:49-62; AndroidManifest.xml:221-246 | deep-link resource path lacks containment before loading in JavaScript-enabled WebView with universal file access; exported BROWSABLE MainActivity accepts nanomuse and almutabasir schemes | PENDING |
+| F-057 | High | confirmed | DeepLinkHandler.kt:130-145; ChatScreen.kt:2338-2350; WebViewHolder.kt:49-62; AndroidManifest.xml:221-246 | High — confirmed externally (MainActivity exported / BROWSABLE); deep-link resource path lacks containment before loading in JavaScript-enabled WebView with universal file access | PENDING |
 
 ## ملاحظات إغلاق وتسليم
 
@@ -210,3 +210,8 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-083 | Medium | confirmed | AgentForegroundService.kt:179-200,203-220,276-296,663-675; SessionActivityTracker.kt:32-46 | sticky service revival with empty in-memory sessions can retain foreground service and no-timeout wakelock | PENDING |
 | F-084 | Medium | confirmed | MCPIntegrationsScreen.kt:186-201; MCPRepository.kt:293-298; MCPOAuthStore.kt:38-39,87-90 | deleting MCP config omits purge of OAuth tokens/client secret keyed by the server ID | PENDING |
 | F-085 | Low | confirmed | ShareReceiverActivity.kt:235-248; ShareCoordinator.kt:108-129,132-133 | share diagnostics logs the first 100 characters of inline shared text | PENDING |
+
+
+## Batch-21 review note
+
+No new finding was confirmed in the fully reviewed scheduled-agent, agent-tool, shell-helper, and agent-model source files. The next new finding ID remains F-086. F-007 now notes that the temporary JSON export remains in cacheDir after ACTION_SEND. F-057 is explicitly classified High — confirmed externally (MainActivity exported / BROWSABLE).
