@@ -44,6 +44,7 @@ import org.json.JSONObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -581,7 +582,7 @@ class ProviderRepository private constructor(
         // addEntry / removeEntry) compares equal to `next` → MutableStateFlow
         // suppresses the emission. T273 bumps `revision` so equals always
         // returns false and 18+ collectAsState callers see the new value.
-        synchronized(configLock) {
+        return synchronized(configLock) {
             if (!_configLoaded.value) {
                 android.util.Log.w("ProviderRepo", "[ProviderStore] save refused before config load completed")
                 return@synchronized false
@@ -2282,7 +2283,7 @@ class ProviderRepository private constructor(
                 val accountId = runCatching { manager.accountId }.getOrNull()
                 val live = OpenAIModelsApi.fetchLiveModelsOAuth(apiKey, accountId)
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                synchronized(configLock) {
+                val shouldFetchFallback = synchronized(configLock) {
                     if (!ensureConfigLoaded()) return@withContext
                     val current = _config.value.instances.firstOrNull { it.id == instance.id }
                         ?: return@withContext
@@ -2290,17 +2291,31 @@ class ProviderRepository private constructor(
                     val currentAccount = runCatching { manager.accountId }.getOrNull()
                     if (currentAccount != accountId) return@withContext
                     if (live != null) {
-                        replaceEntries(instance.id, live, expectedInstance = instance)
-                        codexCatalogues.recordLive(instance.id, accountId)
+                        if (replaceEntries(instance.id, live, expectedInstance = instance)) {
+                            codexCatalogues.recordLive(instance.id, accountId)
+                        }
+                        false
                     } else {
                         val keepSaved = codexCatalogues.hasLiveFor(instance.id, accountId) &&
                             entriesFor(instance.id).any { !it.isCustom }
-                        if (!keepSaved) {
-                            val fallback = OpenAIModelsApi.fetchModelsOAuth()
-                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                            replaceEntries(instance.id, fallback, expectedInstance = instance)
+                        if (keepSaved) {
+                            codexCatalogues.recordFallback(instance.id, true)
                         }
-                        codexCatalogues.recordFallback(instance.id, keepSaved)
+                        !keepSaved
+                    }
+                }
+                if (live == null && shouldFetchFallback) {
+                    val fallback = OpenAIModelsApi.fetchModelsOAuth()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    synchronized(configLock) {
+                        if (!ensureConfigLoaded()) return@synchronized
+                        val current = _config.value.instances.firstOrNull { it.id == instance.id }
+                            ?: return@synchronized
+                        if (!sameModelRefreshSource(current, instance)) return@synchronized
+                        if (runCatching { manager.accountId }.getOrNull() != accountId) return@synchronized
+                        if (replaceEntries(instance.id, fallback, expectedInstance = instance)) {
+                            codexCatalogues.recordFallback(instance.id, false)
+                        }
                     }
                 }
             }
