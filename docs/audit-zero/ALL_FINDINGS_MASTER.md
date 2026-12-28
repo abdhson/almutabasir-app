@@ -109,6 +109,16 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-048 | Medium | confirmed | BackupViewModel.kt:302-316 | Stop Backup does not reach delivery: cancellation is only observed after all uploads | PENDING |
 | F-049 | Low | confirmed | BackupRun.kt:119-145 | BackupRun.run swallows coroutine cancellation and records FAILED | PENDING |
 
+## Findings added by batch-10
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-050 | Medium | confirmed | AccessibilityRecoveryManager.kt:248-269 | Failed read of enabled accessibility services is treated as empty before Shizuku overwrites the full setting | PENDING |
+| F-051 | Medium | confirmed | MinisAccessibilityService.kt:290-309 | Timed-out gesture remains queued on main looper and may execute after caller receives failure | PENDING |
+| F-052 | Low | confirmed | NodeRegistry.kt:23-47 | Full registry scan on every put makes large accessibility dumps quadratic | PENDING |
+| F-053 | Medium | confirmed | SoulStore.kt:125-147,182-183 | SOUL metadata parser strips quotes but does not reverse serializer escaping | PENDING |
+| F-054 | Low | confirmed | SoulStore.kt:354-388 | save publishes raw legacy identity to cache while load normalizes it | PENDING |
+
 ## ملاحظات إغلاق وتسليم
 
 - F-001: كود خامل حاليًا بلا مستدعٍ إنتاجي حالي؛ لا يظهر استدعاء إنتاجي لـ`OAuthManager.startLogin`.

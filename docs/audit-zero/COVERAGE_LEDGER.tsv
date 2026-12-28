@@ -1079,13 +1079,13 @@ android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt	PRODUCTI
 android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt	PRODUCTION	984	55f1b3512f18	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/MinisApp.kt	PRODUCTION	984	55f1b3512f18	inventory-02	801-984	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/OwnerLinks.kt	PRODUCTION	8	ae3072e858ab	inventory-01	1-8	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt	PRODUCTION	356	4046313c2979	inventory-01	1-356	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt	PRODUCTION	424	16188d273367	inventory-01	1-424	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/accessibility/NodeRegistry.kt	PRODUCTION	57	56bd3b8d2fdf	inventory-01	1-57	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt	PRODUCTION	210	a497947d3070	inventory-01	1-210	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/accessibility/AccessibilityRecoveryManager.kt	PRODUCTION	356	4046313c2979	batch-10	1-356	FINDINGS	F-050	Fully reviewed line by line; traced repairWithShizuku callers through accessibility offload and SystemPermissionsScreen; batch-10.
+android/src/android/app/src/main/java/com/openminis/app/accessibility/MinisAccessibilityService.kt	PRODUCTION	424	16188d273367	batch-10	1-424	FINDINGS	F-051	Fully reviewed line by line; traced dispatchSimpleGesture callers through accessibility offload gesture operations; batch-10.
+android/src/android/app/src/main/java/com/openminis/app/accessibility/NodeRegistry.kt	PRODUCTION	57	56bd3b8d2fdf	batch-10	1-57	FINDINGS	F-052	Fully reviewed line by line; traced uiDump/walkNode/nodeToJson callers; batch-10.
+android/src/android/app/src/main/java/com/openminis/app/accessibility/RestrictedSettingsManager.kt	PRODUCTION	210	a497947d3070	batch-10	1-210	AUDITED_OK	-	Fully reviewed line by line and traced screen/offload callers; source-based restriction probe is intentional and documented; no new finding; batch-10.
 android/src/android/app/src/main/java/com/openminis/app/agent/InterruptedTailDetector.kt	PRODUCTION	94	9807054eba52	inventory-01	1-94	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/agent/SoulIcon.kt	PRODUCTION	408	23d995e3111a	inventory-01	1-408	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt	PRODUCTION	564	c53c8674fc9e	inventory-01	1-564	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+android/src/android/app/src/main/java/com/openminis/app/agent/SoulStore.kt	PRODUCTION	564	c53c8674fc9e	batch-10	1-564	FINDINGS	F-053,F-054	Fully reviewed line by line; traced parser/store callers through SoulSettingsScreen, ConfigBuiltins, ProfileSync and system prompt; batch-10.
 android/src/android/app/src/main/java/com/openminis/app/agent/ToolLoopDetector.kt	PRODUCTION	418	30ee4d988317	inventory-01	1-418	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismDetector.kt	PRODUCTION	171	bc4e7b82cc2c	inventory-01	1-171	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 android/src/android/app/src/main/java/com/openminis/app/agent/shell/BashismReminder.kt	PRODUCTION	55	66be2f7ae27a	inventory-01	1-55	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4529,18 +4529,19 @@ docs/android.md	DOC_OR_CONFIG	808	78bbd9f63627	inventory-02	801-808	PENDING	-	In
 docs/app.md	DOC_OR_CONFIG	374	9c40f664a96d	inventory-01	1-374	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/architecture.md	DOC_OR_CONFIG	95	6ecf4b37ffff	inventory-01	1-95	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/archive/android-python-line.md	DOC_OR_CONFIG	124	5449fdd2f396	inventory-01	1-124	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	16	b17c1ce4aaff	inventory-01	1-16	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+docs/audit-zero/ALL_FINDINGS_MASTER.md	DOC_OR_CONFIG	126	f6c4fd292cce	batch-10	1-126	AUDITED_OK	-	Full document reread and reconciled with batch-10 progress; audit findings remain ChatGPT_CrossCheck=PENDING.
 docs/audit-zero/AUDIT_SINGLE_PACK.md	DOC_OR_CONFIG	473	6a969586491a	inventory-01	1-473	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	57	e099dc727df1	inventory-01	1-57	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-02	801-1600	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-03	1601-2400	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-04	2401-3200	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-05	3201-4000	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-06	4001-4800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-07	4801-5600	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
-docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5660	4a488b3d07d4	inventory-08	5601-5660	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+docs/audit-zero/AUDIT_STATUS.md	DOC_OR_CONFIG	117	7145311167f1	batch-10	1-117	AUDITED_OK	-	Full document reread and reconciled with batch-10 progress; audit findings remain ChatGPT_CrossCheck=PENDING.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1-800	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	801-1600	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	1601-2400	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	2401-3200	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	3201-4000	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	4001-4800	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	4801-5600	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
+docs/audit-zero/COVERAGE_LEDGER.tsv	DOC_OR_CONFIG	5671	4a488b3d07d4	batch-10	5601-5671	AUDITED_OK	-	Ledger structure and tracked-file coverage reconciled for batch-10; source rows marked PENDING still require their own audit.
 docs/audit-zero/EXCLUDED_BINARIES.md	DOC_OR_CONFIG	295	da7a060de0d6	inventory-01	1-295	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+docs/audit-zero/HANDOFF_NEXT_ACCOUNT.md	DOC_OR_CONFIG	219	2cf023647331	batch-10	1-219	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/README_FOR_CHATGPT.md	DOC_OR_CONFIG	19	e79ef5871057	inventory-01	1-19	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/STATIC_SWEEP_FULL.md	DOC_OR_CONFIG	3779	a65f04539273	inventory-01	1-800	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/STATIC_SWEEP_FULL.md	DOC_OR_CONFIG	3779	a65f04539273	inventory-02	801-1600	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
@@ -4548,6 +4549,16 @@ docs/audit-zero/STATIC_SWEEP_FULL.md	DOC_OR_CONFIG	3779	a65f04539273	inventory-0
 docs/audit-zero/STATIC_SWEEP_FULL.md	DOC_OR_CONFIG	3779	a65f04539273	inventory-04	2401-3200	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/STATIC_SWEEP_FULL.md	DOC_OR_CONFIG	3779	a65f04539273	inventory-05	3201-3779	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/batches/batch-00-inventory.md	DOC_OR_CONFIG	3	1011b99439b7	inventory-01	1-3	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
+docs/audit-zero/batches/batch-01.md	DOC_OR_CONFIG	229	67bfa5288e88	inventory-01	1-229	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-02.md	DOC_OR_CONFIG	180	999f4df6bad6	inventory-01	1-180	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-03.md	DOC_OR_CONFIG	170	be7698eaa038	inventory-01	1-170	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-04.md	DOC_OR_CONFIG	109	5f1a231ea6e5	inventory-01	1-109	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-05.md	DOC_OR_CONFIG	172	3af66b8c4d1b	inventory-01	1-172	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-06.md	DOC_OR_CONFIG	110	ef2c5719ee75	inventory-01	1-110	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-07.md	DOC_OR_CONFIG	137	01c05bd79615	inventory-01	1-137	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-08.md	DOC_OR_CONFIG	859	360a33fa5d0a	inventory-01	1-859	PENDING	-	Tracked audit document discovered outside the original inventory; full P4 line-by-line review remains PENDING.
+docs/audit-zero/batches/batch-09.md	DOC_OR_CONFIG	350	1de055117c93	batch-10	1-350	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
+docs/audit-zero/batches/batch-10.md	DOC_OR_CONFIG	194	07a2ef5a016a	batch-10	1-194	AUDITED_OK	-	Fully read and reconciled as audit documentation during batch-10; no operational-code finding.
 docs/audit-zero/verify_coverage.py	SCRIPT	155	1fb4efb98ffd	inventory-01	1-155	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/avatar.md	DOC_OR_CONFIG	117	a30fb19368f4	inventory-01	1-117	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/brand.md	DOC_OR_CONFIG	87	dd7bd292fa6f	inventory-01	1-87	PENDING	-	Inventory complete; deep line-by-line review not yet performed.

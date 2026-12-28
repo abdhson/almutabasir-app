@@ -4,13 +4,13 @@
 
 - Repository: `abdhson/almutabasir-app`
 - Branch: `audit/zero-errors`
-- Starting commit for continuation: `2f1e2b0f`
+- Starting commit for batch-10: `311a2c888545d368e67d82325d8bfc0a6d35bc5a` (actual branch HEAD before this batch)
 - Base: `f28aafaa2c8d8136264e479b710b3517cacc7fa0`
-- Current phase: **Phase A inventory complete; batch-01 and batch-02 and batch-03 and batch-04 and batch-05..batch-09 complete; batch-10 deep review pending**
-- Tracked files: **4133**
+- Current phase: **Phase A inventory complete; batch-01..batch-10 complete; batch-11 P0 deep review pending**
+- Tracked files: **4144** (includes batch-10 report)
 - Binary/gitlink artifacts documented: **289**
-- Text files in ledger: **3853**
-- Text lines in ledger: **2214255**
+- Text files in ledger: **3855**
+- Text lines in ledger: **2214706**
 - GitHub Actions: not run.
 - Operational code: not modified.
 
@@ -24,25 +24,34 @@ VERIFY FAILED: 5606 issue(s)
 
 The remaining issues are the `PENDING` ledger ranges. A structural-only run that suppresses the PENDING diagnostic now passes, so there are no remaining missing-file, overlap, or line-range errors in the inventory.
 
-## Distribution and priority
+## Latest verifier result after batch-10
 
-| الطبقة | الملفات | الأسطر | الأولوية |
-|---|---:|---:|---|
-| إنتاج Android (`PRODUCTION` + `BUILD` + Android resources) | 959 تقريبًا | 314648 تقريبًا | **P0 — يبدأ هنا** |
-| إنتاج iOS (`IOS`) | 612 | 276437 | P2 |
-| الاختبارات (`TEST`) | 367 | 45797 | P3 |
-| موارد/ترجمات/أصول نصية (`RESOURCE`) | 104 | 63011 | P1 بعد كود Android |
-| سكربتات/CI (`SCRIPT` + `CI`) | 506 | 191040 | P2 |
-| توثيق وملفات إعداد ثانوية (`DOC_OR_CONFIG`) | 1425 | 1383839 | P4 |
-| ثنائيات وgitlinks مستبعدة من مراجعة الأسطر | 289 | غير منطبق | موثقة فقط |
+```text
+Files Audited / Total = 54 / 3855 = 1.4%
+Lines Audited / Total = 38350 / 2214706 = 1.7%
+VERIFY FAILED: 5587 issue(s)
+```
 
-الأولوية العملية داخل Android: المصادقة والتخزين الحساس، `ProviderRepository`, مسارات البداية وحلقة الوكيل، الطرفية وPRoot، أدوات الملفات وJSON، المتصفح والحماية، ثم Compose والترجمات. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
+The 10 pre-existing audit documents omitted from the original ledger are now represented; batches 01..08 remain `PENDING` under P4.
+
+## Progress by layer
+
+| الطبقة | النطاق | الملفات المكتملة / الإجمالي |
+|---|---|---:|
+| P0 | Android production + build | **48 / 830** |
+| P1 | الموارد والترجمات | **0 / 104** |
+| P2 | iOS + scripts + CI | **0 / 1118** |
+| P3 | الاختبارات | **0 / 367** |
+| P4 | التوثيق والإعدادات، بما فيها ملفات سجل التدقيق الجديدة | **6 / 1436** |
+| مستبعد | الثنائيات وgitlinks | **289** موثقة، دون مراجعة أسطر |
+
+أُضيفت إلى ledger عشرة مستندات تدقيق كانت متتبعة في الفرع الحالي لكنها غائبة عن الجرد الأصلي؛ بقيت الدفعات 01..08 `PENDING` ضمن P4. أولوية P0 مستمرة داخل كود Android، ثم P1 الموارد والترجمات، ثم P2 وP3 وP4. لا تُحذف الملفات الثانوية من `COVERAGE_LEDGER.tsv`.
 
 ## Progress
 
 | category | state | note |
 |---|---|---|
-| tracked-file inventory | complete | generated from `git ls-files`; all 4133 paths accounted for |
+| tracked-file inventory | complete | reconciled with `git ls-files`; all 4144 paths accounted for, including batch-10 report |
 | binary/gitlink inventory | complete | 289 artifacts documented in `EXCLUDED_BINARIES.md` |
 | line coverage ledger | in progress | reviewed ranges are marked; remaining ranges stay `PENDING` |
 | static sweep | generated | production and tests separated; semantic review remains |
@@ -55,6 +64,8 @@ The remaining issues are the `PENDING` ledger ranges. A structural-only run that
 | batch-07 | complete | BrowserUseManager (all ranges), offload handler, BrowserGuard, and RiskGate reviewed; see batches/batch-07.md |
 | batch-08 | complete | ChatViewModel.kt (all 17 ranges) and SessionConcurrencyManager reviewed; F-022..F-040; see batches/batch-08.md |
 | batch-09 | complete | AttachmentMetadataXml, Backup pipeline, rclone/Drive destinations reviewed; F-041..F-049; see batches/batch-09.md |
+| batch-10 | complete | AccessibilityRecoveryManager, MinisAccessibilityService, NodeRegistry, RestrictedSettingsManager, SoulStore reviewed with callers; F-050..F-054; see batches/batch-10.md |
+| batch-11 | pending | Continue Android production P0 files in priority order |
 | UI/translations | pending | later priority |
 | iOS/build/CI/scripts | pending | later priority |
 | tests | pending | later priority |
