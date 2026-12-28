@@ -422,3 +422,116 @@ fun ProviderConfigSnapshot.toProviderConfig(jsonForBlobs: Json): ProviderConfig 
             )
         }
 ```
+
+
+## Findings added by batch-25
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-093 | Medium | potential | AppDatabase.kt:256-309,318-325; DatabaseVersionGuard.kt:20-26,100-112 | Empty 12→11 migration may fail older Room schema validation despite the documented nullable additive columns; no runtime downgrade test was run | PENDING |
+| F-094 | Medium | confirmed | ScheduledTaskStore.kt:39-55; ScheduledTasksViewModel.kt:141-156; ScheduledTaskManager.kt:36-59,86-95,100+ | unsynchronized SharedPreferences JSON read-modify-write can lose concurrent task/run-record updates and race alarm state | PENDING |
+| F-095 | Low | confirmed | ProviderDebugMethods.kt:58-77; ProviderMutationMethods.kt:55-64 | provider.types advertises Anthropic custom base URL support while provider.create rejects it | PENDING |
+
+### F-093 evidence excerpt
+
+```kotlin
+// AppDatabase.kt:297-309
+         * does NOT cover renames, drops, type changes, or changes to the
+         * MEANING of existing data (Room cannot detect the last one at all).
+         * Those need a real reverse migration — or the version pre-check in
+         * [com.openminis.app.data.db.DatabaseVersionGuard], which is the
+         * backstop for exactly this case.
+         */
+        val MIGRATION_12_11 = object : Migration(12, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Intentionally empty. See the doc comment above — the four
+                // columns added by MIGRATION_11_12 are left in place.
+            }
+        }
+```
+
+### F-094 evidence excerpt
+
+```kotlin
+// ScheduledTaskStore.kt:37-55
+    fun get(taskId: String): ScheduledTask? = all().firstOrNull { it.id == taskId }
+
+    fun upsert(task: ScheduledTask) {
+        val current = all().filter { it.id != task.id }
+        write(current + task)
+    }
+
+    fun delete(taskId: String) {
+        write(all().filter { it.id != taskId })
+    }
+
+    fun clear() {
+        prefs.edit().remove(KEY_TASKS).apply()
+    }
+
+    private fun write(tasks: List<ScheduledTask>) {
+        val arr = JSONArray()
+        for (t in tasks) arr.put(t.toJson())
+        prefs.edit().putString(KEY_TASKS, arr.toString()).apply()
+    }
+```
+
+```kotlin
+// ScheduledTasksViewModel.kt:141-156
+    fun setEnabled(taskId: String, enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { manager.setEnabled(taskId, enabled) }
+    }
+
+    fun delete(taskId: String) {
+        viewModelScope.launch(Dispatchers.IO) { manager.delete(taskId) }
+    }
+
+    suspend fun get(taskId: String): ScheduledTask? = withContext(Dispatchers.IO) {
+        manager.get(taskId)
+    }
+
+    suspend fun upsert(task: ScheduledTask, isNew: Boolean): ScheduledTask =
+        withContext(Dispatchers.IO) {
+            if (isNew) manager.create(task) else manager.update(task)
+        }
+```
+
+### F-095 evidence excerpt
+
+```kotlin
+// ProviderDebugMethods.kt:58-77
+        // T192: Anthropic now supports custom base URL too (Anthropic-
+        // compatible endpoints like DeepSeek-anthropic, Bailian-anthropic).
+        // iOS LLMProviderFactory.makeAnthropicProvider has always allowed
+        // this — Android was the only platform reporting the field as
+        // unsupported via RPC `provider.types`.
+        val customBaseSupported = type == ProviderType.openAI || type == ProviderType.anthropic
+        return JSONObject().apply {
+            put("id", type.name)
+            put("displayName", type.displayName)
+            put("supportedCredentials", supportedCreds)
+            put("oauthFlow", when (type) {
+                ProviderType.anthropic -> "claude"
+                ProviderType.openAI -> "codex"
+                else -> JSONObject.NULL
+            })
+            put("defaultBaseURL", defaultBaseURL(type))
+            put("customBaseURLSupported", customBaseSupported)
+            put("appendV1SuffixConfigurable", customBaseSupported)
+            put("builtInModelIds", builtInIds)
+        }
+```
+
+```kotlin
+// ProviderMutationMethods.kt:55-64
+        val customBaseURL = params.optString("customBaseURL", "").ifEmpty { null }
+        val appendV1Suffix = params.optBoolean("appendV1Suffix", true)
+        val isEnabled = params.optBoolean("isEnabled", true)
+        val useResponsesAPI = params.optBoolean("useResponsesAPI", false)
+        val seedBuiltInModels = params.optBoolean("seedBuiltInModels", true)
+
+        // Mirrors iOS gating: customBaseURL only honored on OpenAI-shape types.
+        if (customBaseURL != null && type != ProviderType.openAI) {
+            throw RPCException(-32602, "customBaseURL only supported for providerType=openAI")
+        }
+```
