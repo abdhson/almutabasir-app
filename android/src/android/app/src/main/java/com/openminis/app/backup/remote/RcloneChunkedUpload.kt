@@ -3,6 +3,7 @@ package com.openminis.app.backup.remote
 import android.content.Context
 import com.openminis.app.backup.BackupFormat
 import com.openminis.app.logging.AppLogger
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -45,7 +46,19 @@ import java.util.TimeZone
  * only after the size check passes: a half-uploaded file must never be
  * listable under the real package name.
  */
-class RcloneChunkedUpload(private val context: Context) {
+class RcloneChunkedUpload(
+    private val context: Context,
+    /**
+     * rclone's JSON-RPC entry point.
+     *
+     * Injected rather than called through [RcloneBridge] directly so the
+     * transfer lifecycle — cancel, stop, timeout, cleanup ordering — can be
+     * driven by a fake in unit tests. Production always passes the bridge.
+     */
+    private val rpc: (String, Map<String, Any?>) -> JSONObject = RcloneBridge::rpc,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+) {
 
     /** Progress across the whole file. */
     data class Progress(
@@ -126,40 +139,26 @@ class RcloneChunkedUpload(private val context: Context) {
         var lastError: Exception? = null
         for (attempt in 1..2) {
             if (isCancelled()) throw CancelledException()
+            // A per-attempt group scopes the byte counter to this transfer, so
+            // progress is not skewed by anything else the process is moving.
+            val group = "backup-${java.util.UUID.randomUUID()}"
+            var jobId = -1
             try {
-                // copyfile blocks until the whole package has been sent, so it
-                // can report nothing along the way. rclone tracks the transfer
-                // itself, so live bytes are polled from core/stats on a
-                // separate thread. `bytes` is cumulative for the session, hence
-                // the baseline taken before the copy starts.
-                val baseline = statsBytes()
-                throwIfUploadCancelled(isCancelled)
-                // AtomicBoolean, not a plain local: the poller runs on another
-                // thread and must see the stop flag without a data race.
-                val done = java.util.concurrent.atomic.AtomicBoolean(false)
-                val poller = if (onProgress != null) {
-                    Thread {
-                        while (!done.get()) {
-                            try {
-                                Thread.sleep(500)
-                            } catch (_: InterruptedException) {
-                                break
-                            }
-                            if (done.get()) break
-                            val moved = (statsBytes() - baseline).coerceAtLeast(0)
-                            // Never report more than the file — stats can
-                            // include other bookkeeping, and a bar that
-                            // overshoots reads as a bug even when the transfer
-                            // is fine.
-                            onProgress(Progress(minOf(moved, size), size))
-                        }
-                    }.apply { isDaemon = true; start() }
-                } else {
-                    null
-                }
-
-                try {
-                    RcloneBridge.rpc(
+                // [Wave 3] The copy runs as an ASYNC rclone job, not a blocking
+                // call. A blocking `operations/copyfile` owns its thread inside
+                // Go until the last byte lands, so Cancel could only be
+                // observed after the transfer it was meant to stop — the exact
+                // failure the download path already fixed. With a job id,
+                // `job/stop` aborts the upload immediately, and RcloneJob.await
+                // waits for the job to actually finish before this method
+                // touches the scratch object.
+                jobId = startCopyJob(packageFile, fs, partial, group)
+                if (jobId < 0) {
+                    // The async request itself was refused. A blocking copy
+                    // still uploads (it just cannot be cancelled mid-flight),
+                    // which beats silently doing nothing.
+                    AppLogger.error(TAG, "[Rclone] copyfile returned no jobid; falling back to blocking copy")
+                    rpc(
                         "operations/copyfile",
                         mapOf(
                             "srcFs" to (packageFile.parentFile?.absolutePath ?: ""),
@@ -168,23 +167,30 @@ class RcloneChunkedUpload(private val context: Context) {
                             "dstRemote" to partial,
                         ),
                     )
-                } finally {
-                    done.set(true)
-                    poller?.interrupt()
-                    // Do not let a last progress callback race the caller's
-                    // terminal history write.
-                    poller?.let { thread ->
-                        var interrupted = false
-                        while (thread.isAlive) {
-                            try {
-                                thread.join()
-                            } catch (_: InterruptedException) {
-                                interrupted = true
-                                thread.interrupt()
-                            }
-                        }
-                        if (interrupted) Thread.currentThread().interrupt()
+                    throwIfUploadCancelled(isCancelled)
+                } else {
+                    val outcome = RcloneJob.await(
+                        jobId = jobId,
+                        group = group,
+                        isCancelled = isCancelled,
+                        rpc = rpc,
+                        totalBytes = size,
+                        timeoutMs = JOB_TIMEOUT_MS,
+                        stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
+                        onProgress = { moved, total, speed ->
+                            onProgress?.invoke(progressOf(moved, total, speed))
+                        },
+                        pollIntervalMs = POLL_INTERVAL_MS,
+                        now = clock,
+                        sleep = sleep,
+                    )
+                    if (outcome.cancelled) throw CancelledException()
+                    if (outcome.timedOut) {
+                        throw UploadException(
+                            "Upload to '${remote.name}' stopped responding and was cancelled."
+                        )
                     }
+                    outcome.error?.let { throw UploadException(it) }
                 }
 
                 throwIfUploadCancelled(isCancelled)
@@ -197,7 +203,7 @@ class RcloneChunkedUpload(private val context: Context) {
                     )
                 }
                 throwIfUploadCancelled(isCancelled)
-                RcloneBridge.rpc(
+                rpc(
                     "operations/movefile",
                     mapOf(
                         "srcFs" to fs, "srcRemote" to partial,
@@ -212,11 +218,24 @@ class RcloneChunkedUpload(private val context: Context) {
                 return
             } catch (e: Exception) {
                 lastError = e
+                // Stop the job and WAIT for it before deleting what it writes:
+                // deleting the scratch object under a still-running transfer
+                // either fails or, worse, is recreated by the transfer's next
+                // chunk. RcloneJob guarantees the job is finished on every
+                // return path; this repeats the stop for the failure paths that
+                // never reached it (a refused async request, a size check).
+                if (jobId >= 0) {
+                    runCatching { RcloneJob.stopAndAwait(jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep) }
+                }
                 // A failed or unverified transfer must not leave the scratch
                 // object behind — a later attempt overwrites it anyway, but a
-                // permanent failure shouldn't strand junk on the server.
+                // permanent failure shouldn't strand junk on the server. A
+                // cleanup failure is logged and swallowed: it must not replace
+                // the transfer error the caller reports.
                 runCatching {
-                    RcloneBridge.rpc("operations/deletefile", mapOf("fs" to fs, "remote" to partial))
+                    rpc("operations/deletefile", mapOf("fs" to fs, "remote" to partial))
+                }.onFailure {
+                    AppLogger.warning(TAG, "[Rclone] couldn't remove '$partial': ${it.message}")
                 }
                 AppLogger.warning(
                     TAG,
@@ -226,6 +245,22 @@ class RcloneChunkedUpload(private val context: Context) {
             }
         }
         throw UploadException(lastError?.message ?: "The remote rejected the upload.")
+    }
+
+    /** Start `operations/copyfile` as a job; -1 when rclone refuses to queue it. */
+    private fun startCopyJob(packageFile: File, fs: String, dstRemote: String, group: String): Int {
+        val started = rpc(
+            "operations/copyfile",
+            mapOf(
+                "srcFs" to (packageFile.parentFile?.absolutePath ?: ""),
+                "srcRemote" to packageFile.name,
+                "dstFs" to fs,
+                "dstRemote" to dstRemote,
+                "_async" to true,
+                "_group" to group,
+            ),
+        )
+        return started.optInt("jobid", -1)
     }
 
     /**
@@ -246,7 +281,7 @@ class RcloneChunkedUpload(private val context: Context) {
     private fun sweepAbandonedPartials(remote: RcloneRemoteStore.Remote, keeping: String) {
         val fs = remote.fsSpec
         val list = runCatching {
-            RcloneBridge.rpc("operations/list", mapOf("fs" to fs, "remote" to remote.listRoot))
+            rpc("operations/list", mapOf("fs" to fs, "remote" to remote.listRoot))
                 .optJSONArray("list")
         }.getOrNull() ?: return
 
@@ -261,7 +296,7 @@ class RcloneChunkedUpload(private val context: Context) {
             if (path == keeping) continue // this run reuses its own
             bytes += e.optLong("Size")
             runCatching {
-                RcloneBridge.rpc("operations/deletefile", mapOf("fs" to fs, "remote" to path))
+                rpc("operations/deletefile", mapOf("fs" to fs, "remote" to path))
             }.onSuccess { removed++ }
         }
         if (removed > 0) {
@@ -280,7 +315,7 @@ class RcloneChunkedUpload(private val context: Context) {
      * "deleted from 2 of 3 servers" is only useful if the third can be named.
      */
     fun deletePackage(remote: RcloneRemoteStore.Remote, packageName: String) {
-        RcloneBridge.rpc(
+        rpc(
             "operations/deletefile",
             mapOf("fs" to remote.fsSpec, "remote" to remote.join(packageName)),
         )
@@ -302,7 +337,7 @@ class RcloneChunkedUpload(private val context: Context) {
             deletePackage(remote, pkg.displayName)
             return
         }
-        RcloneBridge.rpc("operations/purge", mapOf("fs" to remote.fsSpec, "remote" to pkg.key))
+        rpc("operations/purge", mapOf("fs" to remote.fsSpec, "remote" to pkg.key))
         AppLogger.info(
             TAG,
             "[Rclone] purged legacy parts dir ${pkg.key} (${pkg.partCount} parts) from ${remote.name}",
@@ -311,14 +346,22 @@ class RcloneChunkedUpload(private val context: Context) {
 
     /** Size of a remote object, or throws if it does not exist. */
     private fun remoteSize(fs: String, path: String): Long {
-        val item = RcloneBridge.rpc("operations/stat", mapOf("fs" to fs, "remote" to path))
+        val item = rpc("operations/stat", mapOf("fs" to fs, "remote" to path))
             .optJSONObject("item")
             ?: throw UploadException("Uploaded file not found on the server.")
         return item.optLong("Size", -1L)
     }
 
-    private fun statsBytes(): Long =
-        runCatching { RcloneBridge.rpc("core/stats").optLong("bytes", 0L) }.getOrDefault(0L)
+    /**
+     * Progress for the UI, never past the file's own size.
+     *
+     * `core/stats` can include bookkeeping beyond the payload, and a bar that
+     * overshoots reads as a bug even when the transfer is fine. An unknown
+     * total (a legacy parts directory whose size could not be summed) is
+     * reported as the bytes moved so far rather than as a fraction of zero.
+     */
+    private fun progressOf(moved: Long, total: Long, speed: Double): Progress =
+        Progress(if (total > 0) minOf(moved, total) else moved, total, speed)
 
     // MARK: - Reading back
 
@@ -364,7 +407,7 @@ class RcloneChunkedUpload(private val context: Context) {
      */
     fun listDirectory(remote: RcloneRemoteStore.Remote, path: String): List<RemoteEntry> {
         val cleaned = path.trim('/')
-        val listing = RcloneBridge.rpc(
+        val listing = rpc(
             "operations/list", mapOf("fs" to remote.fsSpec, "remote" to cleaned),
         ).optJSONArray("list")
         val dirs = mutableListOf<RemoteEntry>()
@@ -401,7 +444,7 @@ class RcloneChunkedUpload(private val context: Context) {
     fun listPackages(remote: RcloneRemoteStore.Remote): List<RemotePackage> {
         val found = mutableListOf<RemotePackage>()
 
-        val root = RcloneBridge.rpc(
+        val root = rpc(
             "operations/list", mapOf("fs" to remote.fsSpec, "remote" to remote.listRoot)
         ).optJSONArray("list")
         for (i in 0 until (root?.length() ?: 0)) {
@@ -425,7 +468,7 @@ class RcloneChunkedUpload(private val context: Context) {
         // same list as whole packages.
         val partsRoot = remote.join(PARTS_DIR)
         val dirs = runCatching {
-            RcloneBridge.rpc("operations/list", mapOf("fs" to remote.fsSpec, "remote" to partsRoot))
+            rpc("operations/list", mapOf("fs" to remote.fsSpec, "remote" to partsRoot))
                 .optJSONArray("list")
         }.getOrNull()
         for (i in 0 until (dirs?.length() ?: 0)) {
@@ -434,7 +477,7 @@ class RcloneChunkedUpload(private val context: Context) {
             val backupId = d.optString("Name")
             val dir = "$partsRoot/$backupId"
             val parts = runCatching {
-                RcloneBridge.rpc("operations/list", mapOf("fs" to remote.fsSpec, "remote" to dir))
+                rpc("operations/list", mapOf("fs" to remote.fsSpec, "remote" to dir))
                     .optJSONArray("list")
             }.getOrNull() ?: continue
             if (parts.length() == 0) continue
@@ -486,7 +529,7 @@ class RcloneChunkedUpload(private val context: Context) {
         val fs = remote.fsSpec
         val dstFs = destination.parentFile?.absolutePath ?: ""
         val group = "restore-${java.util.UUID.randomUUID()}"
-        val started = RcloneBridge.rpc(
+        val started = rpc(
             "operations/copyfile",
             mapOf(
                 "srcFs" to fs, "srcRemote" to pkg.key,
@@ -500,7 +543,7 @@ class RcloneChunkedUpload(private val context: Context) {
             // silently doing nothing — better a download that cannot be
             // cancelled than no download at all.
             AppLogger.error(TAG, "[Rclone] copyfile returned no jobid; falling back to blocking copy")
-            RcloneBridge.rpc(
+            rpc(
                 "operations/copyfile",
                 mapOf(
                     "srcFs" to fs, "srcRemote" to pkg.key,
@@ -511,72 +554,40 @@ class RcloneChunkedUpload(private val context: Context) {
             return
         }
 
-        var cancelled = false
-        // Rolling rate. Smoothed rather than differenced between consecutive
-        // 250ms polls: at that interval one slow tick reads as a near-stall and
-        // the number flickers unusably. An EMA settles within a second or two
-        // and then tracks real changes (Wi-Fi dropping to cellular) without
-        // the jitter.
-        var lastBytes = 0L
-        var lastTick = System.currentTimeMillis()
-        var smoothed: Double? = null
-        while (true) {
-            Thread.sleep(POLL_INTERVAL_MS)
-
-            if (!cancelled && cancelFlag?.isCancelled() == true) {
-                cancelled = true
-                // Stop THIS job by id, then keep polling until rclone reports
-                // it finished — deleting the file out from under a transfer
-                // that is still writing would be worse than waiting.
-                runCatching { RcloneBridge.rpc("job/stop", mapOf("jobid" to jobId)) }
-            }
-
-            val status = runCatching {
-                RcloneBridge.rpc("job/status", mapOf("jobid" to jobId))
-            }.getOrNull()
-            val finished = status?.optBoolean("finished") ?: false
-
-            if (!finished) {
-                val stats = runCatching {
-                    RcloneBridge.rpc("core/stats", mapOf("group" to group))
-                }.getOrNull()
-                // Per-group stats start at zero for this job, so there is no
-                // baseline to subtract the way a process-wide counter needs.
-                val moved = (stats?.optLong("bytes") ?: 0L).coerceAtLeast(0L)
-                val now = System.currentTimeMillis()
-                val elapsed = (now - lastTick) / 1000.0
-                // Prefer rclone's own speed when it reports one; it already
-                // averages over the transfer.
-                val reported = stats?.optDouble("speed", 0.0) ?: 0.0
-                if (reported > 0) {
-                    smoothed = reported
-                } else if (elapsed > 0) {
-                    val instant = (moved - lastBytes) / elapsed
-                    smoothed = smoothed?.let { it * (1 - RATE_ALPHA) + instant * RATE_ALPHA }
-                        ?: instant
-                }
-                lastBytes = moved
-                lastTick = now
-                onProgress?.invoke(
-                    Progress(minOf(moved, pkg.size), pkg.size, smoothed ?: 0.0),
+        try {
+            val outcome = RcloneJob.await(
+                jobId = jobId,
+                group = group,
+                isCancelled = { cancelFlag?.isCancelled() == true },
+                rpc = rpc,
+                totalBytes = pkg.size,
+                timeoutMs = JOB_TIMEOUT_MS,
+                stallTimeoutMs = JOB_STALL_TIMEOUT_MS,
+                onProgress = { moved, total, speed ->
+                    onProgress?.invoke(progressOf(moved, total, speed))
+                },
+                pollIntervalMs = POLL_INTERVAL_MS,
+                now = clock,
+                sleep = sleep,
+            )
+            if (outcome.cancelled) throw CancelledException()
+            if (outcome.timedOut) {
+                throw UploadException(
+                    "The download stopped responding for too long and was cancelled.",
                 )
-                continue
             }
-
-            val error = status?.optString("error").orEmpty()
-            if (cancelled) {
-                // Free the scratch: a cancelled download leaves a partial file
-                // that is useless and, for a large package, expensive to keep.
-                destination.delete()
-                throw CancelledException()
-            }
-            if (error.isNotEmpty()) {
-                destination.delete()
-                throw UploadException(error)
-            }
-            break
+            outcome.error?.let { throw UploadException(it) }
+            verifyDownload(pkg, destination, onProgress)
+        } catch (e: Throwable) {
+            // RcloneJob.await never returns while the job is running — its
+            // finally stops the job and waits even when a progress callback
+            // throws. Only then is the local partial file safe to delete, and
+            // a cancelled or failed download must leave nothing behind for the
+            // restore step to mistake for a package.
+            runCatching { RcloneJob.stopAndAwait(jobId, rpc, POLL_INTERVAL_MS, now = clock, sleep = sleep) }
+            destination.delete()
+            throw e
         }
-        verifyDownload(pkg, destination, onProgress)
     }
 
     /**
@@ -620,7 +631,7 @@ class RcloneChunkedUpload(private val context: Context) {
         }
 
         checkLegacyDownloadNotCancelled { cancelFlag?.isCancelled() == true }
-        val listing = RcloneBridge.rpc(
+        val listing = rpc(
             "operations/list", mapOf("fs" to remote.fsSpec, "remote" to pkg.key)
         ).optJSONArray("list")
         checkLegacyDownloadNotCancelled { cancelFlag?.isCancelled() == true }
@@ -643,7 +654,7 @@ class RcloneChunkedUpload(private val context: Context) {
             isCancelled = { cancelFlag?.isCancelled() == true },
             onProgress = onProgress,
         ) { name, partDirectory ->
-            RcloneBridge.rpc(
+            rpc(
                 "operations/copyfile",
                 mapOf(
                     "srcFs" to remote.fsSpec, "srcRemote" to "${pkg.key}/$name",
@@ -674,8 +685,23 @@ class RcloneChunkedUpload(private val context: Context) {
          *  floor on how long it appears to hang. */
         private const val POLL_INTERVAL_MS = 250L
 
-        /** EMA weight for the derived transfer rate. */
-        private const val RATE_ALPHA = 0.3
+        /**
+         * Ceiling on how long ONE async transfer may take in total.
+         *
+         * Generous on purpose: a multi-gigabyte package over a slow home link
+         * is a legitimate hour-long upload, and cutting it short would turn a
+         * working backup into a failure. It exists only so a job that never
+         * reports `finished` cannot hang the screen forever.
+         */
+        private const val JOB_TIMEOUT_MS = 6 * 60 * 60 * 1000L
+
+        /**
+         * Ceiling on how long a job may report "not finished" with NO bytes
+         * moving. rclone's own IO timeout (45s, one retry) normally fails a
+         * dead link first; this is the backstop for a job that is wedged in a
+         * way rclone does not notice.
+         */
+        private const val JOB_STALL_TIMEOUT_MS = 5 * 60 * 1000L
 
         /**
          * Scratch suffix for an in-flight upload. Deliberately not dot-prefixed

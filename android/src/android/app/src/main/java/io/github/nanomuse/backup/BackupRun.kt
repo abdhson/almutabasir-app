@@ -205,7 +205,7 @@ object BackupRun {
                 outcomes.add(outcome)
                 onOutcome(outcome)
             } catch (e: Exception) {
-                if (e is CancellationException || isCancelled()) {
+                if (deliveryWasCancelled(e, isCancelled)) {
                     throw e.takeIf { it is CancellationException }
                         ?: CancellationException("Backup delivery cancelled.")
                 }
@@ -259,3 +259,21 @@ internal fun cancelledBackupRecord(
     destinations = completedOutcomes.toList(),
     log = log.toList(),
 )
+
+/**
+ * Whether a failed delivery is the run being STOPPED rather than the
+ * destination refusing.
+ *
+ * The distinction decides the record: a cancelled run is FAILED/"cancelled" and
+ * keeps the destinations it already delivered to, while a refused destination
+ * is COMPLETED_WITH_ISSUES and names the server. Treating a cancellation as a
+ * destination failure made stopping a backup look like the NAS had rejected it,
+ * and it marked a server the user had simply stopped talking to as broken.
+ *
+ * Both halves are needed: a coroutine cancelled mid-transfer usually surfaces
+ * as [CancellationException], but a blocking rclone call that noticed the stop
+ * flag throws an ordinary [Exception] — and at that point [isCancelled] is the
+ * only witness that the run was ending.
+ */
+internal fun deliveryWasCancelled(error: Throwable, isCancelled: () -> Boolean): Boolean =
+    error is CancellationException || isCancelled()

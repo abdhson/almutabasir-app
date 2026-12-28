@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.openminis.app.backup.BackupCategory
+import com.openminis.app.backup.BackupActivityLock
 import com.openminis.app.backup.BackupExporter
 import com.openminis.app.backup.BackupHistory
 import com.openminis.app.backup.BackupImporter
@@ -834,10 +835,16 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val store = com.openminis.app.backup.remote.RcloneRemoteStore(getApplication())
-                    store.syncToRclone()
-                    com.openminis.app.backup.remote.RcloneChunkedUpload(getApplication())
-                        .deletePackage(remote, pkg)
+                    // [Wave 3] Deleting a remote package takes the shared backup
+                    // lock: a restore may be reading that package, and an export
+                    // may be writing a sibling on the same destination. Either
+                    // must finish before the delete lands.
+                    BackupActivityLock.withActivity(BackupActivityLock.Activity.CLEANUP) {
+                        val store = com.openminis.app.backup.remote.RcloneRemoteStore(getApplication())
+                        store.syncToRclone()
+                        com.openminis.app.backup.remote.RcloneChunkedUpload(getApplication())
+                            .deletePackage(remote, pkg)
+                    }
                 }
             } catch (e: Exception) {
                 AppLogger.error(TAG, "[Backup] delete '${pkg.displayName}' failed: ${e.message}")

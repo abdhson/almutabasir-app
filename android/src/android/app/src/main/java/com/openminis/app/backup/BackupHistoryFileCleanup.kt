@@ -65,36 +65,43 @@ internal object BackupHistoryFileCleanup {
             }
 
             try {
-                val store = RcloneRemoteStore(appContext)
-                val syncError = try {
-                    store.syncToRclone()
-                    null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    e
-                }
-                if (syncError != null) {
-                    checkpoint(
-                        "Could not connect to destinations for remote cleanup: ${syncError.message ?: "error"}.",
-                        true,
-                    )
-                } else {
-                    val uploader = RcloneChunkedUpload(appContext)
-                    for (name in current.fileCleanupPending.toList()) {
-                        val remote = store.remotes.firstOrNull { it.name == name }
-                        if (remote == null) {
-                            checkpoint("Could not delete from '$name': destination is not configured; pending for retry.", true)
-                            continue
-                        }
-                        try {
-                            uploader.deletePackage(remote, packageName)
-                            checkpoint("Deleted '$packageName' from '$name'.", false, current.fileCleanupPending - name)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            AppLogger.error(TAG, "[Backup] deleting '$packageName' from '$name' failed: ${e.message}")
-                            checkpoint("Deletion from '$name' failed: ${e.message ?: "remote error"}; pending for retry.", true)
+                // [Wave 3] Deletion takes the shared backup lock: a restore may be
+                // reading the very package this loop is about to remove, and a
+                // resumed export may be reusing the same history record. Waiting
+                // for it to finish is the only ordering that cannot delete a
+                // package out from under an in-flight read.
+                BackupActivityLock.withActivity(BackupActivityLock.Activity.CLEANUP) {
+                    val store = RcloneRemoteStore(appContext)
+                    val syncError = try {
+                        store.syncToRclone()
+                        null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        e
+                    }
+                    if (syncError != null) {
+                        checkpoint(
+                            "Could not connect to destinations for remote cleanup: ${syncError.message ?: "error"}.",
+                            true,
+                        )
+                    } else {
+                        val uploader = RcloneChunkedUpload(appContext)
+                        for (name in current.fileCleanupPending.toList()) {
+                            val remote = store.remotes.firstOrNull { it.name == name }
+                            if (remote == null) {
+                                checkpoint("Could not delete from '$name': destination is not configured; pending for retry.", true)
+                                continue
+                            }
+                            try {
+                                uploader.deletePackage(remote, packageName)
+                                checkpoint("Deleted '$packageName' from '$name'.", false, current.fileCleanupPending - name)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                AppLogger.error(TAG, "[Backup] deleting '$packageName' from '$name' failed: ${e.message}")
+                                checkpoint("Deletion from '$name' failed: ${e.message ?: "remote error"}; pending for retry.", true)
+                            }
                         }
                     }
                 }

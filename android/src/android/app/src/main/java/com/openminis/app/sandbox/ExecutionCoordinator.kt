@@ -12,6 +12,17 @@ import java.util.concurrent.ConcurrentHashMap
 internal const val COMMAND_TIMEOUT_PARTIAL_SUFFIX =
     "[Execution ended partially due to timeout; it may have left side effects.]"
 
+/**
+ * Returned instead of running a command whose session closed while it queued.
+ *
+ * A result rather than an exception on purpose: every caller of [execute] treats
+ * a [ExecutionCoordinator.CommandResult] as the normal outcome of a command, and
+ * a tool call that crashed the turn because the user closed the chat mid-queue
+ * would be a worse failure than the one this guard prevents.
+ */
+internal const val SESSION_CLOSED_OUTPUT =
+    "Command not run: this session was closed before it started."
+
 /** Pure outcome formatting, kept separate so timeout-vs-exit-code behavior is JVM-testable. */
 internal fun formatCommandOutcome(output: String, exitCode: Int, timedOut: Boolean): String {
     val suffix = when {
@@ -29,14 +40,54 @@ internal fun ensureExitCodeSuffixOnce(output: String, exitCode: Int, timedOut: B
     return if (output.isEmpty()) "(exit code $exitCode)" else "$output (exit code $exitCode)"
 }
 
-/** Per-session locks remain registered until termination and the last queued command release. */
+/**
+ * Per-session command locks, versioned by session generation.
+ *
+ * A lock alone answers "may I run now?"; it cannot answer "does this session
+ * still exist?". A command that queued behind a running one holds a valid
+ * lease, and when the running command finishes it acquires the mutex and — in
+ * the old design — created a fresh shell for a session that had already been
+ * closed. The shell it spawned outlived the session: its bind mounts pointed
+ * at a directory nothing owned, and it kept a PRoot process alive per closed
+ * chat until the app died (F-009).
+ *
+ * So every [Lease] records the generation it was taken in, and [retire]
+ * advances the session's generation. [Lease.isActive] is false for every lease
+ * from an older generation: those commands abort before touching the shell
+ * registry, while a command that arrives AFTER termination (a reopened chat,
+ * a new message) takes a lease in the new generation and works normally.
+ * Retiring therefore cannot brick a session id that is later reused.
+ *
+ * The mutex itself is deliberately carried across generations while leases are
+ * outstanding, so a still-running command and the next generation serialize
+ * instead of overlapping on the same shell.
+ */
 internal class SessionCommandLockRegistry {
-    private data class Entry(val mutex: Mutex, var leases: Int = 0, var retired: Boolean = false)
+    private class Entry(val mutex: Mutex) {
+        var leases: Int = 0
+        var retired: Boolean = false
+    }
+
     private val guard = Any()
     private val locks = HashMap<String, Entry>()
+    /** How many times each session has been terminated; 0/absent = never. */
+    private val generations = HashMap<String, Long>()
 
-    internal class Lease(val mutex: Mutex, private val releaseAction: () -> Unit) {
+    internal class Lease(
+        val mutex: Mutex,
+        private val generation: Long,
+        private val currentGeneration: () -> Long,
+        private val releaseAction: () -> Unit,
+    ) {
         private var released = false
+
+        /**
+         * False once the session this command queued for has been terminated.
+         *
+         * Checked after the mutex is acquired — that is the moment a waiting
+         * command learns the session may have closed while it waited.
+         */
+        val isActive: Boolean get() = currentGeneration() == generation
 
         fun close() {
             val shouldRelease = synchronized(this) {
@@ -52,10 +103,16 @@ internal class SessionCommandLockRegistry {
     fun acquire(sessionId: String): Lease = synchronized(guard) {
         val entry = locks.getOrPut(sessionId) { Entry(Mutex()) }
         entry.leases += 1
-        Lease(entry.mutex) { release(sessionId, entry) }
+        Lease(
+            mutex = entry.mutex,
+            generation = generations[sessionId] ?: 0L,
+            currentGeneration = { synchronized(guard) { generations[sessionId] ?: 0L } },
+        ) { release(sessionId, entry) }
     }
 
+    /** Start a new generation: every lease taken before this call becomes inactive. */
     fun retire(sessionId: String) = synchronized(guard) {
+        generations[sessionId] = (generations[sessionId] ?: 0L) + 1L
         val entry = locks[sessionId] ?: return@synchronized
         entry.retired = true
         if (entry.leases == 0) locks.remove(sessionId)
@@ -141,10 +198,33 @@ object ExecutionCoordinator {
         command: String,
         timeout: Long = 600_000L,
         lineCallback: ((String) -> Unit)? = null
+    ): CommandResult =
+        executeWithLease(sessionCommandLocks.acquire(sessionId), sessionId, command, timeout, lineCallback)
+
+    /** Test seam: [execute] with the lease acquired by the caller. */
+    internal fun acquireCommandLease(sessionId: String): SessionCommandLockRegistry.Lease =
+        sessionCommandLocks.acquire(sessionId)
+
+    /** The real body of [execute], split out so the queued-after-close path is testable. */
+    internal suspend fun executeWithLease(
+        lease: SessionCommandLockRegistry.Lease,
+        sessionId: String,
+        command: String,
+        timeout: Long = 600_000L,
+        lineCallback: ((String) -> Unit)? = null,
     ): CommandResult {
-        val lease = sessionCommandLocks.acquire(sessionId)
         return try {
             lease.mutex.withLock {
+                // [F-009] The session may have been closed while this command
+                // waited for the running one. Retiring the lock is not enough:
+                // the waiting command still owns a valid lease, and without
+                // this check it would create a brand-new shell for a chat that
+                // no longer exists — a PRoot process whose bind mounts point at
+                // an orphaned directory, alive until the app dies.
+                if (!lease.isActive) {
+                    Log.i(TAG, "[$sessionId] Command dropped: the session closed while it was queued")
+                    return@withLock sessionClosedResult()
+                }
                 val startTime = System.currentTimeMillis()
 
                 // Auto-boot PRoot if not already booted
@@ -161,7 +241,7 @@ object ExecutionCoordinator {
                 Log.w(TAG, "execute sessionId=$sessionId commandLength=${command.length}")
 
                 // Get or create shell — protected by globalLock to avoid duplicate creation
-                val shell = getOrCreateShell(sessionId)
+                val shell = getOrCreateShell(sessionId, lease) ?: return@withLock sessionClosedResult()
 
                 // Inject user-defined environment variables as a *full snapshot*
                 // (T124a). Pass the previously-injected key set so applyEnvironment
@@ -207,12 +287,21 @@ object ExecutionCoordinator {
         }
     }
 
+    private fun sessionClosedResult() = CommandResult(
+        output = SESSION_CLOSED_OUTPUT,
+        exitCode = 1,
+        durationMs = 0L,
+    )
+
     /**
      * Get the existing shell for this session, or create a new one.
      * Uses globalLock to prevent two coroutines from simultaneously creating
      * a shell for the same session (e.g. if the old shell just died).
      */
-    private suspend fun getOrCreateShell(sessionId: String): PersistentShell {
+    private suspend fun getOrCreateShell(
+        sessionId: String,
+        lease: SessionCommandLockRegistry.Lease,
+    ): PersistentShell? {
         // Fast path: existing alive shell
         val existing = shells[sessionId]
         if (existing != null && existing.isAlive) {
@@ -239,6 +328,17 @@ object ExecutionCoordinator {
             val shell = PersistentShell(appContext, sessionId, bindMounts)
             shells[sessionId] = shell
             shell.ensureStarted()
+            // Termination can land between the lease check above and this line
+            // (sessionDidTerminate does not take globalLock). The shell is
+            // already running by now, so the only correct answer is to undo it
+            // here rather than hand a dead session a live process.
+            if (!lease.isActive) {
+                Log.i(TAG, "[$sessionId] Shell discarded: the session closed while it was starting")
+                shells.remove(sessionId, shell)
+                lastInjectedKeys.remove(sessionId)
+                shell.stop()
+                return@withLock null
+            }
             Log.i(TAG, "[$sessionId] Shell created with ${bindMounts.size} bind mounts")
             Log.w(TAG, "[diag] new shell created sessionId=$sessionId attachmentsMount=${bindMounts["/var/minis/attachments"]}")
             shell

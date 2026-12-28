@@ -7,10 +7,8 @@ import com.openminis.app.data.db.CompactMarkerEntity
 import com.openminis.app.data.db.FolderEntity
 import com.openminis.app.data.db.MessageEntity
 import com.openminis.app.logging.AppLogger
-import kotlinx.coroutines.sync.Mutex
 // nanoMuse: stop requests must preserve an interrupted run rather than finish packaging.
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,15 +89,17 @@ class BackupExporter(
     /**
      * Export a package.
      *
-     * Serialised process-wide: a second export (or an export racing a restore)
-     * would read the same stores while the other mutates them, so the two are
-     * refused rather than interleaved — the same rule as iOS's
-     * BackupActivityLock (review I3).
+     * Serialised process-wide through [BackupActivityLock]: a second export (or
+     * an export racing a restore, or a cleanup) would read the same stores
+     * while the other mutates them, so the two wait for each other rather than
+     * interleave — the same rule as iOS's BackupActivityLock (review I3).
      */
     suspend fun export(
         options: Options = Options(),
         onProgress: ((String) -> Unit)? = null,
-    ): Summary = activityLock.withLock { exportBody(options, onProgress) }
+    ): Summary = BackupActivityLock.withActivity(BackupActivityLock.Activity.EXPORT) {
+        exportBody(options, onProgress)
+    }
     private suspend fun exportBody(requested: Options, progress: ((String) -> Unit)?): Summary {
         val execution = kotlin.coroutines.coroutineContext
         val onProgress: (String) -> Unit = { line ->
@@ -813,18 +813,22 @@ class BackupExporter(
     companion object {
         private const val TAG = "Backup"
 
-        /** Process-wide export/restore lock, including resume and discard. */
-        private val activityLock = Mutex()
-
         // nanoMuse: public inspection and guarded discard for the existing backup page.
         fun interrupted(context: Context): io.github.nanomuse.backup.ExportResume.Run? =
             io.github.nanomuse.backup.ExportResume(File(context.filesDir, "backup-resume")).pending()
 
-        suspend fun discardInterrupted(context: Context, expectedId: String) = activityLock.withLock {
-            val journal = io.github.nanomuse.backup.ExportResume(File(context.filesDir, "backup-resume"))
-            check(journal.pending()?.id == expectedId) { "Interrupted backup changed" }
-            journal.discard()
-        }
+        /**
+         * Delete an interrupted run's staging tree.
+         *
+         * Takes the shared lock as a cleanup: the tree it deletes is the one a
+         * resumed export is about to write into, so the two must not overlap.
+         */
+        suspend fun discardInterrupted(context: Context, expectedId: String) =
+            BackupActivityLock.withActivity(BackupActivityLock.Activity.CLEANUP) {
+                val journal = io.github.nanomuse.backup.ExportResume(File(context.filesDir, "backup-resume"))
+                check(journal.pending()?.id == expectedId) { "Interrupted backup changed" }
+                journal.discard()
+            }
 
         /**
          * Where finished packages live. A sibling of the agent-visible

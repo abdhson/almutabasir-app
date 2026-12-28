@@ -133,7 +133,11 @@ object ShellExecutor {
     ): ShellResult = withContext(Dispatchers.IO) {
         val prootCommand = PRootKernel.buildProotCommand(command)
 
-        Log.d(TAG, "Executing: $command")
+        // [Wave 3] Never log the command text: it routinely carries API keys,
+        // tokens and passwords pasted from a chat or a provider page, and
+        // logcat is readable by any bug-report capture. Length + digest +
+        // program + a sensitive-flag is enough to diagnose and correlate.
+        Log.d(TAG, "Executing: ${CommandRedaction.summary(command)}")
 
         val startTime = System.currentTimeMillis()
 
@@ -250,7 +254,10 @@ object ShellExecutor {
                     destroyOwnedProcess(started)
                     runCatching { started.inputStream.close() }
                     outputReader.cancelAndJoin()
-                    Log.w(TAG, "Command timed out after ${timeout}ms: $command")
+                    Log.w(
+                        TAG,
+                        "Command timed out after ${timeout}ms: ${CommandRedaction.summary(command)}",
+                    )
                     output.appendLine("\n[Command timed out after ${timeout / 1000}s]")
                     exitCode = 124
                 } else {
@@ -264,7 +271,7 @@ object ShellExecutor {
             process?.let(::destroyOwnedProcess)
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Command failed: $command", e)
+            Log.e(TAG, "Command failed: ${CommandRedaction.summary(command)}", e)
             process?.let(::destroyOwnedProcess)
             output.appendLine("\n[Error: ${e.message}]")
             exitCode = -1

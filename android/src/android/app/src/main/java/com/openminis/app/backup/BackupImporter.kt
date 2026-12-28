@@ -8,8 +8,6 @@ import com.openminis.app.data.db.FolderEntity
 import com.openminis.app.data.db.MessageEntity
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.logging.AppLogger
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -113,17 +111,18 @@ class BackupImporter(
     /**
      * Restore from an already-extracted package directory.
      *
-     * Serialised process-wide with export: two concurrent restores share
-     * mutable destinations (the same session directories, the same provider
-     * config), so overlapping them corrupts state no rollback can describe
-     * (iOS review I3).
+     * Serialised process-wide with export through [BackupActivityLock]: two
+     * concurrent restores — or a restore racing an export — share mutable
+     * destinations (the same session directories, the same provider config),
+     * so overlapping them corrupts state no rollback can describe (iOS review
+     * I3).
      */
     suspend fun import(
         packageRoot: File,
         options: Options = Options(),
         onProgress: ((String) -> Unit)? = null,
         onCount: ((Progress) -> Unit)? = null,
-    ): Report = activityLock.withLock {
+    ): Report = BackupActivityLock.withActivity(BackupActivityLock.Activity.RESTORE) {
         importBody(packageRoot, options, onProgress, onCount)
     }
 
@@ -1023,9 +1022,6 @@ class BackupImporter(
                 droppedInstances = dropped,
             )
         }
-
-        /** Shared with the exporter: the two must never run at once. */
-        private val activityLock = Mutex()
 
         /** Sessions must land before the messages that reference them. */
         private val ORDER = listOf(
