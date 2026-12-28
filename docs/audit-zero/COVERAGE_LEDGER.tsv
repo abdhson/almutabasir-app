@@ -5671,6 +5671,6 @@ website/package-lock.json	DOC_OR_CONFIG	2567	555b22490d57	inventory-04	2401-2567
 website/package.json	DOC_OR_CONFIG	19	98a1cc59f78a	inventory-01	1-19	PENDING	-	Inventory complete; deep line-by-line review not yet performed.
 docs/audit-zero/batches/batch-11.md	DOC_OR_CONFIG	72	c28c13e15711	batch-11	1-72	AUDITED_OK	F-055,F-056	Updated and reconciled with batch-11 review and status.
 docs/audit-zero/batches/batch-12.md	DOC_OR_CONFIG	78	8f7d1168f031	batch-12	1-78	AUDITED_OK	F-057	Batch 12 report records full review scope, caller traces, and the suspected path containment issue.
-docs/audit-zero/batches/batch-13.md	DOC_OR_CONFIG	60	3b0edc40db18	batch-13	1-60	AUDITED_OK	F-058	Batch-13 report documents full source review and caller analysis.
+docs/audit-zero/batches/batch-13.md	DOC_OR_CONFIG	59	ce302aa7ec90	batch-13	1-59	AUDITED_OK	F-058	Batch-13 report documents full source review and caller analysis.
 docs/audit-zero/batches/batch-14.md	DOC_OR_CONFIG	215	82cfa69be933	batch-14	1-215	AUDITED_OK	F-059..F-063	Full-file Android production review documented for batch-14.
 docs/audit-zero/batches/batch-15.md	DOC_OR_CONFIG	80	e06b9f1d8f9d	batch-15	1-80	AUDITED_OK	F-064	Batch-15 report documents full ProviderDetailScreen review and targeted blob-download path review.

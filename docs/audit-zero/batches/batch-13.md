@@ -47,13 +47,12 @@
             .put("title", title)
             .put("body", body)
             .put("trigger_at_ms", triggerAtMs)
-            .put("trigger_at", formatIso(triggerAtMs))
-            .put("request_code", requestCode)
+        .put("trigger_at", formatIso(triggerAtMs))
+        .put("request_code", requestCode)
         store.add(entry)
 ```
 
-**السلسلة والأثر:** يشتق `requestCode` من 31 بت فقط من `String.hashCode()`؛ يمكن لمعرّفين مختلفين أن يتصادما، مثلاً `
-Aa` و`BB` لهما hash يساوي 2112، وهو requestCode نفسه بعد القناع. `PendingIntent` يطابق على خصائص intent ومكوّنه وrequestCode لا على extras؛ لذلك يعيد `FLAG_UPDATE_CURRENT` الرمز نفسه ويستبدل بياناته، ثم يحل موعد AlarmManager الجديد محل القديم. في المقابل يحفظ `ScheduledNotificationStore` سجلين بمعرّفين مختلفين، فيمكن أن يبقى أحدهما ظاهراً كمعلق من دون تنفيذه. يتطلب الأثر تمرير معرّفات مصطدمة إلى أمر `schedule`؛ كل من Hash التصادمي واستبدال المنبه مؤكدان، والأثر محصور في فقد/استبدال جدولة مستخدم، لذا صُنّف Low.
+**السلسلة والأثر:** يشتق `requestCode` من 31 بت فقط من `String.hashCode()`؛ يمكن لمعرّفين مختلفين أن يتصادما، مثلاً `Aa` و`BB` لهما hash يساوي 2112، وهو requestCode نفسه بعد القناع. `PendingIntent` يطابق على خصائص intent ومكوّنه وrequestCode لا على extras؛ لذلك يعيد `FLAG_UPDATE_CURRENT` الرمز نفسه ويستبدل بياناته، ثم يحل موعد AlarmManager الجديد محل القديم. في المقابل يحفظ `ScheduledNotificationStore` سجلين بمعرّفين مختلفين، فيمكن أن يبقى أحدهما ظاهراً كمعلق من دون تنفيذه. يتطلب الأثر تمرير معرّفات مصطدمة إلى أمر `schedule`؛ كل من Hash التصادمي واستبدال المنبه مؤكدان، والأثر محصور في فقد/استبدال جدولة مستخدم، لذا صُنّف Low.
 
 ## النتيجة
 
