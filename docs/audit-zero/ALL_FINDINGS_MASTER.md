@@ -130,7 +130,7 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 
 | id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
 |---|---|---|---|---|---|
-| F-057 | High | suspected | DeepLinkHandler.kt:130-145; ChatScreen.kt:2338-2350; WebViewHolder.kt:49-62 | deep-link resource path lacks containment before loading in JavaScript-enabled WebView with universal file access; external reachability remains unverified | PENDING |
+| F-057 | High | confirmed | DeepLinkHandler.kt:130-145; ChatScreen.kt:2338-2350; WebViewHolder.kt:49-62; AndroidManifest.xml:221-246 | deep-link resource path lacks containment before loading in JavaScript-enabled WebView with universal file access; exported BROWSABLE MainActivity accepts nanomuse and almutabasir schemes | PENDING |
 
 ## ملاحظات إغلاق وتسليم
 
@@ -159,3 +159,13 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
 |---|---|---|---|---|---|
 | F-064 | Medium | confirmed | BrowserTabPool.kt:371-388,454-483 | untrusted blob filename is joined to workspace without containment validation before writing downloaded bytes | PENDING |
+
+
+## Findings added by batch-16
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-065 | Medium | confirmed | WebViewHolder.kt:99-124; BrowserExternalSchemeHandler.kt:121-129,248-264 | WebView page redirects are dispatched to external apps as USER_INITIATED without checking a user gesture | PENDING |
+| F-066 | Medium | confirmed | BrowserTabPool.kt:582-611 | 60-second withTimeoutOrNull wraps both lock acquisition and the page action, so it can cancel a slow action despite the comment promising only lock-wait timeout | PENDING |
+| F-067 | Low | confirmed | BrowserTabPool.kt:304-330,499-503 | concurrent non-atomic StateFlow read-modify-write can lose download-list updates | PENDING |
+| F-068 | Low | confirmed | BrowserTabPool.kt:98-110,541-571,866-880,1075-1092 | tabLocks retains per-tab mutexes after tab close/eviction and grows with historical tab IDs | PENDING |
