@@ -8,6 +8,19 @@ import org.junit.Test
 class PersistentShellMarkerTest {
 
     @Test
+    fun `short complete lines are emitted without waiting for a full marker window`() {
+        val result = scanPersistentShellMarker(
+            previousTail = "",
+            chunk = "first\n",
+            marker = "marker003",
+        )
+
+        assertNull(result.exitCode)
+        assertEquals("first\n", result.output)
+        assertEquals("", result.carry)
+    }
+
+    @Test
     fun `marker split between chunks is detected and excluded from output`() {
         val marker = "a1b2c3d4"
         val expectedOutput = "command output\n" + "x".repeat(100)

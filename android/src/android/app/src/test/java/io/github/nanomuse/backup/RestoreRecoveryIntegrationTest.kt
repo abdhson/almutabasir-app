@@ -31,15 +31,19 @@ class RestoreRecoveryIntegrationTest {
             val context = context(root)
             val db = mock(AppDatabase::class.java)
             val memory = File(root, "minis-global/memory").apply { mkdirs() }
-            File(memory, "a.md").writeText("incoming a")
-            File(memory, "z.md").writeText("incoming z")
+            val sourceTime = System.currentTimeMillis() + 60_000L
+            File(memory, "a.md").apply { writeText("incoming a"); setLastModified(sourceTime) }
+            File(memory, "z.md").apply { writeText("incoming z"); setLastModified(sourceTime) }
             val summary = BackupExporter(context, db).export(BackupExporter.Options(
-                categories = setOf(BackupCategory.MEMORY), includeCredentials = false))
+                categories = setOf(BackupCategory.MEMORY), includeCredentials = false,
+                snapshotAtMillis = sourceTime + 60_000L))
             val extracted = File(root, "package")
             BackupZip.extract(summary.packageFile, extracted)
             File(memory, "a.md").writeText("original a")
+            File(memory, "a.md").setLastModified(1_000L)
             File(memory, "z.md").delete()
             File(memory, "z.md/keep").apply { parentFile!!.mkdirs(); writeText("original directory") }
+            File(memory, "z.md").setLastModified(1_000L)
             val importer = BackupImporter(context, db)
             val report = importer.import(BackupZip.packageRoot(extracted))
             assertNotNull(report.categories.single().failed)

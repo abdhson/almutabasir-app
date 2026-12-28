@@ -52,12 +52,25 @@ internal fun scanPersistentShellMarker(
         )
     }
 
-    val maxMarkerLength = markerPrefix.length + 10 + 2
-    val safeLength = (combined.length - (maxMarkerLength - 1)).coerceAtLeast(0)
+    val maxMarkerPrefixLength = markerPrefix.length + 10 + 1
+    val carryLength = minOf(combined.length, maxMarkerPrefixLength)
+        .downTo(1)
+        .firstOrNull { isPotentialPersistentMarkerPrefix(combined.takeLast(it), markerPrefix) }
+        ?: 0
     return PersistentShellMarkerScan(
-        output = combined.substring(0, safeLength),
-        carry = combined.substring(safeLength),
+        output = if (carryLength == 0) combined else combined.dropLast(carryLength),
+        carry = if (carryLength == 0) "" else combined.takeLast(carryLength),
     )
+}
+
+private fun isPotentialPersistentMarkerPrefix(suffix: String, markerPrefix: String): Boolean {
+    if (markerPrefix.startsWith(suffix)) return true
+    if (!suffix.startsWith(markerPrefix)) return false
+
+    val tail = suffix.removePrefix(markerPrefix)
+    val digits = tail.removeSuffix("_")
+    return digits.length in 1..10 && digits.all { it in '0'..'9' } &&
+        (tail == digits || tail == "${digits}_")
 }
 
 /**

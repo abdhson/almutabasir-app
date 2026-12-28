@@ -636,7 +636,8 @@ class BackupImporter(
                 }
                 BackupRestoreFiles.StandaloneWriteResult.PRESERVED_EXISTING -> report.skipped += 1
                 BackupRestoreFiles.StandaloneWriteResult.REJECTED_PATH -> report.rejectedPaths += 1
-                BackupRestoreFiles.StandaloneWriteResult.FAILED -> report.unreadable += 1
+                BackupRestoreFiles.StandaloneWriteResult.FAILED ->
+                    throw BackupException("Failed to restore memory file: $rel")
             }
         }
         return report

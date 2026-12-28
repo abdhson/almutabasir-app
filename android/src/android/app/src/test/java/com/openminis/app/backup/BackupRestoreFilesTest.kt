@@ -138,11 +138,17 @@ class BackupRestoreFilesTest {
     @Test
     fun `overwrites an existing file and leaves no scratch behind`() {
         File(dest, "notes").mkdirs()
-        val existing = File(dest, "notes/a.md").apply { writeText("old content") }
+        val localTime = 2_000_000L
+        val existing = File(dest, "notes/a.md").apply {
+            writeText("old content")
+            setLastModified(localTime)
+        }
         val sha = blob("new content".toByteArray())
 
         val r = restore(listOf(
-            BackupFileIndexEntry.file("shared/notes/a.md", 11, sha, BackupCategory.SHARED_FILES)
+            BackupFileIndexEntry.file(
+                "shared/notes/a.md", 11, sha, BackupCategory.SHARED_FILES, localTime + 1_000,
+            )
         ))
         assertEquals(1, r.written)
         assertEquals("new content", existing.readText())

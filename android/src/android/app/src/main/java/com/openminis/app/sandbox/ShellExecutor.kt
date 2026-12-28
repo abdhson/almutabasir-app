@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -182,7 +183,7 @@ object ShellExecutor {
                 val started = processBuilder.start()
                 process = started
                 registerProcess(started)
-                val cancelProcessWatcher = launch(Dispatchers.IO) {
+                val cancelProcessWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                     try {
                         awaitCancellation()
                     } finally {
