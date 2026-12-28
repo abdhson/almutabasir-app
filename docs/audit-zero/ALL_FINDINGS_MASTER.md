@@ -126,6 +126,12 @@ No finding is marked cross-checked until the corresponding source ranges are rer
 | F-055 | Medium | confirmed | AnthropicModelsApi.kt:82-95 | debug logging prints request headers including Anthropic API key or OAuth bearer token | PENDING |
 | F-056 | Low | confirmed | ModelReleaseIndex.kt:65-85; ModelsDevApi.kt:291-300 | release rank index freezes its initial registry snapshot and is not invalidated after background catalog refresh | PENDING |
 
+## Findings added by batch-12
+
+| id | severity | status | file:lines | summary | ChatGPT_CrossCheck |
+|---|---|---|---|---|---|
+| F-057 | High | suspected | DeepLinkHandler.kt:130-145; ChatScreen.kt:2338-2350; WebViewHolder.kt:49-62 | deep-link resource path lacks containment before loading in JavaScript-enabled WebView with universal file access; external reachability remains unverified | PENDING |
+
 ## ملاحظات إغلاق وتسليم
 
 - F-001: كود خامل حاليًا بلا مستدعٍ إنتاجي حالي؛ لا يظهر استدعاء إنتاجي لـ`OAuthManager.startLogin`.
