@@ -3,6 +3,9 @@ package com.openminis.app.ui.chat
 import android.util.Log
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Process-level cache of ChatViewModels keyed by sessionId. Mirrors iOS
@@ -24,6 +27,19 @@ object ChatViewModelStore {
      * `onCleared`.
      */
     private val stores = mutableMapOf<String, ViewModelStore>()
+    private val _activeSupervisorViewModel = MutableStateFlow<ChatViewModel?>(null)
+    val activeSupervisorViewModel: StateFlow<ChatViewModel?> = _activeSupervisorViewModel.asStateFlow()
+
+    /** The compact-home drawer controls the same currently visible chat VM, not a second setting. */
+    @Synchronized
+    fun bindSupervisorViewModel(viewModel: ChatViewModel) {
+        _activeSupervisorViewModel.value = viewModel
+    }
+
+    @Synchronized
+    fun unbindSupervisorViewModel(viewModel: ChatViewModel) {
+        if (_activeSupervisorViewModel.value === viewModel) _activeSupervisorViewModel.value = null
+    }
 
     /**
      * Draft → canonical mapping. When a draft ("__new__...") session is

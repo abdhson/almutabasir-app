@@ -1579,4 +1579,23 @@
     <string name="nm_dev_backup_notice">Notă importantă: Pentru a-ți proteja datele, conversațiile și setările, creează o copie de rezervă înainte de a dezinstala sau reinstala aplicația, ca să nu-ți pierzi fișierele. Dacă ai deja o copie de rezervă și vrei să o restaurezi acum, atinge butonul de mai jos pentru a accesa direct secțiunea Copie de rezervă și restaurare.</string>
     <string name="nm_dev_restore_backup">Restaurează copia de rezervă</string>
     <string name="nm_dev_popup_close">Închide</string>
+    <string name="nm_settings_computers_title">Computere</string>
+    <string name="nm_settings_terminal_title">Terminal și jurnale</string>
+    <string name="nm_settings_shared_folders_title">Dosare partajate</string>
+    <string name="nm_settings_mounted_folders_title">Dosare montate</string>
+    <string name="nm_settings_skills_title">Abilități</string>
+    <string name="nm_settings_env_vars_title">Mediu și variabile</string>
+    <string name="nm_settings_logs_title">Jurnale</string>
+    <string name="nm_builtin_models_unavailable">Momentan nu există modele integrate active în aplicație. Dacă ai propria cheie API, o poți adăuga în Setările furnizorului pentru a începe să folosești aplicația imediat. Dacă vrei să susții proiectul sau să ajuți la furnizarea de modele pentru toată lumea, îmi poți scrie pe TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Contactează-mă pe TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Adaugă cheia API</string>
+    <string name="nm_devices_web_open">Deschide site-ul</string>
+    <string name="nm_devices_web_open_failed">Nu este disponibilă nicio aplicație de browser pentru a deschide acest site.</string>
+    <string name="nm_cloud_sign_out_other_devices">Deconectează celelalte dispozitive</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Toate celelalte sesiuni active vor fi deconectate, iar acest telefon va rămâne conectat. Continui?</string>
+    <string name="nm_cloud_signed_out_other_devices">Celelalte dispozitive au fost deconectate.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sesiuni</string>
+    <string name="nm_devices_remove_offline">Elimină dispozitivele offline</string>
+    <string name="nm_devices_remove_offline_confirm">Elimini toate dispozitivele afișate acum ca fiind offline? Dispozitivele online nu vor fi afectate.</string>
+    <string name="nm_devices_removed_offline_count">Au fost eliminate %1$d dispozitive offline.</string>
 </resources>

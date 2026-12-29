@@ -80,10 +80,13 @@ import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.ui.components.openExternalUrl
 import io.github.nanomuse.cloud.AllowanceSignal
+import io.github.nanomuse.cloud.CloudDevicePolicy
 import io.github.nanomuse.cloud.NanoMuseCloud
 import io.github.nanomuse.cloud.RelayAddress
 import io.github.nanomuse.sysfiles.SystemFiles
 import io.github.nanomuse.ui.home.MuseTones
+import io.github.nanomuse.ui.developer.BuiltinModelsNotice
+import io.github.nanomuse.ui.developer.openExternalUrlSafely
 import io.github.nanomuse.ui.muse.MuseCard
 import io.github.nanomuse.ui.muse.MuseGap
 import io.github.nanomuse.ui.muse.MuseRow
@@ -107,6 +110,7 @@ fun CloudAccountScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenProvider: (instanceId: String) -> Unit,
+    onOpenProviders: () -> Unit = {},
     onOpenModelGroups: () -> Unit,
     onOpenDataControls: () -> Unit = {},
     /** Devices → "Ask this device": back to the chat with "@<name> " typed (contract C7, rule 8). */
@@ -129,6 +133,7 @@ fun CloudAccountScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val numbers = remember { NumberFormat.getIntegerInstance() }
+    val displaySessions = CloudDevicePolicy.groupedSessions(sessions)
 
     fun refresh() {
         if (refreshing) return
@@ -252,7 +257,7 @@ fun CloudAccountScreen(
                     MuseRow(
                         title = stringResource(R.string.nm_cloud_devices_signed_in),
                         icon = Icons.Outlined.PhoneAndroid,
-                        value = (if (sessions.isNotEmpty()) sessions.size else a?.sessions ?: 0).toString(),
+                        value = (if (displaySessions.isNotEmpty()) displaySessions.size else a?.sessions ?: 0).toString(),
                         chevron = false,
                         onClick = { refresh() },
                     )
@@ -300,6 +305,18 @@ fun CloudAccountScreen(
                         onDone = { starAsk = false },
                     )
                 }
+
+                // Clarify that Cloud allowance is not a bundled-model subscription.
+                MuseGap()
+                BuiltinModelsNotice(
+                    onContactTikTok = {
+                        if (!openExternalUrlSafely(context, OwnerLinks.TIKTOK)) {
+                            android.widget.Toast.makeText(context, R.string.nm_devices_web_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onAddApiKey = onOpenProviders,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
 
                 // -- allowance ---------------------------------------------------------------
                 MuseGap()
@@ -537,10 +554,20 @@ fun CloudAccountScreen(
                 }
 
                 // -- sign-ins ---------------------------------------------------------------
-                if (sessions.isNotEmpty()) {
+                if (displaySessions.isNotEmpty()) {
                     MuseSectionLabel(stringResource(R.string.nm_cloud_devices_signed_in))
                     MuseCard {
-                        sessions.forEachIndexed { i, s ->
+                        if (CloudDevicePolicy.otherSessionPrefixes(sessions).isNotEmpty()) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { confirm = Confirm.SIGN_OUT_OTHERS },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            ) {
+                                Text(stringResource(R.string.nm_cloud_sign_out_other_devices), color = MaterialTheme.colorScheme.error)
+                            }
+                            MuseRowDivider(inset = 16.dp)
+                        }
+                        displaySessions.forEachIndexed { i, s ->
                             if (i > 0) MuseRowDivider()
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -582,8 +609,11 @@ fun CloudAccountScreen(
                                             busy = true
                                             scope.launch {
                                                 try {
-                                                    NanoMuseCloud.revokeSession(context, s.prefix)
-                                                    sessions = sessions.filterNot { it.prefix == s.prefix }
+                                                    val prefixes = CloudDevicePolicy.prefixesForSession(sessions, s)
+                                                    prefixes.forEach { prefix ->
+                                                        NanoMuseCloud.revokeSession(context, prefix)
+                                                        sessions = sessions.filterNot { it.prefix == prefix }
+                                                    }
                                                 } catch (e: Exception) {
                                                     error = NanoMuseCloud.describe(context, e)
                                                 }
@@ -699,9 +729,10 @@ fun CloudAccountScreen(
             title = {
                 Text(
                     stringResource(
-                        when (which) {
-                            Confirm.SIGN_OUT -> R.string.nm_cloud_sign_out_here
-                            Confirm.SIGN_OUT_ALL -> R.string.nm_cloud_sign_out_everywhere
+                            when (which) {
+                                Confirm.SIGN_OUT -> R.string.nm_cloud_sign_out_here
+                                Confirm.SIGN_OUT_OTHERS -> R.string.nm_cloud_sign_out_other_devices
+                                Confirm.SIGN_OUT_ALL -> R.string.nm_cloud_sign_out_everywhere
                             Confirm.DELETE -> R.string.nm_cloud_delete_account
                         },
                     ),
@@ -713,13 +744,14 @@ fun CloudAccountScreen(
                         stringResource(
                             when (which) {
                                 Confirm.SIGN_OUT -> R.string.nm_cloud_sign_out_confirm
+                                Confirm.SIGN_OUT_OTHERS -> R.string.nm_cloud_sign_out_other_devices_confirm
                                 Confirm.SIGN_OUT_ALL -> R.string.nm_cloud_sign_out_everywhere_confirm
                                 Confirm.DELETE -> R.string.nm_cloud_delete_account_confirm
                             },
                         ),
                     )
                     // contract C12: a sign-out takes the account's data off the phone unless asked not to
-                    if (which != Confirm.DELETE) KeepChatsRow(keep) { keep = it }
+                    if (which == Confirm.SIGN_OUT || which == Confirm.SIGN_OUT_ALL) KeepChatsRow(keep) { keep = it }
                 }
             },
             confirmButton = {
@@ -731,6 +763,11 @@ fun CloudAccountScreen(
                             try {
                                 when (which) {
                                     Confirm.SIGN_OUT -> { NanoMuseCloud.signOut(context, keep); leave() }
+                                    Confirm.SIGN_OUT_OTHERS -> {
+                                        NanoMuseCloud.signOutOtherDevices(context)
+                                        sessions = NanoMuseCloud.sessions(context)
+                                        notice = context.getString(R.string.nm_cloud_signed_out_other_devices)
+                                    }
                                     Confirm.SIGN_OUT_ALL -> { NanoMuseCloud.signOutEverywhere(context, includingThis = true, keep = keep); leave() }
                                     Confirm.DELETE -> { NanoMuseCloud.deleteAccount(context); leave() }
                                 }
@@ -805,7 +842,7 @@ fun CloudAccountScreen(
     }
 }
 
-private enum class Confirm { SIGN_OUT, SIGN_OUT_ALL, DELETE }
+private enum class Confirm { SIGN_OUT, SIGN_OUT_OTHERS, SIGN_OUT_ALL, DELETE }
 
 /**
  * *Keep this account's chats on this device* — the one question a sign-out asks (contract C12).
@@ -1143,8 +1180,14 @@ fun CommunityNoticeCard(inset: Dp = 16.dp) {
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            val closing = stringResource(R.string.nm_cloud_notice_closing)
+            val closingWithIsolatedHandle = if ("@abdlsamea." in closing) {
+                closing.replace("@abdlsamea.", "\u2066@abdlsamea\u2069")
+            } else {
+                closing.replace("@abdlsamea", "\u2066@abdlsamea\u2069")
+            }
             Text(
-                stringResource(R.string.nm_cloud_notice_closing),
+                closingWithIsolatedHandle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 6.dp),

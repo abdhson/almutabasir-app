@@ -719,6 +719,7 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
                 onSignIn = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_SIGN_IN) },
                 onOpenProvider = { id -> navController.safeNavigate(Routes.providerDetail(id)) },
+                onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
                 onOpenModelGroups = { navController.safeNavigate(Routes.MODEL_GROUPS) },
                 onOpenDataControls = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_DATA_CONTROLS) },
                 // nanoMuse: "Ask this device" — back to the chat with "@<name> " in the composer

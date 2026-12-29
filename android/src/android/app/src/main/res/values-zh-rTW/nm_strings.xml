@@ -1541,4 +1541,23 @@
     <string name="nm_dev_backup_notice">重要提醒：為保護您的資料、聊天記錄和設定，請在解除安裝或重新安裝應用程式前先建立備份，以免檔案遺失。如果您已有備份並想立即還原，請點選下方按鈕，直接前往「備份與還原」。</string>
     <string name="nm_dev_restore_backup">還原備份</string>
     <string name="nm_dev_popup_close">關閉</string>
+    <string name="nm_settings_computers_title">電腦</string>
+    <string name="nm_settings_terminal_title">終端機與記錄</string>
+    <string name="nm_settings_shared_folders_title">共享資料夾</string>
+    <string name="nm_settings_mounted_folders_title">已掛載資料夾</string>
+    <string name="nm_settings_skills_title">技能</string>
+    <string name="nm_settings_env_vars_title">環境與變數</string>
+    <string name="nm_settings_logs_title">記錄</string>
+    <string name="nm_builtin_models_unavailable">應用程式目前沒有啟用任何內建模型。如果你有自己的 API 金鑰，可以在提供者設定中新增，立即開始使用應用程式。如果你想支持這個專案，或協助為所有人提供模型，歡迎在 TikTok 上傳訊息給我。</string>
+    <string name="nm_builtin_models_contact_tiktok">透過 TikTok 聯絡</string>
+    <string name="nm_builtin_models_add_api_key">新增 API 金鑰</string>
+    <string name="nm_devices_web_open">開啟網站</string>
+    <string name="nm_devices_web_open_failed">沒有可用來開啟此網站的瀏覽器應用程式。</string>
+    <string name="nm_cloud_sign_out_other_devices">登出其他裝置</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">這會登出所有其他作用中的工作階段，並讓這支手機保持登入。要繼續嗎？</string>
+    <string name="nm_cloud_signed_out_other_devices">其他裝置已登出。</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d 個工作階段</string>
+    <string name="nm_devices_remove_offline">移除離線裝置</string>
+    <string name="nm_devices_remove_offline_confirm">要移除目前顯示為離線的所有裝置嗎？線上裝置不會受到影響。</string>
+    <string name="nm_devices_removed_offline_count">已移除 %1$d 台離線裝置。</string>
 </resources>

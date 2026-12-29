@@ -1322,7 +1322,7 @@
     <string name="nm_cloud_not_signed_in">لم تسجّل الدخول</string>
     <string name="nm_cloud_not_signed_in_sub">سجّل الدخول باستخدام رقم هاتف أو بريد إلكتروني للوصول إلى حسابك السحابي وعرض رصيدك الحالي. ستبقى إعدادات مزوّدي الخدمة الخاصة بك كما هي.</string>
     <string name="nm_cloud_notice">مساعد ذكاء اصطناعي شخصي قيد التطوير النشط لأجهزتك. لا نبيع شيئًا؛ وما يحتفظ به وسيط الترحيل موضح في سياسة الخصوصية، كما أن التحكم بالبيانات في الإعدادات → بياناتك متروك لك. احذف الحساب متى شئت.</string>
-    <string name="nm_cloud_notice_closing">وجدت خطأً أو تريد ميزة أو لديك تصحيح؟ راسلني على تيك توك: @abdlsamea.</string>
+    <string name="nm_cloud_notice_closing">وجدت خطأً أو تريد ميزة أو لديك تصحيح؟ راسلني على تيك توك: @abdlsamea</string>
     <string name="nm_cloud_notice_title">مشروع قيد التطوير</string>
     <string name="nm_cloud_of_granted">من أصل %1$s</string>
     <string name="nm_cloud_open_provider">إعدادات المزوّد</string>

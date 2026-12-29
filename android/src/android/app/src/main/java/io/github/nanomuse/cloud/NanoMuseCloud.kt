@@ -156,6 +156,8 @@ object NanoMuseCloud {
     data class Session(
         val prefix: String,
         val device: String,
+        /** Stable installation id; empty for legacy clients that never sent one. */
+        val deviceId: String,
         val via: String,
         val createdAt: Long,
         val lastUsedAt: Long,
@@ -789,6 +791,8 @@ object NanoMuseCloud {
             .put("identifier", SignInIdentifier.sanitize(identifier))
             .put("code", SignInIdentifier.sanitizeCode(code))
             .put("device", deviceName())
+            .put("device_id", io.github.nanomuse.hub.Hub.deviceId(context))
+            .put("device_kind", "phone")
         // a friend's code counts for a new account only; the relay ignores it otherwise
         if (invite.isNotBlank()) body.put("invite", invite.trim())
         adopt(context, call(context, "POST", "/v1/auth/verify", body, token = null))
@@ -800,6 +804,8 @@ object NanoMuseCloud {
             .put("identifier", SignInIdentifier.sanitize(identifier))
             .put("password", password)
             .put("device", deviceName())
+            .put("device_id", io.github.nanomuse.hub.Hub.deviceId(context))
+            .put("device_kind", "phone")
         adopt(context, call(context, "POST", "/v1/auth/login", body, token = null))
     }
 
@@ -825,6 +831,7 @@ object NanoMuseCloud {
             Session(
                 prefix = it.optString("prefix"),
                 device = it.optString("device"),
+                deviceId = it.optString("device_id"),
                 via = it.optString("via", "code"),
                 createdAt = it.optLong("created_at"),
                 lastUsedAt = it.optLong("last_used_at", 0),
@@ -837,6 +844,21 @@ object NanoMuseCloud {
     suspend fun revokeSession(context: Context, prefix: String) = withContext(Dispatchers.IO) {
         val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
         call(context, "DELETE", "/v1/me/sessions/$prefix", null, token = key)
+        Unit
+    }
+
+    /** Revoke every other key while retaining the credential that made this request. */
+    suspend fun signOutOtherDevices(context: Context): Int = withContext(Dispatchers.IO) {
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        call(context, "POST", "/v1/auth/sign-out-all", JSONObject().put("all", false), token = key)
+            .optInt("signed_out", 0)
+    }
+
+    /** Remove an offline Hub device. Older relays may return 404/405; callers handle those gently. */
+    suspend fun forgetDevice(context: Context, deviceId: String) = withContext(Dispatchers.IO) {
+        val key = authKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val encoded = java.net.URLEncoder.encode(deviceId, "UTF-8")
+        call(context, "DELETE", "/v1/devices/$encoded", null, token = key)
         Unit
     }
 

@@ -416,44 +416,44 @@ private fun SettingsSubpage(
     onAnnouncementsClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
-    val rows = when (hub) {
+    val rows: List<Pair<Int, () -> Unit>> = when (hub) {
         SettingsHub.INTELLIGENCE -> listOf(
-            "الموفّرون" to onProvidersClick,
-            "مجموعات النماذج" to onModelGroupsClick,
-            "اختيار النموذج" to onModelsClick,
-            "ALMUTABASIR Cloud" to onCloudClick,
-            "استخدام الرموز" to onUsageClick,
+            R.string.settings_manage_providers to onProvidersClick,
+            R.string.settings_model_groups to onModelGroupsClick,
+            R.string.select_model to onModelsClick,
+            R.string.nm_cloud_title to onCloudClick,
+            R.string.settings_token_usage to onUsageClick,
         )
         SettingsHub.CONTROL_VOICE -> listOf(
-            "التحكم باللمس" to onHandsClick,
-            "الخلفية والإشعارات" to onBackgroundClick,
-            "الأذونات" to onPermissionsClick,
+            R.string.nm_hands_title to onHandsClick,
+            R.string.bg_section_header to onBackgroundClick,
+            R.string.permissions_title to onPermissionsClick,
         )
         SettingsHub.IDENTITY -> listOf(
-            "الذات" to onSoulClick,
-            "الشعار والصورة الرمزية" to onAvatarClick,
-            "المظهر واللغة" to onAppearanceClick,
+            R.string.settings_soul to onSoulClick,
+            R.string.nm_avatar_title to onAvatarClick,
+            R.string.settings_section_appearance to onAppearanceClick,
         )
         SettingsHub.PRIVACY_MEMORY -> listOf(
-            "الذاكرة" to onMemoryClick,
-            "قفل التطبيق والأمان" to onLockSettingsClick,
-            "النسخ والاستعادة" to onBackupClick,
-            "حذف المحادثات والبيانات" to onDataControlsClick,
+            R.string.settings_memory to onMemoryClick,
+            R.string.nm_access_settings_title to onLockSettingsClick,
+            R.string.settings_backup_restore to onBackupClick,
+            R.string.nm_data_title to onDataControlsClick,
         )
         SettingsHub.ADVANCED -> listOf(
-            "الموصلات" to onConnectorsClick,
-            "الشبكة" to onNetworkClick,
-            "أجهزة الكمبيوتر" to onComputersClick,
-            "وكلاء البرمجة" to onCodingClick,
-            "الطرفية والسجلات" to onTerminalClick,
-            "ملفات النظام" to onSystemFilesClick,
-            "المجلدات المشتركة" to onSharedFoldersClick,
-            "المجلدات المركّبة" to onMountedFoldersClick,
-            "المهارات" to onSkillsClick,
-            "المتغيرات والسجلات" to onEnvVarsClick,
-            "الإعلانات" to onAnnouncementsClick,
-            "حول التطبيق" to onAboutClick,
-            "السجلات" to onLogsClick,
+            R.string.nm_connectors_title to onConnectorsClick,
+            R.string.nm_network_title to onNetworkClick,
+            R.string.nm_settings_computers_title to onComputersClick,
+            R.string.nm_coding_title to onCodingClick,
+            R.string.nm_settings_terminal_title to onTerminalClick,
+            R.string.nm_sysfiles_title to onSystemFilesClick,
+            R.string.nm_settings_shared_folders_title to onSharedFoldersClick,
+            R.string.nm_settings_mounted_folders_title to onMountedFoldersClick,
+            R.string.settings_skills to onSkillsClick,
+            R.string.nm_settings_env_vars_title to onEnvVarsClick,
+            R.string.nm_announcements_title to onAnnouncementsClick,
+            R.string.settings_about_minis to onAboutClick,
+            R.string.nm_settings_logs_title to onLogsClick,
         )
     }
     val introRes = when (hub) {
@@ -468,8 +468,8 @@ private fun SettingsSubpage(
         )
     }
     io.github.nanomuse.ui.muse.MuseCard {
-        rows.forEachIndexed { index, (title, action) ->
-            SettingsSubpageRow(title = title, onClick = action)
+        rows.forEachIndexed { index, (titleRes, action) ->
+            SettingsSubpageRow(title = stringResource(titleRes), onClick = action)
             if (index < rows.lastIndex) io.github.nanomuse.ui.muse.MuseRowDivider(inset = 58.dp)
         }
         if (hub == SettingsHub.CONTROL_VOICE) {

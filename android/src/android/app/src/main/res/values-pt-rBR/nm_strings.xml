@@ -1576,4 +1576,23 @@
     <string name="nm_dev_backup_notice">Aviso importante: para proteger seus dados, conversas e configurações, faça um backup antes de desinstalar ou reinstalar o app para não perder seus arquivos. Se você já tem um backup e quer restaurá-lo agora, toque no botão abaixo para ir direto a Backup e restauração.</string>
     <string name="nm_dev_restore_backup">Restaurar backup</string>
     <string name="nm_dev_popup_close">Fechar</string>
+    <string name="nm_settings_computers_title">Computadores</string>
+    <string name="nm_settings_terminal_title">Terminal e registros</string>
+    <string name="nm_settings_shared_folders_title">Pastas compartilhadas</string>
+    <string name="nm_settings_mounted_folders_title">Pastas montadas</string>
+    <string name="nm_settings_skills_title">Habilidades</string>
+    <string name="nm_settings_env_vars_title">Ambiente e variáveis</string>
+    <string name="nm_settings_logs_title">Registros</string>
+    <string name="nm_builtin_models_unavailable">No momento, não há modelos integrados ativos no app. Se você tiver sua própria chave de API, adicione-a em Configurações do provedor para começar a usar o app agora mesmo. Se quiser apoiar o projeto ou ajudar a disponibilizar modelos para todos, pode me chamar no TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Falar pelo TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Adicionar chave de API</string>
+    <string name="nm_devices_web_open">Abrir site</string>
+    <string name="nm_devices_web_open_failed">Não há nenhum app de navegador disponível para abrir este site.</string>
+    <string name="nm_cloud_sign_out_other_devices">Sair de outros dispositivos</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Todas as outras sessões ativas serão encerradas, e este celular continuará conectado. Continuar?</string>
+    <string name="nm_cloud_signed_out_other_devices">Você saiu dos outros dispositivos.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sessões</string>
+    <string name="nm_devices_remove_offline">Remover dispositivos offline</string>
+    <string name="nm_devices_remove_offline_confirm">Remover todos os dispositivos que aparecem como offline? Os dispositivos online não serão afetados.</string>
+    <string name="nm_devices_removed_offline_count">%1$d dispositivos offline removidos.</string>
 </resources>

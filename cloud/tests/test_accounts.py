@@ -170,6 +170,59 @@ async def test_sessions_can_be_listed_and_revoked():
     assert (await client.get("/v1/me", headers=auth(a["api_key"]))).status_code == 401
 
 
+async def test_auth_deduplicates_keys_per_stable_install_without_breaking_legacy_sessions():
+    app, client, sender, up, cloud, settings = make()
+
+    async def verify(device: str, *, device_id: str = "", device_kind: str = "") -> dict:
+        identifier = "stable-install@example.com"
+        assert (await client.post("/v1/auth/code", json={"identifier": identifier})).status_code == 204
+        _, code = sender.sent[-1]
+        body = {"identifier": identifier, "code": code, "device": device}
+        if device_id:
+            body.update(device_id=device_id, device_kind=device_kind)
+        r = await client.post("/v1/auth/verify", json=body)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    install = "phone-install-123"
+    first = await verify("Pixel", device_id=install, device_kind="phone")
+    r = await client.post("/v1/auth/password", json={"password": "correct horse 1"}, headers=auth(first["api_key"]))
+    assert r.status_code == 204
+
+    # A verified code sign-in on the same stable installation replaces its old bearer key.
+    second = await verify("Pixel", device_id=install, device_kind="phone")
+    assert (await client.get("/v1/me", headers=auth(first["api_key"]))).status_code == 401
+    assert (await client.get("/v1/me", headers=auth(second["api_key"]))).status_code == 200
+
+    # An old app that sends no stable id still gets its own independent session.
+    legacy = await verify("old tablet")
+    assert (await client.get("/v1/me", headers=auth(legacy["api_key"]))).status_code == 200
+
+    # Password sign-in follows the same dedup rule; signing out other devices still leaves
+    # the current stable installation usable and signs out the no-id legacy session.
+    r = await client.post(
+        "/v1/auth/login",
+        json={
+            "identifier": "stable-install@example.com",
+            "password": "correct horse 1",
+            "device": "Pixel",
+            "device_id": install,
+            "device_kind": "phone",
+        },
+    )
+    assert r.status_code == 200, r.text
+    third = r.json()
+    assert (await client.get("/v1/me", headers=auth(second["api_key"]))).status_code == 401
+    assert (await client.get("/v1/me", headers=auth(legacy["api_key"]))).status_code == 200
+    sessions = (await client.get("/v1/me/sessions", headers=auth(third["api_key"]))).json()["sessions"]
+    assert next(s for s in sessions if s["device"] == "Pixel")["device_id"] == install
+    assert next(s for s in sessions if s["device"] == "old tablet")["device_id"] == ""
+    r = await client.post("/v1/auth/sign-out-all", json={}, headers=auth(third["api_key"]))
+    assert r.status_code == 200 and r.json()["signed_out"] == 1
+    assert (await client.get("/v1/me", headers=auth(third["api_key"]))).status_code == 200
+    assert (await client.get("/v1/me", headers=auth(legacy["api_key"]))).status_code == 401
+
+
 async def test_usage_is_broken_down_by_kind_and_model():
     app, client, sender, up, cloud, settings = make()
     data = await sign_up(client, sender)

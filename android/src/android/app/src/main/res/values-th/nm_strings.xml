@@ -1571,4 +1571,23 @@
     <string name="nm_dev_backup_notice">ประกาศสำคัญ: เพื่อปกป้องข้อมูล แชท และการตั้งค่าของคุณ โปรดสำรองข้อมูลก่อนถอนการติดตั้งหรือติดตั้งแอปใหม่ เพื่อป้องกันไฟล์สูญหาย หากคุณมีข้อมูลสำรองอยู่แล้วและต้องการกู้คืนตอนนี้ แตะปุ่มด้านล่างเพื่อไปยังส่วนสำรองและกู้คืนโดยตรง</string>
     <string name="nm_dev_restore_backup">กู้คืนข้อมูลสำรอง</string>
     <string name="nm_dev_popup_close">ปิด</string>
+    <string name="nm_settings_computers_title">คอมพิวเตอร์</string>
+    <string name="nm_settings_terminal_title">เทอร์มินัลและบันทึก</string>
+    <string name="nm_settings_shared_folders_title">โฟลเดอร์ที่แชร์</string>
+    <string name="nm_settings_mounted_folders_title">โฟลเดอร์ที่เมานต์</string>
+    <string name="nm_settings_skills_title">ทักษะ</string>
+    <string name="nm_settings_env_vars_title">สภาพแวดล้อมและตัวแปร</string>
+    <string name="nm_settings_logs_title">บันทึก</string>
+    <string name="nm_builtin_models_unavailable">ขณะนี้ไม่มีโมเดลในตัวที่เปิดใช้งานในแอป หากคุณมี API key ของตัวเอง ให้เพิ่มใน Settings ของผู้ให้บริการเพื่อเริ่มใช้แอปได้ทันที หากต้องการสนับสนุนโปรเจ็กต์หรือช่วยจัดหาโมเดลให้ทุกคน ใช้ TikTok ส่งข้อความถึงฉันได้เลย</string>
+    <string name="nm_builtin_models_contact_tiktok">ติดต่อทาง TikTok</string>
+    <string name="nm_builtin_models_add_api_key">เพิ่ม API Key</string>
+    <string name="nm_devices_web_open">เปิดเว็บไซต์</string>
+    <string name="nm_devices_web_open_failed">ไม่มีแอปเบราว์เซอร์สำหรับเปิดเว็บไซต์นี้</string>
+    <string name="nm_cloud_sign_out_other_devices">ออกจากระบบอุปกรณ์อื่น</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">ระบบจะออกจากระบบเซสชันที่ใช้งานอยู่ทั้งหมดในอุปกรณ์อื่น โดยโทรศัพท์เครื่องนี้ยังคงเข้าสู่ระบบต่อไป ดำเนินการต่อหรือไม่?</string>
+    <string name="nm_cloud_signed_out_other_devices">ออกจากระบบอุปกรณ์อื่นแล้ว</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d เซสชัน</string>
+    <string name="nm_devices_remove_offline">นำอุปกรณ์ออฟไลน์ออก</string>
+    <string name="nm_devices_remove_offline_confirm">นำอุปกรณ์ทั้งหมดที่แสดงว่าออฟไลน์ในขณะนี้ออกหรือไม่ อุปกรณ์ออนไลน์จะไม่ได้รับผลกระทบ</string>
+    <string name="nm_devices_removed_offline_count">นำอุปกรณ์ออฟไลน์ออกแล้ว %1$d เครื่อง</string>
 </resources>

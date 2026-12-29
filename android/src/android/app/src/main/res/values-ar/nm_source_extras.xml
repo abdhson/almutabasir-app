@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nm_star_later">Not now</string>
+    <string name="nm_star_later">ليس الآن</string>
     <string name="nm_notice_github">Source on GitHub</string>
     <string name="nm_data_off_title">Turn off “Help improve ALMUTABASIR”?</string>
     <string name="nm_data_off_confirm">Turning this off switches your account from unlimited allowance to the standard limited free allowance. You can turn it back on at any time. Turn it off anyway?</string>
@@ -55,4 +55,23 @@
     <string name="nm_backup_local_exporting">جارٍ إنشاء النسخة المحلية…</string>
     <string name="nm_backup_local_export_saved">تم حفظ النسخة المحلية</string>
     <string name="nm_backup_local_export_failed">تعذر حفظ النسخة المحلية: %1$s</string>
+    <string name="nm_settings_computers_title">أجهزة الكمبيوتر</string>
+    <string name="nm_settings_terminal_title">الطرفية والسجلات</string>
+    <string name="nm_settings_shared_folders_title">المجلدات المشتركة</string>
+    <string name="nm_settings_mounted_folders_title">المجلدات المثبّتة</string>
+    <string name="nm_settings_skills_title">المهارات</string>
+    <string name="nm_settings_env_vars_title">البيئة والمتغيرات</string>
+    <string name="nm_settings_logs_title">السجلات</string>
+    <string name="nm_builtin_models_unavailable">لا توجد حاليًا نماذج مدمجة نشطة في التطبيق. إذا كان لديك مفتاح API خاص بك، فأضِفه في إعدادات المزوّد لتبدأ استخدام التطبيق فورًا. وإذا أردت دعم المشروع أو المساعدة في توفير نماذج للجميع، فراسلني على تيك توك.</string>
+    <string name="nm_builtin_models_contact_tiktok">تواصل عبر تيك توك</string>
+    <string name="nm_builtin_models_add_api_key">إضافة مفتاح API</string>
+    <string name="nm_devices_web_open">فتح الموقع الإلكتروني</string>
+    <string name="nm_devices_web_open_failed">لا يتوفر تطبيق متصفح لفتح هذا الموقع الإلكتروني.</string>
+    <string name="nm_cloud_sign_out_other_devices">تسجيل الخروج من الأجهزة الأخرى</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">سيؤدي هذا إلى تسجيل الخروج من كل الجلسات النشطة الأخرى مع إبقاء هذا الهاتف مسجّلًا للدخول. هل تريد المتابعة؟</string>
+    <string name="nm_cloud_signed_out_other_devices">تم تسجيل الخروج من الأجهزة الأخرى.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d جلسة</string>
+    <string name="nm_devices_remove_offline">إزالة الأجهزة غير المتصلة</string>
+    <string name="nm_devices_remove_offline_confirm">هل تريد إزالة جميع الأجهزة المعروضة حاليًا على أنها غير متصلة؟ لن تتأثر الأجهزة المتصلة.</string>
+    <string name="nm_devices_removed_offline_count">تمت إزالة %1$d من الأجهزة غير المتصلة.</string>
 </resources>

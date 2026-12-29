@@ -1539,6 +1539,7 @@ class Cloud:
                 {
                     "prefix": k["prefix"],
                     "device": k["device"],
+                    "device_id": k["hub_device_id"] or "",
                     "via": k["via"] or "code",
                     "created_at": int(k["created_at"]),
                     "last_used_at": int(k["last_used_at"]) if k["last_used_at"] else None,

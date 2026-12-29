@@ -2792,12 +2792,14 @@ class Database:
         who = _client.current()
         with self.tx() as c:
             if hub_device_id and replace_hub_identity:
-                # A fresh code/password sign-in proves the account again and may rotate
-                # the credential of the same installation. The old key remains a valid
-                # account key, but no longer owns this Hub identity.
+                # A fresh code/password sign-in proves the account again on this same
+                # installation. Keep one live credential per stable install: revoke its
+                # previous key and release the unique Hub binding in this transaction.
+                # Keys issued by old clients have no id, so they remain independent sessions.
                 c.execute(
-                    "UPDATE api_keys SET hub_device_id='', hub_device_kind='' WHERE account_id=? AND hub_device_id=?",
-                    (account_id, hub_device_id),
+                    "UPDATE api_keys SET revoked_at=?, hub_device_id='', hub_device_kind='' "
+                    "WHERE account_id=? AND hub_device_id=? AND revoked_at IS NULL",
+                    (now(), account_id, hub_device_id),
                 )
             c.execute(
                 "INSERT INTO api_keys(key_hash, prefix, account_id, device, hub_device_id, "

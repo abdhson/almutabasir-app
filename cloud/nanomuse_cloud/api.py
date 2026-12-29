@@ -881,6 +881,7 @@ def create_app(
             str(body.get("device_id") or ""),
             str(body.get("device_kind") or ""),
         )
+        await _drop_signed_out(caller.account_id)
         me = cloud.me(caller, client_place(request))
         return {"api_key": key, "created": created, **me}
 
@@ -905,6 +906,7 @@ def create_app(
             str(body.get("device_id") or ""),
             str(body.get("device_kind") or ""),
         )
+        await _drop_signed_out(caller.account_id)
         me = cloud.me(caller, client_place(request))
         return {"api_key": key, "created": False, **me}
 

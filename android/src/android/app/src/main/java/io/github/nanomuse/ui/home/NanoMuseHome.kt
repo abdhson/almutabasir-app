@@ -429,6 +429,7 @@ fun NanoMuseHome(
                 SideChatDrawer(
                     agentName = agentName,
                     chatRepository = chatRepository,
+                    providerRepository = providerRepository,
                     mainSessionId = mainSessionId,
                     currentSessionId = chatSessionId,
                     currentDeviceChatId = deviceChatId,
@@ -537,6 +538,7 @@ fun NanoMuseHome(
                                     navController.safeNavigate(Routes.FILE_PREVIEW)
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                                onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
                                 onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
                                 onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
@@ -707,10 +709,7 @@ fun NanoMuseHome(
         },
         actionLabel = stringResource(R.string.nm_dev_restore_backup),
         onAction = { navController.safeNavigate(Routes.backupRestore(initialTab = 1)) },
-        modifier = Modifier
-            .align(androidx.compose.ui.Alignment.TopCenter)
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        centered = true,
     )
     }
 }

@@ -13,7 +13,7 @@ class OwnerLinksTest {
         assertEquals("ALMUTABASIR", SoulMetadata.DEFAULT.name)
         assertTrue(OwnerLinks.TELEGRAM.startsWith("https://t.me/"))
         assertEquals("https://t.me/master_abdo", OwnerLinks.TELEGRAM)
-        assertEquals("https://tiktok.com/@abdlsamea", OwnerLinks.TIKTOK)
+        assertEquals("https://www.tiktok.com/@abdlsamea", OwnerLinks.TIKTOK)
         assertEquals("https://www.facebook.com/bdalsmyhajmhmd", OwnerLinks.FACEBOOK)
         assertEquals(OwnerLinks.TELEGRAM, UpdateChecker.RELEASES_URL)
         listOf(OwnerLinks.TELEGRAM, OwnerLinks.TIKTOK, OwnerLinks.FACEBOOK).forEach { link ->

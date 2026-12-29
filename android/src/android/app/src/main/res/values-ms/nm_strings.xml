@@ -1571,4 +1571,23 @@
     <string name="nm_dev_backup_notice">Notis penting: Untuk melindungi data, sembang dan tetapan anda, sila buat sandaran sebelum menyahpasang atau memasang semula aplikasi supaya fail anda tidak hilang. Jika anda sudah mempunyai sandaran dan mahu memulihkannya sekarang, ketik butang di bawah untuk terus ke Sandaran &amp; Pemulihan.</string>
     <string name="nm_dev_restore_backup">Pulihkan Sandaran</string>
     <string name="nm_dev_popup_close">Tutup</string>
+    <string name="nm_settings_computers_title">Komputer</string>
+    <string name="nm_settings_terminal_title">Terminal &amp; log</string>
+    <string name="nm_settings_shared_folders_title">Folder kongsi</string>
+    <string name="nm_settings_mounted_folders_title">Folder dipasang</string>
+    <string name="nm_settings_skills_title">Kemahiran</string>
+    <string name="nm_settings_env_vars_title">Persekitaran &amp; pemboleh ubah</string>
+    <string name="nm_settings_logs_title">Log</string>
+    <string name="nm_builtin_models_unavailable">Tiada model terbina dalam yang aktif dalam aplikasi pada masa ini. Jika anda mempunyai kunci API sendiri, tambahkannya dalam Tetapan Penyedia untuk mula menggunakan aplikasi dengan segera. Jika anda ingin menyokong projek ini atau membantu menyediakan model untuk semua orang, sila hantarkan mesej kepada saya di TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Hubungi melalui TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Tambah Kunci API</string>
+    <string name="nm_devices_web_open">Buka Laman Web</string>
+    <string name="nm_devices_web_open_failed">Tiada aplikasi pelayar tersedia untuk membuka laman web ini.</string>
+    <string name="nm_cloud_sign_out_other_devices">Log keluar daripada peranti lain</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Semua sesi aktif yang lain akan dilog keluar dan telefon ini akan kekal log masuk. Teruskan?</string>
+    <string name="nm_cloud_signed_out_other_devices">Peranti lain telah dilog keluar.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sesi</string>
+    <string name="nm_devices_remove_offline">Alih keluar peranti luar talian</string>
+    <string name="nm_devices_remove_offline_confirm">Alih keluar semua peranti yang kini ditunjukkan sebagai luar talian? Peranti dalam talian tidak akan terjejas.</string>
+    <string name="nm_devices_removed_offline_count">%1$d peranti luar talian dialih keluar.</string>
 </resources>

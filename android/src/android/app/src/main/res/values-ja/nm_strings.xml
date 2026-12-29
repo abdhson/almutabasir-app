@@ -1571,4 +1571,23 @@
     <string name="nm_dev_backup_notice">重要なお知らせ：データ、チャット、設定を保護するため、ファイルを失わないよう、アプリをアンインストールまたは再インストールする前にバックアップを作成してください。すでにバックアップがあり、今すぐ復元する場合は、下のボタンをタップすると「バックアップと復元」に直接移動します。</string>
     <string name="nm_dev_restore_backup">バックアップを復元</string>
     <string name="nm_dev_popup_close">閉じる</string>
+    <string name="nm_settings_computers_title">コンピューター</string>
+    <string name="nm_settings_terminal_title">ターミナルとログ</string>
+    <string name="nm_settings_shared_folders_title">共有フォルダー</string>
+    <string name="nm_settings_mounted_folders_title">マウント済みフォルダー</string>
+    <string name="nm_settings_skills_title">スキル</string>
+    <string name="nm_settings_env_vars_title">環境と変数</string>
+    <string name="nm_settings_logs_title">ログ</string>
+    <string name="nm_builtin_models_unavailable">現在、アプリで有効な組み込みモデルはありません。ご自身の API キーをお持ちの場合は、プロバイダー設定に追加するとすぐにアプリを使い始められます。プロジェクトを支援したり、みんなが使えるモデルの提供に協力したりしたい場合は、TikTok で気軽にメッセージをください。</string>
+    <string name="nm_builtin_models_contact_tiktok">TikTok で連絡</string>
+    <string name="nm_builtin_models_add_api_key">API キーを追加</string>
+    <string name="nm_devices_web_open">ウェブサイトを開く</string>
+    <string name="nm_devices_web_open_failed">このウェブサイトを開くためのブラウザーアプリがありません。</string>
+    <string name="nm_cloud_sign_out_other_devices">他のデバイスからサインアウト</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">他のすべてのアクティブなセッションからサインアウトし、このスマートフォンのサインイン状態は維持します。続行しますか？</string>
+    <string name="nm_cloud_signed_out_other_devices">他のデバイスからサインアウトしました。</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d 件のセッション</string>
+    <string name="nm_devices_remove_offline">オフラインのデバイスを削除</string>
+    <string name="nm_devices_remove_offline_confirm">現在オフラインと表示されているデバイスをすべて削除しますか？オンラインのデバイスには影響しません。</string>
+    <string name="nm_devices_removed_offline_count">オフラインのデバイスを %1$d 台削除しました。</string>
 </resources>

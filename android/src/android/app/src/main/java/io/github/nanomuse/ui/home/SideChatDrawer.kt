@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,12 +70,15 @@ import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
+import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.ui.chat.ChatViewModelStore
 import com.openminis.app.ui.theme.ChatColors
 import io.github.nanomuse.cloud.NanoMuseCloud
 import io.github.nanomuse.hub.DeviceConversations
 import io.github.nanomuse.ui.cloud.deviceConversationColor
 import io.github.nanomuse.ui.cloud.deviceConversationLabel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -92,6 +96,7 @@ import java.util.Date
 fun SideChatDrawer(
     agentName: String,
     chatRepository: ChatRepository,
+    providerRepository: ProviderRepository,
     mainSessionId: String?,
     currentSessionId: String?,
     currentDeviceChatId: String? = null,
@@ -117,6 +122,18 @@ fun SideChatDrawer(
     val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
+    val supervisorViewModel by ChatViewModelStore.activeSupervisorViewModel.collectAsState()
+    val emptySupervisorEnabled = remember { MutableStateFlow(false) }
+    val emptySupervisorModel = remember { MutableStateFlow<String?>(null) }
+    val emptySupervisorStatus = remember { MutableStateFlow("") }
+    val supervisorEnabledFlow = supervisorViewModel?.supervisorEnabled ?: emptySupervisorEnabled
+    val supervisorModelFlow = supervisorViewModel?.supervisorModelEntryId ?: emptySupervisorModel
+    val supervisorStatusFlow = supervisorViewModel?.supervisorStatusText ?: emptySupervisorStatus
+    val supervisorEnabled by supervisorEnabledFlow.collectAsState()
+    val supervisorModelId by supervisorModelFlow.collectAsState()
+    val supervisorStatus by supervisorStatusFlow.collectAsState()
+    val providerConfig by providerRepository.config.collectAsState()
+    var supervisorPickerOpen by remember { mutableStateOf(false) }
     val accountId = NanoMuseCloud.account(context)?.accountId?.takeIf { it.isNotBlank() }
     var deviceChats by remember(accountId) { mutableStateOf(emptyList<JSONObject>()) }
     LaunchedEffect(accountId, currentDeviceChatId) {
@@ -223,6 +240,64 @@ fun SideChatDrawer(
                     fontSize = 13.sp,
                     color = nmMuted,
                 )
+            }
+        }
+
+        val supervisorModelName = providerConfig.modelEntries
+            .firstOrNull { it.id == supervisorModelId }
+            ?.model?.displayName?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.supervisor_choose_model)
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(nmRowSelected)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.supervisor_toggle),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = nmInk,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = supervisorEnabled,
+                    enabled = supervisorViewModel != null,
+                    onCheckedChange = { supervisorViewModel?.setSupervisorEnabled(it) },
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(enabled = supervisorViewModel != null) { supervisorPickerOpen = true }
+                    .padding(vertical = 8.dp),
+            ) {
+                Icon(Icons.Outlined.Terminal, contentDescription = null, tint = io.github.nanomuse.ui.home.MuseTones.action, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = supervisorModelName,
+                        fontSize = 14.sp,
+                        color = nmInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (supervisorStatus.isNotBlank()) {
+                        Text(
+                            text = supervisorStatus,
+                            fontSize = 12.sp,
+                            color = Color(0xFFFFB4AB),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(Icons.Outlined.Settings, contentDescription = null, tint = nmMuted, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -499,6 +574,22 @@ fun SideChatDrawer(
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) { Text(stringResource(android.R.string.cancel)) }
             },
+        )
+    }
+
+    if (supervisorPickerOpen && supervisorViewModel != null) {
+        com.openminis.app.ui.components.UnifiedModelPickerSheet(
+            providerRepository = providerRepository,
+            title = stringResource(R.string.supervisor_picker_title),
+            modalityFilter = com.openminis.app.ui.components.PickerModalityFilter.TEXT_OUTPUT,
+            boundGroup = null,
+            boundGroupName = null,
+            selectedId = supervisorModelId,
+            onSelect = {
+                supervisorViewModel?.setSupervisorModelEntryId(it)
+                supervisorPickerOpen = false
+            },
+            onDismiss = { supervisorPickerOpen = false },
         )
     }
 }

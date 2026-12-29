@@ -1583,4 +1583,23 @@
     <string name="nm_dev_backup_notice">Ważna informacja: Aby chronić swoje dane, czaty i ustawienia, utwórz kopię zapasową przed odinstalowaniem lub ponownym zainstalowaniem aplikacji, aby nie utracić plików. Jeśli masz już kopię zapasową i chcesz ją teraz przywrócić, dotknij przycisku poniżej, aby przejść bezpośrednio do sekcji Kopia zapasowa i przywracanie.</string>
     <string name="nm_dev_restore_backup">Przywróć kopię zapasową</string>
     <string name="nm_dev_popup_close">Zamknij</string>
+    <string name="nm_settings_computers_title">Komputery</string>
+    <string name="nm_settings_terminal_title">Terminal i logi</string>
+    <string name="nm_settings_shared_folders_title">Foldery udostępnione</string>
+    <string name="nm_settings_mounted_folders_title">Zamontowane foldery</string>
+    <string name="nm_settings_skills_title">Umiejętności</string>
+    <string name="nm_settings_env_vars_title">Środowisko i zmienne</string>
+    <string name="nm_settings_logs_title">Logi</string>
+    <string name="nm_builtin_models_unavailable">W aplikacji nie ma obecnie aktywnych wbudowanych modeli. Jeśli masz własny klucz API, możesz dodać go w ustawieniach dostawcy i od razu zacząć korzystać z aplikacji. Jeśli chcesz wesprzeć projekt lub pomóc zapewnić modele wszystkim, napisz do mnie na TikToku.</string>
+    <string name="nm_builtin_models_contact_tiktok">Kontakt przez TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Dodaj klucz API</string>
+    <string name="nm_devices_web_open">Otwórz stronę</string>
+    <string name="nm_devices_web_open_failed">Brak dostępnej aplikacji przeglądarki, która mogłaby otworzyć tę stronę.</string>
+    <string name="nm_cloud_sign_out_other_devices">Wyloguj inne urządzenia</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Wszystkie pozostałe aktywne sesje zostaną wylogowane, a ten telefon pozostanie zalogowany. Kontynuować?</string>
+    <string name="nm_cloud_signed_out_other_devices">Inne urządzenia zostały wylogowane.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sesji</string>
+    <string name="nm_devices_remove_offline">Usuń urządzenia offline</string>
+    <string name="nm_devices_remove_offline_confirm">Usunąć wszystkie urządzenia oznaczone obecnie jako offline? Urządzenia online nie zostaną zmienione.</string>
+    <string name="nm_devices_removed_offline_count">Usunięto %1$d urządzeń offline.</string>
 </resources>

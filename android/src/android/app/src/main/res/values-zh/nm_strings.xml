@@ -1547,4 +1547,23 @@
     <string name="nm_dev_backup_notice">重要提示：为保护您的数据、聊天记录和设置，请在卸载或重新安装应用前创建备份，以免丢失文件。如果您已有备份并想立即恢复，请点击下方按钮直接前往“备份与恢复”。</string>
     <string name="nm_dev_restore_backup">恢复备份</string>
     <string name="nm_dev_popup_close">关闭</string>
+    <string name="nm_settings_computers_title">电脑</string>
+    <string name="nm_settings_terminal_title">终端和日志</string>
+    <string name="nm_settings_shared_folders_title">共享文件夹</string>
+    <string name="nm_settings_mounted_folders_title">已挂载文件夹</string>
+    <string name="nm_settings_skills_title">技能</string>
+    <string name="nm_settings_env_vars_title">环境和变量</string>
+    <string name="nm_settings_logs_title">日志</string>
+    <string name="nm_builtin_models_unavailable">应用目前没有启用任何内置模型。如果你有自己的 API 密钥，可以在提供商设置中添加，然后立即开始使用应用。如果你愿意支持这个项目，或帮助为大家提供模型，欢迎在 TikTok 上给我发消息。</string>
+    <string name="nm_builtin_models_contact_tiktok">通过 TikTok 联系</string>
+    <string name="nm_builtin_models_add_api_key">添加 API 密钥</string>
+    <string name="nm_devices_web_open">打开网站</string>
+    <string name="nm_devices_web_open_failed">没有可用于打开此网站的浏览器应用。</string>
+    <string name="nm_cloud_sign_out_other_devices">退出其他设备</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">这会退出其他所有活跃会话，并保持此手机处于登录状态。要继续吗？</string>
+    <string name="nm_cloud_signed_out_other_devices">其他设备已退出登录。</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d 个会话</string>
+    <string name="nm_devices_remove_offline">移除离线设备</string>
+    <string name="nm_devices_remove_offline_confirm">移除当前显示为离线的所有设备？在线设备不会受到影响。</string>
+    <string name="nm_devices_removed_offline_count">已移除 %1$d 台离线设备。</string>
 </resources>

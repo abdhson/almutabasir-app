@@ -1571,4 +1571,23 @@
     <string name="nm_dev_backup_notice">Pemberitahuan penting: Untuk melindungi data, chat, dan setelan Anda, buat cadangan sebelum menghapus atau memasang ulang aplikasi agar file Anda tidak hilang. Jika Anda sudah memiliki cadangan dan ingin memulihkannya sekarang, ketuk tombol di bawah untuk langsung membuka Cadangkan &amp; Pulihkan.</string>
     <string name="nm_dev_restore_backup">Pulihkan Cadangan</string>
     <string name="nm_dev_popup_close">Tutup</string>
+    <string name="nm_settings_computers_title">Komputer</string>
+    <string name="nm_settings_terminal_title">Terminal &amp; log</string>
+    <string name="nm_settings_shared_folders_title">Folder bersama</string>
+    <string name="nm_settings_mounted_folders_title">Folder terpasang</string>
+    <string name="nm_settings_skills_title">Keahlian</string>
+    <string name="nm_settings_env_vars_title">Lingkungan &amp; variabel</string>
+    <string name="nm_settings_logs_title">Log</string>
+    <string name="nm_builtin_models_unavailable">Saat ini tidak ada model bawaan yang aktif di aplikasi. Jika Anda memiliki kunci API sendiri, tambahkan di Pengaturan Penyedia untuk langsung mulai menggunakan aplikasi. Jika ingin mendukung proyek ini atau membantu menyediakan model untuk semua orang, silakan kirim pesan kepada saya di TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Hubungi lewat TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Tambahkan Kunci API</string>
+    <string name="nm_devices_web_open">Buka Situs Web</string>
+    <string name="nm_devices_web_open_failed">Tidak ada aplikasi browser yang tersedia untuk membuka situs web ini.</string>
+    <string name="nm_cloud_sign_out_other_devices">Keluar dari perangkat lain</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Semua sesi aktif lainnya akan dikeluarkan, sementara ponsel ini tetap masuk. Lanjutkan?</string>
+    <string name="nm_cloud_signed_out_other_devices">Perangkat lain telah dikeluarkan.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sesi</string>
+    <string name="nm_devices_remove_offline">Hapus perangkat offline</string>
+    <string name="nm_devices_remove_offline_confirm">Hapus semua perangkat yang saat ini ditampilkan offline? Perangkat online tidak akan terpengaruh.</string>
+    <string name="nm_devices_removed_offline_count">%1$d perangkat offline dihapus.</string>
 </resources>

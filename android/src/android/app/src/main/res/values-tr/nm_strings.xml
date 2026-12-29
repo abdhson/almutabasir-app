@@ -1575,4 +1575,23 @@
     <string name="nm_dev_backup_notice">Önemli not: Verilerinizi, sohbetlerinizi ve ayarlarınızı korumak ve dosyalarınızı kaybetmemek için uygulamayı kaldırmadan veya yeniden yüklemeden önce lütfen yedek alın. Zaten bir yedeğiniz varsa ve şimdi geri yüklemek istiyorsanız, doğrudan Yedekleme ve Geri Yükleme bölümüne gitmek için aşağıdaki düğmeye dokunun.</string>
     <string name="nm_dev_restore_backup">Yedeği geri yükle</string>
     <string name="nm_dev_popup_close">Kapat</string>
+    <string name="nm_settings_computers_title">Bilgisayarlar</string>
+    <string name="nm_settings_terminal_title">Terminal ve günlükler</string>
+    <string name="nm_settings_shared_folders_title">Paylaşılan klasörler</string>
+    <string name="nm_settings_mounted_folders_title">Bağlanan klasörler</string>
+    <string name="nm_settings_skills_title">Yetenekler</string>
+    <string name="nm_settings_env_vars_title">Ortam ve değişkenler</string>
+    <string name="nm_settings_logs_title">Günlükler</string>
+    <string name="nm_builtin_models_unavailable">Uygulamada şu anda etkin yerleşik model yok. Kendi API anahtarınız varsa uygulamayı hemen kullanmaya başlamak için Sağlayıcı Ayarları’na ekleyebilirsiniz. Projeyi desteklemek veya herkes için model sağlamaya yardımcı olmak isterseniz TikTok’tan bana mesaj gönderebilirsiniz.</string>
+    <string name="nm_builtin_models_contact_tiktok">TikTok üzerinden iletişim</string>
+    <string name="nm_builtin_models_add_api_key">API Anahtarı Ekle</string>
+    <string name="nm_devices_web_open">Web Sitesini Aç</string>
+    <string name="nm_devices_web_open_failed">Bu web sitesini açabilecek bir tarayıcı uygulaması yok.</string>
+    <string name="nm_cloud_sign_out_other_devices">Diğer cihazlardan çıkış yap</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Diğer tüm etkin oturumlar kapatılacak, bu telefondaki oturum açık kalacak. Devam edilsin mi?</string>
+    <string name="nm_cloud_signed_out_other_devices">Diğer cihazlardan çıkış yapıldı.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d oturum</string>
+    <string name="nm_devices_remove_offline">Çevrimdışı cihazları kaldır</string>
+    <string name="nm_devices_remove_offline_confirm">Şu anda çevrimdışı görünen tüm cihazlar kaldırılsın mı? Çevrimiçi cihazlar etkilenmez.</string>
+    <string name="nm_devices_removed_offline_count">%1$d çevrimdışı cihaz kaldırıldı.</string>
 </resources>

@@ -1575,4 +1575,23 @@
     <string name="nm_dev_backup_notice">Aviso importante: Para proteger tus datos, chats y ajustes, crea una copia de seguridad antes de desinstalar o volver a instalar la aplicación para no perder tus archivos. Si ya tienes una copia de seguridad y quieres restaurarla ahora, toca el botón de abajo para ir directamente a «Copia de seguridad y restauración».</string>
     <string name="nm_dev_restore_backup">Restaurar copia de seguridad</string>
     <string name="nm_dev_popup_close">Cerrar</string>
+    <string name="nm_settings_computers_title">Computadoras</string>
+    <string name="nm_settings_terminal_title">Terminal y registros</string>
+    <string name="nm_settings_shared_folders_title">Carpetas compartidas</string>
+    <string name="nm_settings_mounted_folders_title">Carpetas montadas</string>
+    <string name="nm_settings_skills_title">Habilidades</string>
+    <string name="nm_settings_env_vars_title">Entorno y variables</string>
+    <string name="nm_settings_logs_title">Registros</string>
+    <string name="nm_builtin_models_unavailable">Actualmente no hay modelos integrados activos en la aplicación. Si tienes tu propia clave de API, puedes añadirla en Ajustes del proveedor para empezar a usar la aplicación ahora mismo. Si quieres apoyar el proyecto o ayudar a ofrecer modelos para todos, puedes escribirme por TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Contactar por TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Añadir clave de API</string>
+    <string name="nm_devices_web_open">Abrir sitio web</string>
+    <string name="nm_devices_web_open_failed">No hay ninguna aplicación de navegador disponible para abrir este sitio web.</string>
+    <string name="nm_cloud_sign_out_other_devices">Cerrar sesión en otros dispositivos</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Esto cerrará la sesión de todas las demás sesiones activas y mantendrá iniciada la sesión en este teléfono. ¿Continuar?</string>
+    <string name="nm_cloud_signed_out_other_devices">Se cerró la sesión en los otros dispositivos.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sesiones</string>
+    <string name="nm_devices_remove_offline">Quitar dispositivos sin conexión</string>
+    <string name="nm_devices_remove_offline_confirm">¿Quitar todos los dispositivos que aparecen sin conexión? Los dispositivos conectados no se verán afectados.</string>
+    <string name="nm_devices_removed_offline_count">Se quitaron %1$d dispositivos sin conexión.</string>
 </resources>

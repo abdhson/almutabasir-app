@@ -1,9 +1,12 @@
 package io.github.nanomuse.ui.cloud
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
@@ -23,10 +26,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -37,6 +43,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +54,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.openminis.app.R
+import io.github.nanomuse.cloud.CloudDevicePolicy
+import io.github.nanomuse.cloud.NanoMuseCloud
+import io.github.nanomuse.hub.Device
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.ui.home.MuseTones
 import io.github.nanomuse.ui.muse.MuseCaption
@@ -55,6 +65,7 @@ import io.github.nanomuse.ui.muse.MuseGap
 import io.github.nanomuse.ui.muse.MuseRow
 import io.github.nanomuse.ui.muse.MuseRowDivider
 import io.github.nanomuse.ui.muse.MuseSectionLabel
+import kotlinx.coroutines.launch
 
 /**
  * The account's devices on the hub, under the nanoMuse Cloud account: this phone's two
@@ -67,6 +78,7 @@ fun DevicesSection(
     onAsk: ((io.github.nanomuse.hub.Device) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val connected by Hub.connected.collectAsState()
     val detail by Hub.detail.collectAsState()
     val devices by Hub.devices.collectAsState()
@@ -88,10 +100,38 @@ fun DevicesSection(
     var remote by remember { mutableStateOf(Hub.remoteControl(context)) }
     var name by remember { mutableStateOf(Hub.name(context)) }
     var editName by remember { mutableStateOf(false) }
+    var forgottenIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val me = remember { Hub.deviceId(context) }
-    val others = devices.filter { it.id != me && it.kind != "web" }
-    val consoleUrl = remember { Hub.webConsoleUrl(context) }
+    val others = devices.filter { it.id != me && it.kind != "web" && it.id !in forgottenIds }
+    val offline = CloudDevicePolicy.offlineDevices(others, me)
+    val consoleUrl = remember(io.github.nanomuse.cloud.NanoMuseCloud.baseUrl(context)) { Hub.webConsoleUrl(context) }
     var forget by remember { mutableStateOf<io.github.nanomuse.hub.Device?>(null) }
+    var forgetAll by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+
+    suspend fun forgetOne(device: Device): Boolean = try {
+        NanoMuseCloud.forgetDevice(context, device.id)
+        forgottenIds = forgottenIds + device.id
+        true
+    } catch (e: NanoMuseCloud.CloudException) {
+        when (e.status) {
+            404 -> {
+                forgottenIds = forgottenIds + device.id
+                true // the stale entry is already gone
+            }
+            405 -> {
+                Toast.makeText(context, R.string.nm_cloud_err_generic, Toast.LENGTH_SHORT).show()
+                false
+            }
+            else -> {
+                Toast.makeText(context, NanoMuseCloud.describe(context, e), Toast.LENGTH_SHORT).show()
+                false
+            }
+        }
+    } catch (e: Exception) {
+        Toast.makeText(context, NanoMuseCloud.describe(context, e), Toast.LENGTH_SHORT).show()
+        false
+    }
 
     MuseSectionLabel(stringResource(R.string.nm_devices_title))
     MuseCard {
@@ -129,6 +169,18 @@ fun DevicesSection(
     }
     MuseGap()
     MuseCard {
+        if (offline.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.nm_devices_remove_offline), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                IconButton(enabled = !deleting, onClick = { forgetAll = true }) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.nm_devices_remove_offline), tint = MaterialTheme.colorScheme.error)
+                }
+            }
+            MuseRowDivider(inset = 16.dp)
+        }
         if (others.isEmpty()) {
             Text(
                 text = stringResource(R.string.nm_devices_none),
@@ -156,7 +208,20 @@ fun DevicesSection(
                     ).filter { it.isNotBlank() }.joinToString(" · "),
                     chevron = askable,
                     onClick = { if (askable) onAsk?.invoke(d) else if (!d.online) forget = d },
-                    trailing = { OnlineDot(d.online) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OnlineDot(d.online)
+                            if (!d.online) {
+                                IconButton(enabled = !deleting, onClick = { forget = d }) {
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = stringResource(R.string.nm_devices_forget),
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -171,21 +236,64 @@ fun DevicesSection(
             icon = Icons.Outlined.Language,
             value = consoleUrl.removePrefix("https://").removePrefix("http://"),
             chevron = false,
-            onClick = { copy(context, consoleUrl) },
-            trailing = { TextButton(onClick = { copy(context, consoleUrl) }) { Text(stringResource(R.string.nm_devices_web_copy), color = MuseTones.action) } },
+            onClick = { openWebsite(context, consoleUrl) },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { openWebsite(context, consoleUrl) }) {
+                        Text(stringResource(R.string.nm_devices_web_open), color = MuseTones.action)
+                    }
+                    IconButton(onClick = { copy(context, consoleUrl) }) {
+                        Icon(
+                            Icons.Outlined.ContentCopy,
+                            contentDescription = stringResource(R.string.nm_devices_web_copy),
+                            tint = MuseTones.action,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
+            },
         )
     }
     MuseCaption(stringResource(R.string.nm_devices_web_sub, consoleUrl))
 
     forget?.let { d ->
         AlertDialog(
-            onDismissRequest = { forget = null },
+            onDismissRequest = { if (!deleting) forget = null },
             title = { Text(d.name) },
             text = { Text(stringResource(R.string.nm_devices_forget_sub)) },
             confirmButton = {
-                TextButton(onClick = { Hub.forget(d.id); forget = null }) { Text(stringResource(R.string.nm_devices_forget), color = MaterialTheme.colorScheme.error) }
+                TextButton(enabled = !deleting, onClick = {
+                    deleting = true
+                    scope.launch {
+                        forgetOne(d)
+                        deleting = false
+                        forget = null
+                    }
+                }) { Text(stringResource(R.string.nm_devices_forget), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { forget = null }) { Text(stringResource(android.R.string.cancel)) } },
+            dismissButton = { TextButton(enabled = !deleting, onClick = { forget = null }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+    }
+
+    if (forgetAll) {
+        AlertDialog(
+            onDismissRequest = { if (!deleting) forgetAll = false },
+            title = { Text(stringResource(R.string.nm_devices_remove_offline)) },
+            text = { Text(stringResource(R.string.nm_devices_remove_offline_confirm)) },
+            confirmButton = {
+                TextButton(enabled = !deleting, onClick = {
+                    deleting = true
+                    val candidates = offline.toList()
+                    scope.launch {
+                        candidates.forEach { forgetOne(it) }
+                        deleting = false
+                        forgetAll = false
+                    }
+                }) { Text(stringResource(R.string.nm_devices_remove_offline), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(enabled = !deleting, onClick = { forgetAll = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
         )
     }
 
@@ -240,4 +348,14 @@ private fun copy(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("ALMUTABASIR", text))
     Toast.makeText(context, R.string.nm_devices_web_copied, Toast.LENGTH_SHORT).show()
+}
+
+private fun openWebsite(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.nm_devices_web_open_failed, Toast.LENGTH_SHORT).show()
+    } catch (_: SecurityException) {
+        Toast.makeText(context, R.string.nm_devices_web_open_failed, Toast.LENGTH_SHORT).show()
+    }
 }

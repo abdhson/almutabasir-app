@@ -440,26 +440,22 @@ def test_old_client_binds_on_first_hello_and_reconnects(client):
 
 
 def test_a_later_sign_in_on_the_same_installation_takes_the_identity_over(client):
-    """A phone that signs in again without signing out (or whose sign-out never reached
-    the relay) keeps its device id when the fresh sign-in binds that id. The older key
-    stays a valid account key but no longer speaks for the device and cannot take it
-    back through the compatibility path."""
+    """A phone that signs in again without signing out rotates the stable-install key.
+    The older key is revoked rather than remaining as a duplicate live session."""
     old = sign_up(client, "again@example.com")
     with connect(client, old) as ws:
         ws.send_json(hello("phone", "phone-same", "Pixel"))
         assert ws.receive_json()["device_id"] == "phone-same"
-    new = sign_up(client, "again@example.com", device_id="phone-same", device_kind="phone")
+        ws.receive_json()  # the devices broadcast
+        new = sign_up(client, "again@example.com", device_id="phone-same", device_kind="phone")
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == 4001 and closed.value.reason == "bad_key"
     with connect(client, new) as ws:
         ws.send_json(hello("phone", "phone-same", "Pixel"))
         assert ws.receive_json()["device_id"] == "phone-same"
-    with connect(client, old) as ws:
-        ws.send_json(hello("phone", "phone-same", "Pixel"))
-        assert ws.receive_json()["code"] == "bad_device"
-    with connect(client, old) as ws:
-        ws.send_json(hello("phone", "phone-other", "Pixel"))
-        assert ws.receive_json()["device_id"] == "phone-other"
     auth = {"Authorization": f"Bearer {old}"}
-    assert client.get("/v1/me", headers=auth).status_code == 200, "the older key still opens the account"
+    assert client.get("/v1/me", headers=auth).status_code == 401, "the prior installation key is revoked"
 
 
 def test_a_revoked_owner_releases_its_device_id(client):

@@ -1576,4 +1576,23 @@
     <string name="nm_dev_backup_notice">Avis important : Pour protéger vos données, vos discussions et vos paramètres, veuillez créer une sauvegarde avant de désinstaller ou de réinstaller l’application afin de ne pas perdre vos fichiers. Si vous avez déjà une sauvegarde et souhaitez la restaurer maintenant, appuyez sur le bouton ci-dessous pour accéder directement à « Sauvegarde et restauration ».</string>
     <string name="nm_dev_restore_backup">Restaurer la sauvegarde</string>
     <string name="nm_dev_popup_close">Fermer</string>
+    <string name="nm_settings_computers_title">Ordinateurs</string>
+    <string name="nm_settings_terminal_title">Terminal et journaux</string>
+    <string name="nm_settings_shared_folders_title">Dossiers partagés</string>
+    <string name="nm_settings_mounted_folders_title">Dossiers montés</string>
+    <string name="nm_settings_skills_title">Compétences</string>
+    <string name="nm_settings_env_vars_title">Environnement et variables</string>
+    <string name="nm_settings_logs_title">Journaux</string>
+    <string name="nm_builtin_models_unavailable">Aucun modèle intégré n’est actuellement actif dans l’application. Si vous avez votre propre clé API, vous pouvez l’ajouter dans les paramètres du fournisseur pour commencer à utiliser l’application tout de suite. Si vous souhaitez soutenir le projet ou aider à fournir des modèles à tout le monde, vous pouvez m’écrire sur TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Me contacter sur TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Ajouter une clé API</string>
+    <string name="nm_devices_web_open">Ouvrir le site web</string>
+    <string name="nm_devices_web_open_failed">Aucune application de navigateur n’est disponible pour ouvrir ce site web.</string>
+    <string name="nm_cloud_sign_out_other_devices">Déconnecter les autres appareils</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Toutes les autres sessions actives seront déconnectées et ce téléphone restera connecté. Continuer ?</string>
+    <string name="nm_cloud_signed_out_other_devices">Les autres appareils ont été déconnectés.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sessions</string>
+    <string name="nm_devices_remove_offline">Supprimer les appareils hors ligne</string>
+    <string name="nm_devices_remove_offline_confirm">Supprimer tous les appareils actuellement indiqués comme hors ligne ? Les appareils en ligne ne seront pas concernés.</string>
+    <string name="nm_devices_removed_offline_count">%1$d appareils hors ligne supprimés.</string>
 </resources>

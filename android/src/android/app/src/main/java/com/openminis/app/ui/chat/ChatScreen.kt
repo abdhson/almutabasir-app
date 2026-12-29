@@ -298,6 +298,8 @@ import com.openminis.app.ui.browser.BrowserSheet
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.multiagent.ui.LtrHandleText
+import io.github.nanomuse.ui.developer.BuiltinModelsNotice
+import io.github.nanomuse.ui.developer.openExternalUrlSafely
 
 // iOS ChatColors equivalent
 internal val ToolCheckColor = Color(0xFF34C759) // iOS .green
@@ -533,6 +535,7 @@ fun ChatScreen(
      *  management screen — wired to the "Edit" button on the model picker's
      *  Model Groups section header. */
     onModelGroupsClick: () -> Unit = {},
+    onOpenProviders: () -> Unit = {},
     /** Opens bot/team management without leaving the unified chat experience. */
     onOpenBotManager: () -> Unit = {},
     onOpenTeamManager: () -> Unit = {},
@@ -589,6 +592,11 @@ fun ChatScreen(
             botRepository = botRepository,
         ),
     )
+    val homeDrawerChat = nmHome != null && nmConversationVisible
+    DisposableEffect(viewModel, homeDrawerChat) {
+        if (homeDrawerChat) ChatViewModelStore.bindSupervisorViewModel(viewModel)
+        onDispose { if (homeDrawerChat) ChatViewModelStore.unbindSupervisorViewModel(viewModel) }
+    }
     // nanoMuse: one lifecycle-aware presence hook for Muse and classic, including draft promotion.
     val nmDisplayedSessionId by viewModel.displayedSessionId.collectAsState()
     // nanoMuse: a retained draft route must also gate its promoted, persisted identity.
@@ -605,12 +613,26 @@ fun ChatScreen(
     // Callers needing the full history (compact / fork / regenerate / send)
     // continue to read viewModel.messages directly inside the VM.
     val messages by viewModel.uiMessages.collectAsState()
+    val builtinNoticeConfig by providerRepository.config.collectAsState()
+    val builtinNoticeConfigLoaded by providerRepository.configLoaded.collectAsState()
+    val hasReadyTextModel = remember(builtinNoticeConfig) {
+        builtinNoticeConfig.modelEntries.any { entry ->
+            val instance = builtinNoticeConfig.instances.firstOrNull { it.id == entry.providerInstanceId }
+            entry.model.isTextOutput && instance != null && instance.isEnabled &&
+                providerRepository.hasAnyCredential(instance)
+        }
+    }
+    var showBuiltinModelsNotice by rememberSaveable(sessionId) { mutableStateOf(false) }
+    LaunchedEffect(sessionId, builtinNoticeConfigLoaded, hasReadyTextModel) {
+        showBuiltinModelsNotice = false
+        if (builtinNoticeConfigLoaded && !hasReadyTextModel) {
+            kotlinx.coroutines.delay(900)
+            showBuiltinModelsNotice = true
+        }
+    }
     val unifiedTeamMessages by unifiedTeamBridge.messages.collectAsState()
     val hasOlderMessages by viewModel.hasOlderMessages.collectAsState()
     val isStreaming by viewModel.isStreaming.collectAsState()
-    val supervisorEnabled by viewModel.supervisorEnabled.collectAsState()
-    val supervisorModelEntryId by viewModel.supervisorModelEntryId.collectAsState()
-    val supervisorStatusText by viewModel.supervisorStatusText.collectAsState()
     LaunchedEffect(unifiedTeamMessages) {
         unifiedTeamMessages.forEach(viewModel::appendUnifiedTeamMessage)
     }
@@ -1041,7 +1063,6 @@ fun ChatScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var showModelPicker by remember { mutableStateOf(false) }
-    var showSupervisorModelPicker by remember { mutableStateOf(false) }
     // [T-android-modelpicker-stuck-ripple] Interaction source for the navbar
     // model-picker row, owned here so the press can be drained when the picker
     // closes. See the clickable's comment for why the release never arrives on
@@ -6790,74 +6811,20 @@ fun ChatScreen(
                         }
                     } else if (!nmPill) nmTextField(Modifier.fillMaxWidth())
 
-                    if (!recIsRecording) {
-                        val supervisorModelName = providerRepository.config.value.modelEntries
-                            .firstOrNull { it.id == supervisorModelEntryId }
-                            ?.model?.displayName?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.supervisor_choose_model)
-                        val missingSupervisorConfig = stringResource(R.string.supervisor_missing_model_or_key)
-                        CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalLayoutDirection provides
-                                androidx.compose.ui.unit.LayoutDirection.Rtl,
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Switch(
-                                        checked = supervisorEnabled,
-                                        onCheckedChange = viewModel::setSupervisorEnabled,
-                                    )
-                                    Text(
-                                        stringResource(R.string.supervisor_toggle),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1,
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 36.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                            .clickable { showSupervisorModelPicker = true }
-                                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                                        contentAlignment = Alignment.CenterStart,
-                                    ) {
-                                        Text(
-                                            supervisorModelName,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    if (supervisorEnabled && supervisorStatusText.isNotBlank() &&
-                                        supervisorStatusText != missingSupervisorConfig
-                                    ) {
-                                        Text(
-                                            supervisorStatusText,
-                                            modifier = Modifier.widthIn(max = 160.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                    if (showBuiltinModelsNotice && !recIsRecording) {
+                        BuiltinModelsNotice(
+                            onContactTikTok = {
+                                if (!openExternalUrlSafely(context, com.openminis.app.OwnerLinks.TIKTOK)) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        R.string.nm_devices_web_open_failed,
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
                                 }
-                                if (supervisorEnabled && supervisorStatusText == missingSupervisorConfig) {
-                                    Text(
-                                        supervisorStatusText,
-                                        modifier = Modifier.padding(start = 64.dp, end = 12.dp, bottom = 4.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                        maxLines = 3,
-                                    )
-                                }
-                            }
-                        }
+                            },
+                            onAddApiKey = onOpenProviders,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
                     }
 
                     // Button row below text field (iOS layout: + / ... mic send)
@@ -7532,19 +7499,6 @@ fun ChatScreen(
                 showThinkingLevelSheet = false
             },
             onDismiss = { showThinkingLevelSheet = false },
-        )
-    }
-
-    if (showSupervisorModelPicker) {
-        com.openminis.app.ui.components.UnifiedModelPickerSheet(
-            providerRepository = providerRepository,
-            title = stringResource(R.string.supervisor_picker_title),
-            modalityFilter = com.openminis.app.ui.components.PickerModalityFilter.TEXT_OUTPUT,
-            boundGroup = null,
-            boundGroupName = null,
-            selectedId = supervisorModelEntryId,
-            onSelect = viewModel::setSupervisorModelEntryId,
-            onDismiss = { showSupervisorModelPicker = false },
         )
     }
 

@@ -1575,4 +1575,23 @@
     <string name="nm_dev_backup_notice">Mahalagang paalala: Para maprotektahan ang iyong data, mga chat, at setting, gumawa muna ng backup bago i-uninstall o muling i-install ang app upang hindi mawala ang iyong mga file. Kung mayroon ka nang backup at gusto mo itong i-restore ngayon, i-tap ang button sa ibaba para dumiretso sa Backup &amp; Restore.</string>
     <string name="nm_dev_restore_backup">Ibalik ang backup</string>
     <string name="nm_dev_popup_close">Isara</string>
+    <string name="nm_settings_computers_title">Mga computer</string>
+    <string name="nm_settings_terminal_title">Terminal at mga log</string>
+    <string name="nm_settings_shared_folders_title">Mga nakabahaging folder</string>
+    <string name="nm_settings_mounted_folders_title">Mga naka-mount na folder</string>
+    <string name="nm_settings_skills_title">Mga kasanayan</string>
+    <string name="nm_settings_env_vars_title">Kapaligiran at mga variable</string>
+    <string name="nm_settings_logs_title">Mga log</string>
+    <string name="nm_builtin_models_unavailable">Walang kasalukuyang aktibong built-in na modelo sa app. Kung mayroon kang sarili mong API key, idagdag ito sa Mga Setting ng Provider para magamit agad ang app. Kung gusto mong suportahan ang proyekto o tumulong na makapagbigay ng mga modelo para sa lahat, mag-message sa akin sa TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Makipag-ugnayan sa TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Magdagdag ng API Key</string>
+    <string name="nm_devices_web_open">Buksan ang Website</string>
+    <string name="nm_devices_web_open_failed">Walang available na browser app para buksan ang website na ito.</string>
+    <string name="nm_cloud_sign_out_other_devices">Mag-sign out sa iba pang device</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Masa-sign out ang lahat ng iba pang aktibong session, at mananatiling naka-sign in ang teleponong ito. Magpatuloy?</string>
+    <string name="nm_cloud_signed_out_other_devices">Na-sign out na ang iba pang device.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d session</string>
+    <string name="nm_devices_remove_offline">Alisin ang mga offline na device</string>
+    <string name="nm_devices_remove_offline_confirm">Alisin ang lahat ng device na kasalukuyang nakasaad na offline? Hindi maaapektuhan ang mga online na device.</string>
+    <string name="nm_devices_removed_offline_count">Inalis ang %1$d offline na device.</string>
 </resources>

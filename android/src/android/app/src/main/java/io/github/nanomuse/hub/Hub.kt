@@ -46,10 +46,11 @@ object Hub {
 
     fun deviceId(context: Context): String {
         val p = prefs(context)
-        p.getString(KEY_DEVICE_ID, null)?.let { return it }
-        val id = "phone-" + UUID.randomUUID().toString().replace("-", "").take(12)
-        p.edit().putString(KEY_DEVICE_ID, id).apply()
-        return id
+        return loadOrCreateStableDeviceId(
+            read = { p.getString(KEY_DEVICE_ID, null) },
+            write = { id -> p.edit().putString(KEY_DEVICE_ID, id).apply() },
+            generate = { "phone-" + UUID.randomUUID().toString().replace("-", "").take(12) },
+        )
     }
 
     fun name(context: Context): String = prefs(context).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() } ?: defaultName()
@@ -113,7 +114,7 @@ object Hub {
         client = c
         c.start()
         HubService.start(app)
-        AppLogger.info(TAG, "joining the hub at $url as ${deviceId(app)}")
+        AppLogger.info(TAG, "joining the hub at $url as Android phone")
     }
 
     @Synchronized
@@ -203,4 +204,14 @@ object Hub {
     }
 
     private const val TAG = "Hub"
+}
+
+/** Reuse the locally persisted installation id; the id itself is never emitted in diagnostic logs. */
+internal fun loadOrCreateStableDeviceId(
+    read: () -> String?,
+    write: (String) -> Unit,
+    generate: () -> String,
+): String {
+    read()?.takeIf { it.isNotBlank() }?.let { return it }
+    return generate().also(write)
 }

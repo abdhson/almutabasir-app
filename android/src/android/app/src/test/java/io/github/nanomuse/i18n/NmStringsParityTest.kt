@@ -67,6 +67,18 @@ class NmStringsParityTest {
         }
     }
 
+    @Test fun `Arabic source extras use known keys and preserve format placeholders`() {
+        val english = File(res, "values/nm_strings.xml")
+        val extras = File(res, "values-ar/nm_source_extras.xml")
+        assertTrue("Arabic source extras are required", extras.isFile)
+        val unknown = names(extras) - names(english)
+        assertEquals("Arabic extras contain keys absent from English resources: ${unknown.sorted()}", emptySet<String>(), unknown)
+        val enPlaceholders = placeholders(english)
+        val extraPlaceholders = placeholders(extras)
+        val mismatched = extraPlaceholders.filter { (key, value) -> enPlaceholders[key] != value }.keys
+        assertEquals("Arabic extras change format placeholders: ${mismatched.sorted()}", emptySet<String>(), mismatched)
+    }
+
     @Test fun `no exclamation marks in the strings`() {
         for (f in localeFiles() + File(res, "values/nm_strings.xml")) {
             val shouting = stringRx.findAll(f.readText()).filter { '!' in it.groupValues[2] || '！' in it.groupValues[2] }.map { it.groupValues[1] }.toList()

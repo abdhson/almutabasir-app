@@ -1554,4 +1554,23 @@
     <string name="nm_dev_backup_notice">Important notice: To protect your data, chats, and settings, please create a backup before uninstalling or reinstalling the app so you do not lose your files. If you already have a backup and want to restore it now, tap the button below to go straight to Backup &amp; Restore.</string>
     <string name="nm_dev_restore_backup">Restore Backup</string>
     <string name="nm_dev_popup_close">Close</string>
+    <string name="nm_settings_computers_title">Computers</string>
+    <string name="nm_settings_terminal_title">Terminal &amp; logs</string>
+    <string name="nm_settings_shared_folders_title">Shared folders</string>
+    <string name="nm_settings_mounted_folders_title">Mounted folders</string>
+    <string name="nm_settings_skills_title">Skills</string>
+    <string name="nm_settings_env_vars_title">Environment &amp; variables</string>
+    <string name="nm_settings_logs_title">Logs</string>
+    <string name="nm_builtin_models_unavailable">No built-in models are currently active in the app. If you have your own API key, you can add it in Provider Settings to start using the app right away. If you\'d like to support the project or help provide models for everyone, feel free to message me on TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Contact on TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Add API Key</string>
+    <string name="nm_devices_web_open">Open Website</string>
+    <string name="nm_devices_web_open_failed">No browser app is available to open this website.</string>
+    <string name="nm_cloud_sign_out_other_devices">Sign out other devices</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">This will sign out every other active session and keep this phone signed in. Continue?</string>
+    <string name="nm_cloud_signed_out_other_devices">Other devices have been signed out.</string>
+    <string name="nm_cloud_session_duplicate_count">%1$d sessions</string>
+    <string name="nm_devices_remove_offline">Remove offline devices</string>
+    <string name="nm_devices_remove_offline_confirm">Remove all devices currently shown as offline? Online devices will not be affected.</string>
+    <string name="nm_devices_removed_offline_count">Removed %1$d offline devices.</string>
 </resources>

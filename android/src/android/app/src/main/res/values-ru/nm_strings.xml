@@ -1583,4 +1583,23 @@
     <string name="nm_dev_backup_notice">Важное уведомление: чтобы защитить данные, чаты и настройки и не потерять файлы, создайте резервную копию перед удалением или повторной установкой приложения. Если резервная копия уже есть и вы хотите восстановить её сейчас, нажмите кнопку ниже, чтобы сразу перейти к разделу «Резервное копирование и восстановление».</string>
     <string name="nm_dev_restore_backup">Восстановить резервную копию</string>
     <string name="nm_dev_popup_close">Закрыть</string>
+    <string name="nm_settings_computers_title">Компьютеры</string>
+    <string name="nm_settings_terminal_title">Терминал и журналы</string>
+    <string name="nm_settings_shared_folders_title">Общие папки</string>
+    <string name="nm_settings_mounted_folders_title">Подключённые папки</string>
+    <string name="nm_settings_skills_title">Навыки</string>
+    <string name="nm_settings_env_vars_title">Среда и переменные</string>
+    <string name="nm_settings_logs_title">Журналы</string>
+    <string name="nm_builtin_models_unavailable">Сейчас в приложении нет активных встроенных моделей. Если у вас есть собственный API-ключ, добавьте его в настройках провайдера и сразу начните пользоваться приложением. Если хотите поддержать проект или помочь предоставить модели всем, напишите мне в TikTok.</string>
+    <string name="nm_builtin_models_contact_tiktok">Связаться в TikTok</string>
+    <string name="nm_builtin_models_add_api_key">Добавить API-ключ</string>
+    <string name="nm_devices_web_open">Открыть сайт</string>
+    <string name="nm_devices_web_open_failed">Нет приложения браузера, чтобы открыть этот сайт.</string>
+    <string name="nm_cloud_sign_out_other_devices">Выйти на других устройствах</string>
+    <string name="nm_cloud_sign_out_other_devices_confirm">Все остальные активные сеансы будут завершены, а на этом телефоне вход сохранится. Продолжить?</string>
+    <string name="nm_cloud_signed_out_other_devices">На других устройствах выполнен выход.</string>
+    <string name="nm_cloud_session_duplicate_count">Сеансов: %1$d</string>
+    <string name="nm_devices_remove_offline">Удалить устройства не в сети</string>
+    <string name="nm_devices_remove_offline_confirm">Удалить все устройства, которые сейчас отмечены как неактивные? Устройства в сети не будут затронуты.</string>
+    <string name="nm_devices_removed_offline_count">Удалено устройств не в сети: %1$d.</string>
 </resources>
