@@ -26,10 +26,10 @@ class CloudDevicePolicyTest {
             ),
         )
 
-        assertEquals(listOf("current", "other-install", "legacy-1", "legacy-2"), grouped.map { it.prefix })
+        assertEquals(listOf("current", "legacy-1", "other-install", "legacy-2"), grouped.map { it.prefix })
         val otherPrefixes = CloudDevicePolicy.otherSessionPrefixes(grouped)
         assertFalse(otherPrefixes.contains("current"))
-        assertEquals(listOf("other-install", "legacy-1", "legacy-2"), otherPrefixes)
+        assertEquals(listOf("legacy-1", "other-install", "legacy-2"), otherPrefixes)
     }
 
     @Test
