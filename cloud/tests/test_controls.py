@@ -138,7 +138,7 @@ async def test_apps_only_refuses_other_software_at_the_models_and_nothing_else()
         r = await client.post("/v1/chat/completions", json=CHAT, headers={**key, "User-Agent": ua})
         assert r.status_code == 403, (ua, r.text)
         err = r.json()["error"]
-        assert err["code"] == "client_not_supported" and "nanoMuse apps" in err["message"] and "key of your own" in err["message"]
+        assert err["code"] == "client_not_supported" and "ALMUTABASIR apps" in err["message"] and "key of your own" in err["message"]
         assert err["client"] == (ua.split("/")[0] or "(empty)")
     # the refusals cost nothing and the account page still answers the refused client
     me = (await client.get("/v1/me", headers={**key, "User-Agent": "Go-http-client/1.1"})).json()

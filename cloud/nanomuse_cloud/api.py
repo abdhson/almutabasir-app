@@ -729,7 +729,7 @@ def create_app(
                 await chat_http.aclose()
             await http.aclose()
 
-    app = FastAPI(title="nanoMuse Cloud", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
+    app = FastAPI(title="ALMUTABASIR Cloud", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.cloud = cloud
     app.state.settings = settings
     app.state.http = http
@@ -756,7 +756,7 @@ def create_app(
     # what still answers while the *Cloud service* switch is off: the health check, the
     # console and its API, and the public figures (which say the service is paused)
     OPEN_WHILE_PAUSED = ("/healthz", "/app", "/v1/admin/", "/v1/config")
-    SERVICE_PAUSED_MESSAGE = "nanoMuse Cloud is paused by its operator for now; your sign-in and your data are kept. Try again later."
+    SERVICE_PAUSED_MESSAGE = "ALMUTABASIR Cloud is paused by its operator for now; your sign-in and your data are kept. Try again later."
 
     # whose X-Forwarded-For to believe: TRUSTED_PROXIES when set, else every non-global peer;
     # the same list uvicorn's proxy-headers middleware runs with (__main__.py)
@@ -818,7 +818,7 @@ def create_app(
 
     def upstream_headers() -> dict[str, str]:
         if not settings.upstream_key:
-            raise CloudError(503, "upstream_unconfigured", "nanoMuse Cloud has no model key configured")
+            raise CloudError(503, "upstream_unconfigured", "ALMUTABASIR Cloud has no model key configured")
         return {"Authorization": f"Bearer {settings.upstream_key}", "Content-Type": "application/json"}
 
     def dashscope_headers() -> dict[str, str]:
@@ -826,7 +826,7 @@ def create_app(
             raise CloudError(503, "upstream_unconfigured", "DashScope media is unavailable on this relay")
         key = settings.dashscope_key or settings.upstream_key
         if not key:
-            raise CloudError(503, "upstream_unconfigured", "nanoMuse Cloud has no media model key configured")
+            raise CloudError(503, "upstream_unconfigured", "ALMUTABASIR Cloud has no media model key configured")
         return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
     # -- health ----------------------------------------------------------------
@@ -1457,7 +1457,7 @@ def create_app(
             m = cloud.model_for(model_id, kind, caller)
         if m is None:
             more = " on the menu; add ?kind=chat|image|video to ask for one beyond it" if cloud.any_model(caller) else ""
-            raise CloudError(404, "model_not_offered", f"nanoMuse Cloud does not offer {model_id!r}{more}")
+            raise CloudError(404, "model_not_offered", f"ALMUTABASIR Cloud does not offer {model_id!r}{more}")
         if not m.listed and settings.catalog_enabled:
             entries = await catalog.get(app.state.http, settings.upstream_base, settings.upstream_key)
             found = next((entry for entry in entries if entry.id == m.id), None)
@@ -1640,7 +1640,7 @@ def create_app(
             raise CloudError(
                 403,
                 "client_not_supported",
-                "nanoMuse Cloud answers the nanoMuse apps only. In other software, use a model key of your own; "
+                "ALMUTABASIR Cloud answers ALMUTABASIR apps only. In other software, use a model key of your own; "
                 "your sign-in and your allowance are kept for the apps.",
                 {"client": call.family},
             )
@@ -2069,7 +2069,7 @@ def create_app(
             raise CloudError(
                 403,
                 "client_not_supported",
-                "nanoMuse Cloud answers the nanoMuse apps only. In other software, use a model key of your own; "
+                "ALMUTABASIR Cloud answers ALMUTABASIR apps only. In other software, use a model key of your own; "
                 "your sign-in and your allowance are kept for the apps.",
                 {"client": family},
             )
@@ -2088,7 +2088,7 @@ def create_app(
         except (TypeError, ValueError) as e:
             raise CloudError(400, "bad_request", "n is a whole number") from e
         if n != 1:
-            raise CloudError(400, "bad_request", "nanoMuse Cloud draws one picture per request")
+            raise CloudError(400, "bad_request", "ALMUTABASIR Cloud draws one picture per request")
         params = {"size": size, "watermark": False}
         if spec.upstream.startswith("qwen-image"):
             params["prompt_extend"] = False
@@ -2129,7 +2129,7 @@ def create_app(
                 "This hosted image model generates pictures from text. Choose an editing provider for an existing picture.",
             )
         if n != 1:
-            raise CloudError(400, "bad_request", "nanoMuse Cloud draws one picture per request")
+            raise CloudError(400, "bad_request", "ALMUTABASIR Cloud draws one picture per request")
         # read one byte past the cap rather than the whole picture first: larger than the
         # limit is refused, so nothing beyond it is ever held
         data = await image.read(settings.max_request_bytes + 1)
@@ -2895,7 +2895,7 @@ def create_app(
         """The record as JSON lines, account ids included (it is the account's data, not the
         training set); pictures stay references, fetched by hash from /v1/admin/blobs. A
         generator over the read-only connection: Starlette pulls each line in a thread."""
-        name = f"nanomuse-turns-{account_id[:8]}-{since}" if account_id else f"nanomuse-turns-{since}"
+        name = f"almutabasir-turns-{account_id[:8]}-{since}" if account_id else f"almutabasir-turns-{since}"
         return StreamingResponse(
             cloud.reads.export_turns(since, account_id or None),
             media_type="application/x-ndjson",
@@ -2933,7 +2933,7 @@ def create_app(
         written to a temporary file in a thread, over the read-only connection, and the file
         is sent and removed: the set is hundreds of thousands of turns, far too many to
         build in memory, and far too slow a read to run on the loop."""
-        name = f"nanomuse-samples-{account_id[:8]}-{since}" if account_id else f"nanomuse-samples-{since}"
+        name = f"almutabasir-samples-{account_id[:8]}-{since}" if account_id else f"almutabasir-samples-{since}"
         reads = cloud.reads
 
         def write() -> str:
@@ -2966,7 +2966,7 @@ def create_app(
     async def admin_client_events_export(since: int = 0, account_id: str = "") -> Response:
         """The apps' reports as JSON lines, each with the account's `subject` pseudonym and
         the turn's id, so they join the training set's lines; no account id."""
-        name = f"nanomuse-client-events-{account_id[:8]}-{since}" if account_id else f"nanomuse-client-events-{since}"
+        name = f"almutabasir-client-events-{account_id[:8]}-{since}" if account_id else f"almutabasir-client-events-{since}"
         return StreamingResponse(
             cloud.reads.export_client_events(since, account_id or None),
             media_type="application/x-ndjson",

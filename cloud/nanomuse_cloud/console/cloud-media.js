@@ -156,7 +156,7 @@ window.openMuseImage = function ({ h, api, token, session, current, openSheet, c
       const { mime, src } = await request.result;
       if (!visible()) return;
       const picture = h("img", { src, alt: request.prompt, style: "max-width:100%;height:auto" });
-      output.replaceChildren(picture, h("a", { class: "btn", href: src, download: "nanomuse." + mime }, t.download));
+      output.replaceChildren(picture, h("a", { class: "btn", href: src, download: "almutabasir." + mime }, t.download));
       status.textContent = "";
     } catch (err) {
       if (visible()) status.textContent = [errText(err), mediaRequestRejected(err) ? "" : t.uncertain].filter(Boolean).join(" ");

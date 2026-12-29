@@ -251,3 +251,48 @@ html[data-theme="dark"] .banner { color: #ffd48a; }
   .chat .head .back { display: grid; }
   .chat.hidden { display: none; }
 }
+
+/* ALMUTABASIR palette: values mirrored from MuseTones.kt. */
+:root {
+  --action: #9A7B1F;
+  --action-2: #9A7B1F;
+  --action-soft: rgba(154, 123, 31, 0.12);
+  --button-ink: #0B1220;
+  --ink: #0B1220;
+  --ink-2: #46546C;
+  --ink-3: #718097;
+  --hairline: #D5E0EA;
+  --canvas: #F7F8FC;
+  --surface: #FFFFFF;
+  --fill: #E5EAF2;
+  --bubble: #F9FBFD;
+  --bubble-me: #9A7B1F;
+  --shadow: 0 1px 0 rgba(11, 18, 32, 0.04), 0 10px 30px -18px rgba(11, 18, 32, 0.20);
+}
+html[data-theme="dark"] {
+  --action: #D4AF37;
+  --action-2: #D4AF37;
+  --action-soft: rgba(212, 175, 55, 0.16);
+  --button-ink: #0B1220;
+  --ink: #F5F7FA;
+  --ink-2: #C4CDDA;
+  --ink-3: #97A4B8;
+  --hairline: #46546C;
+  --canvas: #0B1220;
+  --surface: #131E33;
+  --fill: #192945;
+  --bubble: #16233B;
+  --bubble-me: #D4AF37;
+  --shadow: none;
+}
+::selection { background: var(--action-soft); }
+.row .tile, .chat .head .tile { background: var(--action-soft); }
+.pill.blue, .side .card .row.active { background: var(--action-soft); }
+.btn { color: var(--button-ink); }
+.btn.ghost { color: var(--action); }
+.msg.me .bubble, .composer button, .approval .btns button.yes { color: var(--button-ink); }
+html[dir="rtl"] .row, html[dir="rtl"] .field, html[dir="rtl"] .signin .fine { text-align: right; }
+html[dir="rtl"] .side { border-right: 0; border-left: 1px solid var(--hairline); }
+html[dir="rtl"] .row .chev { transform: rotate(225deg); margin-left: 0; margin-right: 2px; }
+html[dir="rtl"] .msg.me .bubble { border-bottom-right-radius: 18px; border-bottom-left-radius: 6px; }
+html[dir="rtl"] code, html[dir="rtl"] pre { direction: ltr; unicode-bidi: plaintext; }

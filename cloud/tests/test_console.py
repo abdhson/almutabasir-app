@@ -152,11 +152,15 @@ def test_admin_console_build_is_the_committed_one():
     out = CONSOLE / "admin"
     assert sorted(p.name for p in out.iterdir()) == ["admin.css", "admin.js", "index.html"]
     html = (out / "index.html").read_text(encoding="utf-8")
-    assert 'src="/app/admin/admin.js"' in html and 'href="/app/admin/admin.css"' in html
+    assert 'src="/app/admin/admin.js?v=20261229.1"' in html and 'href="/app/admin/admin.css?v=20261229.1"' in html
     assert '<div id="app"></div>' in html and 'content="noindex' in html
+    assert "ALMUTABASIR | المتبصر" in html and 'name="theme-color" content="#0B1220"' in html
+    assert 'document.documentElement.dir = isArabic ? "rtl" : "ltr"' in html
     js = (out / "admin.js").read_text(encoding="utf-8")
     # the build is the console in this tree: a string only the new locales carry
     assert "模型接口此刻" in js and "The model endpoint now" in js
+    css = (out / "admin.css").read_text(encoding="utf-8").lower()
+    assert all(color in css for color in ("#0b1220", "#d4af37", "#9a7b1f", "html[dir=rtl]"))
 
 
 def test_admin_console_reads_routes_the_relay_serves():

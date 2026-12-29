@@ -3,17 +3,17 @@
 /* The console's tokens: one set for light, one for dark, switched by .dark on <html>.
    Tailwind utilities read them through @theme inline (bg-panel, text-ink-2, border-line …). */
 :root {
-  --bg: #f4f5f7;
+  --bg: #F7F8FC;
   --panel: #ffffff;
-  --panel-2: #f7f8fa;
-  --fill: #eceef2;
-  --line: #e3e6ea;
-  --line-2: #d3d7dd;
-  --ink: #16181d;
-  --ink-2: #4b5160;
-  --ink-3: #8a91a0;
-  --accent: #2563eb;
-  --accent-soft: #e4ecfc;
+  --panel-2: #F9FBFD;
+  --fill: #E5EAF2;
+  --line: #D5E0EA;
+  --line-2: #D5E0EA;
+  --ink: #0B1220;
+  --ink-2: #46546C;
+  --ink-3: #6F7F97;
+  --accent: #9A7B1F;
+  --accent-soft: #F1EBD7;
   --ok: #15803d;
   --ok-soft: #e3f4e8;
   --warn: #b45309;
@@ -26,7 +26,7 @@
   --cyan-soft: #dcf2f7;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 1px rgba(16, 24, 40, 0.03);
   --shadow-2: 0 12px 40px rgba(16, 24, 40, 0.16);
-  --c1: #2563eb;
+  --c1: #9A7B1F;
   --c2: #16a34a;
   --c3: #d97706;
   --c4: #7c3aed;
@@ -37,17 +37,17 @@
   color-scheme: light;
 }
 .dark {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --panel-2: #1c2029;
-  --fill: #232834;
-  --line: #262b36;
-  --line-2: #343a48;
-  --ink: #e8eaf0;
-  --ink-2: #aab0bf;
-  --ink-3: #6f7686;
-  --accent: #5b8def;
-  --accent-soft: #1b2a4a;
+  --bg: #0B1220;
+  --panel: #131E33;
+  --panel-2: #192945;
+  --fill: #16233B;
+  --line: #46546C;
+  --line-2: #46546C;
+  --ink: #F7F8FC;
+  --ink-2: #D5E0EA;
+  --ink-3: #8F9DB2;
+  --accent: #D4AF37;
+  --accent-soft: #192945;
   --ok: #3ccb6a;
   --ok-soft: #13301f;
   --warn: #f0a640;
@@ -60,7 +60,7 @@
   --cyan-soft: #0f2a38;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.6);
-  --c1: #5b8def;
+  --c1: #D4AF37;
   --c2: #3ccb6a;
   --c3: #f0a640;
   --c4: #a78bfa;
@@ -221,7 +221,7 @@ code,
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: #0B1220;
 }
 .btn.primary:hover {
   filter: brightness(1.05);
@@ -388,4 +388,18 @@ svg text {
   .hide-sm {
     display: none;
   }
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+}
+html[dir="rtl"] .text-left {
+  text-align: right;
+}
+html[dir="rtl"] .text-right {
+  text-align: left;
+}
+html[dir="rtl"] .ml-auto {
+  margin-right: auto;
+  margin-left: 0;
 }

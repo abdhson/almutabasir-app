@@ -17,6 +17,7 @@ import time
 import urllib.parse
 import uuid
 from email.message import EmailMessage
+from email.utils import formataddr, parseaddr
 from typing import Protocol
 
 import httpx
@@ -116,16 +117,22 @@ def smtp_error_text(e: BaseException) -> str:
     return f"{type(e).__name__}: {str(e)[:160]}"
 
 
+def branded_sender(sender: str) -> str:
+    """Use the current visible brand while preserving the configured SMTP mailbox."""
+    _, address = parseaddr(sender)
+    return formataddr(("ALMUTABASIR", address)) if address else sender
+
+
 def compose_notice_mail(sender: str, to: str, subject: str, lines: list[str]) -> EmailMessage:
     """A plain note to the operator (0.22: a threshold rule fired). Text only, both
     languages' worth of facts in the lines the caller gives; nothing personal in it."""
     msg = EmailMessage()
-    msg["From"] = sender if "<" in sender else f"nanoMuse <{sender}>"
+    msg["From"] = branded_sender(sender)
     msg["To"] = to
-    msg["Subject"] = f"nanoMuse Cloud · {subject}"
+    msg["Subject"] = f"ALMUTABASIR Cloud · {subject}"
     msg["Auto-Submitted"] = "auto-generated"
     msg["X-Auto-Response-Suppress"] = "All"
-    msg.set_content("\n".join(lines) + "\n\nnanoMuse Cloud · automated, no reply / 自动发送，请勿回复\n")
+    msg.set_content("\n".join(lines) + "\n\nALMUTABASIR Cloud · automated, no reply / 自动发送，请勿回复\n")
     return msg
 
 
@@ -135,33 +142,33 @@ def compose_code_mail(sender: str, to: str, code: str, minutes: int) -> EmailMes
     Chinese and English in one message — the relay does not know the reader's
     language, and a code mail should not need a translation either way."""
     msg = EmailMessage()
-    msg["From"] = sender if "<" in sender else f"nanoMuse <{sender}>"
+    msg["From"] = branded_sender(sender)
     msg["To"] = to
-    msg["Subject"] = f"nanoMuse 验证码 {code} · Your nanoMuse code"
+    msg["Subject"] = f"ALMUTABASIR 验证码 {code} · Your ALMUTABASIR code"
     msg["Auto-Submitted"] = "auto-generated"
     msg["X-Auto-Response-Suppress"] = "All"
     msg.set_content(
-        f"你的 nanoMuse 验证码是 {code}，{minutes} 分钟内有效。\n"
-        "在 nanoMuse App 里填入即可登录；不要把它告诉任何人。\n\n"
-        f"Your nanoMuse code is {code}; it expires in {minutes} minutes.\n"
-        "Enter it in the nanoMuse app to sign in. Do not share it with anyone.\n\n"
+        f"你的 ALMUTABASIR 验证码是 {code}，{minutes} 分钟内有效。\n"
+        "在 ALMUTABASIR App 里填入即可登录；不要把它告诉任何人。\n\n"
+        f"Your ALMUTABASIR code is {code}; it expires in {minutes} minutes.\n"
+        "Enter it in the ALMUTABASIR app to sign in. Do not share it with anyone.\n\n"
         "如果这不是你本人的操作，忽略这封邮件即可。\n"
         "If you did not ask for this, you can ignore this message.\n\n"
-        "nanoMuse · https://nanomuse.cn/ · 自动发送，请勿回复 / automated, no reply\n"
+        "ALMUTABASIR · https://almutabasir.duckdns.org/app/ · 自动发送，请勿回复 / automated, no reply\n"
     )
     spaced = " ".join(code)
     html = f"""<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',Arial,sans-serif;color:#1d1d1f">
+<html><body style="margin:0;padding:24px;background:#0B1220;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',Arial,sans-serif;color:#F5F5F7">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="420" cellpadding="0" cellspacing="0" style="max-width:420px;background:#ffffff;border-radius:16px;padding:32px 28px">
-<tr><td style="font-size:15px;font-weight:600;color:#6e6e73;padding-bottom:18px">nanoMuse</td></tr>
+<table role="presentation" width="420" cellpadding="0" cellspacing="0" style="max-width:420px;background:#131E33;border:1px solid #46546C;border-radius:16px;padding:32px 28px">
+<tr><td style="font-size:15px;font-weight:600;color:#D4AF37;padding-bottom:18px">ALMUTABASIR</td></tr>
 <tr><td style="font-size:16px;line-height:24px">你的验证码 / Your code</td></tr>
-<tr><td style="font-size:40px;font-weight:700;letter-spacing:6px;padding:14px 0 18px;font-variant-numeric:tabular-nums">{spaced}</td></tr>
-<tr><td style="font-size:14px;line-height:22px;color:#3a3a3c">{minutes} 分钟内有效。在 nanoMuse App 里填入即可登录；不要把它告诉任何人。</td></tr>
-<tr><td style="font-size:14px;line-height:22px;color:#3a3a3c;padding-top:8px">It expires in {minutes} minutes. Enter it in the nanoMuse app to sign in; do not share it with anyone.</td></tr>
+<tr><td style="font-size:40px;font-weight:700;letter-spacing:6px;padding:14px 0 18px;font-variant-numeric:tabular-nums;color:#D4AF37">{spaced}</td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#D8DEEA">{minutes} 分钟内有效。在 ALMUTABASIR App 里填入即可登录；不要把它告诉任何人。</td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#D8DEEA;padding-top:8px">It expires in {minutes} minutes. Enter it in the ALMUTABASIR app to sign in; do not share it with anyone.</td></tr>
 <tr><td style="font-size:12px;line-height:18px;color:#8e8e93;padding-top:22px">如果这不是你本人的操作，忽略这封邮件即可。<br>If you did not ask for this, you can ignore this message.</td></tr>
 </table>
-<div style="font-size:12px;color:#8e8e93;padding-top:16px">nanoMuse · <a href="https://nanomuse.cn/" style="color:#8e8e93">nanomuse.cn</a> · 自动发送，请勿回复 / automated, no reply</div>
+<div style="font-size:12px;color:#8e8e93;padding-top:16px">ALMUTABASIR · <a href="https://almutabasir.duckdns.org/app/" style="color:#D4AF37">almutabasir.duckdns.org</a> · 自动发送，请勿回复 / automated, no reply</div>
 </td></tr></table>
 </body></html>
 """

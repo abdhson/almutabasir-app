@@ -24,9 +24,9 @@ export function Data({ days }: PageProps) {
   const de = useData<Deletions>("/v1/admin/deletions", { poll: 600_000 });
   const ov = useData<Overview>("/v1/admin/overview?days=7", { maxAge: 300_000 });
   const offsetH = Number(ov.data?.settings.day_offset_h || 0);
-  const expEvents = (since: number) => download(`/v1/admin/client-events/export?since=${since}`, `nanomuse-client-events-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
-  const exp = (since: number) => download(`/v1/admin/samples/export?since=${since}`, `nanomuse-samples-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
-  const expRecord = (since: number) => download(`/v1/admin/turns/export?since=${since}`, `nanomuse-turns-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
+  const expEvents = (since: number) => download(`/v1/admin/client-events/export?since=${since}`, `almutabasir-client-events-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
+  const exp = (since: number) => download(`/v1/admin/samples/export?since=${since}`, `almutabasir-samples-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
+  const expRecord = (since: number) => download(`/v1/admin/turns/export?since=${since}`, `almutabasir-turns-${since}.jsonl`).catch((e) => toast(String(e.message || e), "bad"));
   return (
     <>
       <Loaded q={q}>

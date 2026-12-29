@@ -1,14 +1,34 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0B1220" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>nanoMuse · admin</title>
-    <link rel="icon" href="/app/icon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="/app/admin/admin.js"></script>
-    <link rel="stylesheet" crossorigin href="/app/admin/admin.css">
+    <meta name="description" content="ALMUTABASIR Cloud administration." />
+    <meta property="og:site_name" content="ALMUTABASIR | المتبصر" />
+    <meta property="og:title" content="ALMUTABASIR | المتبصر — Admin" />
+    <meta property="og:description" content="ALMUTABASIR Cloud administration." />
+    <meta property="og:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.1" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="ALMUTABASIR | المتبصر — Admin" />
+    <meta name="twitter:description" content="ALMUTABASIR Cloud administration." />
+    <meta name="twitter:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.1" />
+    <title>ALMUTABASIR | المتبصر — Admin</title>
+    <link rel="shortcut icon" href="/app/favicon.ico?v=20261229.1" sizes="any" />
+    <link rel="icon" href="/app/icon.svg?v=20261229.1" type="image/svg+xml" />
+    <link rel="icon" href="/app/favicon-32x32.png?v=20261229.1" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/app/apple-touch-icon.png?v=20261229.1" />
+    <link rel="manifest" href="/app/manifest.webmanifest?v=20261229.1" />
+    <script>
+      const initialLanguage = (navigator.language || "en").toLowerCase();
+      const isArabic = initialLanguage.startsWith("ar");
+      document.documentElement.lang = isArabic ? "ar" : initialLanguage.startsWith("zh") ? "zh-CN" : "en";
+      document.documentElement.dir = isArabic ? "rtl" : "ltr";
+    </script>
+    <script type="module" crossorigin src="/app/admin/admin.js?v=20261229.1"></script>
+    <link rel="stylesheet" crossorigin href="/app/admin/admin.css?v=20261229.1">
   </head>
   <body>
     <div id="app"></div>

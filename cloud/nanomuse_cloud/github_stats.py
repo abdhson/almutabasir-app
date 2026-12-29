@@ -82,7 +82,7 @@ class GitHubCollector:
         return bool(self.repo)
 
     def _headers(self) -> dict[str, str]:
-        h = {"Accept": "application/vnd.github+json", "User-Agent": "nanomuse-cloud", "X-GitHub-Api-Version": "2022-11-28"}
+        h = {"Accept": "application/vnd.github+json", "User-Agent": "ALMUTABASIR-Cloud", "X-GitHub-Api-Version": "2022-11-28"}
         if self.token:
             h["Authorization"] = f"Bearer {self.token}"
         return h
