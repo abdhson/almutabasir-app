@@ -135,6 +135,7 @@ export function AdminLock({
   };
 
   const minPw = status?.min_password_length ?? 10;
+  const bootstrapHintParts = T.lock.bootstrapHint.split("CLOUD_ADMIN_TOKEN");
 
   return (
     <div className="flex min-h-full items-center justify-center p-6">
@@ -150,7 +151,15 @@ export function AdminLock({
         </div>
 
         <div className="text-[14px] font-medium">{T.lock.title}</div>
-        <p className="sub mt-1 mb-4">{mode === "bootstrap" ? T.lock.bootstrapHint : T.lock.hint}</p>
+        <p className="sub mt-1 mb-4">
+          {mode === "bootstrap" ? (
+            <>
+              {bootstrapHintParts[0]}
+              <code dir="ltr" className="force-ltr">CLOUD_ADMIN_TOKEN</code>
+              {bootstrapHintParts[1]}
+            </>
+          ) : T.lock.hint}
+        </p>
 
         {mode === "account" && (
           <div className="flex flex-col gap-2.5">

@@ -136,6 +136,22 @@ describe("admin console entry", () => {
     expect(text()).not.toContain("Master Token");
   });
 
+  it("isolates the bootstrap environment variable as LTR code", async () => {
+    act(() => screen!.unmount());
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ has_admins: false, master_token_enabled: true, min_password_length: 10 }), { status: 200 }),
+    );
+    await act(async () => {
+      screen = create(<AdminLock expired={false} onEnter={entered} />);
+      await vi.waitFor(() => expect(text()).toContain("CLOUD_ADMIN_TOKEN"));
+    });
+    const code = screen!.root.findByType("code");
+    expect(code.children.join("")).toBe("CLOUD_ADMIN_TOKEN");
+    expect(code.props.dir).toBe("ltr");
+    expect(code.props.className).toContain("force-ltr");
+    expect(inputs()[0].props.placeholder).not.toContain("CLOUD_ADMIN_TOKEN");
+  });
+
   it("shows Arabic, English, and Chinese choices and updates direction immediately", () => {
     const select = screen!.root.findByType("select");
     expect(select.props.value).toBe("en");

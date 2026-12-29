@@ -152,7 +152,7 @@ def test_admin_console_build_is_the_committed_one():
     out = CONSOLE / "admin"
     assert sorted(p.name for p in out.iterdir()) == ["admin.css", "admin.js", "index.html"]
     html = (out / "index.html").read_text(encoding="utf-8")
-    assert 'src="/app/admin/admin.js?v=20261229.3"' in html and 'href="/app/admin/admin.css?v=20261229.3"' in html
+    assert 'src="/app/admin/admin.js?v=20261229.4"' in html and 'href="/app/admin/admin.css?v=20261229.4"' in html
     assert '<div id="app"></div>' in html and 'content="noindex' in html
     assert "ALMUTABASIR | المتبصر" in html and 'name="theme-color" content="#0B1220"' in html
     assert 'document.documentElement.dir = language === "ar" ? "rtl" : "ltr"' in html
