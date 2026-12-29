@@ -18,7 +18,7 @@
   let zh = lang === "zh";
   let ar = lang === "ar";
   const brand = ar ? "المتبصر" : "ALMUTABASIR";
-  const ASSET_VERSION = "20261229.3";
+  const ASSET_VERSION = "20261229.5";
   const LOGO_URL = `/app/almutabasir-logo-512.png?v=${ASSET_VERSION}`;
   document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
   document.documentElement.dir = ar ? "rtl" : "ltr";
@@ -277,7 +277,7 @@
         byPw ? h("button", { class: "btn ghost", onclick: () => { mode = "code"; LS.setItem("nm.mode", mode); msg = ""; draw(); } }, T.forgot) : null,
         h("div", { class: "hint" + (bad ? " bad" : msg ? " ok" : "") }, msg),
         h("p", { class: "fine" }, T.fine, h("br"), h("b", {}, `${T.relay}: `), h("span", { class: "force-ltr", dir: "ltr" }, base)),
-      ), contactButtons()));
+      ), contactButtons(), h("a", { class: "signin-privacy", href: "/app/privacy/" }, T.privacy)));
       const focus = document.getElementById(byPw ? (identifier ? "pw" : "ident") : sent ? "code" : "ident");
       if (focus) focus.focus();
     };
@@ -697,7 +697,7 @@
           try { await api("POST", "/v1/me/contribute", { on: !ct.on }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body);
         } }, ct.on ? T.turnOff : T.turnOn)),
       h("p", { class: "fine", style: "padding:0 16px 12px" }, T.contributeWhy, " ",
-        h("a", { href: ct.privacy_url || "https://almutabasir.duckdns.org/app/", target: "_blank", rel: "noopener" }, T.privacy)),
+        h("a", { href: "/app/privacy/", target: "_blank", rel: "noopener" }, T.privacy)),
       held ? h("button", { class: "row tap danger", onclick: async () => { if (await ask(T.deleteSamples, T.deleteSamplesConfirm, T.deleteSamples, true)) { try { await api("DELETE", "/v1/me/samples", null, key); alert(T.deleted()); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } } }, h("span", { class: "tile bad", html: ICON.out }), h("div", { class: "txt" }, h("div", { class: "t" }, T.deleteSamples))) : null));
     // 0.19: conversation sync between the account's devices — the switch (off deletes), media sync, the delete
     const sy = me.sync;

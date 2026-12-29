@@ -261,7 +261,7 @@ function Environment({ s }: { s: Settings }) {
     [T.se.rows.signup_domain_allow, s.signup_domain_allow.length ? s.signup_domain_allow.join(", ") : T.g.all],
     [T.se.rows.repo_url, <a key="r" href={s.repo_url} target="_blank" rel="noreferrer">{s.repo_url}</a>],
     [T.se.rows.invite_url, s.invite_url],
-    [T.se.rows.privacy_url, s.privacy_url],
+    [T.se.rows.privacy_url, <a key="privacy" className="force-ltr" dir="ltr" href="/app/privacy/" target="_blank" rel="noreferrer">{T.g.open} /app/privacy/</a>],
     [T.se.rows.own_key_docs, s.own_key_docs],
   ];
   return (

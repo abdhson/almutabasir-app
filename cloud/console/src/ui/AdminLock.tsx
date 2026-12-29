@@ -141,7 +141,7 @@ export function AdminLock({
     <div className="flex min-h-full items-center justify-center p-6">
       <div className="panel w-full max-w-sm p-6">
         <div className="mb-2 flex items-center gap-2">
-          <img src="/app/icon.svg" alt="" className="h-7 w-7 rounded-lg" />
+          <img src="/app/almutabasir-logo-512.png?v=20261229.5" alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-accent" />
           <div className="text-[16px] font-semibold">{T.app}</div>
           <select aria-label={T.top.languageLabel} className="inp ml-auto min-w-0 px-2 py-1 text-[12px]" value={lang} onChange={(e) => changeLanguage(e.target.value as Lang)}>
             <option value="ar">العربية</option>

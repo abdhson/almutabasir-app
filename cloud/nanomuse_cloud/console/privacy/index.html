@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="description" content="سياسة خصوصية ALMUTABASIR والمتبصر وخدماته السحابية.">
+  <meta property="og:title" content="سياسة الخصوصية — المتبصر ALMUTABASIR">
+  <meta property="og:description" content="كيف يتعامل المتبصر مع بيانات الحساب والأجهزة والمزامنة.">
+  <meta property="og:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.5">
+  <title>سياسة الخصوصية — المتبصر ALMUTABASIR</title>
+  <link rel="icon" href="/app/icon.svg?v=20261229.5" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #0B1220; color: #F8FAFC; font-synthesis: none; text-rendering: optimizeLegibility; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #172742 0, #0B1220 55%); color: #F8FAFC; line-height: 1.8; }
+    a { color: #E5C45A; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(900px, calc(100% - 32px)); margin: 0 auto; padding: 26px 0 56px; }
+    header { display: flex; align-items: center; gap: 14px; padding: 16px 0 22px; border-bottom: 1px solid rgba(212,175,55,.28); }
+    header img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex: none; }
+    .brand { min-width: 0; flex: 1; }
+    .brand strong { display: block; color: #F8FAFC; font-size: 1.06rem; }
+    .brand small { display: block; color: #AAB7C9; }
+    .lang { border: 1px solid rgba(212,175,55,.48); border-radius: 11px; background: #131E33; color: #F8FAFC; padding: 8px 11px; font: inherit; cursor: pointer; }
+    main { margin-top: 24px; padding: clamp(20px, 4vw, 38px); border: 1px solid rgba(212,175,55,.28); border-radius: 22px; background: rgba(19,30,51,.94); box-shadow: 0 18px 48px rgba(0,0,0,.22); }
+    h1 { margin: 0; color: #F2D675; font-size: clamp(1.7rem, 4vw, 2.25rem); line-height: 1.35; }
+    .updated { color: #AAB7C9; font-size: .9rem; margin: 7px 0 24px; }
+    h2 { margin: 28px 0 8px; color: #F2D675; font-size: 1.2rem; line-height: 1.5; }
+    p { margin: 9px 0; color: #E2E8F0; }
+    ul { padding-inline-start: 1.35rem; margin: 8px 0 14px; color: #E2E8F0; }
+    li { padding-inline-start: 3px; margin: 5px 0; }
+    .notice { margin: 16px 0; padding: 13px 16px; border-inline-start: 3px solid #D4AF37; border-radius: 10px; background: rgba(212,175,55,.09); color: #F1E6BF; }
+    .contact { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .contact a { direction: ltr; unicode-bidi: isolate; display: inline-flex; align-items: center; min-height: 40px; padding: 7px 12px; border: 1px solid rgba(212,175,55,.35); border-radius: 12px; background: #101B2E; }
+    .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    footer { padding: 20px 4px 0; color: #AAB7C9; font-size: .9rem; text-align: center; }
+    footer a { margin-inline: 5px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) { .wrap { width: min(100% - 20px, 900px); padding-top: 12px; } header { gap: 10px; } header img { width: 48px; height: 48px; } .lang { padding: 7px 8px; } main { margin-top: 16px; border-radius: 17px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="/app/almutabasir-logo-512.png?v=20261229.5" alt="شعار المتبصر">
+      <div class="brand"><strong>المتبصر | ALMUTABASIR</strong><small>سياسة الخصوصية</small></div>
+      <button id="language" class="lang" type="button" aria-label="Switch language">English</button>
+    </header>
+    <main>
+      <section id="arabic" lang="ar" dir="rtl">
+        <h1>سياسة الخصوصية</h1>
+        <p class="updated">آخر تحديث: 29 ديسمبر 2026</p>
+        <p>تشرح هذه الصفحة كيف يتعامل تطبيق <strong>ALMUTABASIR (المتبصر)</strong> ووحدة التحكم السحابية المصاحبة معه مع البيانات. التطبيق مفتوح المصدر؛ يمكنك مراجعة المستودع على <a class="ltr" href="https://github.com/abdhson/almutabasir-app" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+
+        <h2>ما الذي نجمعه؟</h2>
+        <p>بحسب الميزات التي تستخدمها، قد تعالج خدمة ALMUTABASIR Cloud ما يلي:</p>
+        <ul>
+          <li><strong>بيانات الحساب:</strong> معرّف الدخول الذي تختاره، مثل البريد الإلكتروني أو رقم الهاتف، ومعرّف الحساب وتلميح مقنّع وبيانات تحقق مثل تجزئة كلمة المرور.</li>
+          <li><strong>بيانات الجهاز والجلسة:</strong> معرّف الجهاز واسمه ونوعه ونظامه وإصداره، ومفاتيح/جلسات الدخول وأوقات استخدامها وإبطالها. تُخزّن مفاتيح الجلسات بصيغ تجزئة في Cloud.</li>
+          <li><strong>السجلات التشغيلية والأمنية:</strong> قد تتضمن عنوان IP وبيانات المتصفح أو التطبيق (User-Agent) وأحداث التسجيل والدخول وأحداث الخدمة. كما قد تُحفظ بيانات استخدام مثل معرّف النموذج، عدد الرموز، التوقيت والحالة وبيانات وصفية عن الصور أو الأدوات.</li>
+        </ul>
+
+        <h2>الطلبات ومحتوى المحادثة</h2>
+        <p>عند استخدام نموذج أو خدمة سحابية، يُرسل محتوى الطلب اللازم إلى مزود النموذج الذي تختاره إعداداتك. يخضع ذلك أيضاً لسياسة مزود النموذج؛ لا ترسل إلى مزود خارجي معلومات لا تريد مشاركتها معه.</p>
+        <div class="notice"><strong>تسجيل الأدوار في Cloud:</strong> يمكن للخادم، إذا كان إعداد تسجيل الأدوار مفعّلاً، حفظ محتوى الدور كاملاً، بما يشمل الطلب والرسائل ومحتوى النظام وتعريفات الأدوات ونتائجها وردّ النموذج، وقد يحفظ ملفات وسائط مرتبطة. الإعداد الافتراضي في الشيفرة التي راجعها المطور مفعّل، لكن حالة الإعداد الإنتاجي ومدة الاحتفاظ الفعلية لم تُتحققا علناً؛ لذلك لا يمكن تأكيد ما إذا كان التسجيل مفعّلاً الآن أو تحديد مدة الاحتفاظ الحالية. تجنّب إدخال معلومات شديدة الحساسية.</div>
+
+        <h2>المساهمة لتحسين الخدمة</h2>
+        <p>هذا الخيار منفصل عن تسجيل الأدوار. إذا فعّل صاحب الحساب المساهمة، فقد تُحفظ عينات من الطلب والرد وبيانات وصفية لاستخدامها في تحسين الخدمة، ويمكن حذف العينات المحفوظة من عناصر التحكم بالبيانات عند توفرها. تُظهر الإعدادات العامة الحالية أن المساهمة معطّلة افتراضياً للحسابات الجديدة؛ وقد تختلف حالة الحسابات القائمة. حالة كل حساب ومدة الاحتفاظ الإنتاجية لم تُتحققا هنا.</p>
+
+        <h2>مزامنة البيانات بين أجهزتك</h2>
+        <p>تدعم واجهات Cloud مزامنة اختيارية للمحادثات والرسائل ومرفقاتها، وقد تشمل الصور والملفات الصوتية أو المرئية عند تفعيل مزامنة الوسائط. في مصدر Android الذي راجعه المطور، مزامنة المحادثات غير مفعّلة حالياً؛ وقد يختلف السلوك بحسب النسخة والإعدادات المتاحة لك. إذا أوقفت المزامنة في نسخة تدعمها، تُحذف النسخة السحابية المتزامنة وفق سلوك Cloud، بينما تبقى النسخ المحلية على أجهزتك. وقد تحفظ مزامنة إعدادات مزودي API نسخة سحابية مشفّرة منها.</p>
+
+        <h2>عدم بيع البيانات والتكاملات</h2>
+        <p>لا نبيع بيانات التطبيق لأي طرف ثالث. ولا تُستخدم صفحة الدخول إلا لمصادقة مستخدمي التطبيق وربط أجهزتهم وإدارة أجهزتهم هم. عند اختيارك مزود نموذج خارجي، تنتقل إليه البيانات اللازمة لمعالجة طلبك وفق إعدادك وسياسة ذلك المزود؛ وهذا لا يعني بيع بياناتك.</p>
+        <p>لا يوجد حالياً تكامل Google Drive مدمج في المصدر الذي تمت مراجعته، ولا يطلب التطبيق وفق ذلك المصدر صلاحية <span class="ltr">drive.file</span>. إذا أُضيفت مستقبلاً ميزة نسخ احتياطي إلى Drive، فستكون مشروطة بإصدار يوفّرها وباختيارك الصريح، ومحدودة بالنسخ الشخصي الذي تنشئه داخل حسابك أنت؛ هذا وصف احتمالي مستقبلي وليس ميزة حالية.</p>
+
+        <h2>الحذف وتسجيل الخروج</h2>
+        <ul>
+          <li>إيقاف مزامنة المحادثات في نسخة تدعمها يحذف النسخة السحابية المتزامنة، ولا يحذف السجلات المحلية على أجهزتك.</li>
+          <li>تسجيل الخروج من جهاز أو من جميع الأجهزة يبطل جلسات الدخول، لكنه لا يحذف الحساب أو محتوى المزامنة بحد ذاته.</li>
+          <li>يمكن طلب حذف الحساب من عناصر حساب Cloud داخل التطبيق. يحذف ذلك بيانات الحساب المرتبطة التي تديرها Cloud، وقد تتأخر إزالة بيانات جهاز غير متصل حتى يتصل مجدداً؛ وقد تُحتفظ مؤقتاً بعلامة حذف مستعارة أو ببصمات مفاتيح مبطلة لأغراض منع إعادة الاستخدام والأمن.</li>
+          <li>يمكن حذف عينات المساهمة المحفوظة من عنصر «حذف السجلات المحفوظة» في ضوابط البيانات، إذا كانت هذه العينات موجودة.</li>
+        </ul>
+
+        <h2>التواصل</h2>
+        <p>للاستفسار عن الخصوصية أو طلب المساعدة، استخدم الروابط الرسمية التالية فقط:</p>
+        <div class="contact" aria-label="روابط التواصل الرسمية">
+          <a href="https://t.me/master_abdo" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a href="https://www.tiktok.com/@abdlsamea" target="_blank" rel="noopener noreferrer">TikTok</a>
+          <a href="https://www.facebook.com/bdalsmyhajmhmd" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href="https://github.com/abdhson/almutabasir-app" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/abdhson/almutabasir-app/issues" target="_blank" rel="noopener noreferrer">Issues والدعم</a>
+        </div>
+        <p>المطور: <strong>عبدالسميع</strong> <span class="ltr">ABDLSAMEA</span> <span aria-label="شارة التحقق" title="شارة التواصل" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1D9BF0;color:white;font-size:12px;font-weight:800">✓</span></p>
+      </section>
+
+      <section id="english" lang="en" dir="ltr" hidden>
+        <h1>Privacy policy</h1>
+        <p class="updated">Last updated: December 29, 2026</p>
+        <p>This page explains how the <strong>ALMUTABASIR</strong> app and its companion Cloud console handle data. The app is open source; review the project at <a href="https://github.com/abdhson/almutabasir-app" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+
+        <h2>What data may be processed?</h2>
+        <p>Depending on the features you use, ALMUTABASIR Cloud may process:</p>
+        <ul>
+          <li><strong>Account data:</strong> your chosen sign-in identifier, such as an email address or phone number, an account ID, a masked hint, and authentication data such as a password hash.</li>
+          <li><strong>Device and session data:</strong> device ID, name, type, operating system and version, sign-in keys/sessions, and their use or revocation times. Cloud stores session keys in hashed form.</li>
+          <li><strong>Operational and security logs:</strong> these may include IP address, browser or app User-Agent, sign-in and service events, and usage metadata such as model ID, token counts, timing, status, and image or tool metadata.</li>
+        </ul>
+
+        <h2>Requests and conversation content</h2>
+        <p>When you use a cloud model or service, the content needed to process your request is sent to the model provider selected by your settings. That provider's policy also applies. Do not send an external provider information you do not want to share with it.</p>
+        <div class="notice"><strong>Cloud turn recording:</strong> If the Cloud turn-recording setting is enabled, the server can store a full turn, including the request, messages, system content, tool definitions and results, and model response; related media files may also be stored. The source reviewed by the developer defaults this setting to on, but the production setting and actual retention period have not been publicly verified. We therefore cannot confirm whether recording is currently enabled or state the current retention period. Avoid entering highly sensitive information.</div>
+
+        <h2>Contribution to service improvement</h2>
+        <p>This is separate from turn recording. If an account enables contribution, samples of requests and responses with metadata may be saved to improve the service. Saved samples can be deleted through the data controls when available. Current general settings show contribution disabled by default for new accounts; existing accounts may differ. Individual account status and production retention were not verified here.</p>
+
+        <h2>Sync between your devices</h2>
+        <p>Cloud APIs support optional syncing of conversations, messages and attachments, potentially including images, audio or video when media sync is enabled. In the Android source reviewed by the developer, conversation sync is currently disabled; behavior may differ by app version and the settings available to you. Turning sync off in a version that supports it removes the Cloud-synced copy under Cloud's current behavior, while local copies on your devices remain. Syncing API-provider settings may store an encrypted Cloud copy.</p>
+
+        <h2>No sale of app data; integrations</h2>
+        <p>We do not sell data from the app to third parties. The sign-in page is solely for authenticating app users, connecting their devices, and managing their own devices. If you choose an external model provider, the data needed to answer your request is sent to that provider under your configuration and its policy; this is not a sale of your data.</p>
+        <p>There is currently no Google Drive integration in the source reviewed, and that source does not request the <span class="ltr">drive.file</span> permission. If a Drive backup feature is added in the future, it would depend on a release that provides it and your explicit choice, and would be limited to personal backups you create inside your own account. This is a conditional future description, not a current feature.</p>
+
+        <h2>Deletion and sign-out</h2>
+        <ul>
+          <li>Turning off conversation sync in a version that supports it deletes the synced Cloud copy, not local records on your devices.</li>
+          <li>Signing out of one or all devices revokes sign-in sessions; by itself, it does not delete the account or synced content.</li>
+          <li>You can request account deletion from the Cloud account controls in the app. Cloud deletes associated account data it manages. Removal from a device that is offline may be delayed until it reconnects; a pseudonymous deletion marker or revoked-key fingerprints may be retained temporarily for security and to prevent reuse.</li>
+          <li>Saved contribution samples, if any, can be deleted using “Delete saved records” in the data controls.</li>
+        </ul>
+
+        <h2>Contact</h2>
+        <p>For privacy questions or help, use only these official links:</p>
+        <div class="contact" aria-label="Official contact links">
+          <a href="https://t.me/master_abdo" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a href="https://www.tiktok.com/@abdlsamea" target="_blank" rel="noopener noreferrer">TikTok</a>
+          <a href="https://www.facebook.com/bdalsmyhajmhmd" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href="https://github.com/abdhson/almutabasir-app" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/abdhson/almutabasir-app/issues" target="_blank" rel="noopener noreferrer">Issues and support</a>
+        </div>
+        <p>Developer: <strong>ABDLSAMEA</strong> <span aria-label="Verified badge" title="Contact badge" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1D9BF0;color:white;font-size:12px;font-weight:800">✓</span></p>
+      </section>
+    </main>
+    <footer><a href="/app/">ALMUTABASIR Cloud</a> · <a href="/app/admin/">لوحة الإدارة / Admin</a></footer>
+  </div>
+  <script>
+    (() => {
+      const button = document.getElementById("language");
+      const ar = document.getElementById("arabic");
+      const en = document.getElementById("english");
+      button.addEventListener("click", () => {
+        const showEnglish = en.hidden;
+        en.hidden = !showEnglish;
+        ar.hidden = showEnglish;
+        document.documentElement.lang = showEnglish ? "en" : "ar";
+        document.documentElement.dir = showEnglish ? "ltr" : "rtl";
+        document.title = showEnglish ? "Privacy policy — ALMUTABASIR" : "سياسة الخصوصية — المتبصر ALMUTABASIR";
+        button.textContent = showEnglish ? "العربية" : "English";
+        button.setAttribute("aria-label", showEnglish ? "تغيير اللغة" : "Switch language");
+      });
+    })();
+  </script>
+</body>
+</html>

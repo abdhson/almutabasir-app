@@ -152,7 +152,7 @@ def test_admin_console_build_is_the_committed_one():
     out = CONSOLE / "admin"
     assert sorted(p.name for p in out.iterdir()) == ["admin.css", "admin.js", "index.html"]
     html = (out / "index.html").read_text(encoding="utf-8")
-    assert 'src="/app/admin/admin.js?v=20261229.4"' in html and 'href="/app/admin/admin.css?v=20261229.4"' in html
+    assert 'src="/app/admin/admin.js?v=20261229.5"' in html and 'href="/app/admin/admin.css?v=20261229.5"' in html
     assert '<div id="app"></div>' in html and 'content="noindex' in html
     assert "ALMUTABASIR | المتبصر" in html and 'name="theme-color" content="#0B1220"' in html
     assert 'document.documentElement.dir = language === "ar" ? "rtl" : "ltr"' in html
@@ -354,4 +354,4 @@ assert.equal(deviceContext.__display("Muse phone"), "المتبصر phone");
     assert 'LANGUAGE_KEY = "almutabasir.language"' in source and 'return "ar"' in source
     assert "#0B1220" in css and "#131E33" in css and "#D4AF37" in css
     assert "object-fit: cover" in css and "unicode-bidi: isolate" in css
-    assert 'app.css?v=20261229.3' in html and 'app.js?v=20261229.3' in html
+    assert 'app.css?v=20261229.5' in html and 'app.js?v=20261229.5' in html

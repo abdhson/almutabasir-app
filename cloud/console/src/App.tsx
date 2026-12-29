@@ -317,7 +317,7 @@ export default function App() {
             <div className="flex min-h-full">
               <nav className="admin-sidebar sticky top-0 hidden h-screen w-[196px] flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-panel px-2.5 py-3 md:flex">
                 <a href={`#${firstAllowedPage}`} className="mb-3 flex items-center gap-2 px-2 py-1">
-                  <img src="/app/icon.svg?v=20261229.3" alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-accent" />
+                  <img src="/app/almutabasir-logo-512.png?v=20261229.5" alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-accent" />
                   <span className="text-[14px] font-semibold tracking-tight">{T.app}</span>
                 </a>
                 {visibleGroups.map((g) => (

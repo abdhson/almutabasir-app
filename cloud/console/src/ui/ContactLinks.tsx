@@ -23,6 +23,7 @@ export function ContactLinks({ compact = false, lang }: { compact?: boolean; lan
         ))}
         <a className="btn sm force-ltr" dir="ltr" href="https://github.com/abdhson/almutabasir-app" target="_blank" rel="noopener noreferrer">{T.contact.repository}</a>
         <a className="btn sm force-ltr" dir="ltr" href="https://github.com/abdhson/almutabasir-app/issues" target="_blank" rel="noopener noreferrer">{T.contact.issues}</a>
+        <a className="btn sm force-ltr" dir="ltr" href="/app/privacy/">{T.contact.privacy}</a>
       </div>
     </section>
   );

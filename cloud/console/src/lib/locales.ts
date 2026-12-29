@@ -5,7 +5,7 @@
 export type Lang = "zh" | "en" | "ar";
 
 export const zh = {
-  contact: { title: "联系与支持", intro: "通过 ABDLSAMEA 官方账号联系。请勿分享密码或敏感账户信息。", name: "ABDLSAMEA", verified: "已验证", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "GitHub 仓库", issues: "反馈与支持" },
+  contact: { title: "联系与支持", intro: "通过 ABDLSAMEA 官方账号联系。请勿分享密码或敏感账户信息。", name: "ABDLSAMEA", verified: "已验证", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "GitHub 仓库", issues: "反馈与支持", privacy: "隐私政策" },
   an: {
     title: "官方公告", note: "发布到支持公告的客户端，不写入聊天记录。修改内容会生成新修订，用户可以再次看到。",
     new: "新公告", id: "公告标识", english: "English", chinese: "简体中文", heading: "标题", body: "正文", url: "按钮链接（HTTPS，可选）", label: "按钮文字",
@@ -1261,7 +1261,7 @@ export const zh = {
 export type Strings = typeof zh;
 
 export const en: Strings = {
-  contact: { title: "Contact and support", intro: "Reach the official ABDLSAMEA channels. Do not share passwords or sensitive account data.", name: "ABDLSAMEA", verified: "Verified", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "GitHub repository", issues: "Notes and support" },
+  contact: { title: "Contact and support", intro: "Reach the official ABDLSAMEA channels. Do not share passwords or sensitive account data.", name: "ABDLSAMEA", verified: "Verified", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "GitHub repository", issues: "Notes and support", privacy: "Privacy policy" },
   an: {
     title: "Official announcements", note: "Published to clients that support announcements, separate from chat history. Changes create a new revision that users can see again.",
     new: "New announcement", id: "Announcement ID", english: "English", chinese: "简体中文", heading: "Title", body: "Body", url: "Button URL (HTTPS, optional)", label: "Button label",
@@ -2514,7 +2514,7 @@ export const en: Strings = {
 };
 
 export const ar: Strings = {
-  contact: { title: "التواصل والدعم", intro: "تواصل عبر الحسابات الرسمية لعبدالسميع. لا تشارك كلمات المرور أو بيانات الحساب الحساسة.", name: "عبدالسميع", verified: "موثّق", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "مستودع GitHub", issues: "الملاحظات والدعم" },
+  contact: { title: "التواصل والدعم", intro: "تواصل عبر الحسابات الرسمية لعبدالسميع. لا تشارك كلمات المرور أو بيانات الحساب الحساسة.", name: "عبدالسميع", verified: "موثّق", telegram: "Telegram", tiktok: "TikTok", facebook: "Facebook", repository: "مستودع GitHub", issues: "الملاحظات والدعم", privacy: "سياسة الخصوصية" },
   an: {
     title: "الإعلانات الرسمية", note: "يُنشر للعملاء الذين يدعمون الإعلانات، بشكل منفصل عن سجل الدردشة. تنشئ التغييرات مراجعة جديدة يمكن للمستخدمين رؤيتها مجددًا.",
     new: "إعلان جديد", id: "معرّف الإعلان", english: "الإنجليزية", chinese: "الصينية المبسطة", heading: "العنوان", body: "المتن", url: "عنوان URL للزر (HTTPS، اختياري)", label: "نص الزر",
