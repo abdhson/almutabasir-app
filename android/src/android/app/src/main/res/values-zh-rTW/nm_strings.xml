@@ -1536,4 +1536,9 @@
     <string name="settings_hub_intelligence_intro">添加 AI 服务商、管理模型组，并为每项任务选择当前模型。</string>
     <string name="settings_hub_control_voice_intro">配置触控操作、语音行为、后台运行与设备权限。</string>
     <string name="soul_lang_ar">العربية</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">如果收件匣中沒有收到驗證電子郵件，請檢查垃圾郵件或廣告郵件資料夾。</string>
+    <string name="nm_dev_backup_notice">重要提醒：為保護您的資料、聊天記錄和設定，請在解除安裝或重新安裝應用程式前先建立備份，以免檔案遺失。如果您已有備份並想立即還原，請點選下方按鈕，直接前往「備份與還原」。</string>
+    <string name="nm_dev_restore_backup">還原備份</string>
+    <string name="nm_dev_popup_close">關閉</string>
 </resources>

@@ -91,7 +91,6 @@ fun LibraryTab(
     onPreview: (FileItem) -> Unit,
     onOpenSession: (String) -> Unit,
     onOpenTab: (HomeTab) -> Unit,
-    onOpenBots: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current

@@ -1039,11 +1039,11 @@ class OpenAIProvider private constructor(
                 val event = try { JSONObject(payload) } catch (e: Exception) {
                     com.openminis.app.logging.AppLogger.warning(
                         "OpenAIProvider",
-                        "[T321] SSE JSON parse failed: ${e.message} payload=${payload.take(300)}"
+                        "[T321] SSE JSON parse failed; payloadChars=${payload.length}"
                     )
                     continue
                 }
-                android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")
+                android.util.Log.d("ToolChain[Provider]", "SSE parsed eventType=${event.optString("type", "")}, payloadChars=${payload.length}")
                 sseEventCount++
 
                 // T321: per-event delta-field summary. Only counts/lengths,
@@ -1168,10 +1168,17 @@ class OpenAIProvider private constructor(
                                 val itemId = item.optString("id", "")
                                 val acc = responsesToolCalls.remove(itemId) ?: continue
                                 val argsStr = item.optString("arguments", acc.args.toString())
-                                val args = try { JSONObject(argsStr) } catch (_: Exception) { JSONObject() }
+                                val args = if (argsStr.isBlank()) JSONObject() else runCatching { JSONObject(argsStr) }.getOrNull()
                                 val combined = combineResponsesAPIIds(acc.callId, itemId)
-                                android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete (Responses) id=$combined name=${acc.name} args=${args.toString().take(300)}")
-                                send(LLMStreamChunk.ToolCallComplete(combined, acc.name, args))
+                                if (args == null) {
+                                    com.openminis.app.logging.AppLogger.warning(
+                                        "OpenAIProvider",
+                                        "Discarded malformed Responses tool arguments id=$combined name=${acc.name} chars=${argsStr.length}",
+                                    )
+                                } else {
+                                    android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete (Responses) id=$combined name=${acc.name} argsChars=${argsStr.length}")
+                                    send(LLMStreamChunk.ToolCallComplete(combined, acc.name, args))
+                                }
                             }
                         }
                         type == "response.failed" -> {
@@ -1450,9 +1457,17 @@ class OpenAIProvider private constructor(
             // Emit ToolCallComplete for all accumulated tool calls
             for ((_, acc) in toolCallAccumulators) {
                 if (acc.id.isNotEmpty() && acc.name.isNotEmpty()) {
-                    val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }
-                    android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=${acc.id} name=${acc.name} args=${args.toString().take(300)}")
-                    send(LLMStreamChunk.ToolCallComplete(acc.id, acc.name, args))
+                    val rawArgs = acc.args.toString()
+                    val args = if (rawArgs.isBlank()) JSONObject() else runCatching { JSONObject(rawArgs) }.getOrNull()
+                    if (args == null) {
+                        com.openminis.app.logging.AppLogger.warning(
+                            "OpenAIProvider",
+                            "Discarded malformed tool arguments id=${acc.id} name=${acc.name} chars=${rawArgs.length}",
+                        )
+                    } else {
+                        android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=${acc.id} name=${acc.name} argsChars=${rawArgs.length}")
+                        send(LLMStreamChunk.ToolCallComplete(acc.id, acc.name, args))
+                    }
                 }
             }
             // Drain Responses-API tool accumulators that didn't get an output_item.done
@@ -1463,13 +1478,21 @@ class OpenAIProvider private constructor(
             // disappears (T247 root cause; same path hit by T237 DeepSeek truncation).
             for ((itemId, acc) in responsesToolCalls) {
                 if (acc.callId.isNotEmpty() && acc.name.isNotEmpty()) {
-                    val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }
+                    val rawArgs = acc.args.toString()
+                    val args = if (rawArgs.isBlank()) JSONObject() else runCatching { JSONObject(rawArgs) }.getOrNull()
                     val combined = combineResponsesAPIIds(acc.callId, itemId)
-                    com.openminis.app.logging.AppLogger.warning(
-                        "OpenAIProvider",
-                        "Stream ended mid-tool-call id=$combined name=${acc.name} argsLen=${acc.args.length} — flushing as ToolCallComplete (T248)",
-                    )
-                    send(LLMStreamChunk.ToolCallComplete(combined, acc.name, args))
+                    if (args == null) {
+                        com.openminis.app.logging.AppLogger.warning(
+                            "OpenAIProvider",
+                            "Discarded incomplete Responses tool call id=$combined name=${acc.name} argsChars=${rawArgs.length}",
+                        )
+                    } else {
+                        com.openminis.app.logging.AppLogger.warning(
+                            "OpenAIProvider",
+                            "Responses stream ended mid-tool-call id=$combined name=${acc.name}; complete JSON retained (chars=${rawArgs.length})",
+                        )
+                        send(LLMStreamChunk.ToolCallComplete(combined, acc.name, args))
+                    }
                 }
             }
             responsesToolCalls.clear()

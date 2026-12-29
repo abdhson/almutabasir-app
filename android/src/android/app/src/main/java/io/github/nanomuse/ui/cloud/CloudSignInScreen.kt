@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,7 @@ import com.openminis.app.R
 import io.github.nanomuse.cloud.NanoMuseCloud
 import io.github.nanomuse.cloud.RelayAddress
 import io.github.nanomuse.cloud.SignInIdentifier
+import io.github.nanomuse.ui.developer.DeveloperMessageBubblePopup
 import io.github.nanomuse.ui.home.MuseTones
 import io.github.nanomuse.ui.muse.MuseTopAppBar
 import kotlinx.coroutines.CancellationException
@@ -100,6 +103,7 @@ fun CloudSignInScreen(
     var showPassword by remember { mutableStateOf(false) }
     var countdown by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showEmailNotice by rememberSaveable { mutableStateOf(false) }
     // Someone's own relay (0.1.38): the address lives in NanoMuseCloud once "Use this server"
     // is tapped; the form opens by itself when the phone is already pointed away from the default.
     var serverOpen by remember { mutableStateOf(!RelayAddress.isDefault(NanoMuseCloud.baseUrl(context))) }
@@ -128,6 +132,13 @@ fun CloudSignInScreen(
         }
     }
 
+    LaunchedEffect(showEmailNotice) {
+        if (showEmailNotice) {
+            delay(11_000)
+            showEmailNotice = false
+        }
+    }
+
     fun sendCode() {
         if (sending || identifier.isBlank() || phoneAbroad) return
         error = null
@@ -137,6 +148,7 @@ fun CloudSignInScreen(
                 NanoMuseCloud.requestCode(context, identifier)
                 codeSent = true
                 countdown = 60
+                if (identifier.contains('@')) showEmailNotice = true
             } catch (e: CancellationException) {
                 throw e // the page was left: the request is cancelled, not failed (#336)
             } catch (e: Exception) {
@@ -204,14 +216,14 @@ fun CloudSignInScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Spacer(Modifier.height(12.dp))
             // the app's icon, not the face: this screen is about the account
             io.github.nanomuse.ui.muse.NmBrandMark(size = 64.dp)
@@ -425,14 +437,25 @@ fun CloudSignInScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.nm_cloud_fine_print),
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = muted,
-                textAlign = TextAlign.Center,
+                Text(
+                    text = stringResource(R.string.nm_cloud_fine_print),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = muted,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(24.dp))
+            }
+            DeveloperMessageBubblePopup(
+                visible = showEmailNotice,
+                message = stringResource(R.string.nm_dev_email_spam),
+                icon = Icons.Outlined.Email,
+                onDismiss = { showEmailNotice = false },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
-            Spacer(Modifier.height(24.dp))
         }
     }
 }

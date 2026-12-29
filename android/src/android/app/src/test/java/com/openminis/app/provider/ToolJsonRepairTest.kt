@@ -96,4 +96,29 @@ class ToolJsonRepairTest {
         assertTrue(args.opt("max_length") is Number)
         assertTrue(args.opt("label") is Number)
     }
+
+    @Test
+    fun `shell command truncation and fuzzy key repair are never used`() {
+        val shell = AgentToolDefinition(
+            name = "shell_execute",
+            description = "Run an exact command",
+            parameters = mapOf("command" to AgentToolParam("string", "Command")),
+            required = listOf("command"),
+        )
+        val truncated = JSONObject()
+        val truncationRepairs = ToolJsonRepair.repair(
+            "shell_execute",
+            truncated,
+            """{"command":"rm -rf /tmp/example""",
+            listOf(shell),
+        )
+        assertTrue(truncationRepairs.isEmpty())
+        assertFalse(truncated.has("command"))
+
+        val typo = JSONObject("""{"comand":"echo safe"}""")
+        val typoRepairs = ToolJsonRepair.repair("shell_execute", typo, null, listOf(shell))
+        assertTrue(typoRepairs.isEmpty())
+        assertFalse(typo.has("command"))
+        assertTrue(typo.has("comand"))
+    }
 }

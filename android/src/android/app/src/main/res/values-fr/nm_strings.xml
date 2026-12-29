@@ -1571,4 +1571,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Vérifiez votre dossier Spam/Courrier indésirable si vous ne trouvez pas l’e-mail de vérification dans votre boîte de réception.</string>
+    <string name="nm_dev_backup_notice">Avis important : Pour protéger vos données, vos discussions et vos paramètres, veuillez créer une sauvegarde avant de désinstaller ou de réinstaller l’application afin de ne pas perdre vos fichiers. Si vous avez déjà une sauvegarde et souhaitez la restaurer maintenant, appuyez sur le bouton ci-dessous pour accéder directement à « Sauvegarde et restauration ».</string>
+    <string name="nm_dev_restore_backup">Restaurer la sauvegarde</string>
+    <string name="nm_dev_popup_close">Fermer</string>
 </resources>

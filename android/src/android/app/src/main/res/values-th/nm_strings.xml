@@ -1566,4 +1566,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">หากไม่พบอีเมลยืนยันในกล่องจดหมายเข้า โปรดตรวจสอบโฟลเดอร์สแปมหรือจดหมายขยะ</string>
+    <string name="nm_dev_backup_notice">ประกาศสำคัญ: เพื่อปกป้องข้อมูล แชท และการตั้งค่าของคุณ โปรดสำรองข้อมูลก่อนถอนการติดตั้งหรือติดตั้งแอปใหม่ เพื่อป้องกันไฟล์สูญหาย หากคุณมีข้อมูลสำรองอยู่แล้วและต้องการกู้คืนตอนนี้ แตะปุ่มด้านล่างเพื่อไปยังส่วนสำรองและกู้คืนโดยตรง</string>
+    <string name="nm_dev_restore_backup">กู้คืนข้อมูลสำรอง</string>
+    <string name="nm_dev_popup_close">ปิด</string>
 </resources>

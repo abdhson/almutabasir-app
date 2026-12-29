@@ -1549,4 +1549,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Please check your Spam/Junk folder if you don\'t see the verification email in your inbox.</string>
+    <string name="nm_dev_backup_notice">Important notice: To protect your data, chats, and settings, please create a backup before uninstalling or reinstalling the app so you do not lose your files. If you already have a backup and want to restore it now, tap the button below to go straight to Backup &amp; Restore.</string>
+    <string name="nm_dev_restore_backup">Restore Backup</string>
+    <string name="nm_dev_popup_close">Close</string>
 </resources>

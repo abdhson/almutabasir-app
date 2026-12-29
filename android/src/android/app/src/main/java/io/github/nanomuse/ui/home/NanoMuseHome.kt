@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -90,6 +92,9 @@ import io.github.nanomuse.ui.ideas.IdeasTab
 import io.github.nanomuse.ui.library.LibraryTab
 import io.github.nanomuse.ui.onboarding.FirstRunSetup
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
+import io.github.nanomuse.ui.developer.DeveloperMessageBubblePopup
+import io.github.nanomuse.ui.developer.DeveloperMessagePrefs
+import io.github.nanomuse.ui.developer.shouldShowBackupNotice
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -146,8 +151,13 @@ fun NanoMuseHome(
     // Each time the home comes to the foreground: one more distinct day for the star asks'
     // day counter (StarPrompt), and the relay's nudges policy re-read when a day has passed.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var isHomeResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) isHomeResumed = true
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) isHomeResumed = false
             if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
                 io.github.nanomuse.community.Nudges.refreshIfStale(context)
                 io.github.nanomuse.community.StarPrompt.dayOpened(context)
@@ -215,6 +225,15 @@ fun NanoMuseHome(
         }
     }
     var setupDone by remember { mutableStateOf(FirstRunSetup.isDone(context)) }
+    var showBackupNotice by rememberSaveable { mutableStateOf(false) }
+    var backupNoticePending by remember { mutableStateOf(DeveloperMessagePrefs.isBackupNoticePending(context)) }
+    var backupNoticeShown by remember { mutableStateOf(DeveloperMessagePrefs.isBackupNoticeShown(context)) }
+    LaunchedEffect(setupDone) {
+        if (setupDone && !backupNoticeShown) {
+            DeveloperMessagePrefs.markSetupCompleted(context)
+            backupNoticePending = DeveloperMessagePrefs.isBackupNoticePending(context)
+        }
+    }
     // A provider of the person's own that could answer: enabled and holding a credential. The
     // Cloud instance is the account, counted through `signedIn` below.
     val cloudId = io.github.nanomuse.cloud.NanoMuseCloud.instance(context)?.id
@@ -238,6 +257,30 @@ fun NanoMuseHome(
         !configLoaded || sessions == null || signedIn == null -> HomePhase.LOADING
         FirstRunSetup.needed(signedIn == true, hasProviders, sessions!!.isNotEmpty(), setupDone) -> HomePhase.SETUP
         else -> HomePhase.HOME
+    }
+    val backupNoticeStable = phase == HomePhase.HOME && tab == HomeTab.CHAT &&
+        deviceChatId == null && !newChatPickerOpen
+    LaunchedEffect(phase, isHomeResumed, backupNoticeStable, backupNoticePending, backupNoticeShown, showBackupNotice) {
+        if (!shouldShowBackupNotice(
+                isHome = phase == HomePhase.HOME,
+                isResumed = isHomeResumed && lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED),
+                isStable = backupNoticeStable,
+                isPending = backupNoticePending,
+                wasShown = backupNoticeShown,
+            ) || showBackupNotice
+        ) return@LaunchedEffect
+        kotlinx.coroutines.delay(800)
+        val stillStable = phase == HomePhase.HOME && tab == HomeTab.CHAT && deviceChatId == null &&
+            !newChatPickerOpen && isHomeResumed &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        if (stillStable && DeveloperMessagePrefs.isBackupNoticePending(context) &&
+            !DeveloperMessagePrefs.isBackupNoticeShown(context)
+        ) {
+            DeveloperMessagePrefs.markBackupNoticeShown(context)
+            backupNoticePending = false
+            backupNoticeShown = true
+            showBackupNotice = true
+        }
     }
     // Once the chat has been shown the setup is over for good: an empty main chat is a draft
     // with no session row, so without this a trip to the profile page and back could bring
@@ -584,7 +627,6 @@ fun NanoMuseHome(
                                     },
                                     onOpenSession = { showSession(it) },
                                     onOpenTab = { tab = it },
-                                    onOpenBots = { navController.safeNavigate(com.openminis.app.ui.navigation.Routes.BOTS) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.CHAT -> Unit
@@ -599,6 +641,7 @@ fun NanoMuseHome(
     }
     } // homeShell
 
+    Box(modifier = Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = phase,
         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
@@ -614,7 +657,10 @@ fun NanoMuseHome(
                 onSignIn = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_SIGN_IN) },
                 onAddProvider = { navController.safeNavigate(Routes.ADD_PROVIDER) },
                 onSelectModels = { navController.safeNavigate(Routes.ONBOARDING_MODELS) },
-                onStart = { FirstRunSetup.markDone(context); setupDone = true },
+                onStart = {
+                    FirstRunSetup.markDone(context)
+                    setupDone = true
+                },
                 onSettings = { navController.safeNavigate(Routes.SETTINGS) },
             )
             HomePhase.HOME -> homeShell()
@@ -648,6 +694,24 @@ fun NanoMuseHome(
             },
             onDismiss = { newChatPickerOpen = false },
         )
+    }
+    DeveloperMessageBubblePopup(
+        visible = showBackupNotice,
+        message = stringResource(R.string.nm_dev_backup_notice),
+        icon = Icons.Outlined.Shield,
+        onDismiss = {
+            DeveloperMessagePrefs.markBackupNoticeShown(context)
+            backupNoticePending = false
+            backupNoticeShown = true
+            showBackupNotice = false
+        },
+        actionLabel = stringResource(R.string.nm_dev_restore_backup),
+        onAction = { navController.safeNavigate(Routes.backupRestore(initialTab = 1)) },
+        modifier = Modifier
+            .align(androidx.compose.ui.Alignment.TopCenter)
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
     }
 }
 

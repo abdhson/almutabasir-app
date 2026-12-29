@@ -1570,4 +1570,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Pakitingnan ang Spam/Junk folder kung hindi mo makita ang email ng pag-verify sa iyong inbox.</string>
+    <string name="nm_dev_backup_notice">Mahalagang paalala: Para maprotektahan ang iyong data, mga chat, at setting, gumawa muna ng backup bago i-uninstall o muling i-install ang app upang hindi mawala ang iyong mga file. Kung mayroon ka nang backup at gusto mo itong i-restore ngayon, i-tap ang button sa ibaba para dumiretso sa Backup &amp; Restore.</string>
+    <string name="nm_dev_restore_backup">Ibalik ang backup</string>
+    <string name="nm_dev_popup_close">Isara</string>
 </resources>

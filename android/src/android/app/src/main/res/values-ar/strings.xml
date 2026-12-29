@@ -1553,6 +1553,11 @@
     <string name="nm_drawer_untitled">دردشة جديدة</string>
     <string name="nm_email_spam_display_name">عبدالسميع</string>
     <string name="nm_email_spam_notice">يرجى تفقد مجلد البريد غير المرغوب فيه (Spam) إذا لم تصلك رسالة التحقق في صندوق الوارد.</string>
+    <string name="nm_dev_popup_name">عبدالسميع</string>
+    <string name="nm_dev_email_spam">يرجى تفقّد مجلد البريد غير المرغوب فيه (Spam) إذا لم تصلك رسالة التحقق في صندوق الوارد.</string>
+    <string name="nm_dev_backup_notice">تنبيه مهم: لحماية بياناتك ومحادثاتك وإعداداتك، يُرجى أخذ نسخة احتياطية قبل حذف التطبيق أو إعادة تثبيته حتى لا تفقد ملفاتك. وإذا كانت لديك نسخة احتياطية مسبقة وتريد استرجاعها الآن، اضغط على الزر أدناه للانتقال مباشرةً إلى قسم النسخ الاحتياطي والاستعادة.</string>
+    <string name="nm_dev_restore_backup">استعادة النسخة الاحتياطية</string>
+    <string name="nm_dev_popup_close">إغلاق</string>
     <string name="nm_face_cost_about">%1$s: نحو ¥%2$s من رصيدك المسموح به.</string>
     <string name="nm_face_cost_anyway">حاول على أي حال</string>
     <string name="nm_face_cost_checking">جارٍ التحقق من الرصيد المسموح به اليوم…</string>

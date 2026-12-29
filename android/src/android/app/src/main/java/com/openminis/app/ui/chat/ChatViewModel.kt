@@ -357,6 +357,15 @@ class ChatViewModel(
             // executeTool() which returns "Unknown tool: …". Preflight stays
             // silent so we don't double-fail.
             val toolDef = tools.firstOrNull { it.name == name } ?: return null
+            if (name == "shell_execute") {
+                val command = args.opt("command")
+                if (command !is String || command.isBlank()) {
+                    val receivedKeys = args.keys().asSequence().toList().sorted()
+                        .joinToString(", ").ifBlank { "(none)" }
+                    return "Tool 'shell_execute' requires a non-empty 'command'. Example: {\"command\": \"...\"}. " +
+                        "Keys received: $receivedKeys. Do not retry until a complete command is available."
+                }
+            }
             // Required fields that actually gate execution (everything except the
             // non-blocking ones like tool_title — see PREFLIGHT_NON_BLOCKING_FIELDS).
             val enforced = toolDef.required.filter { it !in PREFLIGHT_NON_BLOCKING_FIELDS }
@@ -428,6 +437,12 @@ class ChatViewModel(
             }
             return null
         }
+
+        internal fun hasCompleteToolInput(
+            toolId: String,
+            completedToolIds: Set<String>,
+            toolCallInputs: Map<String, String>,
+        ): Boolean = toolId in completedToolIds && toolId in toolCallInputs
 
         private fun describePreflightValue(value: Any?): String = when {
             value == null || value === JSONObject.NULL -> "null"
@@ -9308,6 +9323,23 @@ class ChatViewModel(
             }  // end while (!collectDone)
             if (_supervisorEnabled.value) ephemeralSupervisorSystemPrompt = null
 
+            // A stream may start a tool call and then end before its argument JSON
+            // completes. Keep the failed pill visible, but never turn its partial
+            // buffer into a ToolUse/history entry or let it run on a later turn.
+            val completedTurnToolIds = toolCalls.mapTo(hashSetOf()) { it.first }
+            for (blockIndex in turnStartBlockIndex until allToolBlocks.size) {
+                val block = allToolBlocks[blockIndex]
+                if (block.kind == "tool_use" && block.id !in completedTurnToolIds &&
+                    block.toolStatus == ToolBlockStatus.STREAMING
+                ) {
+                    allToolBlocks[blockIndex] = block.copy(
+                        toolStatus = ToolBlockStatus.FAILED,
+                        toolArgs = "",
+                        content = "",
+                    )
+                }
+            }
+
             // T307: materialise the per-turn StringBuilder ONCE at the
             // turn boundary. After this point everything is plain String
             // semantics — `turnText` participates in cross-turn accumulation
@@ -9447,7 +9479,7 @@ class ChatViewModel(
                 withContext(Dispatchers.Main) {
                     updateAssistantMessage(assistantId, accumulatedText, false, allToolBlocks)
                 }
-                val turnParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap)
+                val turnParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap, completedTurnToolIds)
                 val blockMeta = allToolBlocks.filter { it.kind == "tool_use" }.associateBy { it.id }
                 persistAssistantTurn(turnParts, lastUsage, turnReasoningContent, blockMeta)
                 finalSupervisorStopReason?.let { reason -> withContext(Dispatchers.Main) { setInlineError(reason) } }
@@ -9639,7 +9671,7 @@ class ChatViewModel(
             // the list reflects exactly what the model just emitted. Mirrors
             // iOS overlaying the live VM's last message over the DB value.
             run {
-                val livePreviewParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap)
+                val livePreviewParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap, completedTurnToolIds)
                 val liveMeta = allToolBlocks.filter { it.kind == "tool_use" }.associateBy { it.id }
                 if (livePreviewParts.isNotEmpty()) {
                     chatRepository.updateSessionPreview(
@@ -10010,7 +10042,7 @@ class ChatViewModel(
             // Persist the assistant+tools turn (with full input JSON and thinking).
             // Capture the persisted DB id so we can back-fill agentHistory's last
             // assistant entry — compact-marker boundary resolution depends on it.
-            val turnParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap)
+            val turnParts = buildTurnParts(allToolBlocks, turnStartBlockIndex, toolInputMap, completedTurnToolIds)
             val blockMeta = allToolBlocks.filter { it.kind == "tool_use" }.associateBy { it.id }
             val assistantDbId = persistAssistantTurn(turnParts, lastUsage, turnReasoningContent, blockMeta)
             if (assistantDbId != null) {
@@ -11083,6 +11115,7 @@ class ChatViewModel(
         allToolBlocks: List<AssistantBlock>,
         turnStartBlockIndex: Int,
         toolCallInputs: Map<String, String>,
+        completedToolIds: Set<String>,
     ): List<AgentContentPart> {
         if (turnStartBlockIndex >= allToolBlocks.size) return emptyList()
         val out = mutableListOf<AgentContentPart>()
@@ -11095,8 +11128,12 @@ class ChatViewModel(
                 "tool_use" -> {
                     val name = block.toolName
                     if (name.isBlank()) continue
-                    val inputStr = toolCallInputs[block.id] ?: "{}"
-                    val inputJson = try { JSONObject(inputStr) } catch (_: Exception) { JSONObject() }
+                    // Current-turn completion is required as well as a buffer-map
+                    // entry: allToolInputs intentionally spans turns, so map-only
+                    // lookup could resurrect a stale argument snapshot.
+                    if (!hasCompleteToolInput(block.id, completedToolIds, toolCallInputs)) continue
+                    val inputStr = toolCallInputs[block.id] ?: continue
+                    val inputJson = try { JSONObject(inputStr) } catch (_: Exception) { continue }
                     // [T-android-gemini3-thoughtsig / #179] Carry the block's
                     // signature into the persisted/replayed ToolUse.
                     out.add(AgentContentPart.ToolUse(block.id, name, inputJson, thoughtSignature = block.thoughtSignature))

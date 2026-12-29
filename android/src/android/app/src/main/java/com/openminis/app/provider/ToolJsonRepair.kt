@@ -52,7 +52,7 @@ object ToolJsonRepair {
         // (or otherwise unusable) but the raw stream tail looks like a JSON
         // object that just got cut. Try appending closure suffixes; the
         // first one that parses wins, and we copy fields back into [args].
-        if (args.length() == 0 && !rawTail.isNullOrBlank()) {
+        if (toolName != "shell_execute" && args.length() == 0 && !rawTail.isNullOrBlank()) {
             val tail = rawTail.trim()
             val suffixes = listOf("", "\"", "\"}", "\"]}", "}", "}}", "]}", "]}}", "]", "]]")
             for (suffix in suffixes) {
@@ -69,6 +69,7 @@ object ToolJsonRepair {
         // schema types (notably Boolean) must retain their JSON type so strict
         // preflight can validate them instead of silently rewriting them.
         for (field in toolDef.required) {
+            if (toolName == "shell_execute" && field == "command") continue
             if (!args.has(field)) continue
             if (!toolDef.parameters[field]?.type.equals("string", ignoreCase = true)) continue
             val raw = args.opt(field) ?: continue
@@ -86,6 +87,7 @@ object ToolJsonRepair {
         // steal a sibling that the tool helper would have read directly.
         val schemaFields = toolDef.parameters.keys
         for (field in toolDef.required) {
+            if (toolName == "shell_execute" && field == "command") continue
             if (args.has(field)) continue
             val keys = args.keys().asSequence().toList()
             val candidate = keys.firstOrNull { key ->

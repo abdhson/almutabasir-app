@@ -215,8 +215,8 @@ class AnthropicProvider(
                 }
 
                 val event = try { JSONObject(payload) } catch (_: Exception) { continue }
-                android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")
                 val eventType = event.safeOptString("type", "")
+                android.util.Log.d("ToolChain[Provider]", "SSE parsed eventType=$eventType payloadChars=${payload.length}")
 
                 when (eventType) {
                     "message_start" -> {
@@ -258,13 +258,17 @@ class AnthropicProvider(
                     }
                     "content_block_stop" -> {
                         if (currentToolId != null && currentToolName != null) {
-                            val args = try {
-                                JSONObject(toolInputBuffer.toString())
-                            } catch (_: Exception) {
-                                JSONObject()
+                            val rawArgs = toolInputBuffer.toString()
+                            val args = if (rawArgs.isBlank()) JSONObject() else runCatching { JSONObject(rawArgs) }.getOrNull()
+                            if (args == null) {
+                                com.openminis.app.logging.AppLogger.warning(
+                                    "AnthropicProvider",
+                                    "Discarded malformed tool arguments id=$currentToolId name=$currentToolName chars=${rawArgs.length}",
+                                )
+                            } else {
+                                android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=$currentToolId name=$currentToolName argsChars=${rawArgs.length}")
+                                send(LLMStreamChunk.ToolCallComplete(currentToolId!!, currentToolName!!, args))
                             }
-                            android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=$currentToolId name=$currentToolName args=${args.toString().take(300)}")
-                            send(LLMStreamChunk.ToolCallComplete(currentToolId!!, currentToolName!!, args))
                             currentToolId = null
                             currentToolName = null
                             toolInputBuffer.clear()

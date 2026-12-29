@@ -1578,4 +1578,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Если вы не видите письмо с подтверждением во входящих, проверьте папку «Спам» или «Нежелательная почта».</string>
+    <string name="nm_dev_backup_notice">Важное уведомление: чтобы защитить данные, чаты и настройки и не потерять файлы, создайте резервную копию перед удалением или повторной установкой приложения. Если резервная копия уже есть и вы хотите восстановить её сейчас, нажмите кнопку ниже, чтобы сразу перейти к разделу «Резервное копирование и восстановление».</string>
+    <string name="nm_dev_restore_backup">Восстановить резервную копию</string>
+    <string name="nm_dev_popup_close">Закрыть</string>
 </resources>

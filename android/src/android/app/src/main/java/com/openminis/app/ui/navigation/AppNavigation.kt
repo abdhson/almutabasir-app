@@ -122,6 +122,9 @@ object Routes {
     const val ADD_CUSTOM_MODEL = "add_custom_model/{instanceId}"
     const val STORAGE = "storage"
     const val BACKUP = "backup"
+    const val BACKUP_WITH_INITIAL_TAB = "backup?initialTab={initialTab}"
+    fun backupRestore(initialTab: Int? = null): String =
+        if (initialTab == null) BACKUP else "$BACKUP?initialTab=$initialTab"
     const val BACKUP_DESTINATIONS = "backup_destinations"
     const val BACKUP_HISTORY_DETAIL = "backup_history_detail"
     const val BACKUP_DESTINATION_BROWSE = "backup_destination_browse"
@@ -918,8 +921,12 @@ fun AppNavigation(
             )
         }
 
-        composable(Routes.BACKUP) {
+        composable(
+            Routes.BACKUP_WITH_INITIAL_TAB,
+            arguments = listOf(navArgument("initialTab") { type = NavType.IntType; defaultValue = 0 }),
+        ) { entry ->
             com.openminis.app.ui.settings.backup.BackupAndRestoreScreen(
+                initialTab = entry.arguments?.getInt("initialTab") ?: 0,
                 onBack = { navController.safePopBackStack() },
                 onManageDestinations = { navController.safeNavigate(Routes.BACKUP_DESTINATIONS) },
                 onChooseRestoreServer = { navController.safeNavigate(Routes.RESTORE_SERVERS) },

@@ -193,9 +193,9 @@ jobs:
           printf '%s\n' "$badging" | grep -E "^package:|application-label:|native-code"
           expected_sha="${GITHUB_SHA::7}"
           expected_version="v2.11 (${expected_sha})"
-          printf '%s\n' "$badging" | grep -F "versionCode='71'" >/dev/null
+          printf '%s\n' "$badging" | grep -F "versionCode='72'" >/dev/null
           printf '%s\n' "$badging" | grep -F "versionName='${expected_version}'" >/dev/null
-          echo "Verified APK metadata: versionCode=71 versionName=${expected_version}"
+          echo "Verified APK metadata: versionCode=72 versionName=${expected_version}"
 
       - name: Resolve short commit
         id: build_meta

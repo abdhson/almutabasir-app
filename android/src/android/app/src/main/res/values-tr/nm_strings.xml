@@ -1570,4 +1570,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Gelen kutunuzda doğrulama e-postasını göremiyorsanız lütfen Spam/Gereksiz klasörünüzü kontrol edin.</string>
+    <string name="nm_dev_backup_notice">Önemli not: Verilerinizi, sohbetlerinizi ve ayarlarınızı korumak ve dosyalarınızı kaybetmemek için uygulamayı kaldırmadan veya yeniden yüklemeden önce lütfen yedek alın. Zaten bir yedeğiniz varsa ve şimdi geri yüklemek istiyorsanız, doğrudan Yedekleme ve Geri Yükleme bölümüne gitmek için aşağıdaki düğmeye dokunun.</string>
+    <string name="nm_dev_restore_backup">Yedeği geri yükle</string>
+    <string name="nm_dev_popup_close">Kapat</string>
 </resources>

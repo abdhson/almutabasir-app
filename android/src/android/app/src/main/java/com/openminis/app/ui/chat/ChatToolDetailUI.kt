@@ -84,6 +84,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -221,6 +222,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -244,7 +246,6 @@ import androidx.compose.material.icons.filled.ArrowCircleDown
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -1663,16 +1664,27 @@ private fun LazyRevealToolText(
         }
     }
 
+    val horizontalScrollState = rememberScrollState()
     Column(modifier = modifier) {
-        Text(
-            text = displayed,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace,
-            color = color,
-            lineHeight = 18.sp,
-            softWrap = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScrollIndicator(horizontalScrollState, ChatColors.secondaryText)
+                    .horizontalScroll(horizontalScrollState),
+            ) {
+                Text(
+                    text = displayed,
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = color,
+                    lineHeight = 18.sp,
+                    softWrap = false,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                )
+            }
+        }
         if (revealed < total) {
             val remainingChunks = total - revealed
             val nextLines = minOf(LAZY_TOOL_BATCH_CHUNKS, remainingChunks) * LAZY_TOOL_CHUNK_LINES
@@ -1738,8 +1750,6 @@ private fun EditorCard(
     val cardBg = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF0F0F0)
     val headerBg = if (isDark) Color(0xFF212121) else Color(0xFFEBEBEB)
     val cardBorder = if (isDark) Color(0xFF404040) else Color(0xFFD1D1D1)
-    val horizontalScrollState = rememberScrollState()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1797,22 +1807,15 @@ private fun EditorCard(
                 // instances are crash-safe and individually selectable.
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScrollIndicator(horizontalScrollState, ChatColors.secondaryText)
-                                .horizontalScroll(horizontalScrollState),
-                        ) {
-                            // [T-android-tool-result-lazy-render] Reveal large bodies
-                            // incrementally instead of laying the whole string out on
-                            // open (a 70KB memory_get janked the sheet for seconds).
-                            LazyRevealToolText(
-                                bodyText = bodyText,
-                                color = bodyColor,
-                                scrollState = scrollState,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                            )
-                        }
+                        // [T-android-tool-result-lazy-render] Reveal large bodies
+                        // incrementally instead of laying the whole string out on
+                        // open (a 70KB memory_get janked the sheet for seconds).
+                        LazyRevealToolText(
+                            bodyText = bodyText,
+                            color = bodyColor,
+                            scrollState = scrollState,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        )
                     }
                 }
             } else if (isStreaming) {

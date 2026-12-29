@@ -1566,4 +1566,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Silakan periksa folder Spam/Junk jika email verifikasi tidak terlihat di kotak masuk Anda.</string>
+    <string name="nm_dev_backup_notice">Pemberitahuan penting: Untuk melindungi data, chat, dan setelan Anda, buat cadangan sebelum menghapus atau memasang ulang aplikasi agar file Anda tidak hilang. Jika Anda sudah memiliki cadangan dan ingin memulihkannya sekarang, ketuk tombol di bawah untuk langsung membuka Cadangkan &amp; Pulihkan.</string>
+    <string name="nm_dev_restore_backup">Pulihkan Cadangan</string>
+    <string name="nm_dev_popup_close">Tutup</string>
 </resources>

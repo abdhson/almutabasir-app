@@ -1079,7 +1079,6 @@ fun ChatScreen(
     var showThinkingLevelSheet by remember { mutableStateOf(false) }
     var showAttachMenu by remember { mutableStateOf(false) }
     var showChatMenu by remember { mutableStateOf(false) }
-    var showUnifiedChatModeSheet by remember { mutableStateOf(false) }
     var unifiedChatTarget by remember { mutableStateOf<String?>(null) }
     var showSkillsSheet by remember { mutableStateOf(false) }
     // [T-mcp-integration-android] MCPs-in-Session sheet visibility.
@@ -1793,9 +1792,9 @@ fun ChatScreen(
         // y=354 — both matching the model.
         //
         // Rewritten against runtime quantities so nothing is device-specific:
-        // scrollOffset = rowSize - viewportHeight + beforeContentPadding, where
-        // beforeContentPadding is the space the list already reserves for the
-        // floating header.
+        // scrollOffset = rowSize - viewportHeight + beforeContentPadding. The
+        // viewport already begins below the measured floating header; this
+        // content inset is only the small breathing gap at its top.
         val vpH = listState.layoutInfo.viewportSize.height
         // Row height must come from the item itself: it varies per bubble, and
         // the offset has to account for it. Position once to materialise the row,
@@ -1803,11 +1802,9 @@ fun ChatScreen(
         tracedScrollToItem("FAB-UP/turn-walk", landIndex, 0)
         val rowSize = listState.layoutInfo.visibleItemsInfo
             .firstOrNull { it.key == targetKey }?.size ?: 0
-        // The inset is the LazyColumn's own top content padding, which is exactly
-        // the space reserved for the floating header — so the bubble comes to
-        // rest just below it rather than behind it. Taken from layoutInfo rather
-        // than hardcoded, so it follows the header/status-bar height on any
-        // device.
+        // The inset is the LazyColumn's own small top content padding. The
+        // header/status-bar height is excluded from the viewport itself, so the
+        // bubble lands below the header without being covered during scroll.
         val headerInset = listState.layoutInfo.beforeContentPadding
         val topOffset = rowSize - vpH + headerInset
         tracedScrollToItem("FAB-UP/turn-walk-top", landIndex, topOffset)
@@ -3063,16 +3060,6 @@ fun ChatScreen(
                                     Icon(Icons.Outlined.Forum, contentDescription = null)
                                 },
                             )
-                            DropdownMenuItem(
-                                text = { Text("البوتات والفرق داخل الدردشة") },
-                                onClick = {
-                                    showChatMenu = false
-                                    showUnifiedChatModeSheet = true
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Filled.AccountTree, contentDescription = null)
-                                },
-                            )
                             // nanoMuse: the top-bar pill now carries the agent's
                             // name, so the session edit sheet (title / emoji)
                             // moved here from the title tap.
@@ -3453,9 +3440,8 @@ fun ChatScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // nanoMuse: the message list slides under the header, which is an
-                // overlay, so only the bottom bar insets the content. The
-                // header itself is a scrim over the scrolling list.
+                // The message list keeps the transparent header outside its
+                // scrolling viewport; only the bottom bar insets this container.
                 .padding(bottom = padding.calculateBottomPadding())
                 .imePadding()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
@@ -4045,12 +4031,13 @@ fun ChatScreen(
                     // the bubble's 4dp = 8dp (≈22px), tighter but still a clear
                     // breath under the title bar. Bottom padding and inter-
                     // message spacing are untouched.
-                    // nanoMuse: the list slides under the overlay header, so it
-                    // starts below it: the Scaffold's top inset is the header's
-                    // measured height (status bar included), plus breathing room.
-                    // The bottom clears the floating pill bar the same way.
+                    // The Scaffold's measured header height (status bar included)
+                    // is applied as a viewport inset below; the bottom clears the
+                    // floating pill bar the same way.
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 8.dp,
+                        // The list viewport itself starts below the measured header;
+                        // keep only a small visual gap in its scroll content.
+                        top = 8.dp,
                         // nanoMuse: use this layout pass's full footer height.
                         bottom = bottomChromeHeight + bottomReserve,
                     ),
@@ -4058,6 +4045,9 @@ fun ChatScreen(
                         // nanoMuse: detach on the user's first movement, before any next chunk.
                         .nestedScroll(readingScrollConnection)
                         .fillMaxWidth()
+                        // Keep the avatar/title header outside the scrolling viewport so
+                        // the first visible message can never slide underneath it.
+                        .padding(top = padding.calculateTopPadding())
                         // [T-android-chat-max-content-width] Cap the reading
                         // measure on a wide window, mirroring iOS
                         // AIChatView.maxContentWidth (900pt when the horizontal
@@ -7800,27 +7790,6 @@ fun ChatScreen(
             onDismiss = { webAppSheetTarget = null },
         )
     }
-        if (showUnifiedChatModeSheet) {
-            UnifiedChatModeSheet(
-                botRepository = botRepository,
-                teams = availableAgentTeams,
-                onDismiss = { showUnifiedChatModeSheet = false },
-                onSelectTarget = { target ->
-                    unifiedChatTarget = target.trim()
-                    val separator = if (inputText.isBlank() || inputText.endsWith(" ")) "" else "\n"
-                    viewModel.setInputText(inputText + separator + target)
-                    showUnifiedChatModeSheet = false
-                },
-                onManageBots = {
-                    showUnifiedChatModeSheet = false
-                    onOpenBotManager()
-                },
-                onManageTeams = {
-                    showUnifiedChatModeSheet = false
-                    onOpenTeamManager()
-                },
-            )
-        }
     } // CompositionLocalProvider
 }
 

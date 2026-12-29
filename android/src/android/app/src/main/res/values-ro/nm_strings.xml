@@ -1574,4 +1574,9 @@
     <string name="settings_hub_intelligence_intro">Add AI providers, organize model groups, and choose the active model for each task.</string>
     <string name="settings_hub_control_voice_intro">Configure touch control, voice behaviour, background reliability, and device permissions.</string>
     <string name="soul_lang_ar">Arabic</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">Verifică dosarul Spam/Mesaje nedorite dacă nu găsești e-mailul de verificare în căsuța de primire.</string>
+    <string name="nm_dev_backup_notice">Notă importantă: Pentru a-ți proteja datele, conversațiile și setările, creează o copie de rezervă înainte de a dezinstala sau reinstala aplicația, ca să nu-ți pierzi fișierele. Dacă ai deja o copie de rezervă și vrei să o restaurezi acum, atinge butonul de mai jos pentru a accesa direct secțiunea Copie de rezervă și restaurare.</string>
+    <string name="nm_dev_restore_backup">Restaurează copia de rezervă</string>
+    <string name="nm_dev_popup_close">Închide</string>
 </resources>

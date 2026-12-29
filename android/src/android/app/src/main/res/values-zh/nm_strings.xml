@@ -1542,4 +1542,9 @@
     <string name="settings_hub_intelligence_intro">添加 AI 服务商、管理模型组，并为每项任务选择当前模型。</string>
     <string name="settings_hub_control_voice_intro">配置触控操作、语音行为、后台运行与设备权限。</string>
     <string name="soul_lang_ar">العربية</string>
+    <string name="nm_dev_popup_name">ABDLSAMEA</string>
+    <string name="nm_dev_email_spam">如果收件箱中没有收到验证邮件，请检查垃圾邮件或广告邮件文件夹。</string>
+    <string name="nm_dev_backup_notice">重要提示：为保护您的数据、聊天记录和设置，请在卸载或重新安装应用前创建备份，以免丢失文件。如果您已有备份并想立即恢复，请点击下方按钮直接前往“备份与恢复”。</string>
+    <string name="nm_dev_restore_backup">恢复备份</string>
+    <string name="nm_dev_popup_close">关闭</string>
 </resources>

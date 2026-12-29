@@ -135,7 +135,46 @@ class ToolPreflightTest {
     fun `shell_execute with empty command is still blocked`() {
         val err = validate("shell_execute", """{"command":""}""")
         assertNotNull(err)
-        assertTrue("got: $err", err!!.contains("command"))
+        assertTrue("got: $err", err!!.contains("non-empty 'command'"))
+        assertTrue("got: $err", err.contains("{\"command\": \"...\"}"))
+    }
+
+    @Test
+    fun `shell_execute missing command names only received keys and never echoes values`() {
+        val err = validate("shell_execute", """{"apiKey":"secret-value","tool_title":"Terminal"}""")
+        assertNotNull(err)
+        assertTrue("got: $err", err!!.contains("requires") && err.contains("'command'"))
+        assertTrue("got: $err", err.contains("Keys received: apiKey, tool_title"))
+        assertTrue("got: $err", err.contains("{\"command\": \"...\"}"))
+        assertTrue("secret value leaked: $err", !err.contains("secret-value") && !err.contains("Terminal"))
+    }
+
+    @Test
+    fun `shell_execute whitespace-only command is rejected without disclosing other arguments`() {
+        val err = validate("shell_execute", """{"command":"   ","token":"hidden-token"}""")
+        assertNotNull(err)
+        assertTrue("got: $err", err!!.contains("Keys received: command, token"))
+        assertTrue("secret value leaked: $err", !err.contains("hidden-token"))
+    }
+
+    @Test
+    fun `malformed truncated tool JSON is rejected as empty and cannot provide a command`() {
+        val truncated = """{"command":"pwd && ls"""
+        val parsed = runCatching { JSONObject(truncated) }.getOrElse { JSONObject() }
+        val err = ChatViewModel.preflightValidateToolCallImpl("shell_execute", parsed, tools)
+        assertNotNull(err)
+        assertTrue("got: $err", err!!.contains("Keys received: (none)"))
+        assertTrue("truncated command must not be inferred or echoed", !err.contains("pwd") && !err.contains("ls"))
+    }
+
+    @Test
+    fun `only a completed current-turn call can use a tool input snapshot`() {
+        val previousTurnInputs = mapOf("call-old" to """{"command":"pwd"}""")
+        assertTrue(!ChatViewModel.hasCompleteToolInput("call-old", emptySet(), previousTurnInputs))
+        assertTrue(!ChatViewModel.hasCompleteToolInput("call-new", setOf("call-new"), previousTurnInputs))
+        assertTrue(ChatViewModel.hasCompleteToolInput(
+            "call-new", setOf("call-new"), previousTurnInputs + ("call-new" to "{}"),
+        ))
     }
 
     @Test
@@ -182,7 +221,7 @@ class ToolPreflightTest {
     fun `empty args on a tool that requires fields is blocked`() {
         val err = validate("shell_execute", "{}")
         assertNotNull(err)
-        assertTrue("got: $err", err!!.contains("empty arguments"))
+        assertTrue("got: $err", err!!.contains("Keys received: (none)"))
     }
 
     @Test

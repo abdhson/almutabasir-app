@@ -142,6 +142,7 @@ private fun RowScope.PrimaryActionContent(
 @Composable
 fun BackupAndRestoreScreen(
     onBack: () -> Unit,
+    initialTab: Int = 0,
     onManageDestinations: () -> Unit = {},
     // [T-android-restore-server-list] Open the "Restore from Server" list —
     // the servers you can RESTORE FROM, plus an Add Server entry. Distinct
@@ -159,7 +160,10 @@ fun BackupAndRestoreScreen(
     // who cancelled out of "Choose from Server…" onto the wrong tab, one step
     // further from where they started than when they left. A tab index is not
     // a secret, so unlike the passphrases below it is safe to persist.
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, 1)) }
+    LaunchedEffect(initialTab) {
+        if (initialTab == 1) tab = 1
+    }
     // Hoisted out of the tabs so switching tabs does not discard them — see
     // [T-restore-keep-tab-state] below.
     var backupPassphrase by remember { mutableStateOf("") }
