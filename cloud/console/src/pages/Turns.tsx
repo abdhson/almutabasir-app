@@ -9,7 +9,7 @@ import type { PageProps } from "../App";
 import { get, qs } from "../lib/api";
 import { compact, dur, fmt, nowS, when } from "../lib/format";
 import { useData, useDebounced } from "../lib/hooks";
-import { nameOf, useT, useZh } from "../lib/i18n";
+import { nameOf, useLang, useT } from "../lib/i18n";
 import { useRoute } from "../lib/router";
 import { LatestRequest } from "../lib/latest-request";
 import type { RecordView, TurnFull, TurnGroup, TurnGroups, TurnMessage, TurnStep } from "../lib/types";
@@ -137,7 +137,7 @@ function StepView({ step, i, n, onWhole }: { step: TurnStep; i: number; n: numbe
 
 export function TurnCard({ t, onWhole }: { t: TurnGroup; onWhole: (id: string) => void }) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const [open, setOpen] = useState(t.calls <= 1);
   const took = t.ts1 > t.ts0 ? t.ts1 - t.ts0 : 0;
   const multi = t.calls > 1;
@@ -159,7 +159,7 @@ export function TurnCard({ t, onWhole }: { t: TurnGroup; onWhole: (id: string) =
         <Pill tone={multi ? "violet" : ""}>{multi ? T.tu.steps(t.calls) : T.tu.oneStep}</Pill>
         {t.tools.length > 0 && <span title={t.tools.join(", ")}>{T.tu.calledTools(t.tools.length)}</span>}
         <span>{T.tu.tokens(compact(t.prompt_tokens), compact(t.completion_tokens))}</span>
-        {took > 0 && <span>{T.tu.took(dur(took, zh))}</span>}
+        {took > 0 && <span>{T.tu.took(dur(took, lang))}</span>}
         {t.media > 0 && <span>{`${T.tu.picture} ${t.media}`}</span>}
         {t.partial > 0 && <Pill tone="warn">{T.tu.partial}</Pill>}
         {t.script && <Pill tone="violet" title={t.trajectory}>{t.script}</Pill>}

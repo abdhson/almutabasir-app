@@ -2,8 +2,8 @@
 function mediaRequestRejected(error) {
   return error.status >= 400 && error.status < 500 && error.status !== 408;
 }
-window.openMuseVideo = async function ({ h, api, token, session, current, openSheet, closeSheet, errText, zh }) {
-  const t = zh ? {
+window.openMuseVideo = async function ({ h, api, token, session, current, openSheet, closeSheet, errText, lang }) {
+  const t = lang === "zh" ? {
     title: "生成人物视频", close: "关闭", prompt: "人物做什么动作？", avatar: "人物照片 HTTPS 地址",
     shot: "分镜图 HTTPS 地址（可选）", wav: "参考人声 WAV 的 HTTPS 地址", create: "生成 4 秒视频",
     note: "使用你有权提供的素材。请提供 10 至 60 秒参考人声，分镜图短边至少 720 像素。省略分镜时使用人物照片。图片和音频将交给百度千帆，生成会使用你的 Cloud 额度。",
@@ -11,6 +11,14 @@ window.openMuseVideo = async function ({ h, api, token, session, current, openSh
     download: "打开并下载视频", again: "新建视频", query: "重新查询", failed: "生成失败", expired: "任务已过期",
     loading: "正在读取账号…", sending: "正在提交…", invalid: "请填写可访问的 HTTPS 素材地址。", check: "检查上次提交",
     reset: "先前的请求可能已经提交并使用额度。确定要开始一个新任务？", unsupported: "此账号当前无法使用人物视频生成。",
+  } : lang === "ar" ? {
+    title: "إنشاء فيديو لشخصية", close: "إغلاق", prompt: "ما الحركة التي تريد أن يؤديها الشخص؟", avatar: "عنوان HTTPS لصورة الشخص",
+    shot: "عنوان HTTPS لصورة المشهد (اختياري)", wav: "عنوان HTTPS لملف WAV للصوت المرجعي", create: "إنشاء فيديو مدته 4 ثوانٍ",
+    note: "استخدم مواد يحق لك تقديمها. أرفق تسجيلًا صوتيًا مرجعيًا مدته من 10 إلى 60 ثانية، ويجب ألا يقل أقصر ضلع في صورة المشهد عن 720 بكسل. عند ترك صورة المشهد فارغة، ستُستخدم صورة الشخص. تُرسل الصور والصوت إلى Baidu Qianfan، ويُخصم الإنشاء من رصيد Cloud.",
+    wait: "يجري الإنشاء. يمكنك إغلاق الصفحة والعودة لاحقًا.", unknown: "لم يصل معرّف المهمة. راجع استخدام حسابك قبل بدء إنشاء آخر.",
+    download: "فتح الفيديو وتنزيله", again: "إنشاء فيديو آخر", query: "إعادة التحقق", failed: "فشل الإنشاء", expired: "انتهت صلاحية المهمة",
+    loading: "يجري تحميل الحساب…", sending: "يجري الإرسال…", invalid: "أدخل عناوين HTTPS يمكن الوصول إليها للمواد.", check: "التحقق من الطلب السابق",
+    reset: "ربما أُرسل الطلب السابق واستهلك من رصيدك. هل تريد بدء مهمة جديدة؟", unsupported: "إنشاء فيديو لشخصية غير متاح لهذا الحساب.",
   } : {
     title: "Generate a character video", close: "Close", prompt: "What should the person do?", avatar: "Portrait HTTPS URL",
     shot: "Shot image HTTPS URL (optional)", wav: "Reference voice WAV HTTPS URL", create: "Generate a 4-second video",
@@ -130,11 +138,15 @@ window.openMuseVideo = async function ({ h, api, token, session, current, openSh
   resume();
 };
 
-window.openMuseImage = function ({ h, api, token, session, current, openSheet, closeSheet, errText, zh }) {
-  const t = zh ? {
+window.openMuseImage = function ({ h, api, token, session, current, openSheet, closeSheet, errText, lang }) {
+  const t = lang === "zh" ? {
     title: "生成图片", prompt: "描述你想画的内容", create: "生成", download: "下载图片",
     close: "关闭", wait: "正在生成…", note: "提示词将发往百度千帆，生成一张图片会使用你的 Cloud 额度。", bad: "没有收到可读取的图片。",
     uncertain: "上一次请求可能已经使用额度。请先核对账号用量。", again: "确定再次生成并使用额度？",
+  } : lang === "ar" ? {
+    title: "إنشاء صورة", prompt: "صف الصورة التي تريد إنشاءها", create: "إنشاء", download: "تنزيل الصورة",
+    close: "إغلاق", wait: "يجري الإنشاء…", note: "يُرسل الوصف إلى Baidu Qianfan. يستهلك إنشاء صورة واحدة من رصيد Cloud.", bad: "لم تصل صورة قابلة للقراءة.",
+    uncertain: "ربما استهلك الطلب السابق من رصيدك. راجع استخدام الحساب أولًا.", again: "هل تريد الإنشاء مجددًا واستهلاك الرصيد؟",
   } : {
     title: "Generate an image", prompt: "Describe the picture", create: "Generate", download: "Download image",
     close: "Close", wait: "Generating…", note: "Your prompt goes to Baidu Qianfan. One image uses your Cloud allowance.", bad: "No readable image was returned.",

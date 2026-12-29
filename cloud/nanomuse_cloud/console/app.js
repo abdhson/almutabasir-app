@@ -8,30 +8,39 @@
   const VERSION = "1.0.11";
 
   // ── i18n ────────────────────────────────────────────────────────
-  const language = (navigator.language || "").toLowerCase();
-  const zh = language.startsWith("zh");
-  const ar = language.startsWith("ar");
+  const LANGUAGE_KEY = "almutabasir.language";
+  let lang = (() => {
+    try {
+      const saved = window.localStorage.getItem(LANGUAGE_KEY);
+      return ["ar", "en", "zh"].includes(saved) ? saved : "ar";
+    } catch (_) { return "ar"; }
+  })();
+  let zh = lang === "zh";
+  let ar = lang === "ar";
   const brand = ar ? "المتبصر" : "ALMUTABASIR";
-  const LOGO_URL = "/app/almutabasir-logo-512.png?v=20261229.1";
-  document.documentElement.lang = ar ? "ar" : zh ? "zh-CN" : "en";
+  const ASSET_VERSION = "20261229.3";
+  const LOGO_URL = `/app/almutabasir-logo-512.png?v=${ASSET_VERSION}`;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
   document.documentElement.dir = ar ? "rtl" : "ltr";
+  document.documentElement.dataset.theme = "dark";
+  document.documentElement.style.colorScheme = "dark";
   document.title = `${brand} — Cloud`;
   document.querySelector('meta[property="og:title"]')?.setAttribute("content", `${brand} — Cloud`);
   document.querySelector('meta[name="twitter:title"]')?.setAttribute("content", `${brand} — Cloud`);
   const T = zh ? {
-    tagline: "你的每一台设备，都是你的 Muse。",
+    tagline: "你的每一台设备，都有一位智能助手。",
     identifier: "中国大陆手机号或邮箱", smsRegion: "短信验证码只能发到中国大陆手机号。其他地区请用邮箱登录。", code: "验证码", password: "密码", sendCode: "发送验证码", signIn: "登录", another: "换一个账号",
     byCode: "验证码登录", byPassword: "密码登录", forgot: "忘了密码？用验证码登录", show: "显示", hide: "隐藏",
-    codeSent: (m) => `验证码已发送，${m} 分钟内有效。`, relay: "服务器", fine: "登录后，这个页面能看到你账号下所有在线的设备，并让它们各自的 Muse 去做事。网页本身不操作任何设备。",
+    codeSent: (m) => `验证码已发送，${m} 分钟内有效。`, relay: "服务器", fine: "登录后，此页面会显示账号下的在线设备，并可向设备发送任务。网页本身不会操作任何设备。",
     devices: "设备", noDevices: "还没有设备接入。用同一个账号在手机上登录 ALMUTABASIR，或在电脑上运行 ALMUTABASIR Desktop，它们就会出现在这里。",
     online: "在线", offline: "离线", phone: "手机", computer: "电脑", web: "网页", thisTab: "这个页面",
     signOut: "退出登录", signOutAll: "在所有设备上退出", connected: "已连接", connecting: "连接中…", disconnected: "已断开，正在重连…",
-    pick: "选一台设备", pickSub: "然后像发消息一样告诉它要做什么。手机上的 Muse 会用手机的应用和沙盒，电脑上的 Muse 会用电脑的 shell、文件和屏幕；它们也能互相帮忙。",
+    pick: "选一台设备", pickSub: "然后像发消息一样告诉设备要做什么。手机上的助手使用手机应用和沙盒，电脑上的助手使用电脑的 shell、文件和屏幕；它们也能互相协作。",
     placeholder: (n) => `让 ${n} 做点什么…`, offlineNote: (n) => `${n} 现在不在线，消息发不过去。`,
     thinking: "思考中", running: "执行", result: "结果", asks: "转交", remote: "对方", failed: "出错",
     approvalTitle: (d) => `${d} 想执行一个需要确认的操作`, allow: "允许", deny: "拒绝", allowed: "已允许", denied: "已拒绝", expired: "已超时", stop: "停止",
     stopped: "已停止。", clear: "清空记录", forget: "移除", forgetConfirm: (n) => `把 ${n} 从列表里去掉？它下次用这个账号登录时会重新出现。`, errorOffline: "设备已离线，没有收到回答。", errorTimeout: "等太久了，没有收到回答。", errorBusy: "这台设备正在处理上一条消息。",
-    busy: (n) => `${n} 正在处理…`, sentFrom: "来自网页", waitingPhone: "手机上的 Muse 正在处理，完成后会把结果发回来。",
+    busy: (n) => `${n} 正在处理…`, sentFrom: "来自网页", waitingPhone: "手机上的助手正在处理，完成后会返回结果。",
     lastSeen: "上次在线", justNow: "刚刚", minAgo: (m) => `${m} 分钟前`, hAgo: (h) => `${h} 小时前`, dAgo: (d) => `${d} 天前`,
     risks: { destructive: "会删除或改写", outbound: "会向外发送", system: "系统级操作", install: "安装软件", money: "涉及付款" },
     // account
@@ -55,19 +64,19 @@
       bad_request: "请求有误，请刷新页面再试。", too_large: "内容太大，服务器不接收。", no_session: "这个登录已经不存在了。", device_online: "这台设备现在在线，先在它上面退出登录。", sync_off: "这个账号关闭了对话同步。", invite_code: "暂时生成不了邀请码，请稍后再试。", not_found: "没有这个东西。" },
     email: "邮箱", hubPaused: "设备互联已暂停",
   } : {
-    tagline: ar ? "كل جهاز تملكه، رفيقٌ من المتبصر." : "Every device you own, a Muse of yours.",
+    tagline: ar ? "كل جهاز تملكه، رفيقٌ من المتبصر." : "A capable assistant on every device you own.",
     identifier: "Mainland China phone number or e-mail", smsRegion: "Text-message codes reach mainland-China numbers only. Use an e-mail address instead.", code: "Verification code", password: "Password", sendCode: "Send code", signIn: "Sign in", another: "Use another account",
     byCode: "With a code", byPassword: "With a password", forgot: "Forgot it? Sign in with a code", show: "Show", hide: "Hide",
-    codeSent: (m) => `A six-digit code is on its way; it is good for ${m} ${m === 1 ? "minute" : "minutes"}.`, relay: "Server", fine: "Once signed in, this page shows every device of your account that is online and lets each device's Muse do things. The page itself operates nothing.",
+    codeSent: (m) => `A six-digit code is on its way; it is good for ${m} ${m === 1 ? "minute" : "minutes"}.`, relay: "Server", fine: "Once signed in, this page shows every online device on your account and lets you send tasks to them. The page itself operates nothing.",
     devices: "Devices", noDevices: "No device yet. Sign in to ALMUTABASIR on your phone with this account, or run ALMUTABASIR Desktop on a computer, and they appear here.",
     online: "online", offline: "offline", phone: "phone", computer: "computer", web: "browser", thisTab: "this tab",
     signOut: "Sign out", signOutAll: "Sign out everywhere", connected: "connected", connecting: "connecting…", disconnected: "disconnected, reconnecting…",
-    pick: "Pick a device", pickSub: "then tell it what to do, like a message. The Muse on a phone uses the phone's apps and sandbox; the one on a computer uses its shell, files and screen; and they can ask each other.",
+    pick: "Pick a device", pickSub: "Then tell it what to do, like sending a message. The assistant on a phone uses its apps and sandbox; the one on a computer uses its shell, files and screen. They can also work together.",
     placeholder: (n) => `Ask ${n} to do something…`, offlineNote: (n) => `${n} is offline; nothing can be sent.`,
     thinking: "thinking", running: "run", result: "result", asks: "asks", remote: "there", failed: "failed",
     approvalTitle: (d) => `${d} wants to do something that needs your OK`, allow: "Allow", deny: "Don't", allowed: "allowed", denied: "declined", expired: "timed out", stop: "Stop",
     stopped: "Stopped.", clear: "Clear history", forget: "Forget", forgetConfirm: (n) => `Take ${n} off the list? It comes back the next time it signs in with this account.`, errorOffline: "The device went offline before answering.", errorTimeout: "No answer in time.", errorBusy: "That device is still on the previous message.",
-    busy: (n) => `${n} is working…`, sentFrom: "from the web", waitingPhone: "The Muse on the phone is working; the answer comes back here when it is done.",
+    busy: (n) => `${n} is working…`, sentFrom: "from the web", waitingPhone: "The assistant on your phone is working; the answer will appear here when ready.",
     lastSeen: "last seen", justNow: "just now", minAgo: (m) => `${m} min ago`, hAgo: (h) => `${h} h ago`, dAgo: (d) => `${d} d ago`,
     risks: { destructive: "removes or rewrites", outbound: "sends something out", system: "system-level", install: "installs software", money: "a payment" },
     account: "Account", member: "member", regular: "account", since: "since", noPassword: "No password yet", hasPassword: "Password set", setPassword: "Set a password", changePassword: "Change password",
@@ -90,6 +99,14 @@
       bad_request: "The request was not understood; reload the page and try again.", too_large: "That is too large for the server to take.", no_session: "That sign-in no longer exists.", device_online: "That device is connected right now; sign out on it first.", sync_off: "Conversation sync is off for this account.", invite_code: "An invite code could not be made just now; try again shortly.", not_found: "There is no such thing." },
     email: "e-mail", hubPaused: "device hub paused",
   };
+  Object.assign(T, (window.APP_LOCALE_TABLES || {})[lang] || {});
+  function selectLanguage(next) {
+    if (!["ar", "en", "zh"].includes(next) || next === lang) return;
+    try { window.localStorage.setItem(LANGUAGE_KEY, next); } catch (_) { /* this view only */ }
+    document.documentElement.lang = next === "zh" ? "zh-CN" : next;
+    document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+    location.reload();
+  }
 
   // ── state ───────────────────────────────────────────────────────
   const LS = window.localStorage;
@@ -133,6 +150,12 @@
     for (const kid of kids.flat()) if (kid !== null && kid !== undefined) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
     return el;
   };
+  const languageSelector = () => {
+    const select = h("select", { class: "lang-select", "aria-label": T.languageLabel, title: T.languageLabel, onchange: (e) => selectLanguage(e.target.value) },
+      h("option", { value: "ar" }, "العربية"), h("option", { value: "en" }, "English"), h("option", { value: "zh" }, "中文"));
+    select.value = lang;
+    return select;
+  };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const svg = (paths, extra = "") => `<svg viewBox="0 0 24 24" ${extra}>${paths}</svg>`;
   const ICON = {
@@ -153,6 +176,42 @@
     refresh: svg('<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>'),
     shield: svg('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   };
+
+  const SOCIAL = [
+    { key: "telegram", url: "https://t.me/master_abdo", icon: '<path d="M21.5 3.6 18.2 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.3L5.6 13.4.7 11.9c-1.1-.3-1.1-1 .2-1.5L20 2.9c.9-.3 1.7.2 1.5.7z"/>' },
+    { key: "tiktok", url: "https://www.tiktok.com/@abdlsamea", icon: '<path d="M14 3v11.1a4 4 0 1 1-3.3-3.9M14 3c.5 3.2 2.4 5.1 5.5 5.3"/>' },
+    { key: "facebook", url: "https://www.facebook.com/bdalsmyhajmhmd", icon: '<path d="M14 21v-8h3l.5-3H14V8c0-.9.3-1.5 1.6-1.5H18V3.2c-.8-.1-1.8-.2-2.8-.2-2.8 0-4.7 1.7-4.7 4.9V10H7.5v3h3v8z"/>' },
+    { key: "github", url: "https://github.com/abdhson/almutabasir-app", icon: '<path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.3a2.9 2.9 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6A4.7 4.7 0 0 0 18.4 6.4 4.4 4.4 0 0 0 18.3 3S17.3 2.7 15 4.2a12.8 12.8 0 0 0-7 0C5.7 2.7 4.7 3 4.7 3a4.4 4.4 0 0 0-.1 3.4 4.7 4.7 0 0 0-1.3 3.3c0 4.7 2.8 5.7 5.5 6a2.9 2.9 0 0 0-.8 2.3v3.3"/>' },
+  ];
+  function socialButtons() {
+    return h("div", { class: "social-row" }, ...SOCIAL.map((item) => {
+      const label = T.contact[item.key];
+      const title = item.key === "tiktok" ? `${label} @abdlsamea` : label;
+      return h("a", { class: "social-link", href: item.url, target: "_blank", rel: "noopener noreferrer", title, "aria-label": title },
+        h("span", { class: "social-icon", html: svg(item.icon) }),
+        item.key === "tiktok" ? h("span", { class: "social-handle force-ltr", dir: "ltr" }, "@abdlsamea") : null);
+    }));
+  }
+  function contactPanel(kind) {
+    const c = T.contact;
+    const title = kind === "developer" ? c.developer : kind === "feedback" ? c.feedback : c.support;
+    const text = kind === "developer" ? c.developerText : kind === "feedback" ? c.feedbackText : c.supportText;
+    const heading = h("div", { class: "contact-person" },
+      h("strong", {}, c.developerName), h("span", { class: "verified-badge", title: c.verified, "aria-label": c.verified }, "✓"));
+    const links = socialButtons();
+    const content = [h("div", { class: "grab" }), h("div", { class: "head" }, h("h2", {}, title), h("button", { class: "btn quiet sm", onclick: closeSheet }, c.close)), heading, h("p", { class: "contact-copy" }, text)];
+    if (kind === "feedback") content.push(h("a", { class: "btn contact-issue", href: "https://github.com/abdhson/almutabasir-app/issues", target: "_blank", rel: "noopener noreferrer" }, c.issues));
+    content.push(links);
+    openSheet(h("section", { class: "sheet contact-sheet" }, ...content));
+  }
+  function contactButtons(compact = false) {
+    const c = T.contact;
+    return h("div", { class: compact ? "contact-actions compact" : "contact-actions" },
+      h("button", { type: "button", class: "contact-pill", onclick: () => contactPanel("developer") }, c.developer),
+      h("button", { type: "button", class: "contact-pill", onclick: () => contactPanel("feedback") }, c.feedback),
+      h("button", { type: "button", class: "contact-pill", onclick: () => contactPanel("support") }, c.support),
+      compact ? null : socialButtons());
+  }
 
   // A very small Markdown: paragraphs, **bold**, `code`, ```blocks```, links, lists.
   function md(text) {
@@ -185,14 +244,9 @@
     return data;
   }
   const errText = (e) => { const t = T.errors[e.code]; return (typeof t === "function" ? t(e) : t) || e.message || e.code || String(e); };
-  const deviceName = () => `${zh ? "网页" : "Web console"} · ${navigator.platform || "browser"}`;
+  const deviceName = () => `${T.webConsoleName} · ${navigator.platform || "browser"}`;
   const displayDeviceName = (name) => {
-    const value = String(name || "");
-    const legacy = "nano" + "Muse";
-    if (value === legacy) return brand;
-    if (value === `${legacy} Desktop`) return "ALMUTABASIR Desktop";
-    if (value === `${legacy} Web`) return "ALMUTABASIR Web";
-    return value;
+    return String(name || "").replace(/(?:nano[\s_-]*muses?|nano[\s_-]*musa|muses?|نانو[\s_-]*موسى)/gi, brand);
   };
 
   // ── sign in view ─────────────────────────────────────────────────
@@ -202,6 +256,7 @@
     const draw = () => {
       const byPw = mode === "password";
       app.replaceChildren(h("div", { class: "signin" }, h("div", { class: "card rise" },
+        h("div", { class: "signin-tools" }, languageSelector()),
         h("div", { class: "disc" }, h("img", { src: LOGO_URL, alt: "" })),
         h("h1", {}, brand),
         h("p", { class: "sub" }, T.tagline),
@@ -209,7 +264,7 @@
           h("button", { class: byPw ? "" : "on", onclick: () => { mode = "code"; LS.setItem("nm.mode", mode); msg = ""; draw(); } }, T.byCode),
           h("button", { class: byPw ? "on" : "", onclick: () => { mode = "password"; LS.setItem("nm.mode", mode); sent = false; msg = ""; draw(); } }, T.byPassword)),
         h("div", { class: "field" }, h("label", {}, T.identifier),
-          h("div", { class: "in" }, h("input", { id: "ident", type: "text", autocomplete: "username", inputmode: /^\s*[+\d]/.test(identifier) ? "tel" : "email", value: identifier, disabled: sent ? "" : null, oninput: (e) => { identifier = e.target.value; e.target.inputMode = /^\s*[+\d]/.test(identifier) ? "tel" : "email"; }, onkeydown: (e) => { if (e.key === "Enter") go(); } })),
+          h("div", { class: "in" }, h("input", { id: "ident", class: "force-ltr", dir: "ltr", type: "text", autocomplete: "username", inputmode: /^\s*[+\d]/.test(identifier) ? "tel" : "email", value: identifier, disabled: sent ? "" : null, oninput: (e) => { identifier = e.target.value; e.target.inputMode = /^\s*[+\d]/.test(identifier) ? "tel" : "email"; }, onkeydown: (e) => { if (e.key === "Enter") go(); } })),
           // said up front, not only after a code never came: SMS reaches mainland numbers only (0.20)
           !byPw && !sent ? h("p", { class: "fine", style: "margin:6px 0 0" }, T.smsRegion) : null),
         byPw ? h("div", { class: "field" }, h("label", {}, T.password),
@@ -221,8 +276,8 @@
         !byPw && sent ? h("button", { class: "btn ghost", onclick: () => { sent = false; msg = ""; draw(); } }, T.another) : null,
         byPw ? h("button", { class: "btn ghost", onclick: () => { mode = "code"; LS.setItem("nm.mode", mode); msg = ""; draw(); } }, T.forgot) : null,
         h("div", { class: "hint" + (bad ? " bad" : msg ? " ok" : "") }, msg),
-        h("p", { class: "fine" }, T.fine, h("br"), h("b", {}, `${T.relay}: `), base),
-      )));
+        h("p", { class: "fine" }, T.fine, h("br"), h("b", {}, `${T.relay}: `), h("span", { class: "force-ltr", dir: "ltr" }, base)),
+      ), contactButtons()));
       const focus = document.getElementById(byPw ? (identifier ? "pw" : "ident") : sent ? "code" : "ident");
       if (focus) focus.focus();
     };
@@ -269,7 +324,7 @@
     const url = base.replace(/^http/, "ws") + "/v1/hub";
     ws = new WebSocket(url);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: "hello", key, device: { id: webId, name: zh ? "网页" : "Web console", kind: "web", os: navigator.platform || "browser", version: VERSION, actions: [] } }));
+      ws.send(JSON.stringify({ type: "hello", key, device: { id: webId, name: T.webConsoleName, kind: "web", os: navigator.platform || "browser", version: VERSION, actions: [] } }));
     };
     ws.onmessage = (ev) => {
       let f; try { f = JSON.parse(ev.data); } catch (_) { return; }
@@ -343,9 +398,10 @@
     const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
     if (s < 90) return T.justNow; if (s < 3600) return T.minAgo(Math.floor(s / 60)); if (s < 86400) return T.hAgo(Math.floor(s / 3600)); return T.dAgo(Math.floor(s / 86400));
   }
-  const when = (ts) => (ts ? new Date(ts * 1000).toLocaleString(zh ? "zh-CN" : undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
-  const dateOf = (ts) => (ts ? new Date(ts * 1000).toLocaleDateString(zh ? "zh-CN" : undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
-  const fmtN = (n) => Number(n || 0).toLocaleString();
+  const localeTag = lang === "zh" ? "zh-CN" : lang;
+  const when = (ts) => (ts ? new Date(ts * 1000).toLocaleString(localeTag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+  const dateOf = (ts) => (ts ? new Date(ts * 1000).toLocaleDateString(localeTag, { year: "numeric", month: "short", day: "numeric" }) : "");
+  const fmtN = (n) => Number(n || 0).toLocaleString(localeTag);
   const money = (v) => { const c = Number(v || 0); return c >= 100 ? c.toFixed(0) : c >= 1 ? c.toFixed(2) : c > 0 && c < 0.01 ? c.toFixed(4) : c.toFixed(2); };
 
   async function send(text) {
@@ -360,19 +416,19 @@
       else if (stage === "tool") c.steps.push({ kind: "tool", k: T.running, v: `${b.name} ${b.summary || ""}` });
       else if (stage === "delegate") c.steps.push({ kind: "tool", k: T.asks, v: `${b.device}: ${b.task}` });
       else if (stage === "remote") { const bb = b.body || {}; if (bb.stage === "tool") c.steps.push({ kind: "remote", k: `${b.device} ${T.running}`, v: `${bb.name} ${bb.summary || ""}` }); }
-      else if (stage === "text" && b.interim) c.messages.push({ role: "them", text: b.text, from: d.name });
-      else if (stage === "image" && b.data) c.messages.push({ role: "them", image: `data:${b.mime || "image/png"};base64,${b.data}`, from: b.from || d.name });
+      else if (stage === "text" && b.interim) c.messages.push({ role: "them", text: b.text, from: displayDeviceName(d.name) });
+      else if (stage === "image" && b.data) c.messages.push({ role: "them", image: `data:${b.mime || "image/png"};base64,${b.data}`, from: displayDeviceName(b.from || d.name) });
       else if (stage === "approval") c.messages.push({ role: "approval", id: b.approval_id, preview: b.preview, risk: b.risk, reason: b.reason, state: "open" });
       else if (stage === "error") c.steps.push({ kind: "err", k: T.failed, v: b.message || b.code });
       else if (stage === "done") c.steps = c.steps.filter((s) => s.kind !== "thinking");
       drawChat();
     };
     try {
-      const r = await call(d.id, "task", { text, conversation, from: zh ? "网页" : "web console" }, onEvent);
-      c.messages.push({ role: "them", text: r.text || r.answer || JSON.stringify(r), from: d.name });
+      const r = await call(d.id, "task", { text, conversation, from: T.webConsoleName }, onEvent);
+      c.messages.push({ role: "them", text: r.text || r.answer || JSON.stringify(r), from: displayDeviceName(d.name) });
     } catch (e) {
       const m = e.code === "device_offline" ? T.errorOffline : e.code === "busy" ? T.errorBusy : e.code === "timeout" ? T.errorTimeout : (e.message || e.code);
-      c.messages.push({ role: "them", text: `⚠ ${m}`, from: d.name });
+      c.messages.push({ role: "them", text: `⚠ ${m}`, from: displayDeviceName(d.name) });
     }
     c.busy = false; c.steps = []; for (const m of c.messages) if (m.role === "approval" && m.state === "open") m.state = "expired";
     persist(d.id); drawChat(); drawComposer();
@@ -391,11 +447,11 @@
   let els = {}, mediaSession = {}, offersWizshot = false, offersMuseImage = false;
   function openImage() {
     const token = key;
-    window.openMuseImage({ h, api, token, session: mediaSession, current: () => key === token, openSheet, closeSheet, errText, zh });
+    window.openMuseImage({ h, api, token, session: mediaSession, current: () => key === token, openSheet, closeSheet, errText, lang });
   }
   function openVideo() {
     const token = key;
-    window.openMuseVideo({ h, api, token, session: mediaSession, current: () => key === token, openSheet, closeSheet, errText, zh });
+    window.openMuseVideo({ h, api, token, session: mediaSession, current: () => key === token, openSheet, closeSheet, errText, lang });
   }
   function renderMain() {
     els = {};
@@ -415,7 +471,7 @@
         drawSide();
         if (imageLink && offersMuseImage) openImage();
         else if (videoLink && offersWizshot) openVideo();
-        else if (imageLink || videoLink) throw new Error(zh ? "此账号当前无法使用这项生成功能。" : "This generation feature is unavailable for this account.");
+        else if (imageLink || videoLink) throw new Error(T.featureUnavailable);
       } catch (e) {
         if (key !== token || !(imageLink || videoLink)) return;
         if (e.status === 401) { signOut(true); return; }
@@ -439,7 +495,7 @@
     const others = devices.filter((d) => d.kind !== "web");
     els.status = h("span", { class: "status" });
     els.side.replaceChildren(
-      h("div", { class: "top" }, h("img", { src: LOGO_URL, alt: "" }), h("b", {}, brand), els.status),
+      h("div", { class: "top" }, h("img", { src: LOGO_URL, alt: "" }), h("b", {}, brand), els.status, languageSelector()),
       h("div", { class: "label" }, T.devices),
       h("div", { class: "devices" }, h("div", { class: "card" },
         others.length ? others.map((d) => h("button", { class: "row tap" + (d.id === selected ? " active" : ""), onclick: () => pickDevice(d.id) },
@@ -448,12 +504,13 @@
           h("span", { class: "dot" + (d.online ? " on" : "") }),
         )) : h("div", { class: "empty" }, T.noDevices))),
       h("div", { class: "foot card" },
-        offersMuseImage ? h("button", { class: "row tap", onclick: openImage }, zh ? "生成图片" : "Generate an image") : null,
-        offersWizshot ? h("button", { class: "row tap", onclick: openVideo }, zh ? "生成人物视频" : "Generate a character video") : null,
+        offersMuseImage ? h("button", { class: "row tap", onclick: openImage }, T.imageCreate) : null,
+        offersWizshot ? h("button", { class: "row tap", onclick: openVideo }, T.videoCreate) : null,
         h("button", { class: "row tap", onclick: openAccount },
           h("span", { class: "tile grey", html: ICON.person }),
           h("div", { class: "txt" }, h("div", { class: "t" }, hint), h("div", { class: "s" }, T.account)),
-          h("span", { class: "chev" }))),
+          h("span", { class: "chev" })),
+        contactButtons(true)),
     );
     drawStatus();
   }
@@ -475,10 +532,10 @@
     els.head.replaceChildren(
       h("button", { class: "round back", onclick: () => { els.side.classList.remove("hidden"); }, html: ICON.back }),
       h("span", { class: "tile", html: glyph(d.kind) }),
-      h("div", {}, h("div", { class: "name" }, d.name), h("div", { class: "sub" }, `${kindLabel(d.kind)} · ${d.os || ""} · ${d.online ? T.online : T.offline}`)),
+      h("div", {}, h("div", { class: "name" }, displayDeviceName(d.name)), h("div", { class: "sub" }, `${kindLabel(d.kind)} · ${d.os || ""} · ${d.online ? T.online : T.offline}`)),
       h("span", { class: "spacer" }),
       h("button", { class: "btn quiet sm", onclick: () => { const c = chat(d.id); c.messages = []; persist(d.id); LS.removeItem("nm.conv." + d.id); drawChat(); } }, T.clear),
-      d.online ? null : h("button", { class: "btn quiet sm", onclick: () => { if (!confirm(T.forgetConfirm(d.name))) return; if (ws && wsState === "on") ws.send(JSON.stringify({ type: "forget", device_id: d.id })); LS.removeItem("nm.conv." + d.id); if (selected === d.id) { selected = ""; LS.removeItem("nm.selected"); history.replaceState(null, "", location.pathname); } devices = devices.filter((x) => x.id !== d.id); drawSide(); drawChatShell(); } }, T.forget),
+      d.online ? null : h("button", { class: "btn quiet sm", onclick: () => { if (!confirm(T.forgetConfirm(displayDeviceName(d.name)))) return; if (ws && wsState === "on") ws.send(JSON.stringify({ type: "forget", device_id: d.id })); LS.removeItem("nm.conv." + d.id); if (selected === d.id) { selected = ""; LS.removeItem("nm.selected"); history.replaceState(null, "", location.pathname); } devices = devices.filter((x) => x.id !== d.id); drawSide(); drawChatShell(); } }, T.forget),
     );
     drawComposer();
   }
@@ -489,19 +546,19 @@
     for (const m of c.messages) {
       if (m.role === "me") nodes.push(h("div", { class: "msg me" }, h("div", { class: "bubble" }, m.text)));
       else if (m.role === "approval") nodes.push(h("div", { class: "approval" + (m.state !== "open" ? " done" : "") },
-        h("div", { class: "t" }, T.approvalTitle(d.name)),
+        h("div", { class: "t" }, T.approvalTitle(displayDeviceName(d.name))),
         h("div", { class: "p" }, (T.risks[m.risk] || m.risk) + (m.reason ? ` · ${m.reason}` : ""), h("code", {}, m.preview || "")),
         m.state === "open"
           ? h("div", { class: "btns" }, h("button", { class: "yes", onclick: () => decide(d.id, m.id, true) }, T.allow), h("button", { onclick: () => decide(d.id, m.id, false) }, T.deny))
           : h("div", { class: "decided" }, m.state === "allowed" ? T.allowed : m.state === "denied" ? T.denied : T.expired)));
-      else nodes.push(h("div", { class: "msg them" }, h("div", { class: "from" }, m.from || d.name),
+      else nodes.push(h("div", { class: "msg them" }, h("div", { class: "from" }, displayDeviceName(m.from || d.name)),
         m.image ? h("div", { class: "bubble" }, h("img", { class: "shot", src: m.image, alt: "" })) : h("div", { class: "bubble", html: md(m.text || "") })));
     }
     if (c.busy) {
       const steps = c.steps.slice(-8);
       nodes.push(h("div", { class: "steps" },
         steps.filter((s) => s.kind !== "thinking").map((s) => h("div", { class: "step " + s.kind }, h("span", { class: "k" }, s.k), h("span", { class: "v", title: s.v }, s.v))),
-        h("div", { class: "thinking" }, h("i"), d.kind === "phone" && !steps.length ? T.waitingPhone : T.busy(d.name))));
+        h("div", { class: "thinking" }, h("i"), d.kind === "phone" && !steps.length ? T.waitingPhone : T.busy(displayDeviceName(d.name)))));
     }
     els.messages.replaceChildren(...nodes);
     els.messages.scrollTop = els.messages.scrollHeight;
@@ -509,13 +566,13 @@
   function drawComposer() {
     const d = dev(selected); if (!els.composer || !d) return;
     const c = chat(d.id);
-    const ta = h("textarea", { rows: "1", placeholder: T.placeholder(d.name), disabled: d.online ? null : "", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } }, oninput: (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; } });
+    const ta = h("textarea", { rows: "1", placeholder: T.placeholder(displayDeviceName(d.name)), disabled: d.online ? null : "", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } }, oninput: (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; } });
     const go = () => { const t = ta.value.trim(); if (!t) return; ta.value = ""; ta.style.height = "auto"; send(t); };
     els.composer.replaceChildren(
       h("div", { class: "box" }, ta,
         c.busy ? h("button", { class: "stop", title: T.stop, onclick: stop, html: '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="#fff"/></svg>' })
           : h("button", { disabled: d.online ? null : "", onclick: go, html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' })),
-      h("div", { class: "note" }, d.online ? (d.kind === "phone" ? (zh ? "手机上需要确认的操作，会在手机上弹出确认卡。" : "Anything that needs an OK on the phone is asked on the phone.") : (zh ? "需要确认的操作会在这里弹出确认卡。" : "Anything that needs an OK is asked here.")) : T.offlineNote(d.name)),
+      h("div", { class: "note" }, d.online ? (d.kind === "phone" ? T.phoneApproval : T.approvalHere) : T.offlineNote(displayDeviceName(d.name))),
     );
     if (d.online && !c.busy) ta.focus();
   }
@@ -572,13 +629,13 @@
     const initial = (hint || "?").replace(/[^0-9a-z]/gi, "").slice(0, 1).toUpperCase() || "M";
     const kids = [
       h("div", { class: "grab" }),
-      h("div", { class: "head" }, h("h2", {}, T.account), h("button", { class: "round", title: T.refresh, html: ICON.refresh, onclick: async () => { await loadMe(); drawAccount(body); } }), h("button", { class: "round", html: svg('<path d="M6 6l12 12M18 6L6 18"/>'), onclick: closeSheet })),
+      h("div", { class: "head" }, h("h2", {}, T.account), languageSelector(), h("button", { class: "round", title: T.refresh, html: ICON.refresh, onclick: async () => { await loadMe(); drawAccount(body); } }), h("button", { class: "round", title: T.cancel, html: svg('<path d="M6 6l12 12M18 6L6 18"/>'), onclick: closeSheet })),
     ];
     if (!me) { kids.push(h("div", { class: "card" }, h("div", { class: "empty" }, meErr || "…"))); body.replaceChildren(...kids); return; }
     // identity
     kids.push(h("div", { class: "card" },
       h("div", { class: "identity" }, h("div", { class: "disc" }, initial),
-        h("div", { class: "who" }, h("div", { class: "n" }, a.hint || hint),
+        h("div", { class: "who" }, h("div", { class: "n force-ltr", dir: "ltr" }, a.hint || hint),
           h("div", { class: "m" }, `${a.channel === "phone" ? T.phone : T.email} · ${T.since} ${dateOf(a.created_at)}`, a.member ? [" · ", h("span", { class: "pill ok" }, T.member)] : null))),
       h("button", { class: "row tap", onclick: () => passwordDialog(!!a.has_password, body) },
         h("span", { class: "tile violet", html: ICON.key }),
@@ -600,7 +657,7 @@
       const out = [];
       for (const p of g.providers.slice(0, 3)) {
         if (out.length) out.push(" · ");
-        const name = zh ? p.name_zh || p.name : p.name;
+        const name = lang === "zh" ? p.name_zh || p.name : lang === "ar" ? p.name_ar || p.name : p.name;
         out.push(h("a", { href: p.key_url, target: "_blank", rel: "noopener" }, T.keyFrom(name)), " (", T.coversLine((p.covers || []).map((c) => T.covers[c] || c)), ")");
       }
       out.push(" · ", docs);
@@ -613,7 +670,7 @@
     const left = Math.max(0, cap - spent), frac = cap > 0 ? Math.min(1, spent / cap) : 0;
     const usd = (c) => (sp.usd_cny > 0 ? ` ≈ $${(c / sp.usd_cny).toFixed(2)}` : "");
     kids.push(h("div", { class: "label" }, T.allowance), h("div", { class: "card" }, h("div", { class: "allow" },
-      h("div", { class: "big" }, free ? T.unlimited : `¥${money(left)}`, !free ? h("small", {}, (zh ? "剩余" : "left") + usd(left)) : null),
+      h("div", { class: "big" }, free ? T.unlimited : `¥${money(left)}`, !free ? h("small", {}, T.remaining + usd(left)) : null),
       !free ? h("div", { class: "meter" }, h("i", { class: frac >= 1 ? "bad" : frac >= 0.8 ? "warn" : "", style: `width:${Math.round(frac * 100)}%` })) : null,
       h("div", { class: "s" }, !free ? T.spentTotal(money(spent), money(cap)) + usd(spent) : T.spentOnly(money(spent)) + usd(spent), tk.used_today !== undefined ? ` · ${T.tokensToday(fmtN(tk.used_today))}` : ""),
       !free && frac >= 0.8 ? h("div", { class: "s", style: "color:var(--bad, #c0392b);margin-top:4px" }, frac >= 1 ? T.allowanceOut : T.allowanceWarn) : null),
@@ -636,9 +693,9 @@
       h("div", { class: "row" }, h("span", { class: "tile " + (ct.on ? "violet" : "grey"), html: ICON.shield }),
         h("div", { class: "txt" }, h("div", { class: "t" }, T.improve), h("div", { class: "s" }, ct.on ? T.contributeOn : T.contributeOff)),
         h("button", { class: "btn quiet sm", role: "switch", "aria-checked": ct.on ? "true" : "false", onclick: async () => {
-          if (ct.on && !(await ask(T.contributeOffTitle, T.contributeOffConfirm, zh ? "仍要关闭" : "Turn off", true))) return;
+          if (ct.on && !(await ask(T.contributeOffTitle, T.contributeOffConfirm, T.turnOff, true))) return;
           try { await api("POST", "/v1/me/contribute", { on: !ct.on }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body);
-        } }, ct.on ? (zh ? "关闭" : "Turn off") : (zh ? "开启" : "Turn on"))),
+        } }, ct.on ? T.turnOff : T.turnOn)),
       h("p", { class: "fine", style: "padding:0 16px 12px" }, T.contributeWhy, " ",
         h("a", { href: ct.privacy_url || "https://almutabasir.duckdns.org/app/", target: "_blank", rel: "noopener" }, T.privacy)),
       held ? h("button", { class: "row tap danger", onclick: async () => { if (await ask(T.deleteSamples, T.deleteSamplesConfirm, T.deleteSamples, true)) { try { await api("DELETE", "/v1/me/samples", null, key); alert(T.deleted()); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } } }, h("span", { class: "tile bad", html: ICON.out }), h("div", { class: "txt" }, h("div", { class: "t" }, T.deleteSamples))) : null));
@@ -651,12 +708,12 @@
         h("div", { class: "row" }, h("span", { class: "tile " + (sy.enabled ? "violet" : "grey"), html: ICON.devices }),
           h("div", { class: "txt" }, h("div", { class: "t" }, T.syncTitle), h("div", { class: "s" }, sy.enabled ? T.contributeOn : T.contributeOff, " · ", has ? T.syncCount(n.conversations || 0, n.messages || 0) : T.syncEmpty)),
           h("button", { class: "btn quiet sm", role: "switch", "aria-checked": sy.enabled ? "true" : "false", onclick: async () => {
-            if (sy.enabled && has && !(await ask(T.syncTitle, T.syncOffConfirm, zh ? "关闭" : "Turn off", true))) return;
-            try { await api("PUT", "/v1/sync/state", { enabled: !sy.enabled }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } }, sy.enabled ? (zh ? "关闭" : "Turn off") : (zh ? "开启" : "Turn on"))),
+            if (sy.enabled && has && !(await ask(T.syncTitle, T.syncOffConfirm, T.turnOff, true))) return;
+            try { await api("PUT", "/v1/sync/state", { enabled: !sy.enabled }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } }, sy.enabled ? T.turnOff : T.turnOn)),
         sy.enabled ? h("div", { class: "row" }, h("span", { class: "tile " + (mediaOn ? "violet" : "grey"), html: ICON.devices }),
           h("div", { class: "txt" }, h("div", { class: "t" }, T.syncMediaTitle), h("div", { class: "s" }, mediaOn ? T.contributeOn : T.contributeOff)),
           h("button", { class: "btn quiet sm", role: "switch", "aria-checked": mediaOn ? "true" : "false", onclick: async () => {
-            try { await api("PUT", "/v1/sync/state", { media_enabled: !mediaOn }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } }, mediaOn ? (zh ? "关闭" : "Turn off") : (zh ? "开启" : "Turn on"))) : null,
+            try { await api("PUT", "/v1/sync/state", { media_enabled: !mediaOn }, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } }, mediaOn ? T.turnOff : T.turnOn)) : null,
         sy.enabled ? h("p", { class: "fine", style: "padding:0 16px 12px" }, T.syncMediaWhy) : null,
         has ? h("button", { class: "row tap danger", onclick: async () => { if (await ask(T.deleteSync, T.deleteSyncConfirm, T.deleteSync, true)) { try { await api("DELETE", "/v1/sync/changes", null, key); alert(T.syncDeleted); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } } }, h("span", { class: "tile bad", html: ICON.out }), h("div", { class: "txt" }, h("div", { class: "t" }, T.deleteSync))) : null,
         h("p", { class: "fine", style: "padding:0 16px 12px" }, T.syncWhy)));
@@ -677,7 +734,7 @@
     const sessions = me.sessions || [];
     if (sessions.length) kids.push(h("div", { class: "label" }, T.signIns), h("div", { class: "card" }, ...sessions.map((s) => h("div", { class: "row" },
       h("span", { class: "tile" + (s.current ? "" : " grey"), html: /web|网页|browser/i.test(s.device || "") ? ICON.web : /phone|android|手机|iphone/i.test(s.device || "") ? ICON.phone : ICON.computer }),
-      h("div", { class: "txt" }, h("div", { class: "t" }, s.device || (zh ? "未命名" : "Unnamed"), s.current ? [" ", h("span", { class: "pill blue" }, T.thisOne)] : null),
+      h("div", { class: "txt" }, h("div", { class: "t" }, s.device || T.unnamed, s.current ? [" ", h("span", { class: "pill blue" }, T.thisOne)] : null),
         h("div", { class: "s" }, `${s.via === "password" ? T.viaPassword : s.via === "session" ? T.viaWeb : T.viaCode} · ${when(s.created_at)}${s.last_used_at ? ` · ${T.lastUsed} ${ago(s.last_used_at)}` : ""}`)),
       s.current ? null : h("button", { class: "btn quiet sm", onclick: async () => { try { await api("DELETE", `/v1/me/sessions/${encodeURIComponent(s.prefix)}`, null, key); } catch (e) { alert(errText(e)); } await loadMe(); drawAccount(body); } }, T.revoke)))));
     // activity

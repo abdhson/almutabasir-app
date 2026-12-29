@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { actor as actorStore, ApiError, get, post, setLockedHandler, token } from "./lib/api";
 import { AdminContext, ALL_PERMS, hasPageAccess } from "./lib/admin";
 import { clearCache, useData, useStored } from "./lib/hooks";
-import { LANG_KEY, LangContext, initialLang, tableOf } from "./lib/i18n";
+import { applyDocumentLanguage, LANG_KEY, LangContext, initialLang, tableOf } from "./lib/i18n";
 import type { Lang } from "./lib/locales";
 import { GROUPS, useRoute, type Page } from "./lib/router";
 import type { AdminMeResponse, AdminPerm, AdminPrincipalView, Health, Live } from "./lib/types";
@@ -36,6 +36,7 @@ import { StatsPage } from "./pages/Stats";
 import { Turns } from "./pages/Turns";
 import { Usage } from "./pages/Usage";
 import { AdminLock } from "./ui/AdminLock";
+import { ContactLinks } from "./ui/ContactLinks";
 import { resetBlobs } from "./ui/blob";
 import { Btn, DialogHost, Field, Modal, Pill, Seg, ToastHost, cx, useToast } from "./ui/primitives";
 
@@ -186,12 +187,15 @@ export default function App() {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     localStorage.setItem(LANG_KEY, l);
-    document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+    applyDocumentLanguage(l);
   }, []);
-  const [dark, setDark] = useStored("nm.admin.dark", window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const [dark, setDark] = useStored<boolean>("nm.admin.dark", true);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
+  useEffect(() => {
+    applyDocumentLanguage(lang);
+  }, [lang]);
   const [days, setDays] = useStored<number>("nm.admin.days", 30);
   const [unlocked, setUnlocked] = useState(() => !!token.get());
   const [expired, setExpired] = useState(false);
@@ -281,7 +285,7 @@ export default function App() {
   else if (live.data && live.data.gate.active > 0) badges.live = { n: live.data.gate.active, tone: "" };
 
   useEffect(() => {
-    document.title = unlocked ? `${T.nav[route.page]} · ALMUTABASIR admin` : "ALMUTABASIR · admin";
+    document.title = unlocked ? `${T.app} · ${T.nav[route.page]}` : T.app;
   }, [route.page, T, unlocked]);
 
   if (!unlocked) {
@@ -290,6 +294,7 @@ export default function App() {
         <AdminLock
           expired={expired}
           onEnter={(enteredAdmin) => {
+            setLang(initialLang());
             setExpired(false);
             if (enteredAdmin) setAdminMe(enteredAdmin);
             setUnlocked(true);
@@ -310,9 +315,9 @@ export default function App() {
         <ToastHost>
           <DialogHost>
             <div className="flex min-h-full">
-              <nav className="sticky top-0 hidden h-screen w-[196px] flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-panel px-2.5 py-3 md:flex">
+              <nav className="admin-sidebar sticky top-0 hidden h-screen w-[196px] flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-panel px-2.5 py-3 md:flex">
                 <a href={`#${firstAllowedPage}`} className="mb-3 flex items-center gap-2 px-2 py-1">
-                  <img src="/app/icon.svg" alt="" className="h-6 w-6 rounded-md" />
+                  <img src="/app/icon.svg?v=20261229.3" alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-accent" />
                   <span className="text-[14px] font-semibold tracking-tight">{T.app}</span>
                 </a>
                 {visibleGroups.map((g) => (
@@ -356,9 +361,11 @@ export default function App() {
                     ) : (
                       <input className="inp w-28" placeholder={T.top.actor} title={T.top.actorHint} value={actorName} onChange={(e) => setActorName(e.target.value)} onBlur={() => actorStore.set(actorName)} />
                     )}
-                    <button type="button" className="btn sm" onClick={() => setLang(lang === "zh" ? "en" : "zh")}>
-                      {T.top.lang}
-                    </button>
+                    <select aria-label={T.top.languageLabel} className="inp min-w-0 px-2 py-1 text-[12px]" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+                      <option value="ar">العربية</option>
+                      <option value="en">English</option>
+                      <option value="zh">中文</option>
+                    </select>
                     <button type="button" className="btn sm" title={T.top.theme} onClick={() => setDark(!dark)}>
                       {dark ? "☾" : "☀"}
                     </button>
@@ -372,6 +379,9 @@ export default function App() {
                     {mustChangePw ? null : allowedNow ? PAGE_VIEWS[route.page]({ days }) : <div className="panel p-6 text-ink-2">{T.top.noPermission}</div>}
                   </div>
                 </main>
+                <div className="mx-auto w-full max-w-[1560px] px-4 pb-4 md:px-6">
+                  <ContactLinks compact lang={lang} />
+                </div>
               </div>
             </div>
             {acct && can("users.read") && <AccountDrawer id={acct} days={days} onClose={() => route.set({ acct: null })} />}

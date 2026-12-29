@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLockedHandler, token } from "../lib/api";
+import { LANG_KEY } from "../lib/i18n";
 import { en } from "../lib/locales";
 import { AdminLock } from "./AdminLock";
 
@@ -40,7 +41,10 @@ const okLogin = () =>
 
 beforeEach(() => {
   vi.stubGlobal("sessionStorage", storage());
-  vi.stubGlobal("localStorage", storage());
+  const local = storage();
+  local.setItem(LANG_KEY, "en");
+  vi.stubGlobal("localStorage", local);
+  vi.stubGlobal("document", { documentElement: { lang: "en", dir: "ltr" } });
   vi.stubGlobal("navigator", { language: "en" });
   vi.stubGlobal("fetch", vi.fn());
   entered.mockReset();
@@ -130,5 +134,18 @@ describe("admin console entry", () => {
     expect(inputs()).toHaveLength(2);
     expect(text()).not.toContain("CLOUD_ADMIN_TOKEN");
     expect(text()).not.toContain("Master Token");
+  });
+
+  it("shows Arabic, English, and Chinese choices and updates direction immediately", () => {
+    const select = screen!.root.findByType("select");
+    expect(select.props.value).toBe("en");
+    act(() => select.props.onChange({ target: { value: "ar" } }));
+    expect(localStorage.getItem(LANG_KEY)).toBe("ar");
+    expect(document.documentElement.lang).toBe("ar");
+    expect(document.documentElement.dir).toBe("rtl");
+    act(() => screen!.root.findByType("select").props.onChange({ target: { value: "zh" } }));
+    expect(localStorage.getItem(LANG_KEY)).toBe("zh");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(document.documentElement.dir).toBe("ltr");
   });
 });

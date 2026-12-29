@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import type { PageProps } from "../App";
 import { compact, fmt, money, moneyN, ms, pct, siteDay, siteDayStamp, siteWeekday } from "../lib/format";
 import { useData, useNow } from "../lib/hooks";
-import { nameOf, useT, useZh } from "../lib/i18n";
+import { nameOf, useLang, useT } from "../lib/i18n";
 import { useRoute } from "../lib/router";
 import type { DayView, Overview, Usage as UsageT } from "../lib/types";
 import { Bars, Legend, Lines, Ranks, heatStyle, modelColor, platformColor, statusColor } from "../ui/charts";
@@ -23,7 +23,7 @@ const fmtOf = (m: Metric) => (m === "cost_cny" ? (v: number) => money(v) : m ===
 
 export function Usage({ days }: PageProps) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const route = useRoute();
   const metric = (METRICS.includes(route.params.get("m") as Metric) ? route.params.get("m") : "requests") as Metric;
   const day = Number(route.params.get("day") || 0);
@@ -77,7 +77,7 @@ export function Usage({ days }: PageProps) {
                     {[...d.rows].reverse().map((r) => (
                       <tr key={r.day} className="tap" onClick={() => route.set({ day: r.day })}>
                         <td>
-                          {siteDay(r.day, d.day_offset_h)} <span className="hint">{siteWeekday(r.day, d.day_offset_h, zh)}</span>
+                          {siteDay(r.day, d.day_offset_h)} <span className="hint">{siteWeekday(r.day, d.day_offset_h, lang)}</span>
                         </td>
                         <td className="num font-medium">{f(rowTotal(r))}</td>
                         {models.map((m) => {
@@ -212,7 +212,7 @@ function Prices({ s }: { s: Overview["settings"] }) {
 
 function DayPage({ day, onBack, onDay }: { day: number; onBack: () => void; onDay: (d: number) => void }) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const q = useData<DayView>(`/v1/admin/analytics/day?day=${day}`, { poll: 120_000 });
   const route = useRoute();
   const hourMetric = (route.params.get("hm") === "cost" ? "cost" : "requests") as "cost" | "requests";
@@ -255,7 +255,7 @@ function DayPage({ day, onBack, onDay }: { day: number; onBack: () => void; onDa
               </Btn>
               <input type="date" className="inp" value={siteDay(d.day, d.day_offset_h)} max={siteDay(today, d.day_offset_h)} onChange={(e) => e.target.value && onDay(siteDayStamp(e.target.value, d.day_offset_h))} title={T.us.pickDay} />
               <h2 className="m-0 text-[15px] font-semibold">
-                {T.us.dayTitle(siteDay(d.day, d.day_offset_h))} <span className="hint font-normal">{siteWeekday(d.day, d.day_offset_h, zh)}</span>
+                {T.us.dayTitle(siteDay(d.day, d.day_offset_h))} <span className="hint font-normal">{siteWeekday(d.day, d.day_offset_h, lang)}</span>
               </h2>
             </div>
             <Kpis>

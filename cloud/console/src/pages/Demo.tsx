@@ -6,9 +6,10 @@ import { browserOf, clientLine, platformOf } from "../lib/client";
 import { perDayVisits } from "../lib/demo";
 import { dur, fmt, matches, nowS, siteDay, terms, when } from "../lib/format";
 import { useData, useNow } from "../lib/hooks";
-import { nameOf, useT, useZh } from "../lib/i18n";
+import { nameOf, useLang, useT } from "../lib/i18n";
 import { useRoute } from "../lib/router";
 import type { Demo as DemoT, DemoVisit, Overview, Places } from "../lib/types";
+import type { Lang } from "../lib/locales";
 import { Bars, Ranks } from "../ui/charts";
 import { Chips, DataTable, Grid, Kpi, Kpis, Note, Panel, Pill, Search } from "../ui/primitives";
 import { Ago, IpChip, Who, identOf } from "../ui/who";
@@ -16,7 +17,7 @@ import { Loaded } from "./common";
 
 export function Demo({ days }: PageProps) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const route = useRoute();
   const q = useData<DemoT>(`/v1/admin/demo?days=${days}`, { poll: 60_000 });
   const pv = useData<Places>(`/v1/admin/places?days=${days}`, { maxAge: 300_000 });
@@ -79,7 +80,7 @@ export function Demo({ days }: PageProps) {
               <Panel title={T.de.visits} right={<Chips options={Object.entries(T.de.filters).map(([id, label]) => ({ id, label }))} value={pick} onChange={(v) => route.set({ s: v || null }, true)} />} pad={false}>
                 <div className="flex flex-col divide-y divide-line px-4" style={{ maxHeight: 600, overflowY: "auto" }}>
                   {sessions.map((v) => (
-                    <VisitRow key={v.id} v={v} zh={zh} />
+                    <VisitRow key={v.id} v={v} lang={lang} />
                   ))}
                   {!sessions.length && <div className="hint py-8 text-center">{T.g.none}</div>}
                 </div>
@@ -92,7 +93,7 @@ export function Demo({ days }: PageProps) {
   );
 }
 
-function VisitRow({ v, zh }: { v: DemoVisit; zh: boolean }) {
+function VisitRow({ v, lang }: { v: DemoVisit; lang: Lang }) {
   const T = useT();
   const running = !v.ended;
   const now = useNow(10_000);
@@ -108,7 +109,7 @@ function VisitRow({ v, zh }: { v: DemoVisit; zh: boolean }) {
           {v.byok && <Pill tone="violet">{T.de.byok}</Pill>}
         </div>
         <div className="sub flex flex-wrap gap-x-2">
-          <span>{T.de.length} {dur(length, zh)}</span>
+          <span>{T.de.length} {dur(length, lang)}</span>
           {(v.requests || v.tokens) && <span>· {T.de.used(v.requests || 0, v.tokens || 0)}</span>}
           {v.model && <span>· <code>{v.model}</code></span>}
           {v.reason && !running && <span>· {T.de.why} {nameOf(T.de.reason, v.reason)}</span>}

@@ -4,10 +4,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError, post, token } from "../lib/api";
-import { LANG_KEY, initialLang, tableOf } from "../lib/i18n";
+import { applyDocumentLanguage, LANG_KEY, initialLang, tableOf } from "../lib/i18n";
 import type { Lang } from "../lib/locales";
 import type { AdminAuthStatus, AdminPrincipalView } from "../lib/types";
 import { Btn } from "./primitives";
+import { ContactLinks } from "./ContactLinks";
 
 export type LockMode = "account" | "bootstrap";
 
@@ -39,6 +40,16 @@ export function AdminLock({
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    applyDocumentLanguage(lang);
+  }, [lang]);
+
+  const changeLanguage = (next: Lang) => {
+    setLang(next);
+    localStorage.setItem(LANG_KEY, next);
+    applyDocumentLanguage(next);
+  };
 
   useEffect(() => {
     if (initialMode) return;
@@ -131,17 +142,11 @@ export function AdminLock({
         <div className="mb-2 flex items-center gap-2">
           <img src="/app/icon.svg" alt="" className="h-7 w-7 rounded-lg" />
           <div className="text-[16px] font-semibold">{T.app}</div>
-          <button
-            type="button"
-            className="ml-auto text-[12px] text-ink-3 hover:text-ink"
-            onClick={() => {
-              const l = lang === "zh" ? "en" : "zh";
-              setLang(l);
-              localStorage.setItem(LANG_KEY, l);
-            }}
-          >
-            {T.top.lang}
-          </button>
+          <select aria-label={T.top.languageLabel} className="inp ml-auto min-w-0 px-2 py-1 text-[12px]" value={lang} onChange={(e) => changeLanguage(e.target.value as Lang)}>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+          </select>
         </div>
 
         <div className="text-[14px] font-medium">{T.lock.title}</div>
@@ -218,6 +223,7 @@ export function AdminLock({
         <Btn variant="primary" className="mt-4 w-full justify-center" onClick={submit} disabled={busy}>
           {mode === "bootstrap" ? T.lock.bootstrapAction : T.lock.signIn}
         </Btn>
+        <ContactLinks lang={lang} />
       </div>
     </div>
   );

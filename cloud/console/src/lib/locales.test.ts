@@ -1,61 +1,68 @@
-/** The two locales carry the same keys with the same shapes, and no string carries an
- *  em dash or an exclamation mark (the voice rule in AGENTS.md). */
+/** Every locale carries the same complete key tree and value kinds. */
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { en, zh } from "./locales";
+import { ar, en, zh } from "./locales";
 
 type Tree = Record<string, unknown>;
+type Locale = { id: string; values: Map<string, unknown> };
 
-const walk = (t: Tree, prefix = ""): Map<string, unknown> => {
+const walk = (tree: Tree, prefix = ""): Map<string, unknown> => {
   const out = new Map<string, unknown>();
-  for (const [k, v] of Object.entries(t)) {
-    const key = prefix ? `${prefix}.${k}` : k;
-    if (v && typeof v === "object") for (const [k2, v2] of walk(v as Tree, key)) out.set(k2, v2);
-    else out.set(key, v);
+  for (const [key, value] of Object.entries(tree)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === "object") {
+      for (const [nestedKey, nestedValue] of walk(value as Tree, fullKey)) out.set(nestedKey, nestedValue);
+    } else out.set(fullKey, value);
   }
   return out;
 };
 
-describe("locales", () => {
-  const z = walk(zh as unknown as Tree);
-  const e = walk(en as unknown as Tree);
+const locales: Locale[] = [
+  { id: "ar", values: walk(ar as unknown as Tree) },
+  { id: "en", values: walk(en as unknown as Tree) },
+  { id: "zh", values: walk(zh as unknown as Tree) },
+];
 
-  it("has the same keys in zh and en", () => {
-    const onlyZh = [...z.keys()].filter((k) => !e.has(k));
-    const onlyEn = [...e.keys()].filter((k) => !z.has(k));
-    expect(onlyZh, "keys only in zh").toEqual([]);
-    expect(onlyEn, "keys only in en").toEqual([]);
+describe("locales", () => {
+  const [base, ...others] = locales;
+
+  it("has the same recursive keys in ar, en, and zh", () => {
+    for (const locale of others) {
+      expect([...locale.values.keys()].filter((key) => !base.values.has(key)), `keys only in ${locale.id}`).toEqual([]);
+      expect([...base.values.keys()].filter((key) => !locale.values.has(key)), `keys missing in ${locale.id}`).toEqual([]);
+    }
   });
 
-  it("has the same kind of value for every key", () => {
+  it("has matching value types and function arities for every recursive key", () => {
     const wrong: string[] = [];
-    for (const [k, v] of z) {
-      const w = e.get(k);
-      if (typeof v !== typeof w) wrong.push(`${k}: zh ${typeof v}, en ${typeof w}`);
-      else if (typeof v === "function" && (v as (...a: unknown[]) => unknown).length !== (w as (...a: unknown[]) => unknown).length) wrong.push(`${k}: arity differs`);
+    for (const locale of others) {
+      for (const [key, value] of base.values) {
+        const other = locale.values.get(key);
+        if (typeof value !== typeof other) wrong.push(`${locale.id}.${key}: ${typeof other}, expected ${typeof value}`);
+        else if (typeof value === "function" && (value as (...args: unknown[]) => unknown).length !== (other as (...args: unknown[]) => unknown).length) wrong.push(`${locale.id}.${key}: function arity differs`);
+      }
     }
     expect(wrong).toEqual([]);
   });
 
   it("leaves no string empty", () => {
-    const empty = [...z.entries(), ...e.entries()].filter(([, v]) => typeof v === "string" && !v.trim()).map(([k]) => k);
+    const empty = locales.flatMap(({ id, values }) => [...values].filter(([, value]) => typeof value === "string" && !value.trim()).map(([key]) => `${id}.${key}`));
     expect(empty).toEqual([]);
   });
 
   it("keeps the retired brand out of visible translations", () => {
-    const visible = [...z.values(), ...e.values()].filter((v): v is string => typeof v === "string").join("\n");
+    const visible = locales.flatMap(({ values }) => [...values.values()]).filter((value): value is string => typeof value === "string").join("\n");
     expect(visible).not.toMatch(/nano ?muse/i);
-    expect(zh.app).toContain("ALMUTABASIR");
+    expect(ar.app).toContain("ALMUTABASIR");
     expect(en.app).toContain("ALMUTABASIR");
-    expect(zh.lock.hint).toContain("ALMUTABASIR");
-    expect(en.lock.hint).toContain("ALMUTABASIR");
+    expect(zh.app).toContain("ALMUTABASIR");
+    expect(ar.lock.hint).toContain("ALMUTABASIR");
   });
 
   it("carries no em dash and no exclamation mark", () => {
-    const src = readFileSync(new URL("./locales.ts", import.meta.url), "utf8");
-    const literals: string[] = src.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) ?? [];
-    const bad = literals.filter((s) => /[—!！]/.test(s));
-    expect(bad).toEqual([]);
+    const source = readFileSync(new URL("./locales.ts", import.meta.url), "utf8");
+    const literals: string[] = source.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) ?? [];
+    expect(literals.filter((literal) => /[—!！]/.test(literal))).toEqual([]);
   });
 });

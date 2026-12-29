@@ -9,7 +9,7 @@ import { LatestRequest } from "../lib/latest-request";
 import { clientLine } from "../lib/client";
 import { compact, dateOf, dur, fmt, money, ms, when } from "../lib/format";
 import { invalidate, useData, useNow } from "../lib/hooks";
-import { nameOf, useT, useZh } from "../lib/i18n";
+import { nameOf, useLang, useT } from "../lib/i18n";
 import { hashOf, useRoute } from "../lib/router";
 import type { AccountDetail, EventRow, LedgerRow, Sample } from "../lib/types";
 import { Bars, Legend, modelColor } from "../ui/charts";
@@ -86,7 +86,7 @@ export function AccountDrawer({ id, days, onClose }: { id: string; days: number;
 
 function OverviewTab({ d, reload, onClose }: { d: AccountDetail; reload: () => Promise<void>; onClose: () => void }) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const now = useNow(60_000);
   const dialog = useDialog();
   const toast = useToast();
@@ -160,7 +160,7 @@ function OverviewTab({ d, reload, onClose }: { d: AccountDetail; reload: () => P
             rows={[
               [T.ac.id, <code>{a.id}</code>],
               [T.ac.channel, `${nameOf(T.channels, a.channel)} · ${a.identifier || a.hint}`],
-              [T.ac.created, `${dateOf(a.created_at)} (${dur(now - a.created_at, zh)})`],
+              [T.ac.created, `${dateOf(a.created_at)} (${dur(now - a.created_at, lang)})`],
               [T.ac.lastSeen, <Ago ts={a.last_seen_at} />],
               [T.ac.client, <span>{clientLine(a.last_ua)} <PlatformPill platform={a.last_platform} version={a.last_version} /></span>],
               [T.ac.firstIp, <IpChip ip={a.first_ip} />],
@@ -588,7 +588,7 @@ function SamplesTab({ id, total }: { id: string; total: number }) {
 
 function DemoTab({ d }: { d: AccountDetail }) {
   const T = useT();
-  const zh = useZh();
+  const { lang } = useLang();
   const now = useNow(10_000);
   const demo = d.demo;
   if (!demo || !demo.visitor) return <Panel><div className="hint py-6 text-center">{T.ac.demoNone}</div></Panel>;
@@ -613,7 +613,7 @@ function DemoTab({ d }: { d: AccountDetail }) {
           defaultSort="started"
           columns={[
             { key: "started", label: T.g.time, render: (x) => when(x.started) },
-            { key: "length", label: T.de.length, num: true, value: (x) => (x.ended || now) - x.started, render: (x) => dur((x.ended || now) - x.started, zh) },
+            { key: "length", label: T.de.length, num: true, value: (x) => (x.ended || now) - x.started, render: (x) => dur((x.ended || now) - x.started, lang) },
             { key: "reason", label: T.de.why, render: (x) => (x.ended ? nameOf(T.de.reason, x.reason) : <Pill tone="ok">{T.de.running}</Pill>) },
             { key: "byok", label: T.de.byok, render: (x) => (x.byok ? <Pill tone="violet">{T.de.byok}</Pill> : "·") },
             { key: "used", label: T.g.requests, num: true, value: (x) => x.requests || 0, render: (x) => T.de.used(x.requests || 0, x.tokens || 0) },

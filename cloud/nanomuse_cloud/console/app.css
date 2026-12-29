@@ -296,3 +296,75 @@ html[dir="rtl"] .side { border-right: 0; border-left: 1px solid var(--hairline);
 html[dir="rtl"] .row .chev { transform: rotate(225deg); margin-left: 0; margin-right: 2px; }
 html[dir="rtl"] .msg.me .bubble { border-bottom-right-radius: 18px; border-bottom-left-radius: 6px; }
 html[dir="rtl"] code, html[dir="rtl"] pre { direction: ltr; unicode-bidi: plaintext; }
+
+/* Final Cloud identity, shared by sign-in, device views, sheets and support actions. */
+:root {
+  --action: #D4AF37;
+  --action-2: #D4AF37;
+  --action-soft: rgba(212, 175, 55, 0.15);
+  --button-ink: #0B1220;
+  --ink: #F8FAFC;
+  --ink-2: #94A3B8;
+  --ink-3: #94A3B8;
+  --hairline: rgba(212, 175, 55, 0.24);
+  --canvas: #0B1220;
+  --surface: #131E33;
+  --fill: #192945;
+  --bubble: #16233B;
+  --bubble-me: #D4AF37;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+}
+html[data-theme="dark"] {
+  --ink: #F8FAFC;
+  --ink-2: #94A3B8;
+  --ink-3: #94A3B8;
+  --hairline: rgba(212, 175, 55, 0.24);
+  --canvas: #0B1220;
+  --surface: #131E33;
+  --fill: #192945;
+  --bubble: #16233B;
+  --bubble-me: #D4AF37;
+}
+.card { border: 1px solid var(--hairline); }
+.signin .card { border-color: rgba(212, 175, 55, 0.48); }
+.disc { overflow: hidden; background: transparent; border: 1px solid var(--action); }
+.disc img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.signin .disc { width: 76px; height: 76px; }
+.signin .disc img { width: 100%; height: 100%; }
+.side .top img, .empty-chat img { border-radius: 50%; border: 1px solid var(--action); object-fit: cover; }
+.btn { background: var(--action); color: var(--button-ink); }
+.btn.quiet { border: 1px solid var(--hairline); background: var(--fill); color: var(--ink); }
+.btn.ghost { color: var(--action); }
+.btn:focus-visible, button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.field .in { border-color: rgba(148, 163, 184, 0.35); }
+.field .in:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14); }
+.seg button.on { background: var(--action); color: var(--button-ink); }
+html[data-theme="dark"] .seg button.on { background: var(--action); }
+.lang-select { min-width: 98px; padding: 6px 9px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--fill); color: var(--ink); }
+.signin-tools { display: flex; justify-content: flex-end; margin: -12px 0 12px; }
+.force-ltr { direction: ltr; unicode-bidi: isolate; }
+.msg .bubble a, .contact-sheet a[href], .force-ltr { unicode-bidi: isolate; }
+.msg .bubble a[href^="http"] { direction: ltr; display: inline-block; }
+.contact-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; width: min(400px, 100%); margin: 14px auto 0; }
+.contact-pill { min-height: 38px; padding: 8px 12px; border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 999px; background: rgba(19, 30, 51, 0.86); color: var(--ink); font-size: 12.5px; font-weight: 600; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.contact-pill:hover { border-color: var(--action); background: var(--action-soft); transform: translateY(-1px); }
+.contact-actions.compact { width: 100%; margin: 8px 0 10px; padding: 8px; border-top: 1px solid var(--hairline); }
+.contact-actions.compact .contact-pill { flex: 1 1 92px; min-width: 0; padding: 7px 5px; font-size: 11.5px; }
+.social-row { display: flex; justify-content: center; gap: 9px; width: 100%; margin-top: 3px; }
+.social-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 7px; border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 13px; background: rgba(19, 30, 51, 0.82); color: var(--action); transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.social-link:hover { border-color: var(--action); background: var(--action-soft); transform: translateY(-1px); }
+.social-icon, .social-icon svg { display: block; width: 19px; height: 19px; }
+.social-icon svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.social-link[aria-label*="TikTok"] { min-width: auto; }
+.social-handle { font-size: 11px; color: var(--ink-2); }
+.contact-sheet { border: 1px solid var(--hairline); }
+.contact-person { display: flex; align-items: center; gap: 7px; margin: 2px 6px 8px; font-size: 15px; }
+.verified-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #1D9BF0; color: #fff; font-size: 12px; font-weight: 800; }
+.contact-copy { margin: 0 6px 14px; color: var(--ink-2); line-height: 1.65; }
+.contact-issue { display: block; margin: 0 6px 12px; text-align: center; }
+html[dir="rtl"] .contact-actions { direction: rtl; }
+@media (max-width: 440px) {
+  .signin { padding: 16px; }
+  .signin .card { padding: 24px 18px 20px; }
+  .contact-pill { flex: 1 1 112px; }
+}

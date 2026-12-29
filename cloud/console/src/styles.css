@@ -43,9 +43,9 @@
   --fill: #16233B;
   --line: #46546C;
   --line-2: #46546C;
-  --ink: #F7F8FC;
-  --ink-2: #D5E0EA;
-  --ink-3: #8F9DB2;
+  --ink: #F8FAFC;
+  --ink-2: #94A3B8;
+  --ink-3: #94A3B8;
   --accent: #D4AF37;
   --accent-soft: #192945;
   --ok: #3ccb6a;
@@ -71,6 +71,9 @@
   color-scheme: dark;
 }
 
+[dir="ltr"], .force-ltr { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .admin-sidebar { border-right: 0; border-left: 1px solid var(--line); }
+
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
@@ -93,7 +96,7 @@
   --color-violet-soft: var(--violet-soft);
   --color-cyan: var(--cyan);
   --color-cyan-soft: var(--cyan-soft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Naskh Arabic", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
@@ -402,4 +405,37 @@ html[dir="rtl"] .text-right {
 html[dir="rtl"] .ml-auto {
   margin-right: auto;
   margin-left: 0;
+}
+html[dir="rtl"] .mr-auto {
+  margin-left: auto;
+  margin-right: 0;
+}
+html[dir="rtl"] .admin-sidebar {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+html[dir="rtl"] .tbl th {
+  text-align: right;
+}
+html[dir="rtl"] .tbl th.num,
+html[dir="rtl"] .tbl .num {
+  text-align: left;
+}
+html[dir="rtl"] .force-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+html[dir="rtl"] .drawer-in {
+  animation-name: slide-rtl;
+}
+@keyframes slide-rtl {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }

@@ -1,5 +1,9 @@
 /** Numbers, money, dates and durations as the console prints them. */
 
+import type { Lang } from "./locales";
+
+const languageOf = (language: Lang | boolean): Lang => (typeof language === "boolean" ? (language ? "zh" : "en") : language);
+
 export const nowS = () => Math.floor(Date.now() / 1000);
 
 export const fmt = (n: number | null | undefined): string => (n === null || n === undefined || Number.isNaN(Number(n)) ? "0" : Math.round(Number(n)).toLocaleString("en-US"));
@@ -40,20 +44,22 @@ export const bytes = (n: number | null | undefined): string => {
   return `${v} B`;
 };
 
-export const dur = (s: number, zh: boolean): string => {
-  if (s < 60) return zh ? `${Math.round(s)} 秒` : `${Math.round(s)} s`;
-  if (s < 3600) return zh ? `${Math.round(s / 60)} 分钟` : `${Math.round(s / 60)} min`;
-  if (s < 86400) return zh ? `${(s / 3600).toFixed(1)} 小时` : `${(s / 3600).toFixed(1)} h`;
-  return zh ? `${(s / 86400).toFixed(1)} 天` : `${(s / 86400).toFixed(1)} d`;
+export const dur = (s: number, language: Lang | boolean): string => {
+  const lang = languageOf(language);
+  if (s < 60) return lang === "zh" ? `${Math.round(s)} 秒` : lang === "ar" ? `${Math.round(s)} ثانية` : `${Math.round(s)} s`;
+  if (s < 3600) return lang === "zh" ? `${Math.round(s / 60)} 分钟` : lang === "ar" ? `${Math.round(s / 60)} دقيقة` : `${Math.round(s / 60)} min`;
+  if (s < 86400) return lang === "zh" ? `${(s / 3600).toFixed(1)} 小时` : lang === "ar" ? `${(s / 3600).toFixed(1)} ساعة` : `${(s / 3600).toFixed(1)} h`;
+  return lang === "zh" ? `${(s / 86400).toFixed(1)} 天` : lang === "ar" ? `${(s / 86400).toFixed(1)} يوم` : `${(s / 86400).toFixed(1)} d`;
 };
 
-export const ago = (ts: number | null | undefined, zh: boolean): string => {
-  if (!ts) return zh ? "从未" : "never";
+export const ago = (ts: number | null | undefined, language: Lang | boolean): string => {
+  const lang = languageOf(language);
+  if (!ts) return lang === "zh" ? "从未" : lang === "ar" ? "لم يحدث" : "never";
   const d = nowS() - Number(ts);
-  if (d < 60) return zh ? "刚刚" : "just now";
-  if (d < 3600) return zh ? `${Math.floor(d / 60)} 分钟前` : `${Math.floor(d / 60)} min ago`;
-  if (d < 86400) return zh ? `${Math.floor(d / 3600)} 小时前` : `${Math.floor(d / 3600)} h ago`;
-  if (d < 30 * 86400) return zh ? `${Math.floor(d / 86400)} 天前` : `${Math.floor(d / 86400)} d ago`;
+  if (d < 60) return lang === "zh" ? "刚刚" : lang === "ar" ? "الآن" : "just now";
+  if (d < 3600) return lang === "zh" ? `${Math.floor(d / 60)} 分钟前` : lang === "ar" ? `قبل ${Math.floor(d / 60)} دقيقة` : `${Math.floor(d / 60)} min ago`;
+  if (d < 86400) return lang === "zh" ? `${Math.floor(d / 3600)} 小时前` : lang === "ar" ? `قبل ${Math.floor(d / 3600)} ساعة` : `${Math.floor(d / 3600)} h ago`;
+  if (d < 30 * 86400) return lang === "zh" ? `${Math.floor(d / 86400)} 天前` : lang === "ar" ? `قبل ${Math.floor(d / 86400)} يوم` : `${Math.floor(d / 86400)} d ago`;
   return dateOf(ts);
 };
 
@@ -80,17 +86,19 @@ export const shortDay = (ts: number): string => {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 export const dayUtc = (ts: number): string => new Date(ts * 1000).toISOString().slice(0, 10);
-const weekdayName = (i: number, zh: boolean): string =>
-  (zh ? ["日", "一", "二", "三", "四", "五", "六"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])[i];
-export const weekday = (ts: number, zh: boolean): string => weekdayName(new Date(ts * 1000).getDay(), zh);
+const weekdayName = (i: number, language: Lang | boolean): string => {
+  const lang = languageOf(language);
+  return (lang === "zh" ? ["日", "一", "二", "三", "四", "五", "六"] : lang === "ar" ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])[i];
+};
+export const weekday = (ts: number, language: Lang | boolean): string => weekdayName(new Date(ts * 1000).getDay(), language);
 /** The relay's day stamp is the site-local day's start as a UNIX time: the date it names
  *  is the calendar date at the site's day offset, not whatever the operator's browser
  *  happens to run in. */
 export const siteDay = (day: number, offsetH: number): string => dayUtc(day + offsetH * 3600);
 /** The start of the site-local day `t` falls in, as a UNIX time. */
 export const siteDayStart = (t: number, offsetH: number): number => t - ((t + offsetH * 3600) % 86400);
-export const siteWeekday = (day: number, offsetH: number, zh: boolean): string =>
-  weekdayName(new Date((day + offsetH * 3600) * 1000).getUTCDay(), zh);
+export const siteWeekday = (day: number, offsetH: number, language: Lang | boolean): string =>
+  weekdayName(new Date((day + offsetH * 3600) * 1000).getUTCDay(), language);
 /** The day stamp a picked calendar date names at the site's offset. */
 export const siteDayStamp = (iso: string, offsetH: number): number => {
   const [y, m, d] = iso.split("-").map(Number);

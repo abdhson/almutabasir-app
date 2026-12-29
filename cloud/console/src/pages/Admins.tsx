@@ -14,7 +14,6 @@ const ROLE_ORDER = ["super_admin", "operator", "support", "analyst", "custom"] a
 export function AdminsPage() {
   const T = useT();
   const { lang } = useLang();
-  const zh = lang === "zh";
   const toast = useToast();
   const ask = useDialog();
   const { admin: currentAdmin } = useAdmin();
@@ -267,7 +266,7 @@ export function AdminsPage() {
                         {row.active_sessions > 0 && <div className="hint mt-0.5">{T.adm.sessionsCount(row.active_sessions)}</div>}
                       </td>
                       <td>
-                        <div>{row.last_login_at ? ago(row.last_login_at, zh) : T.g.never}</div>
+                        <div>{row.last_login_at ? ago(row.last_login_at, lang) : T.g.never}</div>
                         {row.last_login_ip && <div className="hint font-mono">{row.last_login_ip}</div>}
                       </td>
                       <td className="text-right">

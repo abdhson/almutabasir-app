@@ -1,19 +1,23 @@
-/** 简体中文 first, English second; both tables in locales.ts carry the same keys
- *  (locales.test.ts checks). The language follows the browser's, is kept once chosen,
- *  and `useT()` hands the page its table. */
+/** Arabic is the default; an explicit admin choice is persisted for the console. */
 
 import { createContext, useContext } from "react";
-import { en, zh, type Lang, type Strings } from "./locales";
+import { ar, en, zh, type Lang, type Strings } from "./locales";
 
 export const LANG_KEY = "nm.admin.lang";
 
 export const initialLang = (): Lang => {
   const stored = localStorage.getItem(LANG_KEY);
-  if (stored === "zh" || stored === "en") return stored;
-  return (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  if (stored === "ar" || stored === "zh" || stored === "en") return stored;
+  return "ar";
 };
 
-export const tableOf = (lang: Lang): Strings => (lang === "zh" ? zh : en);
+export const applyDocumentLanguage = (lang: Lang): void => {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+};
+
+export const tableOf = (lang: Lang): Strings => (lang === "zh" ? zh : lang === "ar" ? ar : en);
 
 export const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "zh", setLang: () => undefined });
 

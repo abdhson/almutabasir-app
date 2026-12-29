@@ -4,7 +4,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { clientLine } from "../lib/client";
 import { ago } from "../lib/format";
-import { nameOf, useT, useZh } from "../lib/i18n";
+import { nameOf, useLang, useT } from "../lib/i18n";
 import { onPlaces, placeOf, placesVersion } from "../lib/places";
 import { openAccountHash, openAddressHash } from "../lib/router";
 import { platformColor, statusColor } from "./charts";
@@ -116,8 +116,8 @@ export function TierPill({ tier }: { tier: string }) {
 export const Client = ({ ua }: { ua: string | null | undefined }) => <span title={ua || ""}>{clientLine(ua)}</span>;
 
 export const Ago = ({ ts }: { ts: number | null | undefined }) => {
-  const zh = useZh();
-  return <span title={ts ? new Date(ts * 1000).toLocaleString() : ""}>{ago(ts, zh)}</span>;
+  const { lang } = useLang();
+  return <span title={ts ? new Date(ts * 1000).toLocaleString(lang === "zh" ? "zh-CN" : lang) : ""}>{ago(ts, lang)}</span>;
 };
 
 export const Flags = ({ hands, images, tools, stream, retries }: { hands?: boolean | number; images?: number; tools?: number; stream?: boolean; retries?: number }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabels, dayTitles, siteDay, siteDayStamp, siteDayStart, siteWeekday } from "./format";
+import { ago, dayLabels, dayTitles, dur, nowS, siteDay, siteDayStamp, siteDayStart, siteWeekday } from "./format";
 
 // the relay's grid: a day stamp is the site-local day's start as a UNIX time, so
 // 2026-10-31T16:00Z is the start of Nov 1 at the default offset of +8h
@@ -18,6 +18,7 @@ describe("siteDay", () => {
     expect(siteWeekday(NOV_1_AT_8, 8, false)).toBe("Sun"); // 2026-11-01, a Sunday at +8
     expect(siteWeekday(NOV_1_AT_8, 0, false)).toBe("Sat"); // still Oct 31 at +0
     expect(siteWeekday(NOV_1_AT_8, 8, true)).toBe("日");
+    expect(siteWeekday(NOV_1_AT_8, 8, "ar")).toBe("ح");
   });
 });
 
@@ -36,6 +37,13 @@ describe("siteDayStart", () => {
   });
 });
 
+describe("Arabic relative time", () => {
+  it("formats elapsed time in Arabic", () => {
+    expect(dur(90, "ar")).toBe("2 دقيقة");
+    expect(ago(undefined, "ar")).toBe("لم يحدث");
+    expect(ago(nowS(), "ar")).toBe("الآن");
+  });
+});
 
 describe("analytics day labels", () => {
   it("uses UTC for offset zero instead of the browser timezone", () => {

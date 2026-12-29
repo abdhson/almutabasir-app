@@ -152,10 +152,10 @@ def test_admin_console_build_is_the_committed_one():
     out = CONSOLE / "admin"
     assert sorted(p.name for p in out.iterdir()) == ["admin.css", "admin.js", "index.html"]
     html = (out / "index.html").read_text(encoding="utf-8")
-    assert 'src="/app/admin/admin.js?v=20261229.1"' in html and 'href="/app/admin/admin.css?v=20261229.1"' in html
+    assert 'src="/app/admin/admin.js?v=20261229.3"' in html and 'href="/app/admin/admin.css?v=20261229.3"' in html
     assert '<div id="app"></div>' in html and 'content="noindex' in html
     assert "ALMUTABASIR | المتبصر" in html and 'name="theme-color" content="#0B1220"' in html
-    assert 'document.documentElement.dir = isArabic ? "rtl" : "ltr"' in html
+    assert 'document.documentElement.dir = language === "ar" ? "rtl" : "ltr"' in html
     js = (out / "admin.js").read_text(encoding="utf-8")
     # the build is the console in this tree: a string only the new locales carry
     assert "模型接口此刻" in js and "The model endpoint now" in js
@@ -288,3 +288,70 @@ def test_admin_console_live_page_judges_the_endpoint_on_the_last_ten_minutes():
     zh, en = _locale_tables()
     assert "25%" in zh and "2 秒" in zh and "5%" in zh and "500 毫秒" in zh
     assert "25%" in en and "2 s" in en and "5%" in en and "500 ms" in en
+
+
+def test_public_console_defaults_to_arabic_and_locale_tables_match():
+    """The shipped vanilla console uses the same effective key tree for all supported
+    languages, defaults independently of browser language, and keeps retired branding out
+    of the visible locale strings."""
+    import subprocess
+
+    script = r'''const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const root = process.argv[1];
+const app = fs.readFileSync(`${root}/app.js`, "utf8");
+const i18n = fs.readFileSync(`${root}/i18n.js`, "utf8");
+const localeContext = vm.createContext({ window: {} });
+vm.runInContext(i18n, localeContext);
+const catalogs = localeContext.window.APP_LOCALE_TABLES;
+const start = app.indexOf("  const T = zh ? ");
+const end = app.indexOf("  function selectLanguage", start);
+assert(start >= 0 && end > start, "web locale table not found");
+const tableSource = app.slice(start, end);
+const tables = {};
+for (const lang of ["ar", "en", "zh"]) {
+  const context = vm.createContext({ lang, zh: lang === "zh", ar: lang === "ar", cfg: { password_min_len: 8 }, window: { APP_LOCALE_TABLES: catalogs } });
+  vm.runInContext(`${tableSource}\nglobalThis.__table = T;`, context);
+  tables[lang] = context.__table;
+}
+function flatten(value, prefix = "", out = new Set()) {
+  for (const [key, item] of Object.entries(value)) {
+    const full = prefix ? `${prefix}.${key}` : key;
+    out.add(full);
+    if (item && typeof item === "object") flatten(item, full, out);
+  }
+  return out;
+}
+const baseline = [...flatten(tables.ar)].sort();
+for (const lang of ["en", "zh"]) assert.deepEqual([...flatten(tables[lang])].sort(), baseline, `locale keys differ for ${lang}`);
+const strings = Object.values(tables).flatMap((table) => {
+  const out = [];
+  const visit = (value) => { for (const item of Object.values(value)) { if (typeof item === "string") out.push(item); else if (item && typeof item === "object") visit(item); } };
+  visit(table);
+  return out;
+});
+assert(!strings.some((value) => /\bmuses?\b|nano[\s_-]*musa|nano[\s_-]*muse|نانو\s*موس/iu.test(value)), "retired branding remains in visible locale strings");
+assert.equal(tables.ar.byPassword, "بكلمة المرور");
+assert.equal(tables.ar.byCode, "برمز التحقق");
+const helperStart = app.indexOf("  const displayDeviceName = (name) => {");
+const helperEnd = app.indexOf("\n  };", helperStart);
+assert(helperStart >= 0 && helperEnd > helperStart, "device-name sanitizer not found");
+const deviceContext = vm.createContext({ brand: "ALMUTABASIR" });
+vm.runInContext(`${app.slice(helperStart, helperEnd + 5)}\nglobalThis.__display = displayDeviceName;`, deviceContext);
+for (const [name, expected] of [["Muse", "ALMUTABASIR"], ["NanoMuse Desktop", "ALMUTABASIR Desktop"], ["Nano Musa Web", "ALMUTABASIR Web"], ["Old nAnO_MuSe phone", "Old ALMUTABASIR phone"], ["نانو موسى", "ALMUTABASIR"]]) {
+  assert.equal(deviceContext.__display(name), expected, `device name was not sanitized: ${name}`);
+}
+deviceContext.brand = "المتبصر";
+assert.equal(deviceContext.__display("Muse phone"), "المتبصر phone");
+'''
+    subprocess.run(["node", "-e", script, str(CONSOLE)], check=True, capture_output=True, text=True)
+
+    html = (CONSOLE / "index.html").read_text(encoding="utf-8")
+    source = (CONSOLE / "app.js").read_text(encoding="utf-8")
+    css = (CONSOLE / "app.css").read_text(encoding="utf-8")
+    assert '<html lang="ar" dir="rtl">' in html
+    assert 'LANGUAGE_KEY = "almutabasir.language"' in source and 'return "ar"' in source
+    assert "#0B1220" in css and "#131E33" in css and "#D4AF37" in css
+    assert "object-fit: cover" in css and "unicode-bidi: isolate" in css
+    assert 'app.css?v=20261229.3' in html and 'app.js?v=20261229.3' in html

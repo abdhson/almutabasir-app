@@ -1,31 +1,33 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0B1220" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="ALMUTABASIR Cloud administration." />
+    <meta name="description" content="لوحة إدارة ALMUTABASIR Cloud." />
     <meta property="og:site_name" content="ALMUTABASIR | المتبصر" />
-    <meta property="og:title" content="ALMUTABASIR | المتبصر — Admin" />
-    <meta property="og:description" content="ALMUTABASIR Cloud administration." />
-    <meta property="og:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.1" />
+    <meta property="og:title" content="ALMUTABASIR | المتبصر — الإدارة السحابية" />
+    <meta property="og:description" content="لوحة إدارة ALMUTABASIR Cloud." />
+    <meta property="og:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.3" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="ALMUTABASIR | المتبصر — Admin" />
-    <meta name="twitter:description" content="ALMUTABASIR Cloud administration." />
-    <meta name="twitter:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.1" />
-    <title>ALMUTABASIR | المتبصر — Admin</title>
-    <link rel="shortcut icon" href="/app/favicon.ico?v=20261229.1" sizes="any" />
-    <link rel="icon" href="/app/icon.svg?v=20261229.1" type="image/svg+xml" />
-    <link rel="icon" href="/app/favicon-32x32.png?v=20261229.1" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/app/apple-touch-icon.png?v=20261229.1" />
-    <link rel="manifest" href="/app/manifest.webmanifest?v=20261229.1" />
+    <meta name="twitter:title" content="ALMUTABASIR | المتبصر — الإدارة السحابية" />
+    <meta name="twitter:description" content="لوحة إدارة ALMUTABASIR Cloud." />
+    <meta name="twitter:image" content="https://almutabasir.duckdns.org/app/almutabasir-logo-512.png?v=20261229.3" />
+    <title>ALMUTABASIR | المتبصر — الإدارة السحابية</title>
+    <link rel="shortcut icon" href="/app/favicon.ico?v=20261229.3" sizes="any" />
+    <link rel="icon" href="/app/icon.svg?v=20261229.3" type="image/svg+xml" />
+    <link rel="icon" href="/app/favicon-32x32.png?v=20261229.3" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/app/apple-touch-icon.png?v=20261229.3" />
+    <link rel="manifest" href="/app/manifest.webmanifest?v=20261229.3" />
     <script>
-      const initialLanguage = (navigator.language || "en").toLowerCase();
-      const isArabic = initialLanguage.startsWith("ar");
-      document.documentElement.lang = isArabic ? "ar" : initialLanguage.startsWith("zh") ? "zh-CN" : "en";
-      document.documentElement.dir = isArabic ? "rtl" : "ltr";
+      const savedLanguage = localStorage.getItem("nm.admin.lang");
+      const language = savedLanguage === "en" || savedLanguage === "zh" || savedLanguage === "ar" ? savedLanguage : "ar";
+      document.documentElement.lang = language === "zh" ? "zh-CN" : language;
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+      const savedTheme = localStorage.getItem("nm.admin.dark");
+      if (savedTheme === null || savedTheme === "1") document.documentElement.classList.add("dark");
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </head>
