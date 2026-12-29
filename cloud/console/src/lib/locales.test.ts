@@ -43,6 +43,15 @@ describe("locales", () => {
     expect(empty).toEqual([]);
   });
 
+  it("keeps the retired brand out of visible translations", () => {
+    const visible = [...z.values(), ...e.values()].filter((v): v is string => typeof v === "string").join("\n");
+    expect(visible).not.toMatch(/nano ?muse/i);
+    expect(zh.app).toContain("ALMUTABASIR");
+    expect(en.app).toContain("ALMUTABASIR");
+    expect(zh.lock.hint).toContain("ALMUTABASIR");
+    expect(en.lock.hint).toContain("ALMUTABASIR");
+  });
+
   it("carries no em dash and no exclamation mark", () => {
     const src = readFileSync(new URL("./locales.ts", import.meta.url), "utf8");
     const literals: string[] = src.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) ?? [];

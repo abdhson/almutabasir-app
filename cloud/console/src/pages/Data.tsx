@@ -213,7 +213,7 @@ export function Data({ days }: PageProps) {
             title={T.da.deTitle}
             sub={T.da.deNote}
             right={
-              <Btn size="sm" onClick={() => download("/v1/admin/deletions", "nanomuse-deletions.json").catch((e) => toast(String(e.message || e), "bad"))}>
+              <Btn size="sm" onClick={() => download("/v1/admin/deletions", "almutabasir-deletions.json").catch((e) => toast(String(e.message || e), "bad"))}>
                 {T.da.deExport}
               </Btn>
             }
