@@ -9,7 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 // The dev server proxies the API to a running relay (NANOMUSE_RELAY, default 127.0.0.1:8787,
 // the relay's own default port).
 const relay = (process.env.NANOMUSE_RELAY ?? "127.0.0.1:8787").replace(/^https?:\/\//, "");
-const assetVersion = "20261229.1";
+const assetVersion = "20261229.2";
 
 export default defineConfig({
   base: "/app/admin/",
