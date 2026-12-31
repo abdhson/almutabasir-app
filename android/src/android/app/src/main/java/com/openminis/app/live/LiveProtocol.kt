@@ -2,6 +2,8 @@ package com.openminis.app.live
 
 import org.json.JSONObject
 
+import java.util.Base64
+
 /** Pure protocol helpers kept independent from Android so they can be unit-tested. */
 object LiveProtocol {
     const val MODEL = "gemini-live-1"
@@ -59,12 +61,12 @@ object LiveProtocol {
 
     fun pcm16k(bytes: ByteArray): JSONObject = JSONObject().put("realtimeInput", JSONObject().put("audio", JSONObject().apply {
         put("mimeType", "audio/pcm;rate=16000")
-        put("data", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+        put("data", Base64.getEncoder().encodeToString(bytes))
     }))
 
     fun jpeg(bytes: ByteArray): JSONObject = JSONObject().put("realtimeInput", JSONObject().put("video", JSONObject().apply {
         put("mimeType", "image/jpeg")
-        put("data", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+        put("data", Base64.getEncoder().encodeToString(bytes))
     }))
 
     fun toolResponse(id: String, name: String, response: JSONObject): JSONObject = JSONObject().put("toolResponse", JSONObject().put(
