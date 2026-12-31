@@ -177,7 +177,7 @@ jobs:
           force-avd-creation: true
           emulator-boot-timeout: 1200
           script: |
-            bash -c 'set +e; cd "$GITHUB_WORKSPACE/android/src/android"; export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"; ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.openminis.app.live.LiveVisualArtifactsTest --console=plain --no-daemon; test_status=$?; mkdir -p "$GITHUB_WORKSPACE/live-visual-artifacts"; adb pull /sdcard/Android/data/io.github.almutabasir.app/files/live-visual-artifacts/. "$GITHUB_WORKSPACE/live-visual-artifacts/" || true; exit "$test_status"'
+            bash -c 'set +e; cd "$GITHUB_WORKSPACE/android/src/android" || exit 1; export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"; mkdir -p "$GITHUB_WORKSPACE/live-visual-artifacts"; remote=/sdcard/Android/data/io.github.almutabasir.app/files/live-visual-artifacts; ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.openminis.app.live.LiveVisualArtifactsTest --console=plain --no-daemon & gradle_pid=$!; while kill -0 "$gradle_pid" 2>/dev/null; do if adb shell test -f "$remote/04-live-active-controls.png" >/dev/null 2>&1; then adb pull "$remote/." "$GITHUB_WORKSPACE/live-visual-artifacts/" || true; break; fi; sleep 1; done; wait "$gradle_pid"; test_status=$?; if ! compgen -G "$GITHUB_WORKSPACE/live-visual-artifacts/*.png" > /dev/null; then adb pull "$remote/." "$GITHUB_WORKSPACE/live-visual-artifacts/" || true; fi; exit "$test_status"'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
