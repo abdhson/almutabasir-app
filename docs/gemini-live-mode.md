@@ -1,45 +1,83 @@
-# Gemini Live mode — implementation report
+# تقرير تنفيذ «جيمني لايف» والتحقق منه
 
-## Scope and safety
+**تاريخ التحقق:** 31 ديسمبر 2026<br>
+**الفرع:** `feat/gemini-live-mode`<br>
+**آخر commit للشفرة التي اجتازت Android:** `c9590f46`
+**الحالة:** فحوص Android وTest Suite نجحت. PR #21 مفتوح ولم يُدمج.
 
-Work was performed on `feat/gemini-live-mode` only. No VPS, Relay, Caddy, SQLite backup timer, Google Drive OAuth configuration, or API secret was accessed or modified. The Live transport receives the existing encrypted Gemini API-key value at runtime, never writes it to logs or source, and does not persist captured JPEG frames.
+## نطاق العمل
 
-## Repository audit
+نُفّذ العمل على `feat/gemini-live-mode` فقط. لم يتغير `main`، ولم يُدمج PR #21. لم يتم الاتصال بـVPS، ولم تُعدّل إعدادات Relay أو Caddy أو النسخ الاحتياطي أو Google Cloud أو OAuth في Drive أو مسارات REST/Relay.
 
-The Android module is under `android/src/android`, uses namespace `com.openminis.app` with downstream application id `io.github.almutabasir.app`, compile SDK 36, target SDK 35, Kotlin/JVM 17, Compose, OkHttp 4.12, and existing encrypted provider storage. The current `MinisAccessibilityService` is retained and is checked before Live mode starts. Existing REST/Relay provider and foreground-agent paths were not changed.
+لا توجد مفاتيح API أو أسرار في المصدر أو السجلات أو هذا التقرير. يُستخدم مفتاح Gemini Live منفصل ويُخزّن محلياً مشفراً. لا تُحفظ إطارات الشاشة الملتقطة بعد الجلسة.
 
-The implementation follows the official Gemini Live WebSocket contract: the first message is `setup`, the model is `models/gemini-live-1`, the client waits for `setupComplete`, and tool results are returned through `toolResponse`. The setup uses the documented `generationConfig.responseModalities` and `thinkingConfig.thinkingLevel = "MINIMAL"` fields.
+## البروتوكول ودورة الجلسة
 
-## Files added or modified
+يتصل التطبيق مباشرةً عبر WebSocket بنقطة `BidiGenerateContent`. يرسل رسالة `setup` للنموذج `models/gemini-live-1`، وينتظر `setupComplete` قبل تفعيل الجلسة. تُعاد نتائج استدعاءات الأدوات بصيغة `toolResponse` مع معرّف الاستدعاء واسمه.
 
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveProtocol.kt`: pure JSON protocol helpers, tool-call parsing, confirmation gate, inactivity guard.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveSession.kt`: direct OkHttp WebSocket session, optional PCM 16 kHz microphone capture, AudioTrack 24 kHz output, changed-screen JPEG sender capped at 1 FPS, screen-off/inactivity shutdown, clean resource shutdown, and GoAway handling.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveAccessibilityAdapter.kt`: tool-call adapter for tap/click, swipe/drag, write/type, back, home, open-app, read, and capture-screen actions; sensitive actions require confirmation before `toolResponse`.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveScreenCapture.kt`: permission-gated MediaProjection/ImageReader capture with in-memory JPEG encoding, duplicate-frame suppression, and a maximum of one frame per second.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveController.kt`: preflight checks, encrypted Gemini provider-key lookup, Accessibility/overlay/audio gates, and conservative tool-call response behavior.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveForegroundService.kt`: ongoing notification, right-side floating stop control, and Android 14+ `microphone|mediaProjection` foreground-service types when applicable.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveToggle.kt`: Arabic Compose toggle, MediaProjection consent flow, optional audio mode, and sensitive-action confirmation UI.
-- `android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt`: root overlay at `Alignment.TopStart`, which is the physical right edge in RTL.
-- `android/src/android/app/src/main/AndroidManifest.xml`: MediaProjection and microphone permissions plus the Live foreground-service declaration.
-- `android/src/android/app/src/test/java/com/openminis/app/live/LiveProtocolTest.kt`: JVM tests for setup, tool calls/responses, sensitive-action gate, GoAway, and inactivity.
-- `android/src/android/app/src/androidTest/java/com/openminis/app/live/LiveRtlAlignmentTest.kt`: Compose UI test proving the Live control is at the physical right edge in an RTL root.
+تُرسل صور الشاشة بصيغة JPEG وBase64 inline، بحد أقصى إطار واحد في الثانية، عند تغير الشاشة أو بعد إجراء. يُرسل إدخال الميكروفون PCM أحادي القناة، 16 kHz و16-bit، بصيغة Base64 inline فقط. يخرج الصوت عبر `AudioTrack` بمعدل 24 kHz.
 
-## Validation
+تُعرّف الأدوات بسلوك `BLOCKING` على مستوى `MINIMAL` و`NON_BLOCKING` للمستويات الأخرى. يقتصر إعداد التفكير على `thinkingLevel` ولا يرسل `thinking_budget`. يظهر تأكيد قبل الإجراءات الحساسة، ويعالج التطبيق إلغاء استدعاءات الأدوات.
 
-`compileDebugKotlin` and `assembleDebug` passed in GitHub Actions for commit `89a0c6b7`. The first Android run then exposed one manifest-count assertion: the existing test expected two `android:stopWithTask="false"` declarations, while the new Live foreground service correctly adds a third. That expectation is updated to three; the revised commit must be rechecked by Actions. Local Gradle validation remains unavailable because this sandbox has no Android SDK.
+يوقف التطبيق الجلسة عند `GoAway` أو خمول 120 ثانية أو `ACTION_SCREEN_OFF` أو أمر الإيقاف. ويحرر عند الإيقاف موارد `AudioRecord` و`AudioTrack` و`MediaProjection` وWebSocket.
 
-## Remaining phone validation
+## الواجهة
 
-MediaProjection remains permission-gated and is never requested silently. A real phone is still required to validate OEM-specific MediaProjection row padding, Accessibility gesture coordinates, overlay permission behavior, AudioTrack routing, screen-off/inactivity behavior, and the exact Gemini account/API configuration. The Android instrumented RTL test is source-checked in CI; no emulator execution is claimed here.
+يظهر زر «جيمني لايف» في شاشة المحادثة الرئيسية بعد الدخول فقط. لا يظهر في الترحيب أو الدخول. تحقّق اختبار Compose من موضعه على الطرف الأيمن الفعلي في RTL، ومن احترامه لحافة شريط الحالة.
 
-## Phone smoke test
+تضم اللوحة مفتاح Gemini Live مستقلاً مع الحفظ والمسح والإظهار والإخفاء وحالة التخزين. تعرض أذونات إمكانية الوصول والتراكب والميكروفون والتقاط الشاشة. يتيح الوضع «صوت + شاشة» أو «نص + شاشة فقط»، ويبدأ الإعداد على «اسألني أولاً» للإجراءات الحساسة. تشمل اللوحة النموذج ومستوى التفكير ومهلة الخمول.
 
-1. Configure a Gemini API key through the existing Providers screen; no key is included in source or logs.
-2. Enable `MinisAccessibilityService` in Android Accessibility settings and grant microphone and “display over other apps” only if those modes are selected.
-3. Tap **جيمني لايف** on the physical right edge. Verify the Live state, the persistent notification, and the small right-side floating stop control.
-4. Test text + screen mode, then optional audio mode. Confirm AudioTrack playback and that JPEG frames are sent only after screen changes or actions, at no more than 1 FPS.
-5. Trigger a normal tool call and a sensitive tool call; confirm the latter waits for the confirmation dialog and returns its result through `toolResponse`.
-6. Lock the screen and leave the session idle; verify automatic shutdown. Stop again from the in-app control, floating control, and notification action.
+يوضح الزر الرئيسي «بدء جيمني لايف» ما يلزم قبل البدء، ويبقى معطلاً عند نقص المتطلبات. يتحول إلى «إيقاف» أثناء الجلسة. تحتوي واجهة النشاط على كتم الميكروفون وإيقاف فوري. وتعرض اللوحة حدود الاستخدام المجاني: 5 جلسات متزامنة، 5 RPM، 65,000 TPM، و20 RPD، مع تنبيه احتمال استخدام Google بيانات الخطة المجانية لتحسين الخدمة.
 
-Branch: `https://github.com/abdhson/almutabasir-app/tree/feat/gemini-live-mode`
-PR: `https://github.com/abdhson/almutabasir-app/pull/21`
+## الملفات الرئيسية
+
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveProtocol.kt`: إنشاء رسائل البروتوكول، تعريف الأدوات، استجابات الأدوات، وإشارات الإلغاء و`GoAway`.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveSession.kt`: WebSocket، الصوت، معالجة رسائل الخادم، مهلة الخمول وتنظيف الموارد.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveScreenCapture.kt`: إذن MediaProjection والتقاط الشاشة وإرسال JPEG مع منع التكرار وحد الإطارات.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveAccessibilityAdapter.kt`: ربط الأدوات بخدمة إمكانية الوصول وتأكيد الإجراءات الحساسة.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveController.kt`: شروط البدء، التخزين المشفر، الأذونات وتنفيذ الأدوات.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveForegroundService.kt`: الخدمة الأمامية وإشعار الجلسة والتحكم العائم.
+- `android/src/android/app/src/main/java/com/openminis/app/live/LiveToggle.kt`: لوحة الإعدادات والتأكيدات العربية.
+- `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt` و`android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt`: زر المحادثة الرئيسية وتموضع عناصر التحكم في RTL.
+- `android/src/android/app/src/androidTest/java/com/openminis/app/live/LiveVisualArtifactsTest.kt`: لقطات Compose في RTL والوضع الداكن والتحقق من موضع زر Live.
+- `android/src/android/app/src/test/java/com/openminis/app/live/LiveProtocolTest.kt`: اختبارات JVM للبروتوكول والأدوات والتأكيد والإلغاء والخمول.
+
+## نتائج GitHub Actions
+
+| الفحص | النتيجة | التفاصيل |
+|---|---|---|
+| Android — [التشغيل 52957555547](https://github.com/abdhson/almutabasir-app/actions/runs/52957555547) | **نجح** | نجح `compileDebugKotlin` وتجميع AndroidTest واختبار لقطات Live على محاكي x86_64 و`assembleDebug` لـarm64-v8a. |
+| Test Suite — [التشغيل 52957555456](https://github.com/abdhson/almutabasir-app/actions/runs/52957555456) | **نجح** | نجحت وظائف الاختبارات متعددة المنصات وRelay. |
+| Commits / DCO — [التشغيل 52957555460](https://github.com/abdhson/almutabasir-app/actions/runs/52957555460) | **فشل** | فشل فحص `Signed-off-by on every commit` بسبب ترويسات DCO المفقودة في تاريخ الفرع. لم أوقّع نيابةً عن المستخدم ولم أعد كتابة التاريخ. |
+| Labels — [التشغيل 52957552456](https://github.com/abdhson/almutabasir-app/actions/runs/52957552456) | `startup_failure` | فشل بدء Action الخاص بالوسوم، وليس اختبار Android. |
+
+اجتاز Android وTest Suite على `c9590f46`. فشل اختبار اللقطات في محاولتين وسيطتين أثناء ضبط لغة الاختبار وسياق مالك نتائج Activity؛ عولجتا قبل التشغيل الناجح. لا يدّعي هذا التقرير نجاح DCO.
+
+## Artifacts واللقطات
+
+رفع تشغيل Android الناجح Artifactين غير منتهيي الصلاحية:
+
+- APK: `ALMUTABASIR-v2.11-73-91b6ee0-debug-apk`، حجمه 70,523,696 بايت.
+- صور الواجهة: `gemini-live-visual-artifacts-91b6ee0bc1c038db368dbd54ef5cf058d202a809`، ويحتوي خمس لقطات PNG.
+
+توجد الـArtifacts في [صفحة تشغيل Android الناجح](https://github.com/abdhson/almutabasir-app/actions/runs/52957555547). اكتمل تنزيل اللقطات محلياً ومراجعتها. أما تنزيل APK محلياً فانقطع قبل اكتماله؛ لذلك لا أرفق نسخة محلية غير صالحة، ويُستخدم Artifact المرفوع من صفحة التشغيل.
+
+| اللقطة | المراجعة |
+|---|---|
+| `01-onboarding-login.png` | عربية وداكنة، ولا يظهر فيها زر Live. البطاقة الثالثة محجوبة جزئياً بأزرار الدخول الثابتة. لم تتغير ملفات onboarding أو Insets في هذا الفرع، لذلك تُرك هذا القص القائم دون تعديل. |
+| `02-main-chat-rtl.png` | شاشة `ChatScreen` الرئيسية الفعلية؛ زر Live على الطرف الأيمن وتحت شريط الحالة. |
+| `03-live-panel-key-permissions.png` | مفتاح Live المستقل وحالة المفتاح والأذونات بالعربية. |
+| `03b-live-panel-modes-settings.png` | الوضعان وخيار «اسألني أولاً» والنموذج والتفكير والمهلة وحدود المجاني. |
+| `04-live-active-controls.png` | واجهة حالة النشاط مع كتم الميكروفون والإيقاف. هذه لقطة لمكوّن Compose، وليست اختباراً للنافذة العائمة على جهاز فعلي. |
+
+يحقق اختبار الترحيب عزل Live عن شاشة الدخول، لكن عبارة «شاشة الترحيب يجب أن تعود نظيفة 100%» لا تنطبق بصرياً على البطاقة المقصوصة في التخطيط السابق. لم أغيّرها لأن ملفات التخطيط وInsets الخاصة بها خارج تغييرات الفرع. أما معيار «زر رئيسي واضح: بدء جيمني لايف» فيظهر في اللوحة، ويُعطّل مع شرح عربي عند غياب المفتاح أو الأذونات.
+
+## ما بقي على هاتف حقيقي
+
+لم يُبنَ APK أو يُختبر على هاتف حقيقي. لا يتضمن AndroidTest اتصالاً فعلياً بمفتاح Gemini أو جلسة WebSocket إلى Google. يلزم اختبار جهاز فعلي للتحقق من سلوك MediaProjection وتراكب الخدمة وإحداثيات إيماءات Accessibility وتوجيه AudioTrack وإيقاف الجلسة عند قفل الشاشة أو الخمول، ثم اختبار اتصال Gemini بمفتاح يقدمه المستخدم.
+
+## روابط المشروع
+
+- الفرع: [feat/gemini-live-mode](https://github.com/abdhson/almutabasir-app/tree/feat/gemini-live-mode)
+- PR #21: [مفتوح ولم يُدمج](https://github.com/abdhson/almutabasir-app/pull/21)
+- لم يُعدّل `main` ولم يُغيّر مستوى رؤية المستودع.
