@@ -595,7 +595,7 @@ class MainActivity : ComponentActivity() {
 
                 // Gemini Live is intentionally a root overlay so it remains available on
                 // every route without changing the existing REST/Relay agent flow. In RTL,
-                // TopEnd is the physical right edge (verified by the RTL UI test below).
+                // TopStart is the physical right edge when this RTL app is composed.
                 Box {
 
                 // nanoMuse: preserve the route for process restoration. ChatScreen reports actual
@@ -631,7 +631,7 @@ class MainActivity : ComponentActivity() {
                 // agent triggers a change. Mirrors iOS MinisApp.swift
                 // root-level `.sheet(item: gate.pending)`.
                 com.openminis.app.ui.settings.ConfigConfirmDialogHost()
-                    LiveToggle(this@MainActivity, Modifier.align(Alignment.TopEnd))
+                    LiveToggle(this@MainActivity, Modifier.align(Alignment.TopStart))
                 }
             }
         }
