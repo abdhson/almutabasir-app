@@ -77,11 +77,11 @@ class LiveConnectionTester(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                consumeFrame(text.toByteArray(Charsets.UTF_8), "نصي", apiKey, frameNotes, finish, webSocket)
+                consumeFrame(text.toByteArray(Charsets.UTF_8), "نصي", apiKey, frameNotes, ::finish, webSocket)
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
-                consumeFrame(bytes.toByteArray(), "ثنائي", apiKey, frameNotes, finish, webSocket)
+                consumeFrame(bytes.toByteArray(), "ثنائي", apiKey, frameNotes, ::finish, webSocket)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

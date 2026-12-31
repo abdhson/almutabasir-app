@@ -67,7 +67,7 @@ class LiveForegroundService : Service() {
             this, 3, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        notification = NotificationCompat.Builder(this, CHANNEL)
+        val connectingNotification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("جيمني لايف")
             .setContentText("جارٍ الاتصال…")
@@ -75,12 +75,13 @@ class LiveForegroundService : Service() {
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stop)
             .build()
+        notification = connectingNotification
         foregroundStarted = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
                     if (intent?.getBooleanExtra(EXTRA_AUDIO, false) == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
-                startForeground(ID, notification, types)
-            } else startForeground(ID, notification)
+                startForeground(ID, connectingNotification, types)
+            } else startForeground(ID, connectingNotification)
         }.isSuccess
         if (!foregroundStarted) {
             LiveRegistry.controller?.onForegroundServiceFailed()
