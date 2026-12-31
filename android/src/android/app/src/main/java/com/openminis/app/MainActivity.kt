@@ -52,6 +52,9 @@ import com.openminis.app.ui.settings.getAppearancePrefs
 import com.openminis.app.ui.settings.fontScaleForLevel
 import com.openminis.app.ui.settings.keepScreenAwakeEnabled
 import com.openminis.app.ui.theme.MinisTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import com.openminis.app.live.LiveToggle
 
 private const val KEY_CURRENT_CHAT_SESSION_ID = "minis.current_chat_session_id"
 
@@ -589,6 +592,11 @@ class MainActivity : ComponentActivity() {
             MinisTheme(darkTheme = darkTheme, fontScale = fontScale) {
                 val navController = rememberNavController().also { this.navController = it }
 
+                // Gemini Live is intentionally a root overlay so it remains available on
+                // every route without changing the existing REST/Relay agent flow. In RTL,
+                // TopEnd is the physical right edge (verified by the RTL UI test below).
+                Box {
+
                 // nanoMuse: preserve the route for process restoration. ChatScreen reports actual
                 // visibility for classic routes and the retained Muse tab through one shared hook.
                 DisposableEffect(navController) {
@@ -622,6 +630,8 @@ class MainActivity : ComponentActivity() {
                 // agent triggers a change. Mirrors iOS MinisApp.swift
                 // root-level `.sheet(item: gate.pending)`.
                 com.openminis.app.ui.settings.ConfigConfirmDialogHost()
+                    LiveToggle(this@MainActivity, Modifier.align(Alignment.TopEnd))
+                }
             }
         }
     }
