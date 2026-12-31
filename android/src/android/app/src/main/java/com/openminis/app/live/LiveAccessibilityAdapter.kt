@@ -54,9 +54,9 @@ class LiveAccessibilityAdapter(private val context: Context) {
 
     private fun service(): MinisAccessibilityService? = MinisAccessibilityService.getInstance()
 
-    fun lastSnapshot(): UiTreeSnapshot? = currentSnapshot
+    internal fun lastSnapshot(): UiTreeSnapshot? = currentSnapshot
 
-    fun snapshot(): UiTreeSnapshot? = actionLock.withLock {
+    internal fun snapshot(): UiTreeSnapshot? = actionLock.withLock {
         val svc = service() ?: return@withLock null
         captureSnapshot(svc)
     }
@@ -182,8 +182,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
 
                         val password = safeAccessibilityCall(false) { node.isPassword } || isPasswordInputType(safeAccessibilityCall(0) { node.inputType })
                         // Do not access text, hint or contentDescription at all for a password-like node.
-                        val text = if (password) null else safeAccessibilityCall("") { node.text?.toString() }.takeIf(String::isNotBlank)
-                        val description = if (password) null else safeAccessibilityCall("") { node.contentDescription?.toString() }.takeIf(String::isNotBlank)
+                        val text = if (password) null else safeAccessibilityCall("") { node.text?.toString().orEmpty() }.takeIf(String::isNotBlank)
+                        val description = if (password) null else safeAccessibilityCall("") { node.contentDescription?.toString().orEmpty() }.takeIf(String::isNotBlank)
                         val viewId = if (password) null else safeAccessibilityCall("") { node.viewIdResourceName.orEmpty() }.takeIf(String::isNotBlank)
                         val clickable = safeAccessibilityCall(false) { node.isClickable }
                         val editable = safeAccessibilityCall(false) { node.isEditable }
@@ -249,8 +249,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
                                 safeAccessibilityCall(Unit) { node.getBoundsInScreen(bounds) }
                                 if (!bounds.intersect(Rect(0, 0, width, height)) || bounds.width() <= 0 || bounds.height() <= 0) continue
                                 val password = safeAccessibilityCall(false) { node.isPassword } || isPasswordInputType(safeAccessibilityCall(0) { node.inputType })
-                                val text = if (password) null else safeAccessibilityCall("") { node.text?.toString() }.takeIf(String::isNotBlank)
-                                val description = if (password) null else safeAccessibilityCall("") { node.contentDescription?.toString() }.takeIf(String::isNotBlank)
+                                val text = if (password) null else safeAccessibilityCall("") { node.text?.toString().orEmpty() }.takeIf(String::isNotBlank)
+                                val description = if (password) null else safeAccessibilityCall("") { node.contentDescription?.toString().orEmpty() }.takeIf(String::isNotBlank)
                                 val viewId = if (password) null else safeAccessibilityCall("") { node.viewIdResourceName.orEmpty() }.takeIf(String::isNotBlank)
                                 candidates += UiTreeCandidate(
                                     packageName = pkg,
@@ -326,7 +326,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
     }
 
     private fun foregroundPackage(svc: MinisAccessibilityService): String? {
-        val activeWindow = safeAccessibilityCall(emptyList()) {
+        val activeWindow = safeAccessibilityCall<AccessibilityWindowInfo?>(null) {
             svc.defaultDisplayWindows().firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         }
         val root = activeWindow?.let { safeAccessibilityCall<AccessibilityNodeInfo?>(null) { it.root } }
@@ -441,7 +441,10 @@ class LiveAccessibilityAdapter(private val context: Context) {
             }
             if (!safeAccessibilityCall(false) { svc.setNodeText(node, text) }) return ActionResult(false, "node", "set_text_failed")
             if (args.optBoolean("submit", false)) {
-                var submitted = safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER) }
+                var submitted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    safeAccessibilityCall(false) {
+                        node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                    }
                 if (!submitted) submitted = clickAdjacentSubmit(svc, ref)
                 if (!submitted) return ActionResult(false, "node", "submit_unsupported")
             }
@@ -452,10 +455,10 @@ class LiveAccessibilityAdapter(private val context: Context) {
     private fun scroll(svc: MinisAccessibilityService, args: JSONObject, snapshot: UiTreeSnapshot): ActionResult {
         val direction = args.optString("direction").lowercase(Locale.ROOT)
         val action = when (direction) {
-            "up" -> AccessibilityNodeInfo.ACTION_SCROLL_UP
-            "down" -> AccessibilityNodeInfo.ACTION_SCROLL_DOWN
-            "left" -> AccessibilityNodeInfo.ACTION_SCROLL_LEFT
-            "right" -> AccessibilityNodeInfo.ACTION_SCROLL_RIGHT
+            "up" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
+            "down" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id
+            "left" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id
+            "right" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id
             else -> return ActionResult(false, "node", "invalid_direction")
         }
         val item = args.opt("id")?.toString()?.let { snapshot.items.firstOrNull { entry -> entry.id == it } }
@@ -597,8 +600,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
             context.packageManager.queryIntentActivities(launchIntent, 0).forEach { info ->
                 val pkg = info.activityInfo?.packageName ?: return@forEach
                 val label = runCatching { info.loadLabel(context.packageManager).toString() }.getOrDefault("")
-                normalizeAppName(label).takeIf(String::isNotBlank)?.let { result.putIfAbsent(it, pkg) }
-                normalizeAppName(pkg).takeIf(String::isNotBlank)?.let { result.putIfAbsent(it, pkg) }
+                LiveAccessibilityActionRules.normalizeAppName(label).takeIf(String::isNotBlank)?.let { result.putIfAbsent(it, pkg) }
+                LiveAccessibilityActionRules.normalizeAppName(pkg).takeIf(String::isNotBlank)?.let { result.putIfAbsent(it, pkg) }
             }
         } catch (_: Exception) { }
         cachedApps = result

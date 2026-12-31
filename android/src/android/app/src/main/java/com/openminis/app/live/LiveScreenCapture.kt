@@ -28,7 +28,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Accessibility-first capture. Frames stay in memory and never touch persistent storage. */
-class LiveScreenCapture(
+class LiveScreenCapture internal constructor(
     private val context: Context,
     private val resultCode: Int? = null,
     private val data: Intent? = null,
