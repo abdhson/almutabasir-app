@@ -54,6 +54,7 @@ import com.openminis.app.ui.settings.keepScreenAwakeEnabled
 import com.openminis.app.ui.theme.MinisTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.openminis.app.live.LiveToggle
 
 private const val KEY_CURRENT_CHAT_SESSION_ID = "minis.current_chat_session_id"
