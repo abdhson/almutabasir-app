@@ -3037,7 +3037,15 @@ fun ChatScreen(
                 },
                 actions = {
                     // iOS: "..." circle button → dropdown menu
-                    Box {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (nmHome?.isMainChat == true) {
+                            io.github.nanomuse.ui.home.MuseRoundButton(
+                                icon = Icons.Outlined.GraphicEq,
+                                contentDescription = "جيمني لايف",
+                                onClick = nmHome.onOpenLive,
+                            )
+                        }
+                        Box {
                         // nanoMuse: Muse's round "•••" when hosted in the home shell.
                         if (nmHome != null) {
                             io.github.nanomuse.ui.home.MuseRoundButton(

@@ -25,6 +25,8 @@ class LiveSession(
     private val apiKey: String,
     private val model: String = LiveProtocol.MODEL,
     private val audioEnabled: Boolean = false,
+    private val thinkingLevel: String = "MINIMAL",
+    private val inactivityTimeoutMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS,
     private val screenCapture: LiveScreenCapture? = null,
     private val listener: Listener,
     private val client: OkHttpClient = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build(),
@@ -46,7 +48,7 @@ class LiveSession(
         context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
         val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=$apiKey"
         socket = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
-            override fun onOpen(ws: WebSocket, response: okhttp3.Response) { ws.send(LiveProtocol.setup(model, audioEnabled).toString()); inactivity.markInput() }
+            override fun onOpen(ws: WebSocket, response: okhttp3.Response) { ws.send(LiveProtocol.setup(model, audioEnabled, thinkingLevel).toString()); inactivity.markInput() }
             override fun onMessage(ws: WebSocket, text: String) { inactivity.markInput(); handle(JSONObject(text)) }
             override fun onMessage(ws: WebSocket, bytes: ByteString) { inactivity.markInput() }
             override fun onFailure(ws: WebSocket, t: Throwable, response: okhttp3.Response?) { if (running.get()) listener.onError("تعذر الاتصال بجلسة جيمني لايف"); stop() }
@@ -54,7 +56,7 @@ class LiveSession(
         })
         handler.post(inactivityCheck)
     }
-    private val inactivityCheck = object : Runnable { override fun run() { if (!running.get()) return; if (inactivity.expired()) stop() else handler.postDelayed(this, 5_000L) } }
+    private val inactivityCheck = object : Runnable { override fun run() { if (!running.get()) return; if (inactivity.expired(inactivityTimeoutMs)) stop() else handler.postDelayed(this, 5_000L) } }
     private fun handle(message: JSONObject) {
         if (LiveProtocol.isSetupComplete(message)) { listener.onState(State.ACTIVE); if (audioEnabled) startAudio() }
         message.optJSONObject("serverContent")?.let { content ->

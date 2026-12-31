@@ -7,12 +7,12 @@ object LiveProtocol {
     const val MODEL = "gemini-live-1"
     const val INACTIVITY_TIMEOUT_MS = 120_000L
 
-    fun setup(model: String = MODEL, audio: Boolean = false): JSONObject = JSONObject().apply {
+    fun setup(model: String = MODEL, audio: Boolean = false, thinkingLevel: String = "MINIMAL"): JSONObject = JSONObject().apply {
         put("setup", JSONObject().apply {
             put("model", "models/$model")
             put("generationConfig", JSONObject().apply {
                 put("responseModalities", if (audio) org.json.JSONArray().put("AUDIO") else org.json.JSONArray().put("TEXT"))
-                put("thinkingConfig", JSONObject().put("thinkingLevel", "MINIMAL"))
+                put("thinkingConfig", JSONObject().put("thinkingLevel", thinkingLevel.uppercase()))
             })
             put("inputAudioTranscription", JSONObject())
             put("outputAudioTranscription", JSONObject())
@@ -58,5 +58,5 @@ class ConfirmationGate(private val sensitive: Set<String> = DEFAULT_SENSITIVE) {
 class InactivityGuard(private val now: () -> Long = { System.currentTimeMillis() }) {
     private var lastInput = now()
     fun markInput() { lastInput = now() }
-    fun expired(): Boolean = now() - lastInput >= LiveProtocol.INACTIVITY_TIMEOUT_MS
+    fun expired(timeoutMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS): Boolean = now() - lastInput >= timeoutMs
 }

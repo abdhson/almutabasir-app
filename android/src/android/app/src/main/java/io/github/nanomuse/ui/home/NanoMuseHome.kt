@@ -129,6 +129,7 @@ fun NanoMuseHome(
     var chatSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var deviceChatId by rememberSaveable { mutableStateOf<String?>(null) }
     var newChatPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var livePanelOpen by rememberSaveable { mutableStateOf(false) }
     val hubDevices by Hub.devices.collectAsState()
     val deviceChatTargets = remember(hubDevices) { hubDevices.filter { it.id != Hub.deviceId(context) && it.kind != "web" } }
     val onlineDeviceChatTargets = remember(deviceChatTargets) { deviceChatTargets.filter { it.online } }
@@ -541,7 +542,7 @@ fun NanoMuseHome(
                                 onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
                                 onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
                                 onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
-                                nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
+                                nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }, onOpenLive = { livePanelOpen = true }),
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
                                 nmBottomOverlay = bottom,
@@ -695,6 +696,12 @@ fun NanoMuseHome(
                 }
             },
             onDismiss = { newChatPickerOpen = false },
+        )
+    }
+    if (livePanelOpen && phase == HomePhase.HOME) {
+        com.openminis.app.live.LivePanel(
+            activity = context as android.app.Activity,
+            onDismiss = { livePanelOpen = false },
         )
     }
     DeveloperMessageBubblePopup(
