@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -148,6 +149,9 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("صوت + شاشة").assertExists()
         compose.onNodeWithText("نص + شاشة فقط").assertExists()
         saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
+        compose.onNodeWithText("نص + شاشة فقط").performScrollTo()
+        compose.waitForIdle()
+        saveScreenshot(outputDir, "03b-live-panel-modes-settings.png")
 
         compose.runOnIdle { scenario.intValue = 3 }
         compose.waitForIdle()
