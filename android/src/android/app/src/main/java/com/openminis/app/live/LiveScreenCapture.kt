@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.WindowManager
@@ -21,55 +23,112 @@ class LiveScreenCapture(
     resultCode: Int,
     data: Intent,
     private val onFrame: (ByteArray, changed: Boolean) -> Unit,
+    private val onStopped: () -> Unit = {},
 ) {
-    private val projection: MediaProjection
-    private val reader: ImageReader
-    private val handler = Handler(Looper.getMainLooper())
+    private val worker = HandlerThread("GeminiLiveScreenCapture").apply { start() }
+    private val handler = Handler(worker.looper)
+    private var projection: MediaProjection? = null
+    private var reader: ImageReader? = null
+    @Volatile private var virtualDisplay: VirtualDisplay? = null
     private var lastAt = 0L
-    private var lastDigest: String? = null
+    private var lastDigest: ByteArray? = null
     private var forceNext = false
     private val closed = AtomicBoolean(false)
 
     init {
-        val manager = context.getSystemService(MediaProjectionManager::class.java)
-        projection = requireNotNull(manager.getMediaProjection(resultCode, data))
-        val metrics = DisplayMetrics().also { context.getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(it) }
-        val width = metrics.widthPixels.coerceAtMost(1280)
-        val height = (metrics.heightPixels * width.toFloat() / metrics.widthPixels).toInt().coerceAtLeast(1)
-        reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
-        projection.registerCallback(object : MediaProjection.Callback() { override fun onStop() { close() } }, handler)
-        reader.setOnImageAvailableListener({ consume() }, handler)
-        projection.createVirtualDisplay("GeminiLive", width, height, metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, handler)
+        try {
+            val manager = requireNotNull(context.getSystemService(MediaProjectionManager::class.java))
+            val activeProjection = requireNotNull(manager.getMediaProjection(resultCode, data))
+            projection = activeProjection
+            val metrics = DisplayMetrics().also {
+                @Suppress("DEPRECATION")
+                context.getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(it)
+            }
+            val width = metrics.widthPixels.coerceAtMost(1280).coerceAtLeast(1)
+            val height = (metrics.heightPixels * width.toFloat() / metrics.widthPixels.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+            val imageReader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
+            reader = imageReader
+            // Android 14+ requires the callback to be registered before createVirtualDisplay().
+            activeProjection.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() {
+                    if (!closed.get()) {
+                        runCatching(onStopped)
+                        close()
+                    }
+                }
+            }, handler)
+            imageReader.setOnImageAvailableListener({ consume() }, handler)
+            virtualDisplay = activeProjection.createVirtualDisplay(
+                "GeminiLive",
+                width,
+                height,
+                metrics.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                imageReader.surface,
+                null,
+                handler,
+            ) ?: throw IllegalStateException("MediaProjection did not create a virtual display")
+        } catch (failure: Throwable) {
+            closed.set(true)
+            releaseResources()
+            throw failure
+        }
     }
 
-    fun requestFrameAfterAction() { forceNext = true }
+    fun requestFrameAfterAction() {
+        if (!closed.get()) handler.post { forceNext = true }
+    }
 
     private fun consume() {
-        val image = reader.acquireLatestImage() ?: return
+        if (closed.get()) return
+        val image = runCatching { reader?.acquireLatestImage() }.getOrNull() ?: return
+        var padded: Bitmap? = null
+        var cropped: Bitmap? = null
         try {
             val plane = image.planes[0]
             val paddedWidth = image.width + (plane.rowStride - plane.pixelStride * image.width) / plane.pixelStride
-            val padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
+            padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
             padded.copyPixelsFromBuffer(plane.buffer)
-            val bitmap = if (paddedWidth == image.width) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
-            if (bitmap !== padded) padded.recycle()
-            val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 55, out)
-            bitmap.recycle()
-            val bytes = out.toByteArray()
-            val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-            val now = System.currentTimeMillis()
-            val changed = digest != lastDigest
-            if ((changed || forceNext) && now - lastAt >= 1000L) {
-                lastAt = now; lastDigest = digest; forceNext = false; onFrame(bytes, changed)
+            val bitmap = if (paddedWidth == image.width) padded else {
+                Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { cropped = it }
             }
-        } finally { image.close() }
+            val out = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 55, out)) return
+            val bytes = out.toByteArray()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            val now = System.currentTimeMillis()
+            val changed = lastDigest?.contentEquals(digest) != true
+            if ((changed || forceNext) && now - lastAt >= MIN_FRAME_INTERVAL_MS && !closed.get()) {
+                lastAt = now
+                lastDigest = digest
+                forceNext = false
+                onFrame(bytes, changed)
+            }
+        } catch (_: Exception) {
+            // A bad frame is dropped; image and bitmaps are still released below.
+        } finally {
+            runCatching { cropped?.recycle() }
+            runCatching { padded?.recycle() }
+            runCatching { image.close() }
+        }
     }
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
-        runCatching { reader.setOnImageAvailableListener(null, null) }
-        runCatching { reader.close() }
-        runCatching { projection.stop() }
+        val release = { releaseResources() }
+        if (Looper.myLooper() == worker.looper) release() else handler.post(release)
     }
+
+    private fun releaseResources() {
+        runCatching { reader?.setOnImageAvailableListener(null, null) }
+        runCatching { virtualDisplay?.release() }
+        virtualDisplay = null
+        runCatching { reader?.close() }
+        reader = null
+        runCatching { projection?.stop() }
+        projection = null
+        worker.quitSafely()
+    }
+
+    companion object { private const val MIN_FRAME_INTERVAL_MS = 1_000L }
 }

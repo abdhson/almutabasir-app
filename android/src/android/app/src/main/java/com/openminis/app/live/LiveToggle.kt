@@ -9,58 +9,73 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.compose.material3.AlertDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import org.json.JSONObject
+import kotlinx.coroutines.launch
 
 @Composable
 fun LiveHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -68,9 +83,7 @@ fun LiveHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
         modifier = modifier.height(40.dp),
-    ) {
-        Text("جيمني لايف", maxLines = 1, color = MaterialTheme.colorScheme.onPrimary)
-    }
+    ) { Text("جيمني لايف", maxLines = 1, color = MaterialTheme.colorScheme.onPrimary) }
 }
 
 @Composable
@@ -94,9 +107,12 @@ fun LiveActiveStateCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     val controller = remember { (LiveRegistry.controller ?: LiveController(context)).also { LiveRegistry.controller = it } }
     val owner = LocalLifecycleOwner.current
     var tick by remember { mutableIntStateOf(0) }
@@ -104,6 +120,12 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     var keyVisible by remember { mutableStateOf(false) }
     var microphoneMuted by remember { mutableStateOf(false) }
     var pendingConfirmation by remember { mutableStateOf<Pair<LiveProtocol.FunctionCall, () -> Unit>?>(null) }
+    var showModelSheet by remember { mutableStateOf(false) }
+    var modelSearch by remember { mutableStateOf("") }
+    var manualModelExpanded by remember { mutableStateOf(false) }
+    var diagnosticsExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(controller) { controller.loadSettings() }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         controller.startAfterProjection(it.resultCode, it.data)
         tick++
@@ -112,11 +134,10 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     DisposableEffect(controller, owner) {
         controller.onChanged = { tick++ }
         controller.requestConfirmation = { call, proceed ->
-            if (pendingConfirmation == null) pendingConfirmation = call to proceed
-            else controller.rejectToolCall(call)
+            if (pendingConfirmation == null) pendingConfirmation = call to proceed else controller.rejectToolCall(call)
         }
         controller.onToolCallsCancelled = { ids ->
-        if (pendingConfirmation?.first?.id in ids) pendingConfirmation = null
+            if (pendingConfirmation?.first?.id in ids) pendingConfirmation = null
         }
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) tick++ }
         owner.lifecycle.addObserver(observer)
@@ -127,7 +148,8 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
             controller.onToolCallsCancelled = null
         }
     }
-    val active = controller.state == LiveSession.State.ACTIVE || controller.state == LiveSession.State.CONNECTING
+
+    val active = controller.state == LiveSession.State.ACTIVE || controller.state == LiveSession.State.CONNECTING || controller.state == LiveSession.State.STOPPING
     val a11y = com.openminis.app.accessibility.MinisAccessibilityService.getInstance() != null
     val microphone = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     val overlay = Settings.canDrawOverlays(context)
@@ -138,22 +160,38 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
         controller.audioEnabled && !microphone -> "اسمح بالميكروفون أو اختر وضع النص + الشاشة فقط."
         else -> null
     }
-    val canStart = missingRequirement == null
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = Color(0xFFFFC542),
+        selectedLabelColor = Color(0xFF171717),
+        selectedLeadingIconColor = Color(0xFF171717),
+        selectedTrailingIconColor = Color(0xFF171717),
+    )
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (tick >= 0) Spacer(Modifier.height(0.dp)) // Observe controller/permission revisions.
+            if (tick >= 0) Spacer(Modifier.height(0.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("جيمني لايف", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "إغلاق", tint = MaterialTheme.colorScheme.onBackground) }
             }
             Text("وضع مستقل للتحكم بالشاشة والصوت. لا يستخدم مفتاح الحساب أو Relay أو REST.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (active) LiveActiveStateCard(
-                audioEnabled = controller.audioEnabled,
-                microphoneMuted = microphoneMuted,
-                onStop = { controller.stop(); tick++ },
-                onToggleMicrophone = { microphoneMuted = controller.toggleMicrophone(); tick++ },
-            )
+
+            if (active) {
+                LiveActiveStateCard(
+                    audioEnabled = controller.audioEnabled,
+                    microphoneMuted = microphoneMuted,
+                    onStop = { controller.stop(); tick++ },
+                    onToggleMicrophone = { microphoneMuted = controller.toggleMicrophone(); tick++ },
+                )
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("آخر رد مفهوم", style = MaterialTheme.typography.titleMedium)
+                        Text(controller.lastReply.ifBlank { "بانتظار التفريغ الصوتي من Gemini…" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (controller.lastInputTranscript.isNotBlank()) Text("ما سمعه النظام: ${controller.lastInputTranscript}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("حالة الأداة: ${controller.toolStatus}", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -170,10 +208,27 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         trailingIcon = { IconButton(onClick = { keyVisible = !keyVisible }) { Icon(if (keyVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, "إظهار أو إخفاء", tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { if (controller.saveIndependentKey(key)) key = ""; tick++ }, enabled = key.isNotBlank()) { Text("حفظ") }
-                        OutlinedButton(onClick = { if (controller.clearIndependentKey()) key = ""; tick++ }) { Text("مسح") }
+                        Button(
+                            onClick = { scope.launch { if (controller.saveIndependentKey(key)) key = ""; tick++ } },
+                            enabled = key.isNotBlank() && !controller.keyActionLoading,
+                        ) { Text(if (controller.keyActionLoading) "جارٍ الحفظ…" else "حفظ") }
+                        OutlinedButton(
+                            onClick = { scope.launch { if (controller.clearIndependentKey()) key = ""; tick++ } },
+                            enabled = !controller.keyActionLoading,
+                        ) { Text(if (controller.keyActionLoading) "جارٍ المسح…" else "مسح") }
+                        if (controller.keyActionLoading) CircularProgressIndicator(modifier = Modifier.height(24.dp))
                     }
-                    Text("الحالة: ${controller.keyStatus()}", color = if (controller.hasIndependentKey()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    Text("الحالة: ${controller.keyStatus()}", color = if (controller.hasIndependentKey() && !controller.keyStatus().startsWith("غير صالح") && !controller.keyStatus().startsWith("تجاوز")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { scope.launch { controller.refreshModels() } }, enabled = controller.hasIndependentKey() && !controller.loadingModels) {
+                            Text(if (controller.loadingModels) "جارٍ الجلب…" else "تحديث النماذج")
+                        }
+                        OutlinedButton(onClick = { scope.launch { controller.checkKeyAndConnection() } }, enabled = controller.hasIndependentKey() && !controller.checkingConnection) {
+                            Text(if (controller.checkingConnection) "جارٍ الفحص…" else "فحص المفتاح والاتصال")
+                        }
+                    }
+                    Text(controller.catalogStatus, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (controller.loadingModels || controller.checkingConnection) CircularProgressIndicator(modifier = Modifier.height(24.dp))
                 }
             }
 
@@ -191,13 +246,7 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         actionLabel = "سماح",
                         onClick = { microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                     )
-                    PermissionRow(
-                        "التقاط الشاشة",
-                        active,
-                        status = if (active) "مفعّل لهذه الجلسة" else "مطلوب عند بدء الجلسة",
-                        actionLabel = "طلب",
-                        onClick = { if (!active) controller.toggle(activity) { projectionLauncher.launch(LiveController.projectionIntent(activity)) } },
-                    )
+                    PermissionRow("التقاط الشاشة", active, status = if (active) "مفعّل لهذه الجلسة" else "يُطلب تلقائياً عند بدء الجلسة", actionLabel = null, onClick = {})
                 }
             }
 
@@ -205,45 +254,123 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("وضع التشغيل", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = controller.audioEnabled, enabled = !active, onClick = { controller.audioEnabled = true; tick++ }, label = { Text("صوت + شاشة") })
-                        FilterChip(selected = !controller.audioEnabled, enabled = !active, onClick = { controller.audioEnabled = false; tick++ }, label = { Text("نص + شاشة فقط") })
+                        FilterChip(selected = controller.audioEnabled, enabled = !active, colors = chipColors, onClick = { controller.audioEnabled = true; tick++ }, label = { Text("صوت + شاشة") })
+                        FilterChip(selected = !controller.audioEnabled, enabled = !active, colors = chipColors, onClick = { controller.audioEnabled = false; tick++ }, label = { Text("نص + شاشة فقط") })
                     }
-                    SettingRow("اسألني أولاً للأفعال الحساسة", controller.askFirst) { controller.askFirst = it; controller.persistSettings(); tick++ }
-                    OutlinedTextField(
-                        value = controller.model,
-                        onValueChange = { controller.model = it; controller.persistSettings(); tick++ },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("النموذج") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                    )
+                    SettingRow("اسألني أولاً للأفعال الحساسة", controller.askFirst) {
+                        controller.askFirst = it
+                        scope.launch { controller.persistSettings() }
+                        tick++
+                    }
+                    Text("النموذج المحدد", style = MaterialTheme.typography.titleSmall)
+                    OutlinedButton(onClick = { showModelSheet = true }, enabled = !active, modifier = Modifier.fillMaxWidth().testTag("live-model-picker")) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(controller.catalog.models.firstOrNull { it.id == controller.model.removePrefix("models/") }?.displayName ?: controller.model)
+                            Text("${controller.model} · ${if (controller.isManualModel) "يدوي/تجريبي" else "Live Bidi"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     Text("مستوى التفكير", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = controller.thinkingLevel == "MINIMAL", onClick = { controller.thinkingLevel = "MINIMAL"; controller.persistSettings(); tick++ }, label = { Text("MINIMAL · أسرع") })
-                        FilterChip(selected = controller.thinkingLevel == "LOW", onClick = { controller.thinkingLevel = "LOW"; controller.persistSettings(); tick++ }, label = { Text("LOW · أدوات أدق") })
+                        listOf("MINIMAL", "LOW").forEach { level ->
+                            FilterChip(selected = controller.thinkingLevel == level, enabled = !active, colors = chipColors, onClick = { controller.thinkingLevel = level; scope.launch { controller.persistSettings() }; tick++ }, label = { Text(if (level == "MINIMAL") "MINIMAL · أسرع" else "LOW · أدوات أدق") })
+                        }
                     }
-                    Text("مهلة الخمول: ${controller.inactivityMs / 1000} ثانية", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("MEDIUM", "HIGH").forEach { level ->
+                            FilterChip(selected = controller.thinkingLevel == level, enabled = !active, colors = chipColors, onClick = { controller.thinkingLevel = level; scope.launch { controller.persistSettings() }; tick++ }, label = { Text(level) })
+                        }
+                    }
+                    Text("مهلة الخمول", style = MaterialTheme.typography.titleSmall)
+                    Text("30 ث", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Slider(
                         value = controller.inactivityMs.toFloat() / 1000f,
                         onValueChange = { controller.inactivityMs = (it.toLong() * 1000L).coerceIn(30_000L, 600_000L); tick++ },
-                        onValueChangeFinished = { controller.persistSettings() },
+                        onValueChangeFinished = { scope.launch { controller.persistSettings() } },
                         valueRange = 30f..600f,
                         steps = 18,
                     )
-                    Text("الخطة المجانية: 5 جلسات متزامنة، 5 RPM، 65,000 TPM، 20 RPD. قد تستخدم Google بيانات الخطة المجانية لتحسين الخدمة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${controller.inactivityMs / 1000} ث", color = MaterialTheme.colorScheme.primary)
+                    Text("600 ث", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("حدود الخطة المجانية:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("5 جلسات متزامنة", "5 RPM", "65,000 TPM", "20 RPD").forEach { badge ->
+                                Text(badge, modifier = Modifier.background(Color(0xFF273246), MaterialTheme.shapes.small).padding(horizontal = 8.dp, vertical = 4.dp), color = Color(0xFFF4C75E), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    Text("قد تستخدم Google بيانات الخطة المجانية لتحسين الخدمة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("آخر أحداث الاتصال", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { diagnosticsExpanded = !diagnosticsExpanded }) { Text(if (diagnosticsExpanded) "إخفاء" else "عرض") }
+                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(controller.diagnosticsText())) }) { Text("نسخ التشخيص") }
+                    }
+                    if (diagnosticsExpanded) {
+                        controller.events().forEach { event -> Text(event, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    if (controller.diagnosticError != null) Text(controller.diagnosticError.orEmpty(), color = MaterialTheme.colorScheme.error)
                 }
             }
 
             Button(
                 onClick = { if (active) controller.stop() else controller.toggle(activity) { projectionLauncher.launch(LiveController.projectionIntent(activity)) }; tick++ },
-                enabled = active || canStart,
+                enabled = active || missingRequirement == null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (active) "إيقاف" else "بدء جيمني لايف") }
             if (!active && missingRequirement != null) Text(missingRequirement, color = MaterialTheme.colorScheme.error)
-            if (controller.message.isNotBlank()) Text("الحالة: ${controller.message}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (controller.message.isNotBlank()) Text("الحالة: ${controller.message}", color = if (controller.diagnosticError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
         }
     }
+
+    if (showModelSheet) {
+        ModalBottomSheet(onDismissRequest = { showModelSheet = false }) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("اختيار نموذج Gemini", style = MaterialTheme.typography.headlineSmall)
+                OutlinedTextField(value = modelSearch, onValueChange = { modelSearch = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("بحث بالاسم أو model id") })
+                val filter: (GeminiLiveModel) -> Boolean = { it.displayName.contains(modelSearch, true) || it.id.contains(modelSearch, true) }
+                Text("نماذج Live المتوافقة مع BidiGenerateContent (${controller.catalog.liveModels.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                controller.catalog.liveModels.filter(filter).forEach { item ->
+                    ModelEntry(item, selected = controller.model.removePrefix("models/") == item.id, selectable = true) {
+                        controller.setModel(item.id, manual = false)
+                        scope.launch { controller.persistSettings() }
+                        showModelSheet = false
+                    }
+                }
+                Text("نماذج التفريغ الصوتي فقط (${controller.catalog.transcriptionModels.size})", style = MaterialTheme.typography.titleMedium)
+                Text("تحوّل الصوت إلى نص، ولا تستخدم للمحادثة أو التحكم بالشاشة عبر Bidi.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                controller.catalog.transcriptionModels.filter(filter).forEach { ModelEntry(it, selected = false, selectable = false, onClick = {}) }
+                if (controller.catalog.interactionsModels.isNotEmpty()) {
+                    Text("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (${controller.catalog.interactionsModels.size})", style = MaterialTheme.typography.titleMedium)
+                    Text("لا تختَرها في اتصال WebSocket الحالي؛ Gemini Live Duplex يعمل مع واجهة Live Interactions المنفصلة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    controller.catalog.interactionsModels.filter(filter).forEach { ModelEntry(it, selected = false, selectable = false, onClick = {}) }
+                }
+                Text("نماذج أخرى (للوضع العادي REST فقط) (${controller.catalog.restModels.size})", style = MaterialTheme.typography.titleMedium)
+                Text("هذه النماذج غير قابلة للاختيار في WebSocket؛ اختر نموذجاً من قسم Live أعلاه.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                controller.catalog.restModels.filter(filter).forEach { ModelEntry(it, selected = false, selectable = false, onClick = {}) }
+                OutlinedButton(onClick = { manualModelExpanded = !manualModelExpanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (manualModelExpanded) "إخفاء الإدخال اليدوي" else "متقدم: تجربة اسم نموذج يدوي")
+                }
+                if (manualModelExpanded) {
+                    var manualId by remember(controller.model) { mutableStateOf(controller.model) }
+                    OutlinedTextField(value = manualId, onValueChange = { manualId = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("model id يدوي") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+                    Text("النموذج اليدوي تجريبي؛ لا نتحقق مسبقاً من دعم Bidi وقد يرفضه الخادم.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = {
+                        controller.setModel(manualId, manual = true)
+                        scope.launch { controller.persistSettings() }
+                        showModelSheet = false
+                    }, enabled = manualId.isNotBlank()) { Text("استخدام النموذج التجريبي") }
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+        }
+    }
+
     pendingConfirmation?.let { (call, proceed) ->
         AlertDialog(
             onDismissRequest = { controller.rejectToolCall(call); pendingConfirmation = null },
@@ -256,11 +383,28 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun ModelEntry(model: GeminiLiveModel, selected: Boolean, selectable: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (selectable) Modifier.clickable(onClick = onClick) else Modifier)
+            .background(if (selected) Color(0x26FFC542) else Color.Transparent, MaterialTheme.shapes.small)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text("${model.displayName}${if (selected) " · محدد" else ""}", color = if (selectable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(model.id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (model.inputTokenLimit != null || model.outputTokenLimit != null) {
+            Text("السياق: ${model.inputTokenLimit?.let { "${it} input" } ?: "غير متاح"} · الخرج: ${model.outputTokenLimit?.let { "${it} tokens" } ?: "غير متاح"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun PermissionRow(
     label: String,
     granted: Boolean,
     status: String? = null,
-    actionLabel: String = "فتح",
+    actionLabel: String? = "فتح",
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -268,11 +412,14 @@ private fun PermissionRow(
             Text(label, color = MaterialTheme.colorScheme.onSurface)
             Text(status ?: if (granted) "مفعّل" else "مطلوب", color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        if (!granted) OutlinedButton(onClick = onClick) { Text(actionLabel) }
+        if (!granted && actionLabel != null) OutlinedButton(onClick = onClick) { Text(actionLabel) }
     }
 }
 
 @Composable
 private fun SettingRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(checked = checked, onCheckedChange = onCheckedChange) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }

@@ -12,13 +12,13 @@ object LiveProtocol {
     fun setup(model: String = MODEL, audio: Boolean = false, thinkingLevel: String = "MINIMAL"): JSONObject = JSONObject().apply {
         val level = thinkingLevel.uppercase()
         put("setup", JSONObject().apply {
-            put("model", "models/$model")
+            put("model", if (model.startsWith("models/")) model else "models/$model")
             put("generationConfig", JSONObject().apply {
-                put("responseModalities", if (audio) org.json.JSONArray().put("AUDIO") else org.json.JSONArray().put("TEXT"))
+                put("responseModalities", org.json.JSONArray().put("AUDIO"))
                 put("thinkingConfig", JSONObject().put("thinkingLevel", level))
             })
             put("tools", org.json.JSONArray().put(JSONObject().put("functionDeclarations", toolDeclarations(level))))
-            put("inputAudioTranscription", JSONObject())
+            if (audio) put("inputAudioTranscription", JSONObject())
             put("outputAudioTranscription", JSONObject())
         })
     }
@@ -57,7 +57,6 @@ object LiveProtocol {
     private fun stringSchema() = JSONObject().put("type", "STRING")
 
     fun text(value: String): JSONObject = JSONObject().put("realtimeInput", JSONObject().put("text", value))
-    fun audioStreamEnd(): JSONObject = JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true))
 
     fun pcm16k(bytes: ByteArray): JSONObject = JSONObject().put("realtimeInput", JSONObject().put("audio", JSONObject().apply {
         put("mimeType", "audio/pcm;rate=16000")
@@ -82,8 +81,24 @@ object LiveProtocol {
         }
     }
 
+    fun outputTranscriptionText(message: JSONObject): String? = transcriptionText(message, "outputTranscription")
+    fun inputTranscriptionText(message: JSONObject): String? = transcriptionText(message, "inputTranscription")
+    fun serverErrorCode(message: JSONObject): Int? = message.optJSONObject("error")?.optInt("code")?.takeIf { it > 0 }
+
+    private fun transcriptionText(message: JSONObject, field: String): String? = message
+        .optJSONObject("serverContent")?.optJSONObject(field)?.optString("text")?.takeIf(String::isNotBlank)
+
     fun isSetupComplete(message: JSONObject) = message.has("setupComplete")
-    fun goAwayMs(message: JSONObject): Long? = message.optJSONObject("goAway")?.optLong("timeLeft")?.takeIf { it > 0 }
+    fun goAwayMs(message: JSONObject): Long? {
+        val raw = message.optJSONObject("goAway")?.opt("timeLeft") ?: return null
+        val millis = when (raw) {
+            is Number -> raw.toLong()
+            is String -> Regex("^\\s*(\\d+(?:\\.\\d+)?)s\\s*$").matchEntire(raw)
+                ?.groupValues?.get(1)?.toDoubleOrNull()?.let { (it * 1_000.0).toLong() }
+            else -> null
+        }
+        return millis?.takeIf { it > 0 }
+    }
     fun cancelledToolCallIds(message: JSONObject): List<String> = message.optJSONObject("toolCallCancellation")
         ?.optJSONArray("ids")?.let { ids -> (0 until ids.length()).mapNotNull { ids.optString(it).takeIf(String::isNotBlank) } }
         ?: emptyList()

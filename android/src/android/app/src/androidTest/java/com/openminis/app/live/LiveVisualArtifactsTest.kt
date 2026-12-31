@@ -28,9 +28,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -45,6 +44,12 @@ import com.openminis.app.ui.theme.MinisTheme
 import io.github.nanomuse.ui.chat.NmHomeChrome
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import java.util.concurrent.atomic.AtomicInteger
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -62,15 +67,39 @@ class LiveVisualArtifactsTest {
     private val db by lazy { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
     private val sessionId = "live-visual-${UUID.randomUUID()}"
     private val scenario = mutableIntStateOf(0)
+    private val apiStatus = AtomicInteger(200)
+    private var previewController: LiveController? = null
+
+    private fun makePreviewController(): LiveController {
+        val fixture = """{"models":[
+          {"name":"models/gemini-live-1","displayName":"Gemini Live 1","inputTokenLimit":100000,"outputTokenLimit":8000,"supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-transcribe-live-1","displayName":"Gemini Transcribe Live","supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-live-duplex-1","displayName":"Gemini Live Duplex","supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-2.5-flash","displayName":"Gemini 2.5 Flash","supportedGenerationMethods":["generateContent"]}
+        ]}"""
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val code = apiStatus.get()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code)
+                .message(if (code == 200) "OK" else "Forbidden")
+                .body((if (code == 200) fixture else "fixture failure body must not surface").toResponseBody("application/json".toMediaTypeOrNull()))
+                .build()
+        }.build()
+        return LiveController(context, modelRepository = GeminiModelRepository(client = client))
+    }
 
     @After fun cleanUp() {
         compose.runOnIdle { scenario.intValue = 0 }
         compose.waitForIdle()
         compose.runOnIdle {
             LiveRegistry.controller?.stop()
-            LiveRegistry.controller = null
             ChatViewModelStore.release(sessionId)
         }
+        runBlocking { previewController?.clearIndependentKey() }
+        compose.runOnIdle { LiveRegistry.controller = null }
+        previewController = null
         if (db.isOpen) db.close()
     }
 
@@ -87,6 +116,10 @@ class LiveVisualArtifactsTest {
         ).apply { mkdirs() }
         val chatRepository = ChatRepository(db.chatDao())
         val providerRepository = ProviderRepository(context)
+        previewController = makePreviewController()
+        LiveRegistry.controller = previewController
+        runBlocking { previewController!!.loadSettings() }
+        assertTrue("Encrypted preference fixture must initialize", runBlocking { previewController!!.saveIndependentKey("visual-test-placeholder") })
         runBlocking {
             db.chatDao().insertSession(
                 ChatSessionEntity(sessionId, modelId = "fixture", createdAt = 0, updatedAt = 0),
@@ -159,19 +192,37 @@ class LiveVisualArtifactsTest {
 
         compose.runOnIdle { scenario.intValue = 2 }
         compose.waitForIdle()
-        compose.runOnIdle { ChatViewModelStore.release(sessionId) }
-        compose.waitForIdle()
-        LiveRegistry.controller?.stop()
-        LiveRegistry.controller = null
         compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
         compose.onNodeWithText("صوت + شاشة").assertExists()
         compose.onNodeWithText("نص + شاشة فقط").assertExists()
+        compose.waitUntil(15_000) { previewController?.keyStatusText == "صالح ومرتبط" }
         saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
-        compose.onNodeWithText("نص + شاشة فقط").performScrollTo()
-        compose.onRoot().performTouchInput { swipeUp() }
+
+        compose.onNodeWithTag("live-model-picker").performScrollTo().performClick()
+        compose.onNodeWithText("اختيار نموذج Gemini").assertExists()
+        compose.onNodeWithText("نماذج Live المتوافقة مع BidiGenerateContent (1)").assertExists()
+        compose.onNodeWithText("نماذج التفريغ الصوتي فقط (1)").assertExists()
+        compose.onNodeWithText("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (1)").assertExists()
+        saveScreenshot(outputDir, "03c-live-model-picker-open.png")
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("LOW · أدوات أدق").performScrollTo()
+        compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()
+        compose.onNodeWithText("LOW · أدوات أدق").performScrollTo().performClick()
+        saveScreenshot(outputDir, "03d-live-mode-thinking-contrast.png")
         compose.waitForIdle()
         compose.onNodeWithText("اسألني أولاً للأفعال الحساسة").assertExists()
         saveScreenshot(outputDir, "03b-live-panel-modes-settings.png")
+
+        compose.onNodeWithText("آخر أحداث الاتصال").performScrollTo()
+        compose.onNodeWithText("عرض").performClick()
+        saveScreenshot(outputDir, "03e-live-diagnostics-ready.png")
+        apiStatus.set(403)
+        runBlocking { previewController!!.refreshModels() }
+        compose.waitUntil(15_000) { previewController?.keyStatusText == "غير صالح (401/403)" }
+        compose.waitForIdle()
+        saveScreenshot(outputDir, "03f-live-diagnostics-error.png")
 
         compose.runOnIdle { scenario.intValue = 3 }
         compose.waitForIdle()

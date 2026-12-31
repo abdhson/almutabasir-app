@@ -29,11 +29,18 @@ class LiveForegroundService : Service() {
         val stop = PendingIntent.getService(this, 2, Intent(this, LiveForegroundService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val open = PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("جيمني لايف").setContentText("جلسة مباشرة نشطة").setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stop).build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
-                if (intent?.getBooleanExtra(EXTRA_AUDIO, false) == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
-            startForeground(ID, notification, types)
-        } else startForeground(ID, notification)
+        val foregroundStarted = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
+                    if (intent?.getBooleanExtra(EXTRA_AUDIO, false) == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+                startForeground(ID, notification, types)
+            } else startForeground(ID, notification)
+        }.isSuccess
+        if (!foregroundStarted) {
+            LiveRegistry.controller?.onForegroundServiceFailed()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.hasExtra(EXTRA_PROJECTION_RESULT) == true) {
             val resultCode = intent.getIntExtra(EXTRA_PROJECTION_RESULT, 0)
             val resultData = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -99,7 +106,12 @@ class LiveForegroundService : Service() {
         ).apply { gravity = Gravity.TOP or Gravity.RIGHT; x = (8 * density).toInt(); y = statusBarInset + (8 * density).toInt() }
         runCatching { windowManager?.addView(panel, params); floating = panel }
     }
-    override fun onDestroy() { floating?.let { runCatching { windowManager?.removeView(it) } }; floating = null; super.onDestroy() }
+    override fun onDestroy() {
+        floating?.let { runCatching { windowManager?.removeView(it) } }
+        floating = null
+        LiveRegistry.controller?.onForegroundServiceDestroyed()
+        super.onDestroy()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
     companion object {
         const val ACTION_STOP = "com.openminis.app.live.STOP"

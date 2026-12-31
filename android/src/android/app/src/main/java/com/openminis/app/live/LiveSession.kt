@@ -11,12 +11,15 @@ import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import androidx.core.content.ContextCompat
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
+import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import org.json.JSONObject
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -27,92 +30,349 @@ class LiveSession(
     private val audioEnabled: Boolean = false,
     private val thinkingLevel: String = "MINIMAL",
     private val inactivityTimeoutMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS,
-    private val screenCapture: LiveScreenCapture? = null,
+    private val screenCaptureFactory: (() -> LiveScreenCapture?)? = null,
     private val listener: Listener,
-    private val client: OkHttpClient = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build(),
+    private val onDiagnostic: (String) -> Unit = {},
+    private val clientFactory: () -> OkHttpClient = { LiveConnectionTester.liveClient() },
 ) {
     interface Listener {
         fun onState(state: State)
         fun onText(text: String)
+        fun onInputText(text: String) {}
         fun onToolCall(call: LiveProtocol.FunctionCall)
         fun onToolCallCancellation(ids: List<String>)
         fun onError(message: String)
     }
     enum class State { CONNECTING, ACTIVE, STOPPING, STOPPED }
+
     private val running = AtomicBoolean(false)
+    private val setupReady = AtomicBoolean(false)
     private val microphoneMuted = AtomicBoolean(false)
+    private val cleanupStarted = AtomicBoolean(false)
+    private val firstFrameSent = AtomicBoolean(false)
+    private val firstAudioSent = AtomicBoolean(false)
+    private val firstAudioReceived = AtomicBoolean(false)
     private val handler = Handler(Looper.getMainLooper())
     private val inactivity = InactivityGuard()
-    private var socket: WebSocket? = null
-    private var recorder: AudioRecord? = null
-    private var audioThread: Thread? = null
-    private var player: AudioTrack? = null
-    private val receiver = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { if (i?.action == Intent.ACTION_SCREEN_OFF) stop() } }
+    private val playbackQueue = LinkedBlockingQueue<ByteArray>(24)
+    @Volatile private var client: OkHttpClient? = null
+    @Volatile private var socket: WebSocket? = null
+    @Volatile private var recorder: AudioRecord? = null
+    @Volatile private var audioThread: Thread? = null
+    @Volatile private var player: AudioTrack? = null
+    @Volatile private var playbackThread: Thread? = null
+    @Volatile private var receiverRegistered = false
+    @Volatile private var screenCapture: LiveScreenCapture? = null
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (i?.action == Intent.ACTION_SCREEN_OFF) {
+                onDiagnostic("قفل الشاشة: إيقاف جلسة Live")
+                stop()
+            }
+        }
+    }
+
+    private val setupTimeout = Runnable {
+        if (running.get() && !setupReady.get()) fail("انتهت مهلة انتظار setupComplete من Gemini")
+    }
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
-        listener.onState(State.CONNECTING)
-        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=$apiKey"
-        socket = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
-            override fun onOpen(ws: WebSocket, response: okhttp3.Response) { ws.send(LiveProtocol.setup(model, audioEnabled, thinkingLevel).toString()); inactivity.markInput() }
-            override fun onMessage(ws: WebSocket, text: String) { inactivity.markInput(); handle(JSONObject(text)) }
-            override fun onMessage(ws: WebSocket, bytes: ByteString) { inactivity.markInput() }
-            override fun onFailure(ws: WebSocket, t: Throwable, response: okhttp3.Response?) { if (running.get()) listener.onError("تعذر الاتصال بجلسة جيمني لايف"); stop() }
-            override fun onClosed(ws: WebSocket, code: Int, reason: String) { stop() }
-        })
+        emitState(State.CONNECTING)
+        runCatching {
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+            receiverRegistered = true
+        }.onFailure { onDiagnostic("تعذر تسجيل مراقب قفل الشاشة") }
+        handler.postDelayed(setupTimeout, SETUP_TIMEOUT_MS)
+        Thread({
+            if (!running.get()) return@Thread
+            val networkClient = runCatching { clientFactory() }.getOrElse {
+                fail("تعذر تهيئة اتصال Gemini"); return@Thread
+            }
+            client = networkClient
+            if (!running.get()) return@Thread
+            val request = try {
+                liveWebSocketRequest(WS_ENDPOINT.toHttpUrl(), apiKey)
+            } catch (_: Exception) {
+                fail("تعذر بناء عنوان اتصال Gemini"); return@Thread
+            }
+            onDiagnostic("بدء WebSocket إلى BidiGenerateContent")
+            socket = networkClient.newWebSocket(request, object : WebSocketListener() {
+                override fun onOpen(ws: WebSocket, response: Response) {
+                    onDiagnostic("تم فتح WebSocket؛ إرسال Setup")
+                    if (!ws.send(LiveProtocol.setup(model, audioEnabled, thinkingLevel).toString())) {
+                        fail("تعذر إرسال إعداد جلسة Gemini")
+                    }
+                }
+
+                override fun onMessage(ws: WebSocket, text: String) {
+                    inactivity.markInput()
+                    val message = runCatching { JSONObject(text) }.getOrElse {
+                        onDiagnostic("وصلت رسالة غير قابلة للتحليل من الخادم")
+                        return
+                    }
+                    handle(message)
+                }
+
+                override fun onMessage(ws: WebSocket, bytes: ByteString) {
+                    inactivity.markInput()
+                    onDiagnostic("وصل إطار WebSocket ثنائي غير متوقع")
+                }
+
+                override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
+                    if (!running.get()) return
+                    val code = response?.code
+                    val safe = when (code) {
+                        401, 403, 429 -> GeminiModelRepository.messageForHttpStatus(code)
+                        else -> "تعذر الاتصال بجلسة جيمني لايف${code?.let { " (HTTP $it)" } ?: ""}"
+                    }
+                    onDiagnostic(safe)
+                    fail(safe)
+                }
+
+                override fun onClosing(ws: WebSocket, code: Int, reason: String) {
+                    if (running.get() && code != 1000) {
+                        val safe = closeMessage(code)
+                        onDiagnostic(safe)
+                        fail(safe)
+                    }
+                }
+
+                override fun onClosed(ws: WebSocket, code: Int, reason: String) {
+                    if (running.get()) {
+                        val safe = closeMessage(code)
+                        onDiagnostic(safe)
+                        if (code == 1000) stop() else fail(safe)
+                    }
+                }
+            })
+        }, "GeminiLiveNetwork").start()
         handler.post(inactivityCheck)
     }
-    private val inactivityCheck = object : Runnable { override fun run() { if (!running.get()) return; if (inactivity.expired(inactivityTimeoutMs)) stop() else handler.postDelayed(this, 5_000L) } }
+
+    private val inactivityCheck = object : Runnable {
+        override fun run() {
+            if (!running.get()) return
+            if (inactivity.expired(inactivityTimeoutMs)) {
+                onDiagnostic("إيقاف تلقائي بعد مهلة الخمول")
+                stop()
+            } else handler.postDelayed(this, 5_000L)
+        }
+    }
+
     private fun handle(message: JSONObject) {
-        if (LiveProtocol.isSetupComplete(message)) { listener.onState(State.ACTIVE); if (audioEnabled) startAudio() }
+        if (message.has("error")) {
+            val code = LiveProtocol.serverErrorCode(message)
+            val safe = when (code) {
+                401, 403, 429 -> GeminiModelRepository.messageForHttpStatus(code)
+                1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعداد AUDIO"
+                else -> "أبلغ Gemini عن خطأ في جلسة Live${code?.let { " ($it)" } ?: ""}"
+            }
+            onDiagnostic(safe)
+            fail(safe)
+            return
+        }
+        if (LiveProtocol.isSetupComplete(message)) {
+            if (setupReady.compareAndSet(false, true)) {
+                handler.removeCallbacks(setupTimeout)
+                inactivity.markInput()
+                onDiagnostic("استُلم setupComplete")
+                emitState(State.ACTIVE)
+                try {
+                    screenCapture = screenCaptureFactory?.invoke()
+                    onDiagnostic("بدأ التقاط الشاشة بعد setupComplete")
+                } catch (_: Exception) {
+                    fail("تعذر بدء التقاط الشاشة بعد تهيئة الجلسة")
+                    return
+                }
+                if (audioEnabled) startAudio()
+            }
+        }
         message.optJSONObject("serverContent")?.let { content ->
-            content.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let(listener::onText)
+            LiveProtocol.outputTranscriptionText(message)?.let {
+                emitMain { listener.onText(it) }
+                onDiagnostic("وصل تفريغ صوتي صادر")
+            }
+            LiveProtocol.inputTranscriptionText(message)?.let {
+                emitMain { listener.onInputText(it) }
+            }
+            if (content.optBoolean("interrupted")) playbackQueue.clear()
             content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
                 for (i in 0 until parts.length()) {
                     val data = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data") ?: continue
-                    runCatching { Base64.decode(data, Base64.DEFAULT).let { audio -> player?.write(audio, 0, audio.size) } }
+                    if (audioEnabled) runCatching {
+                        Base64.decode(data, Base64.DEFAULT).takeIf { it.isNotEmpty() }?.let { chunk ->
+                            if (playbackQueue.offer(chunk) && firstAudioReceived.compareAndSet(false, true)) {
+                                onDiagnostic("استُلم أول إطار صوتي من Gemini")
+                            }
+                        }
+                    }
                 }
             }
         }
-        LiveProtocol.functionCalls(message).forEach(listener::onToolCall)
-        LiveProtocol.cancelledToolCallIds(message).takeIf { it.isNotEmpty() }?.let(listener::onToolCallCancellation)
-        LiveProtocol.goAwayMs(message)?.let { delay -> handler.postDelayed({ if (running.get()) stop() }, delay.coerceAtMost(10_000L)) }
+        LiveProtocol.functionCalls(message).forEach { call ->
+            onDiagnostic("استُلم طلب أداة: ${call.name.take(40)}")
+            emitMain { listener.onToolCall(call) }
+        }
+        LiveProtocol.cancelledToolCallIds(message).takeIf { it.isNotEmpty() }?.let { ids ->
+            onDiagnostic("ألغى الخادم ${ids.size} طلب أداة؛ لن يُرسل طلب إلغاء عكسي")
+            emitMain { listener.onToolCallCancellation(ids) }
+        }
+        LiveProtocol.goAwayMs(message)?.let { delay ->
+            val boundedDelay = delay.coerceAtMost(60_000L)
+            onDiagnostic("أرسل Gemini GoAway؛ إغلاق بعد ${boundedDelay}ms")
+            handler.postDelayed({ if (running.get()) stop() }, boundedDelay)
+        }
     }
-    fun sendText(text: String) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.text(text).toString()) } }
-    fun sendScreenJpeg(jpeg: ByteArray) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.jpeg(jpeg).toString()) } }
-    fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString()) } }
+
+    fun sendText(text: String) {
+        if (!running.get() || !setupReady.get()) return
+        inactivity.markInput()
+        socket?.send(LiveProtocol.text(text).toString())
+    }
+
+    fun sendScreenJpeg(jpeg: ByteArray) {
+        if (!running.get() || !setupReady.get()) return
+        inactivity.markInput()
+        if (socket?.send(LiveProtocol.jpeg(jpeg).toString()) == true && firstFrameSent.compareAndSet(false, true)) {
+            onDiagnostic("أُرسل أول إطار شاشة عبر WebSocket")
+        }
+    }
+
+    fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject) {
+        if (!running.get() || !setupReady.get()) return
+        inactivity.markInput()
+        socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString())
+    }
+
     fun requestScreenFrameAfterAction() { screenCapture?.requestFrameAfterAction() }
+
     fun toggleMicrophone(): Boolean {
         if (!audioEnabled || !running.get()) return false
-        val muted = !microphoneMuted.getAndSet(!microphoneMuted.get())
-        if (muted) socket?.send(LiveProtocol.audioStreamEnd().toString())
-        return muted
+        val nowMuted = !microphoneMuted.get()
+        microphoneMuted.set(nowMuted)
+        return nowMuted
     }
 
     private fun startAudio() {
-        val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        if (min <= 0) return
-        player = AudioTrack.Builder().setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()).setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(24000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(min * 4).setTransferMode(AudioTrack.MODE_STREAM).build().also { it.play() }
-        recorder = AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2).also { it.startRecording() }
-        audioThread = Thread {
-            val r = recorder ?: return@Thread
-            val buffer = ByteArray(min)
-            while (running.get()) {
-                val n = r.read(buffer, 0, buffer.size)
-                if (n > 0 && !microphoneMuted.get()) socket?.send(LiveProtocol.pcm16k(buffer.copyOf(n)).toString())
+        Thread({
+            var createdPlayer: AudioTrack? = null
+            var createdRecorder: AudioRecord? = null
+            try {
+                val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                if (min <= 0) throw IllegalStateException("invalid_audio_buffer")
+                createdPlayer = AudioTrack.Builder()
+                    .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(24000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(min * 4)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+                if (createdPlayer.state != AudioTrack.STATE_INITIALIZED) throw IllegalStateException("audio_track_uninitialized")
+                createdPlayer.play()
+                createdRecorder = AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2)
+                if (createdRecorder.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException("audio_record_uninitialized")
+                createdRecorder.startRecording()
+                if (createdRecorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("audio_record_not_recording")
+                if (!running.get()) throw InterruptedException("session_stopped")
+                player = createdPlayer
+                recorder = createdRecorder
+                val output = createdPlayer
+                playbackThread = Thread({
+                    while (running.get() || playbackQueue.isNotEmpty()) {
+                        val chunk = runCatching { playbackQueue.poll(250, TimeUnit.MILLISECONDS) }.getOrNull() ?: continue
+                        runCatching { output.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING) }
+                    }
+                }, "GeminiLivePlayback").apply { start() }
+                audioThread = Thread({
+                    val input = createdRecorder
+                    val buffer = ByteArray(min)
+                    while (running.get()) {
+                        val read = try { input.read(buffer, 0, buffer.size) } catch (_: Exception) { break }
+                        if (read > 0 && !microphoneMuted.get() && setupReady.get()) {
+                            inactivity.markInput()
+                            if (socket?.send(LiveProtocol.pcm16k(buffer.copyOf(read)).toString()) == true && firstAudioSent.compareAndSet(false, true)) {
+                                onDiagnostic("أُرسل أول إطار صوت PCM 16kHz عبر WebSocket")
+                            }
+                        } else if (read < 0) {
+                            onDiagnostic("توقف قارئ الميكروفون؛ رمز القراءة $read")
+                            break
+                        }
+                    }
+                }, "GeminiLiveAudio").apply { start() }
+                onDiagnostic("بدأ بث PCM 16kHz بعد setupComplete")
+            } catch (security: SecurityException) {
+                runCatching { createdRecorder?.release() }
+                runCatching { createdPlayer?.release() }
+                onDiagnostic("رفض Android إذن الميكروفون (SecurityException)")
+                fail("تعذر تشغيل الميكروفون؛ تحقق من الإذن")
+            } catch (_: Exception) {
+                runCatching { createdRecorder?.release() }
+                runCatching { createdPlayer?.release() }
+                if (running.get()) fail("تعذر تهيئة الصوت؛ تحقق من الميكروفون وأعد المحاولة")
             }
-        }.apply { name = "GeminiLiveAudio"; start() }
+        }, "GeminiLiveAudioInit").start()
     }
+
+    private fun fail(message: String) {
+        emitMain { listener.onError(message) }
+        stop()
+    }
+
+    private fun closeMessage(code: Int): String = when (code) {
+        1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعداد AUDIO"
+        1008 -> "أغلق الخادم الاتصال لسياسة أو مهلة خمول (1008)"
+        1006 -> "انقطع WebSocket قبل الإغلاق الطبيعي (1006)"
+        1000 -> "أُغلق اتصال Gemini طبيعياً"
+        else -> "أغلق Gemini اتصال Live بالرمز $code"
+    }
+
+    private fun emitState(state: State) = emitMain { listener.onState(state) }
+    private fun emitMain(action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post(action)
+    }
+
+    /** Stop is idempotent; update UI immediately and release blocking resources off the caller thread. */
     fun stop() {
         if (!running.compareAndSet(true, false)) return
-        listener.onState(State.STOPPING); handler.removeCallbacks(inactivityCheck)
-        runCatching { context.unregisterReceiver(receiver) }
-        runCatching { recorder?.stop() }; runCatching { recorder?.release() }; recorder = null
-        audioThread?.interrupt(); audioThread = null
-        runCatching { player?.stop() }; runCatching { player?.release() }; player = null
-        screenCapture?.close()
-        socket?.let { runCatching { it.close(1000, "user_stop") }; runCatching { it.cancel() } }; socket = null
-        listener.onState(State.STOPPED)
+        emitState(State.STOPPING)
+        setupReady.set(false)
+        handler.removeCallbacks(inactivityCheck)
+        handler.removeCallbacks(setupTimeout)
+        playbackQueue.clear()
+        Thread({
+            if (!cleanupStarted.compareAndSet(false, true)) return@Thread
+            if (receiverRegistered) runCatching { context.unregisterReceiver(receiver) }
+            receiverRegistered = false
+            runCatching { recorder?.stop() }
+            runCatching { recorder?.release() }
+            recorder = null
+            runCatching { audioThread?.join(1_000L) }
+            audioThread = null
+            runCatching { player?.pause() }
+            runCatching { player?.flush() }
+            runCatching { player?.stop() }
+            runCatching { player?.release() }
+            player = null
+            runCatching { playbackThread?.join(1_000L) }
+            playbackThread = null
+            screenCapture?.close()
+            socket?.let { ws ->
+                runCatching { ws.close(1000, "session_stopped") }
+                runCatching { ws.cancel() }
+            }
+            socket = null
+            client?.let { network ->
+                runCatching { network.connectionPool.evictAll() }
+                runCatching { network.dispatcher.executorService.shutdown() }
+            }
+            client = null
+            emitState(State.STOPPED)
+        }, "GeminiLiveCleanup").start()
+    }
+
+    companion object {
+        private const val SETUP_TIMEOUT_MS = 20_000L
+        private const val WS_ENDPOINT = "https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     }
 }
