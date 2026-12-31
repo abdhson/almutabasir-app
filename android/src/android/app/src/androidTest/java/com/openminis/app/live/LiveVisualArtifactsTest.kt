@@ -1,5 +1,6 @@
 package com.openminis.app.live
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -42,6 +45,7 @@ import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -56,6 +60,25 @@ class LiveVisualArtifactsTest {
     private val db by lazy { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
     private val sessionId = "live-visual-${UUID.randomUUID()}"
     private val scenario = mutableIntStateOf(0)
+    private val originalLocale = Locale.getDefault()
+    private var originalActivityConfiguration: Configuration? = null
+    private var originalTargetConfiguration: Configuration? = null
+
+    @Suppress("DEPRECATION")
+    private fun forceArabicResources() {
+        val arabic = Locale.forLanguageTag("ar")
+        Locale.setDefault(arabic)
+        val activityResources = compose.activity.resources
+        val targetResources = context.resources
+        originalActivityConfiguration = Configuration(activityResources.configuration)
+        originalTargetConfiguration = Configuration(targetResources.configuration)
+        val configuration = Configuration(activityResources.configuration).apply {
+            setLocale(arabic)
+            setLayoutDirection(arabic)
+        }
+        activityResources.updateConfiguration(configuration, activityResources.displayMetrics)
+        targetResources.updateConfiguration(configuration, targetResources.displayMetrics)
+    }
 
     @After fun cleanUp() {
         compose.runOnIdle { scenario.intValue = 0 }
@@ -65,10 +88,20 @@ class LiveVisualArtifactsTest {
             LiveRegistry.controller = null
             ChatViewModelStore.release(sessionId)
         }
+        compose.runOnIdle {
+            originalActivityConfiguration?.let {
+                compose.activity.resources.updateConfiguration(it, compose.activity.resources.displayMetrics)
+            }
+            originalTargetConfiguration?.let {
+                context.resources.updateConfiguration(it, context.resources.displayMetrics)
+            }
+        }
         if (db.isOpen) db.close()
+        Locale.setDefault(originalLocale)
     }
 
     @Test fun captureFourArabicDarkScenarios() {
+        compose.runOnIdle { forceArabicResources() }
         val outputDir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "live-visual-artifacts",
@@ -123,6 +156,7 @@ class LiveVisualArtifactsTest {
         }
 
         compose.waitForIdle()
+        compose.onNodeWithText("مرحبًا بك في ALMUTABASIR").assertExists()
         compose.onNodeWithText("جيمني لايف").assertDoesNotExist()
         saveScreenshot(outputDir, "01-onboarding-login.png")
 
@@ -150,7 +184,9 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("نص + شاشة فقط").assertExists()
         saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
         compose.onNodeWithText("نص + شاشة فقط").performScrollTo()
+        compose.onRoot().performTouchInput { swipeUp() }
         compose.waitForIdle()
+        compose.onNodeWithText("اسألني أولاً للأفعال الحساسة").assertExists()
         saveScreenshot(outputDir, "03b-live-panel-modes-settings.png")
 
         compose.runOnIdle { scenario.intValue = 3 }
