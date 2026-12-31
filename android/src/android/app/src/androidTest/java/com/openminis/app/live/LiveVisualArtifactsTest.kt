@@ -18,11 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -110,10 +108,9 @@ class LiveVisualArtifactsTest {
             setLayoutDirection(arabic)
         }
         val arabicContext = context.createConfigurationContext(arabicConfiguration)
-        val outputDir = File(
-            InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
-            "live-visual-artifacts",
-        ).apply { mkdirs() }
+        val artifactBase = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
+            ?: InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+        val outputDir = File(artifactBase, "live-visual-artifacts").apply { mkdirs() }
         val chatRepository = ChatRepository(db.chatDao())
         val providerRepository = ProviderRepository(context)
         previewController = makePreviewController()
@@ -233,7 +230,9 @@ class LiveVisualArtifactsTest {
 
     private fun saveScreenshot(directory: File, name: String) {
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
+            "تعذر التقاط شاشة المحاكي"
+        }
         FileOutputStream(File(directory, name)).use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
