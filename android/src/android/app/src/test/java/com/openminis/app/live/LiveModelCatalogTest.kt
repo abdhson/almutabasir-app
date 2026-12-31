@@ -29,15 +29,18 @@ class LiveModelCatalogTest {
     @Test fun fetchesEveryPageUsesHeaderAndClassifiesAllModels() = runBlocking {
         server.enqueue(MockResponse().setBody("""
             {"models":[
-              {"name":"models/gemini-live-1","displayName":"Gemini Live 1","inputTokenLimit":1000,"supportedGenerationMethods":["bidiGenerateContent"]},
+              {"name":"models/gemini-live-1","displayName":"Gemini Live 1","inputTokenLimit":1000},
               {"name":"models/gemini-transcribe-live-1","displayName":"Gemini Transcribe Live","supportedGenerationMethods":["bidiGenerateContent"]},
+              {"name":"models/gemini-3.5-live-translate-preview","displayName":"Gemini 3.5 Live Translate","supportedGenerationMethods":["bidiGenerateContent"]},
+              {"name":"models/gemini-robotics-er-2-streaming-preview","displayName":"Gemini Robotics ER 2","supportedGenerationMethods":["generateContent"]},
               {"name":"models/gemini-2.5-flash","displayName":"Gemini 2.5 Flash","supportedGenerationMethods":["generateContent"]}
             ],"nextPageToken":"page-secret-independent"}
         """.trimIndent()))
         server.enqueue(MockResponse().setBody("""
             {"models":[
               {"name":"models/gemini-4-live","displayName":"Gemini 4 Live","inputTokenLimit":2000,"supportedGenerationMethods":["bidiGenerateContent"]},
-              {"name":"models/gemini-live-duplex-1","displayName":"Live Duplex","supportedGenerationMethods":["bidiGenerateContent"]}
+              {"name":"models/gemini-live-duplex-1","displayName":"Live Duplex","supportedGenerationMethods":["bidiGenerateContent"]},
+              {"name":"models/gemini-4-live-translate","displayName":"Gemini 4 Live Translate","supportedGenerationMethods":["bidiGenerateContent"]}
             ]}
         """.trimIndent()))
 
@@ -46,9 +49,12 @@ class LiveModelCatalogTest {
             endpoint = server.url("/v1beta/models"),
         ).fetch("test-key-do-not-log")
 
-        assertEquals(5, catalog.models.size)
+        assertEquals(8, catalog.models.size)
         assertEquals(setOf("gemini-live-1", "gemini-4-live"), catalog.liveModels.map { it.id }.toSet())
         assertEquals(listOf("gemini-transcribe-live-1"), catalog.transcriptionModels.map { it.id })
+        assertEquals(listOf("gemini-3.5-live-translate-preview", "gemini-4-live-translate"), catalog.translationModels.map { it.id })
+        assertEquals(listOf("gemini-robotics-er-2-streaming-preview"), catalog.roboticsModels.map { it.id })
+        assertTrue(catalog.isSelectableModel("gemini-robotics-er-2-streaming-preview"))
         assertTrue(catalog.restModels.any { it.id == "gemini-2.5-flash" })
         assertTrue(catalog.interactionsModels.any { it.id == "gemini-live-duplex-1" })
         assertEquals("gemini-live-1", catalog.defaultLiveModel())

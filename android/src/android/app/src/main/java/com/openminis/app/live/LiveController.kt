@@ -25,6 +25,7 @@ class LiveController(
     private val settings = LiveSettingsStore(context)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pendingToolCalls = mutableSetOf<String>()
+    private val operationGate = LiveOperationGate()
     private var apiKeyValue: String? = null
     private var storeAvailable = false
     private var initialized = false
@@ -40,7 +41,7 @@ class LiveController(
     var audioEnabled: Boolean = false
     var model: String = LiveProtocol.MODEL
     var isManualModel: Boolean = false
-    var thinkingLevel: String = "MINIMAL"
+    var thinkingLevel: String = LiveProtocol.THINKING_AUTO
     var inactivityMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS
     var askFirst: Boolean = true
     var catalog: GeminiModelCatalog = GeminiModelCatalog(emptyList()); private set
@@ -49,11 +50,35 @@ class LiveController(
     var keyActionLoading: Boolean = false; private set
     var loadingModels: Boolean = false; private set
     var checkingConnection: Boolean = false; private set
+    var operationBusy: Boolean = false; private set
+    var operationLabel: String = ""; private set
     var diagnosticError: String? = null; private set
     var onChanged: (() -> Unit)? = null
     var requestConfirmation: ((LiveProtocol.FunctionCall, () -> Unit) -> Unit)? = null
     var onToolCallsCancelled: ((List<String>) -> Unit)? = null
     private var waitingForProjection = false
+
+    val sessionInProgress: Boolean
+        get() = waitingForProjection || session != null || state != LiveSession.State.STOPPED
+    val isRoboticsTextModel: Boolean
+        get() = LiveProtocol.isRoboticsTextModel(model)
+
+    private fun beginOperation(label: String): Boolean {
+        if (sessionInProgress || !operationGate.tryLock()) return false
+        operationBusy = true
+        operationLabel = label
+        diagnosticError = null
+        message = "$label…"
+        notifyChanged()
+        return true
+    }
+
+    private fun endOperation() {
+        operationBusy = false
+        operationLabel = ""
+        operationGate.unlock()
+        notifyChanged()
+    }
 
     suspend fun loadSettings() {
         if (initialized) return
@@ -61,7 +86,7 @@ class LiveController(
         storeAvailable = snapshot.available
         apiKeyValue = snapshot.apiKey
         model = snapshot.model.ifBlank { LiveProtocol.MODEL }
-        thinkingLevel = snapshot.thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: "MINIMAL"
+        thinkingLevel = snapshot.thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: LiveProtocol.THINKING_AUTO
         inactivityMs = snapshot.inactivityMs.coerceIn(30_000L, 600_000L)
         askFirst = snapshot.askFirst
         keyStatusText = when {
@@ -84,52 +109,63 @@ class LiveController(
 
     suspend fun saveIndependentKey(value: String): Boolean {
         if (value.isBlank()) return false
+        if (!beginOperation("جارٍ حفظ المفتاح")) return false
         keyActionLoading = true
-        diagnosticError = null
         keyStatusText = "جارٍ حفظ المفتاح مشفّراً…"
         notifyChanged()
-        val saved = withContext(Dispatchers.IO) { settings.saveApiKey(value.trim()) }
-        keyActionLoading = false
-        if (!saved) {
-            keyStatusText = if (storeAvailable) "غير مضاف" else "التخزين المشفّر غير متاح على هذا الجهاز"
-            reportError("تعذر حفظ المفتاح في التخزين المشفّر؛ لم يُحفظ كنص عادي")
-            return false
+        try {
+            val saved = withContext(Dispatchers.IO) { settings.saveApiKey(value.trim()) }
+            if (!saved) {
+                keyStatusText = if (storeAvailable) "غير مضاف" else "التخزين المشفّر غير متاح على هذا الجهاز"
+                reportError("تعذر حفظ المفتاح في التخزين المشفّر؛ لم يُحفظ كنص عادي")
+                return false
+            }
+            apiKeyValue = value.trim()
+            catalog = GeminiModelCatalog(emptyList())
+            catalogStatus = "جارٍ جلب النماذج…"
+            keyStatusText = "محفوظ (لم يُفحص)"
+            addEvent("حُفظ مفتاح مستقل مشفّر؛ بدء جلب قائمة النماذج")
+            notifyChanged()
+            // The credential has already been durably saved. A catalog/network failure must not
+            // report that the save failed or leave the user unsure whether the key was persisted.
+            refreshModelsWhileLocked()
+            return true
+        } finally {
+            keyActionLoading = false
+            endOperation()
         }
-        apiKeyValue = value.trim()
-        catalog = GeminiModelCatalog(emptyList())
-        catalogStatus = "جارٍ جلب النماذج…"
-        keyStatusText = "محفوظ (لم يُفحص)"
-        addEvent("حُفظ مفتاح مستقل مشفّر؛ بدء جلب قائمة النماذج")
-        notifyChanged()
-        refreshModels()
-        return true
     }
 
     suspend fun clearIndependentKey(): Boolean {
+        if (!beginOperation("جارٍ مسح المفتاح")) return false
         keyActionLoading = true
         notifyChanged()
-        val cleared = withContext(Dispatchers.IO) { settings.clearApiKey() }
-        keyActionLoading = false
-        if (!cleared) {
-            reportError("تعذر مسح المفتاح من التخزين المشفّر")
+        try {
+            val cleared = withContext(Dispatchers.IO) { settings.clearApiKey() }
+            if (!cleared) {
+                reportError("تعذر مسح المفتاح من التخزين المشفّر")
+                notifyChanged()
+                return false
+            }
+            apiKeyValue = null
+            catalog = GeminiModelCatalog(emptyList())
+            catalogStatus = "لم تُحدّث قائمة النماذج"
+            keyStatusText = if (storeAvailable) "غير مضاف" else "التخزين المشفّر غير متاح على هذا الجهاز"
+            model = LiveProtocol.MODEL
+            isManualModel = false
+            diagnosticError = null
+            addEvent("مُسح المفتاح وكاش النماذج المرتبط به")
             notifyChanged()
-            return false
+            return true
+        } finally {
+            keyActionLoading = false
+            endOperation()
         }
-        apiKeyValue = null
-        catalog = GeminiModelCatalog(emptyList())
-        catalogStatus = "لم تُحدّث قائمة النماذج"
-        keyStatusText = if (storeAvailable) "غير مضاف" else "التخزين المشفّر غير متاح على هذا الجهاز"
-        model = LiveProtocol.MODEL
-        isManualModel = false
-        diagnosticError = null
-        addEvent("مُسح المفتاح وكاش النماذج المرتبط به")
-        notifyChanged()
-        return true
     }
 
     suspend fun persistSettings() {
         val selectedModel = model.trim().ifBlank { LiveProtocol.MODEL }
-        val selectedThinking = thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: "MINIMAL"
+        val selectedThinking = thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: LiveProtocol.THINKING_AUTO
         val timeout = inactivityMs.coerceIn(30_000L, 600_000L)
         val confirmation = askFirst
         withContext(Dispatchers.IO) {
@@ -141,36 +177,49 @@ class LiveController(
     }
 
     suspend fun refreshModels() {
+        if (!beginOperation("جارٍ تحديث النماذج")) {
+            if (sessionInProgress) reportError("أوقف جلسة Live قبل تحديث النماذج")
+            return
+        }
+        try {
+            refreshModelsWhileLocked()
+        } finally {
+            endOperation()
+        }
+    }
+
+    private suspend fun refreshModelsWhileLocked(): Boolean {
         val key = apiKeyValue
         if (key.isNullOrBlank()) {
             catalogStatus = "أضف مفتاح Gemini أولاً"
             notifyChanged()
-            return
+            return false
         }
-        if (loadingModels) return
         loadingModels = true
-        diagnosticError = null
         catalogStatus = "جارٍ الجلب…"
         addEvent("بدء GET /v1beta/models عبر x-goog-api-key")
         notifyChanged()
-        try {
+        return try {
             val fresh = modelRepository.fetch(key)
             withContext(Dispatchers.IO) { settings.saveCatalog(key, fresh) }
             catalog = fresh
-            keyStatusText = "صالح ومرتبط"
+            keyStatusText = "المفتاح صالح (HTTP) — WebSocket لم يُفحص"
             catalogStatus = buildString {
-                append("${fresh.models.size} نموذج متاح — ${fresh.liveModels.size} يدعم Live")
+                append("${fresh.models.size} نموذج متاح — ${fresh.selectableLiveModels.size} يدعم Live")
                 if (fresh.truncatedAtPageLimit) append(" (توقف الجلب عند الحد الآمن: 10 صفحات)")
             }
             selectDefaultIfNeeded()
             withContext(Dispatchers.IO) { settings.saveModel(model) }
-            addEvent("نجح جلب النماذج وتصنيفها: ${fresh.liveModels.size} Live، ${fresh.transcriptionModels.size} تفريغ، ${fresh.restModels.size} REST")
+            addEvent("نجح جلب النماذج وتصنيفها: ${fresh.liveModels.size} Bidi، ${fresh.transcriptionModels.size} تفريغ، ${fresh.translationModels.size} ترجمة، ${fresh.roboticsModels.size} روبوتات/نص، ${fresh.restModels.size} REST")
+            true
         } catch (failure: ModelApiException) {
             applyHttpFailure(failure.httpStatus, failure.safeMessage)
+            false
         } catch (_: Exception) {
             catalogStatus = "تعذر جلب النماذج؛ تحقق من الشبكة ثم أعد المحاولة"
             if (keyStatusText != "غير صالح (401/403)" && keyStatusText != "تجاوز الحصة (429)") keyStatusText = "محفوظ (لم يُفحص)"
             reportError(catalogStatus)
+            false
         } finally {
             loadingModels = false
             notifyChanged()
@@ -178,53 +227,64 @@ class LiveController(
     }
 
     suspend fun checkKeyAndConnection() {
-        if (checkingConnection) return
+        if (!beginOperation("جارٍ فحص المفتاح والاتصال")) {
+            if (sessionInProgress) reportError("أوقف جلسة Live قبل فحص الاتصال")
+            return
+        }
         val key = apiKeyValue
         if (key.isNullOrBlank()) {
             reportError("أضف مفتاح Gemini أولاً")
+            endOperation()
             return
         }
         checkingConnection = true
-        diagnosticError = null
         addEvent("بدء فحص المفتاح: قائمة النماذج ثم WebSocket setupComplete")
         notifyChanged()
+        var httpValidated = false
         try {
             val fresh = modelRepository.fetch(key)
             catalog = fresh
             withContext(Dispatchers.IO) { settings.saveCatalog(key, fresh) }
+            httpValidated = true
+            keyStatusText = "المفتاح صالح (HTTP) — WebSocket لم يُفحص"
             selectDefaultIfNeeded()
             val selectedId = model.removePrefix("models/")
             val knownModel = fresh.models.firstOrNull { it.id == selectedId }
-            if ((knownModel != null && knownModel.compatibility != GeminiLiveModel.Compatibility.BIDI_LIVE) ||
-                (!isManualModel && fresh.liveModels.none { it.id == selectedId })) {
+            if ((knownModel != null && !knownModel.selectableForLive) ||
+                (!isManualModel && !fresh.isSelectableModel(selectedId))) {
                 val explanation = "النموذج المحدد لا يدعم BidiGenerateContent؛ اختر نموذج Live متوافقاً"
                 keyStatusText = "صالح للمفتاح؛ النموذج غير متوافق"
                 reportError(explanation)
                 return
             }
             addEvent("نجح فحص HTTP؛ بدء اتصال WebSocket سريع بلا مدخلات")
-            val result = connectionTester.test(key, model)
+            val result = connectionTester.test(key, model, audioEnabled, thinkingLevel)
+            result.attempts.forEach(::addEvent)
             if (result.success) {
-                keyStatusText = "صالح ومرتبط"
+                keyStatusText = if (result.attempts.size > 1) "صالح ومرتبط (Live جاهز — Setup أدنى)" else "صالح ومرتبط (Live جاهز)"
                 message = result.safeMessage
                 addEvent("نجح WebSocket واستُلم setupComplete؛ أُغلق الاتصال نظيفاً")
             } else {
-                applyHttpFailure(result.code, result.safeMessage)
+                when (result.code) {
+                    401, 403 -> keyStatusText = "غير صالح (401/403)"
+                    429 -> keyStatusText = "تجاوز الحصة (429)"
+                    else -> keyStatusText = if (httpValidated) "المفتاح صالح — فشل WebSocket${result.code?.let { " ($it)" } ?: ""}" else "محفوظ (لم يُفحص)"
+                }
+                reportError(result.safeMessage)
             }
-            if (!result.success) diagnosticError = result.safeMessage
         } catch (failure: ModelApiException) {
             applyHttpFailure(failure.httpStatus, failure.safeMessage)
         } catch (_: Exception) {
-            keyStatusText = "محفوظ (لم يُفحص)"
+            keyStatusText = if (httpValidated) "المفتاح صالح — فشل WebSocket" else "محفوظ (لم يُفحص)"
             reportError("تعذر إكمال فحص المفتاح والاتصال")
         } finally {
             checkingConnection = false
-            notifyChanged()
+            endOperation()
         }
     }
 
     private fun selectDefaultIfNeeded() {
-        val valid = catalog.liveModels.any { it.id == model.removePrefix("models/") }
+        val valid = catalog.isSelectableModel(model)
         if (!isManualModel && !valid) {
             catalog.defaultLiveModel()?.let { model = it }
                 ?: run { model = LiveProtocol.MODEL }
@@ -243,6 +303,10 @@ class LiveController(
     fun setModel(value: String, manual: Boolean) {
         model = value.trim().removePrefix("models/").ifBlank { LiveProtocol.MODEL }
         isManualModel = manual
+        if (LiveProtocol.isRoboticsTextModel(model)) {
+            audioEnabled = false
+            thinkingLevel = LiveProtocol.THINKING_AUTO
+        }
         message = if (manual && catalog.liveModels.none { it.id == model }) "نموذج يدوي تجريبي؛ توافق Bidi غير متحقق" else ""
         notifyChanged()
     }
@@ -251,7 +315,7 @@ class LiveController(
         val safe = redact(detail)
         val time = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date())
         synchronized(eventsLock) {
-            mutableEvents.addLast("$time · $safe")
+            mutableEvents.addLast("$time · ${safe.take(1_200)}")
             while (mutableEvents.size > 10) mutableEvents.removeFirst()
         }
         notifyChanged()
@@ -264,7 +328,7 @@ class LiveController(
         safe = safe.replace(Regex("(?i)(x-goog-api-key[:=]\\s*)[^\\s,]+"), "$1[مخفي]")
         safe = safe.replace(Regex("(?i)Bearer\\s+[^\\s,]+"), "Bearer [مخفي]")
         safe = safe.replace(Regex("wss?://[^\\s]+"), "[عنوان اتصال محذوف]")
-        return safe.take(240)
+        return safe.take(1_200)
     }
 
     private fun reportError(safeMessage: String) {
@@ -279,11 +343,19 @@ class LiveController(
 
     fun toggle(activity: Activity, requestProjection: () -> Unit) {
         if (session != null) { stop(); return }
+        if (operationGate.isLocked() || operationBusy || loadingModels || checkingConnection || keyActionLoading) {
+            fail("انتظر انتهاء فحص المفتاح أو تحديث النماذج قبل بدء الجلسة")
+            return
+        }
+        if (waitingForProjection) return
+        diagnosticError = null
+        message = ""
+        if (LiveProtocol.isRoboticsTextModel(model) && audioEnabled) return fail("هذا النموذج نصّي فقط؛ اختر وضع نص + شاشة فقط")
         if (!hasIndependentKey()) return fail("أضف مفتاح Gemini Live المستقل أولاً")
         val selectedId = model.removePrefix("models/")
         val knownModel = catalog.models.firstOrNull { it.id == selectedId }
-        if ((knownModel != null && knownModel.compatibility != GeminiLiveModel.Compatibility.BIDI_LIVE) ||
-            (!isManualModel && catalog.models.isNotEmpty() && catalog.liveModels.none { it.id == selectedId })) {
+        if ((knownModel != null && !knownModel.selectableForLive) ||
+            (!isManualModel && catalog.models.isNotEmpty() && !catalog.isSelectableModel(selectedId))) {
             return fail("النموذج المحدد لا يدعم BidiGenerateContent؛ اختر نموذج Live متوافقاً")
         }
         if (audioEnabled && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return fail("يلزم السماح بالميكروفون لتشغيل الصوت")
@@ -371,20 +443,38 @@ class LiveController(
 
     private fun execute(call: LiveProtocol.FunctionCall) {
         if (!pendingToolCalls.remove(call.id)) return
-        toolStatus = "جارٍ تنفيذ ${call.name}…"
+        val actionLabel = actionLabel(call.name)
+        toolStatus = "جارٍ تنفيذ $actionLabel…"
         notifyChanged()
-        val result = runCatching {
-            LiveAccessibilityAdapter(context).execute(call.name, call.args) { session?.requestScreenFrameAfterAction() }
-        }.getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
-        session?.sendToolResponse(call, result)
-        toolStatus = if (result.optBoolean("ok")) "اكتمل ${call.name}" else "تعذر تنفيذ ${call.name}"
-        notifyChanged()
+        Thread({
+            val result = runCatching {
+                LiveAccessibilityAdapter(context).execute(call.name, call.args) { session?.requestScreenFrameAfterAction() }
+            }.getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
+            session?.sendToolResponse(call, result)
+            onMain {
+                toolStatus = if (result.optBoolean("ok")) "$actionLabel — نجح" else
+                    "$actionLabel — فشل: ${result.optString("error").ifBlank { "تعذر تنفيذ الإجراء" }}"
+                notifyChanged()
+            }
+        }, "GeminiLiveAccessibilityAction").start()
+    }
+
+    private fun actionLabel(name: String): String = when (name) {
+        "tap", "click" -> "نقر"
+        "swipe", "drag" -> "سحب"
+        "write", "type" -> "كتابة نص"
+        "back" -> "رجوع"
+        "home" -> "الرئيسية"
+        "open_app" -> "فتح تطبيق"
+        "read" -> "قراءة عناصر الشاشة"
+        "capture_screen" -> "التقاط الشاشة"
+        else -> "أداة ${name.take(40)}"
     }
 
     fun rejectToolCall(call: LiveProtocol.FunctionCall) {
         if (!pendingToolCalls.remove(call.id)) return
         session?.sendToolResponse(call, JSONObject().put("ok", false).put("error", "user_denied"))
-        toolStatus = "رفض المستخدم ${call.name}"
+        toolStatus = "رفض المستخدم الإجراء: ${actionLabel(call.name)}"
         notifyChanged()
     }
 
@@ -399,6 +489,7 @@ class LiveController(
         session?.stop()
         session = null
         pendingToolCalls.clear()
+        LiveRegistry.sessionActive.value = false
         context.stopService(Intent(context, LiveForegroundService::class.java))
         state = LiveSession.State.STOPPED
         message = "متوقف"
@@ -410,6 +501,8 @@ class LiveController(
 
     override fun onState(state: LiveSession.State) = onMain {
         this.state = state
+        LiveRegistry.sessionActive.value = state == LiveSession.State.ACTIVE
+        LiveForegroundService.reportSessionState(context, state == LiveSession.State.ACTIVE)
         if (state == LiveSession.State.STOPPED) {
             session = null
             pendingToolCalls.clear()
@@ -436,7 +529,7 @@ class LiveController(
 
     override fun onToolCall(call: LiveProtocol.FunctionCall) = onMain {
         if (!pendingToolCalls.add(call.id)) return@onMain
-        toolStatus = if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) "ينتظر تأكيدك: ${call.name}" else "جارٍ تنفيذ ${call.name}…"
+        toolStatus = if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) "ينتظر تأكيدك: ${actionLabel(call.name)}" else "جارٍ تنفيذ ${actionLabel(call.name)}…"
         addEvent("طلب أداة ${call.name.take(40)}")
         if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) {
             requestConfirmation?.invoke(call) { execute(call) }
@@ -459,6 +552,8 @@ class LiveController(
         when {
             safeMessage.contains("HTTP 401") || safeMessage.contains("HTTP 403") -> keyStatusText = "غير صالح (401/403)"
             safeMessage.contains("HTTP 429") -> keyStatusText = "تجاوز الحصة (429)"
+            safeMessage.contains("WebSocket", ignoreCase = true) || safeMessage.contains("1007") || safeMessage.contains("setupComplete") ->
+                keyStatusText = if (catalog.models.isNotEmpty()) "المفتاح صالح (HTTP) — فشل WebSocket" else "المفتاح محفوظ — فشل WebSocket"
         }
         stop()
         diagnosticError = safeMessage
@@ -472,7 +567,15 @@ class LiveController(
 
     companion object {
         const val REQUEST_AUDIO = 4801
-        val THINKING_LEVELS = setOf("MINIMAL", "LOW", "MEDIUM", "HIGH")
+        val THINKING_LEVELS = setOf(LiveProtocol.THINKING_AUTO, "MINIMAL", "LOW", "MEDIUM", "HIGH")
         fun projectionIntent(context: Context): Intent = context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()
     }
+}
+
+/** Serializes key checks/catalog refreshes and exposes a cheap start-session guard. */
+internal class LiveOperationGate {
+    private val locked = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun tryLock(): Boolean = locked.compareAndSet(false, true)
+    fun unlock() { locked.set(false) }
+    fun isLocked(): Boolean = locked.get()
 }

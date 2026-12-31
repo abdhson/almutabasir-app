@@ -22,4 +22,21 @@ class LiveDiagnosticsTest {
         assertFalse(safe.contains("example.test"))
         assertTrue(safe.contains("مخفي"))
     }
+
+    @Test fun websocket1007ShowsSanitizedServerReasonAndHidesCredentialsAndLinks() {
+        val key = "dummy-test-credential-12345"
+        val reason = "Invalid setup field responseModalities; see https://example.test/debug?key=$key"
+        val safe = LiveDiagnostics.websocketClose(1007, reason, key)
+        assertTrue(safe.contains("1007"))
+        assertTrue(safe.contains("Invalid setup field responseModalities"))
+        assertTrue(safe.contains("سبب الخادم"))
+        assertFalse(safe.contains(key))
+        assertFalse(safe.contains("example.test"))
+    }
+
+    @Test fun onClosingAndOnClosedShareOneAtomicReportGate() {
+        val gate = CloseEventGate()
+        assertTrue("onClosing should claim the connection close", gate.claim())
+        assertFalse("onClosed must not log the same close again", gate.claim())
+    }
 }

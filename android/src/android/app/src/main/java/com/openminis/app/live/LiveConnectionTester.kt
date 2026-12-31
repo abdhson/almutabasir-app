@@ -11,11 +11,11 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** A no-input connectivity check: send setup, wait for setupComplete, then close with code 1000. */
+/** A no-input check: full Setup, wait for setupComplete, then one minimal retry after 1007. */
 class LiveConnectionTester(
     client: OkHttpClient? = null,
     private val endpoint: HttpUrl = "https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent".toHttpUrl(),
@@ -23,35 +23,70 @@ class LiveConnectionTester(
 ) {
     private val client: OkHttpClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { client ?: liveClient() }
 
-    suspend fun test(apiKey: String, model: String): ConnectionCheckResult = withContext(Dispatchers.IO) {
+    suspend fun test(
+        apiKey: String,
+        model: String,
+        audio: Boolean = false,
+        thinkingLevel: String = LiveProtocol.THINKING_AUTO,
+    ): ConnectionCheckResult = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "مفتاح Gemini غير مضاف" }
+        val fullSetup = LiveProtocol.setup(model, audio, thinkingLevel)
+        val full = testOnce(apiKey, model, fullSetup)
+        val fullAttempt = "Setup الكامل (${LiveProtocol.setupSummary(fullSetup, apiKey)}): ${full.safeMessage}"
+        if (full.success || full.code != 1007) return@withContext full.copy(attempts = listOf(fullAttempt) + full.attempts)
+
+        val minimalSetup = LiveProtocol.minimalSetup(model)
+        val minimal = testOnce(apiKey, model, minimalSetup)
+        val attempts = listOf(
+            fullAttempt,
+            "Setup الأدنى (${LiveProtocol.setupSummary(minimalSetup, apiKey)}): ${minimal.safeMessage}",
+        ) + full.attempts + minimal.attempts
+        if (minimal.success) {
+            ConnectionCheckResult(
+                true,
+                "فشل Setup الكامل (1007)، لكن Setup الأدنى نجح واستلم setupComplete؛ راجع توافق خيارات التفكير أو التفريغ الصوتي.",
+                1007,
+                attempts,
+            )
+        } else {
+            ConnectionCheckResult(false, "فشل Setup الكامل (1007) وSetup الأدنى: ${minimal.safeMessage}", minimal.code ?: 1007, attempts)
+        }
+    }
+
+    private suspend fun testOnce(apiKey: String, model: String, setup: org.json.JSONObject): ConnectionCheckResult {
         val result = CompletableDeferred<ConnectionCheckResult>()
+        val terminalHandled = AtomicBoolean(false)
         val socketRef = AtomicReference<WebSocket?>()
+        val frameNotes = java.util.concurrent.CopyOnWriteArrayList<String>()
+        fun finish(value: ConnectionCheckResult) {
+            if (terminalHandled.compareAndSet(false, true)) {
+                val notes = frameNotes.toList()
+                result.complete(if (notes.isEmpty()) value else value.copy(
+                    safeMessage = value.safeMessage + " — تشخيص الإطارات: " + notes.joinToString("؛ "),
+                    attempts = value.attempts + notes,
+                ))
+            }
+        }
         val request = liveWebSocketRequest(endpoint, apiKey)
         val socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (!webSocket.send(LiveProtocol.setup(model = model).toString())) {
-                    result.complete(ConnectionCheckResult(false, "تعذر إرسال إعداد فحص الاتصال"))
+                if (!webSocket.send(setup.toString())) {
+                    finish(ConnectionCheckResult(false, "تعذر إرسال إعداد فحص الاتصال"))
                     webSocket.close(1000, "check_send_failed")
                 }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                val message = runCatching { JSONObject(text) }.getOrNull() ?: return
-                if (LiveProtocol.isSetupComplete(message)) {
-                    result.complete(ConnectionCheckResult(true, "الاتصال صالح واستلمنا setupComplete"))
-                    webSocket.close(1000, "connectivity_check_complete")
-                    return
-                }
-                val error = message.optJSONObject("error") ?: return
-                val code = error.optInt("code").takeIf { it > 0 }
-                result.complete(ConnectionCheckResult(false, errorMessage(code, error.optString("message"))))
-                webSocket.close(1000, "connectivity_check_error")
+                consumeFrame(text.toByteArray(Charsets.UTF_8), "نصي", apiKey, frameNotes, finish, webSocket)
+            }
+
+            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
+                consumeFrame(bytes.toByteArray(), "ثنائي", apiKey, frameNotes, finish, webSocket)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 val code = response?.code
-                result.complete(ConnectionCheckResult(false, when (code) {
+                finish(ConnectionCheckResult(false, when (code) {
                     401, 403 -> GeminiModelRepository.messageForHttpStatus(code)
                     429 -> GeminiModelRepository.messageForHttpStatus(code)
                     else -> "تعذر إكمال فحص WebSocket${code?.let { " (HTTP $it)" } ?: ""}"
@@ -59,15 +94,15 @@ class LiveConnectionTester(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!result.isCompleted) result.complete(ConnectionCheckResult(false, closeMessage(code), code))
+                finish(ConnectionCheckResult(false, LiveDiagnostics.websocketClose(code, reason, apiKey), code))
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                if (code != 1000 && !result.isCompleted) result.complete(ConnectionCheckResult(false, closeMessage(code), code))
+                if (code != 1000) finish(ConnectionCheckResult(false, LiveDiagnostics.websocketClose(code, reason, apiKey), code))
             }
         })
         socketRef.set(socket)
-        try {
+        return try {
             withTimeout(timeoutMs) { result.await() }
         } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
             ConnectionCheckResult(false, "انتهت مهلة فحص WebSocket قبل استلام setupComplete")
@@ -78,22 +113,48 @@ class LiveConnectionTester(
         }
     }
 
-    private fun errorMessage(code: Int?, serverMessage: String): String {
+    private fun consumeFrame(
+        bytes: ByteArray,
+        type: String,
+        apiKey: String,
+        frameNotes: MutableList<String>,
+        finish: (ConnectionCheckResult) -> Unit,
+        webSocket: WebSocket,
+    ) {
+        when (val frame = LiveProtocol.decodeBinaryFrame(bytes)) {
+            is LiveProtocol.DecodedServerFrame.Message -> consumeMessage(frame.value, apiKey, finish, webSocket)
+            is LiveProtocol.DecodedServerFrame.JsonArray -> recordFrameNote(frameNotes, "إطار $type يحوي JSON array لا غلاف Bidi (الطول ${bytes.size} بايت؛ العناصر ${frame.length})")
+            is LiveProtocol.DecodedServerFrame.Invalid -> recordFrameNote(frameNotes, "تجاهل إطار $type غير JSON (الطول ${bytes.size} بايت؛ ${frame.reason})")
+        }
+    }
+
+    private fun recordFrameNote(notes: MutableList<String>, note: String) {
+        if (notes.size < 8) notes.add(note.take(200))
+    }
+
+    private fun consumeMessage(
+        message: org.json.JSONObject,
+        apiKey: String,
+        finish: (ConnectionCheckResult) -> Unit,
+        webSocket: WebSocket,
+    ) {
+        if (LiveProtocol.isSetupComplete(message)) {
+            finish(ConnectionCheckResult(true, "استلمنا setupComplete من WebSocket"))
+            webSocket.close(1000, "connectivity_check_complete")
+            return
+        }
+        val error = message.optJSONObject("error") ?: return
+        val code = error.optInt("code").takeIf { it > 0 }
+        val safeMessage = LiveDiagnostics.redact(error.optString("message"), apiKey)
         val generic = when (code) {
             401, 403 -> GeminiModelRepository.messageForHttpStatus(code)
             429 -> GeminiModelRepository.messageForHttpStatus(code)
-            1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعدادات AUDIO والتفكير"
+            1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من عائلة النموذج وخيارات Setup"
             else -> "رفض الخادم فحص الاتصال${code?.let { " ($it)" } ?: ""}"
         }
-        // Keep diagnostic text deliberately generic; never surface server URLs or request details.
-        return if (serverMessage.contains("1007", ignoreCase = true) && code == null) "$generic (1007)" else generic
-    }
-
-    private fun closeMessage(code: Int): String = when (code) {
-        1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعدادات AUDIO والتفكير"
-        1008 -> "أغلق الخادم الاتصال لسياسة أو مهلة خمول (1008)"
-        1006 -> "انقطع WebSocket قبل الإغلاق الطبيعي (1006)"
-        else -> "أُغلق اتصال فحص WebSocket بالرمز $code قبل اكتمال الإعداد"
+        val detail = safeMessage.takeIf(String::isNotBlank)?.let { " — سبب الخادم: $it" }.orEmpty()
+        finish(ConnectionCheckResult(false, LiveDiagnostics.redact(generic + detail), code))
+        webSocket.close(1000, "connectivity_check_error")
     }
 
     companion object {
@@ -106,12 +167,14 @@ class LiveConnectionTester(
     }
 }
 
-data class ConnectionCheckResult(val success: Boolean, val safeMessage: String, val code: Int? = null)
+data class ConnectionCheckResult(
+    val success: Boolean,
+    val safeMessage: String,
+    val code: Int? = null,
+    val attempts: List<String> = emptyList(),
+)
 
-/**
- * HttpUrl supports only HTTP(S); OkHttp's WebSocket implementation upgrades an HTTPS request
- * to WSS internally. Do not call HttpUrl.Builder.scheme("wss") (it throws on OkHttp 4.12).
- */
+/** HttpUrl supports HTTP(S); OkHttp upgrades an HTTPS request to WSS internally. */
 internal fun liveWebSocketRequest(endpoint: HttpUrl, apiKey: String): Request {
     require(apiKey.isNotBlank()) { "Gemini API key is empty" }
     require(endpoint.isHttps) { "Gemini Live requires TLS" }

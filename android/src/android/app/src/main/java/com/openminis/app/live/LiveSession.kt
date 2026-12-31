@@ -28,7 +28,7 @@ class LiveSession(
     private val apiKey: String,
     private val model: String = LiveProtocol.MODEL,
     private val audioEnabled: Boolean = false,
-    private val thinkingLevel: String = "MINIMAL",
+    private val thinkingLevel: String = LiveProtocol.THINKING_AUTO,
     private val inactivityTimeoutMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS,
     private val screenCaptureFactory: (() -> LiveScreenCapture?)? = null,
     private val listener: Listener,
@@ -46,12 +46,13 @@ class LiveSession(
     enum class State { CONNECTING, ACTIVE, STOPPING, STOPPED }
 
     private val running = AtomicBoolean(false)
-    private val setupReady = AtomicBoolean(false)
+    private val setupReady = SetupCompleteGate()
     private val microphoneMuted = AtomicBoolean(false)
     private val cleanupStarted = AtomicBoolean(false)
     private val firstFrameSent = AtomicBoolean(false)
     private val firstAudioSent = AtomicBoolean(false)
     private val firstAudioReceived = AtomicBoolean(false)
+    private val closeReported = CloseEventGate()
     private val handler = Handler(Looper.getMainLooper())
     private val inactivity = InactivityGuard()
     private val playbackQueue = LinkedBlockingQueue<ByteArray>(24)
@@ -74,7 +75,7 @@ class LiveSession(
     }
 
     private val setupTimeout = Runnable {
-        if (running.get() && !setupReady.get()) fail("انتهت مهلة انتظار setupComplete من Gemini")
+        if (running.get() && !setupReady.isReady()) fail("انتهت مهلة انتظار setupComplete من Gemini")
     }
 
     fun start() {
@@ -101,23 +102,19 @@ class LiveSession(
             socket = networkClient.newWebSocket(request, object : WebSocketListener() {
                 override fun onOpen(ws: WebSocket, response: Response) {
                     onDiagnostic("تم فتح WebSocket؛ إرسال Setup")
-                    if (!ws.send(LiveProtocol.setup(model, audioEnabled, thinkingLevel).toString())) {
+                    val setup = LiveProtocol.setup(model, audioEnabled, thinkingLevel)
+                    onDiagnostic(LiveProtocol.setupSummary(setup, apiKey))
+                    if (!ws.send(setup.toString())) {
                         fail("تعذر إرسال إعداد جلسة Gemini")
                     }
                 }
 
                 override fun onMessage(ws: WebSocket, text: String) {
-                    inactivity.markInput()
-                    val message = runCatching { JSONObject(text) }.getOrElse {
-                        onDiagnostic("وصلت رسالة غير قابلة للتحليل من الخادم")
-                        return
-                    }
-                    handle(message)
+                    handleIncomingFrame(text.toByteArray(Charsets.UTF_8), isBinary = false)
                 }
 
                 override fun onMessage(ws: WebSocket, bytes: ByteString) {
-                    inactivity.markInput()
-                    onDiagnostic("وصل إطار WebSocket ثنائي غير متوقع")
+                    handleIncomingFrame(bytes.toByteArray(), isBinary = true)
                 }
 
                 override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
@@ -125,30 +122,42 @@ class LiveSession(
                     val code = response?.code
                     val safe = when (code) {
                         401, 403, 429 -> GeminiModelRepository.messageForHttpStatus(code)
-                        else -> "تعذر الاتصال بجلسة جيمني لايف${code?.let { " (HTTP $it)" } ?: ""}"
+                        else -> "فشل WebSocket في جلسة جيمني لايف${code?.let { " (HTTP $it)" } ?: ""}"
                     }
                     onDiagnostic(safe)
                     fail(safe)
                 }
 
                 override fun onClosing(ws: WebSocket, code: Int, reason: String) {
-                    if (running.get() && code != 1000) {
-                        val safe = closeMessage(code)
-                        onDiagnostic(safe)
-                        fail(safe)
-                    }
+                    handleClose(code, reason)
                 }
 
                 override fun onClosed(ws: WebSocket, code: Int, reason: String) {
-                    if (running.get()) {
-                        val safe = closeMessage(code)
-                        onDiagnostic(safe)
-                        if (code == 1000) stop() else fail(safe)
-                    }
+                    handleClose(code, reason)
                 }
             })
         }, "GeminiLiveNetwork").start()
         handler.post(inactivityCheck)
+    }
+
+    private fun handleIncomingFrame(bytes: ByteArray, isBinary: Boolean) {
+        inactivity.markInput()
+        when (val frame = LiveProtocol.decodeBinaryFrame(bytes)) {
+            is LiveProtocol.DecodedServerFrame.Message -> handle(frame.value)
+            is LiveProtocol.DecodedServerFrame.JsonArray -> onDiagnostic(
+                "وصل إطار ${if (isBinary) "ثنائي" else "نصي"} يحوي JSON array لا غلاف Bidi (الطول ${bytes.size} بايت؛ العناصر ${frame.length})",
+            )
+            is LiveProtocol.DecodedServerFrame.Invalid -> onDiagnostic(
+                "تجاهل إطار ${if (isBinary) "ثنائي" else "نصي"} غير JSON (الطول ${bytes.size} بايت؛ ${frame.reason})",
+            )
+        }
+    }
+
+    private fun handleClose(code: Int, reason: String) {
+        if (!closeReported.claim() || !running.get()) return
+        val safe = LiveDiagnostics.websocketClose(code, reason, apiKey)
+        onDiagnostic(safe)
+        if (code == 1000) stop() else fail(safe)
     }
 
     private val inactivityCheck = object : Runnable {
@@ -164,39 +173,42 @@ class LiveSession(
     private fun handle(message: JSONObject) {
         if (message.has("error")) {
             val code = LiveProtocol.serverErrorCode(message)
-            val safe = when (code) {
+            val generic = when (code) {
                 401, 403, 429 -> GeminiModelRepository.messageForHttpStatus(code)
                 1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعداد AUDIO"
                 else -> "أبلغ Gemini عن خطأ في جلسة Live${code?.let { " ($it)" } ?: ""}"
             }
+            val reason = LiveDiagnostics.redact(message.optJSONObject("error")?.optString("message").orEmpty(), apiKey)
+            val safe = if (reason.isBlank()) generic else "$generic — سبب الخادم: $reason"
             onDiagnostic(safe)
             fail(safe)
             return
         }
-        if (LiveProtocol.isSetupComplete(message)) {
-            if (setupReady.compareAndSet(false, true)) {
-                handler.removeCallbacks(setupTimeout)
-                inactivity.markInput()
-                onDiagnostic("استُلم setupComplete")
-                emitState(State.ACTIVE)
-                try {
-                    screenCapture = screenCaptureFactory?.invoke()
-                    onDiagnostic("بدأ التقاط الشاشة بعد setupComplete")
-                } catch (_: Exception) {
-                    fail("تعذر بدء التقاط الشاشة بعد تهيئة الجلسة")
-                    return
-                }
-                if (audioEnabled) startAudio()
+        if (setupReady.accept(message)) {
+            handler.removeCallbacks(setupTimeout)
+            inactivity.markInput()
+            onDiagnostic("استُلم setupComplete")
+            try {
+                screenCapture = screenCaptureFactory?.invoke()
+                onDiagnostic("بدأ التقاط الشاشة بعد setupComplete")
+            } catch (_: Exception) {
+                fail("تعذر بدء التقاط الشاشة بعد تهيئة الجلسة")
+                return
             }
+            if (audioEnabled) startAudio()
+            emitState(State.ACTIVE)
         }
         message.optJSONObject("serverContent")?.let { content ->
             LiveProtocol.outputTranscriptionText(message)?.let {
                 emitMain { listener.onText(it) }
                 onDiagnostic("وصل تفريغ صوتي صادر")
             }
-            LiveProtocol.inputTranscriptionText(message)?.let {
-                emitMain { listener.onInputText(it) }
-            }
+                LiveProtocol.inputTranscriptionText(message)?.let {
+                    emitMain { listener.onInputText(it) }
+                }
+                if (LiveProtocol.isRoboticsTextModel(model)) {
+                    LiveProtocol.modelTurnText(message).forEach { text -> emitMain { listener.onText(text) } }
+                }
             if (content.optBoolean("interrupted")) playbackQueue.clear()
             content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
                 for (i in 0 until parts.length()) {
@@ -227,13 +239,13 @@ class LiveSession(
     }
 
     fun sendText(text: String) {
-        if (!running.get() || !setupReady.get()) return
+        if (!running.get() || !setupReady.isReady()) return
         inactivity.markInput()
         socket?.send(LiveProtocol.text(text).toString())
     }
 
     fun sendScreenJpeg(jpeg: ByteArray) {
-        if (!running.get() || !setupReady.get()) return
+        if (!running.get() || !setupReady.isReady()) return
         inactivity.markInput()
         if (socket?.send(LiveProtocol.jpeg(jpeg).toString()) == true && firstFrameSent.compareAndSet(false, true)) {
             onDiagnostic("أُرسل أول إطار شاشة عبر WebSocket")
@@ -241,7 +253,7 @@ class LiveSession(
     }
 
     fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject) {
-        if (!running.get() || !setupReady.get()) return
+        if (!running.get() || !setupReady.isReady()) return
         inactivity.markInput()
         socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString())
     }
@@ -289,7 +301,7 @@ class LiveSession(
                     val buffer = ByteArray(min)
                     while (running.get()) {
                         val read = try { input.read(buffer, 0, buffer.size) } catch (_: Exception) { break }
-                        if (read > 0 && !microphoneMuted.get() && setupReady.get()) {
+                        if (read > 0 && !microphoneMuted.get() && setupReady.isReady()) {
                             inactivity.markInput()
                             if (socket?.send(LiveProtocol.pcm16k(buffer.copyOf(read)).toString()) == true && firstAudioSent.compareAndSet(false, true)) {
                                 onDiagnostic("أُرسل أول إطار صوت PCM 16kHz عبر WebSocket")
@@ -319,14 +331,6 @@ class LiveSession(
         stop()
     }
 
-    private fun closeMessage(code: Int): String = when (code) {
-        1007 -> "رفض الخادم إعداد النموذج (1007)؛ تحقق من توافق Bidi وإعداد AUDIO"
-        1008 -> "أغلق الخادم الاتصال لسياسة أو مهلة خمول (1008)"
-        1006 -> "انقطع WebSocket قبل الإغلاق الطبيعي (1006)"
-        1000 -> "أُغلق اتصال Gemini طبيعياً"
-        else -> "أغلق Gemini اتصال Live بالرمز $code"
-    }
-
     private fun emitState(state: State) = emitMain { listener.onState(state) }
     private fun emitMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post(action)
@@ -336,7 +340,6 @@ class LiveSession(
     fun stop() {
         if (!running.compareAndSet(true, false)) return
         emitState(State.STOPPING)
-        setupReady.set(false)
         handler.removeCallbacks(inactivityCheck)
         handler.removeCallbacks(setupTimeout)
         playbackQueue.clear()

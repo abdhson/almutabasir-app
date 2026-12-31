@@ -3,9 +3,9 @@ package com.openminis.app.live
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -21,7 +21,10 @@ data class GeminiLiveModel(
     val supportedMethods: List<String>,
     val compatibility: Compatibility,
 ) {
-    enum class Compatibility { BIDI_LIVE, TRANSCRIPTION_ONLY, INTERACTIONS_ONLY, REST_ONLY }
+    enum class Compatibility { BIDI_LIVE, TRANSCRIPTION_ONLY, TRANSLATION_ONLY, ROBOTICS_TEXT_ONLY, INTERACTIONS_ONLY, REST_ONLY }
+
+    val selectableForLive: Boolean
+        get() = compatibility == Compatibility.BIDI_LIVE || compatibility == Compatibility.ROBOTICS_TEXT_ONLY
 }
 
 data class GeminiModelCatalog(
@@ -30,11 +33,16 @@ data class GeminiModelCatalog(
 ) {
     val liveModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.BIDI_LIVE }
     val transcriptionModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.TRANSCRIPTION_ONLY }
+    val translationModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.TRANSLATION_ONLY }
+    val roboticsModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.ROBOTICS_TEXT_ONLY }
     val interactionsModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.INTERACTIONS_ONLY }
     val restModels get() = models.filter { it.compatibility == GeminiLiveModel.Compatibility.REST_ONLY }
+    val selectableLiveModels get() = models.filter(GeminiLiveModel::selectableForLive)
 
     fun defaultLiveModel(): String? = liveModels.firstOrNull { it.id == LiveProtocol.MODEL }?.id
         ?: liveModels.firstOrNull()?.id
+
+    fun isSelectableModel(id: String): Boolean = selectableLiveModels.any { it.id == id.removePrefix("models/") }
 
     fun toJson(): String = JSONObject().apply {
         put("truncatedAtPageLimit", truncatedAtPageLimit)
@@ -82,6 +90,14 @@ data class GeminiModelCatalog(
 data class ModelPage(val models: List<GeminiLiveModel>, val nextPageToken: String?)
 
 object GeminiModelParser {
+    private val recommendedLiveOrder = listOf(
+        "gemini-live-1",
+        "gemini-4-live",
+        "gemini-3.8-live",
+        "gemini-3.1-flash-live-preview",
+        "gemini-2.5-flash-native-audio",
+    )
+
     fun parsePage(json: String): ModelPage {
         val root = JSONObject(json)
         val models = root.optJSONArray("models") ?: JSONArray()
@@ -92,12 +108,18 @@ object GeminiModelParser {
             val id = rawName.removePrefix("models/")
             val methodsJson = row.optJSONArray("supportedGenerationMethods") ?: JSONArray()
             val methods = (0 until methodsJson.length()).map { methodsJson.optString(it) }.filter(String::isNotBlank)
-            val isTranscription = id.contains("transcrib", ignoreCase = true) ||
-                row.optString("displayName").contains("transcrib", ignoreCase = true)
-            val bidi = methods.any { it.equals("bidiGenerateContent", ignoreCase = true) }
+            val lowerId = id.lowercase()
+            val searchLabel = (id + " " + row.optString("displayName")).lowercase()
+            val isTranscription = "transcrib" in searchLabel
+            val isTranslation = "translate" in searchLabel || "translation" in searchLabel
+            val isRoboticsText = lowerId == "gemini-robotics-er-2-streaming-preview"
+            val bidi = methods.any { it.equals("bidiGenerateContent", ignoreCase = true) } ||
+                (id.equals(LiveProtocol.MODEL, ignoreCase = true) && methods.isEmpty())
             val compatibility = when {
-                id.equals("gemini-live-duplex-1", ignoreCase = true) -> GeminiLiveModel.Compatibility.INTERACTIONS_ONLY
+                lowerId == "gemini-live-duplex-1" -> GeminiLiveModel.Compatibility.INTERACTIONS_ONLY
                 isTranscription -> GeminiLiveModel.Compatibility.TRANSCRIPTION_ONLY
+                isTranslation -> GeminiLiveModel.Compatibility.TRANSLATION_ONLY
+                isRoboticsText -> GeminiLiveModel.Compatibility.ROBOTICS_TEXT_ONLY
                 bidi -> GeminiLiveModel.Compatibility.BIDI_LIVE
                 else -> GeminiLiveModel.Compatibility.REST_ONLY
             }
@@ -110,11 +132,19 @@ object GeminiModelParser {
                 supportedMethods = methods,
                 compatibility = compatibility,
             )
-        }.distinctBy { it.id }.sortedWith(Comparator<GeminiLiveModel> { left, right ->
+        }.distinctBy { it.id }.sortedWith(modelComparator)
+        return ModelPage(parsed, root.optString("nextPageToken").takeIf(String::isNotBlank))
+    }
+
+    internal fun sortedModels(models: Collection<GeminiLiveModel>): List<GeminiLiveModel> = models.sortedWith(modelComparator)
+
+    private val modelComparator = Comparator<GeminiLiveModel> { left, right ->
+        val leftRank = recommendedLiveOrder.indexOf(left.id).let { if (it < 0) Int.MAX_VALUE else it }
+        val rightRank = recommendedLiveOrder.indexOf(right.id).let { if (it < 0) Int.MAX_VALUE else it }
+        if (leftRank != rightRank) leftRank.compareTo(rightRank) else {
             val byName = String.CASE_INSENSITIVE_ORDER.compare(left.displayName, right.displayName)
             if (byName != 0) byName else left.id.compareTo(right.id)
-        })
-        return ModelPage(parsed, root.optString("nextPageToken").takeIf(String::isNotBlank))
+        }
     }
 }
 
@@ -162,10 +192,7 @@ class GeminiModelRepository(
             if (pageToken == null) break
         }
         return GeminiModelCatalog(
-            models = all.values.sortedWith(Comparator<GeminiLiveModel> { left, right ->
-                val byName = String.CASE_INSENSITIVE_ORDER.compare(left.displayName, right.displayName)
-                if (byName != 0) byName else left.id.compareTo(right.id)
-            }),
+            models = GeminiModelParser.sortedModels(all.values),
             truncatedAtPageLimit = pageToken != null,
         )
     }

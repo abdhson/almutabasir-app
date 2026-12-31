@@ -256,6 +256,25 @@ class MinisAccessibilityService : AccessibilityService() {
         out
     }
 
+    /** Read-only local health check; counts nodes but never reads or logs their text/content. */
+    fun countVisibleTreeNodes(maxNodes: Int = 500): Int {
+        if (_connection.value != AccessibilityConnection.CONNECTED || maxNodes <= 0) return 0
+        val pending = java.util.ArrayDeque<AccessibilityNodeInfo>()
+        rootNodes().forEach(pending::addLast)
+        var count = 0
+        while (pending.isNotEmpty() && count < maxNodes) {
+            val node = pending.removeFirst()
+            count++
+            val children = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(maxNodes - count)
+            for (index in 0 until children) {
+                safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(index) }?.let(pending::addLast)
+            }
+            safeAccessibilityCall(Unit) { node.recycle() }
+        }
+        while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() }
+        return count
+    }
+
     // nanoMuse: guard window metadata reads against OEM and Binder failures.
     fun windowInfos(): List<Map<String, Any?>> {
         val out = ArrayList<Map<String, Any?>>()

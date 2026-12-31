@@ -78,8 +78,10 @@ class LiveVisualArtifactsTest {
 
     private fun makePreviewController(): LiveController {
         val fixture = """{"models":[
-          {"name":"models/gemini-live-1","displayName":"Gemini Live 1","inputTokenLimit":100000,"outputTokenLimit":8000,"supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-live-1","displayName":"Gemini Live 1","inputTokenLimit":100000,"outputTokenLimit":8000},
           {"name":"models/gemini-transcribe-live-1","displayName":"Gemini Transcribe Live","supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-3.5-live-translate-preview","displayName":"Gemini Translate","supportedGenerationMethods":["bidiGenerateContent"]},
+          {"name":"models/gemini-robotics-er-2-streaming-preview","displayName":"Gemini Robotics ER 2","supportedGenerationMethods":["generateContent"]},
           {"name":"models/gemini-live-duplex-1","displayName":"Gemini Live Duplex","supportedGenerationMethods":["bidiGenerateContent"]},
           {"name":"models/gemini-2.5-flash","displayName":"Gemini 2.5 Flash","supportedGenerationMethods":["generateContent"]}
         ]}"""
@@ -171,6 +173,19 @@ class LiveVisualArtifactsTest {
                                     nmHome = NmHomeChrome(isMainChat = true, onOpenDrawer = {}, onOpenLive = {}),
                                 )
                                 2 -> LivePanel(activity = compose.activity, onDismiss = {})
+                                4 -> io.github.nanomuse.ui.home.SideChatDrawer(
+                                    agentName = "المتبصر",
+                                    chatRepository = chatRepository,
+                                    providerRepository = providerRepository,
+                                    mainSessionId = sessionId,
+                                    currentSessionId = sessionId,
+                                    onOpenMain = {},
+                                    onOpenSession = {},
+                                    onNewChat = {},
+                                    onSettings = {},
+                                    onSetMain = {},
+                                    onOpenLive = {},
+                                )
                                 else -> Box(Modifier.fillMaxSize())
                             }
                         }
@@ -197,20 +212,32 @@ class LiveVisualArtifactsTest {
             assertTrue("Live button should remain near the right screen edge", buttonBounds.right >= rootBounds.right - rightInsetTolerancePx)
             saveScreenshot(outputDir, "02-main-chat-rtl.png")
 
+            diagnosticPhase = "verify Live entry is directly below Supervisor in the RTL drawer"
+            compose.runOnIdle { scenario.intValue = 4 }
+            compose.waitForIdle()
+            compose.onNodeWithText("المشرف").assertExists()
+            compose.onNodeWithTag("live-drawer-entry").assertExists()
+            val supervisorBounds = compose.onNodeWithText("المشرف").fetchSemanticsNode().boundsInRoot
+            val liveDrawerBounds = compose.onNodeWithTag("live-drawer-entry").fetchSemanticsNode().boundsInRoot
+            assertTrue("Live entry must be laid out below Supervisor", liveDrawerBounds.top >= supervisorBounds.bottom)
+            saveScreenshot(outputDir, "02b-rtl-drawer-live-entry.png")
+
             diagnosticPhase = "render Live panel and verify key and mode controls"
             compose.runOnIdle { scenario.intValue = 2 }
             compose.waitForIdle()
             compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
             compose.onNodeWithText("صوت + شاشة").assertExists()
             compose.onNodeWithText("نص + شاشة فقط").assertExists()
-            compose.waitUntil(15_000) { previewController?.keyStatusText == "صالح ومرتبط" }
+            compose.waitUntil(15_000) { previewController?.keyStatusText == "المفتاح صالح (HTTP) — WebSocket لم يُفحص" }
             saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
 
             diagnosticPhase = "open model picker and verify catalog sections"
             compose.onNodeWithTag("live-model-picker").performScrollTo().performClick()
             compose.onNodeWithText("اختيار نموذج Gemini").assertExists()
             compose.onNodeWithText("نماذج Live المتوافقة مع BidiGenerateContent (1)").assertExists()
+            compose.onNodeWithText("نماذج الروبوتات والنص فقط (1)").assertExists()
             compose.onNodeWithText("نماذج التفريغ الصوتي فقط (1)").assertExists()
+            compose.onNodeWithText("نماذج الترجمة الصوتية فقط (1)").assertExists()
             compose.onNodeWithText("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (1)").assertExists()
             compose.onNodeWithText("Gemini Live 1").assertExists()
             saveScreenshot(outputDir, "03c-live-model-picker-open.png", includeSystemWindows = true)
@@ -259,8 +286,16 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
             compose.onNodeWithText("صوت + شاشة").assertExists()
             compose.onNodeWithText("نص + شاشة فقط").assertExists()
-            compose.waitUntil(15_000) { previewController?.keyStatusText == "صالح ومرتبط" }
+            compose.waitUntil(15_000) { previewController?.keyStatusText == "المفتاح صالح (HTTP) — WebSocket لم يُفحص" }
             saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
+            compose.onNodeWithTag("live-accessibility-test").performScrollTo().performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("اختبار التحكم نجح", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithText("فشل اختبار التحكم", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("live-accessibility-test-result").assertExists()
+            compose.onNodeWithText("تلقائي (مستحسن) · بلا thinkingConfig").performScrollTo().assertExists()
+            compose.onNodeWithText("مهلة الخمول: 120 ثانية").performScrollTo().assertExists()
 
             diagnosticPhase = "select audio and LOW thinking settings"
             compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()
@@ -275,8 +310,8 @@ class LiveVisualArtifactsTest {
             diagnosticPhase = "capture ready and 403 diagnostic states"
             compose.onNodeWithText("آخر أحداث الاتصال").performScrollTo()
             compose.onNodeWithText("عرض").performClick()
-            compose.onNodeWithText("الحالة: صالح ومرتبط", substring = true).performScrollTo()
-            compose.onNodeWithText("الحالة: صالح ومرتبط", substring = true).assertExists()
+            compose.onNodeWithText("الحالة: المفتاح صالح (HTTP) — WebSocket لم يُفحص", substring = true).performScrollTo()
+            compose.onNodeWithText("الحالة: المفتاح صالح (HTTP) — WebSocket لم يُفحص", substring = true).assertExists()
             saveScreenshot(outputDir, "03e-live-diagnostics-ready.png")
             apiStatus.set(403)
             runBlocking { previewController!!.refreshModels() }

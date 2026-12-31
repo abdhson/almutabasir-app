@@ -157,8 +157,17 @@ fun NanoMuseHome(
     }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) isHomeResumed = true
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) isHomeResumed = false
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                isHomeResumed = true
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, true)
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                isHomeResumed = false
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, false)
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, false)
+            }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
                 io.github.nanomuse.community.Nudges.refreshIfStale(context)
                 io.github.nanomuse.community.StarPrompt.dayOpened(context)
@@ -460,6 +469,7 @@ fun NanoMuseHome(
                     onSystemFiles = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.sysfiles.ROUTE_SYSTEM_FILES) },
                     onDevices = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) },
                     onCoding = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.coding.ROUTE_CODING) },
+                    onOpenLive = { closeDrawer(); tab = HomeTab.CHAT; livePanelOpen = true },
                 )
             }
         },

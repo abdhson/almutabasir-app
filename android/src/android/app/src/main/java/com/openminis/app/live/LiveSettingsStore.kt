@@ -31,12 +31,12 @@ class LiveSettingsStore(context: Context) {
     )
 
     fun snapshot(): Snapshot {
-        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, "MINIMAL", LiveProtocol.INACTIVITY_TIMEOUT_MS, true)
+        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, true)
         return Snapshot(
             available = true,
             apiKey = runCatching { p.getString(KEY_API_KEY, null) }.getOrNull()?.takeIf(String::isNotBlank),
             model = runCatching { p.getString(KEY_MODEL, LiveProtocol.MODEL) }.getOrNull() ?: LiveProtocol.MODEL,
-            thinkingLevel = runCatching { p.getString(KEY_THINKING, "MINIMAL") }.getOrNull() ?: "MINIMAL",
+            thinkingLevel = runCatching { p.getString(KEY_THINKING, LiveProtocol.THINKING_AUTO) }.getOrNull() ?: LiveProtocol.THINKING_AUTO,
             inactivityMs = runCatching { p.getLong(KEY_TIMEOUT, LiveProtocol.INACTIVITY_TIMEOUT_MS) }.getOrNull() ?: LiveProtocol.INACTIVITY_TIMEOUT_MS,
             askFirst = runCatching { p.getBoolean(KEY_ASK_FIRST, true) }.getOrNull() ?: true,
         )
