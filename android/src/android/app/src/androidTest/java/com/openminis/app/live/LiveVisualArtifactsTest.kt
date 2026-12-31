@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
@@ -60,25 +61,6 @@ class LiveVisualArtifactsTest {
     private val db by lazy { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
     private val sessionId = "live-visual-${UUID.randomUUID()}"
     private val scenario = mutableIntStateOf(0)
-    private val originalLocale = Locale.getDefault()
-    private var originalActivityConfiguration: Configuration? = null
-    private var originalTargetConfiguration: Configuration? = null
-
-    @Suppress("DEPRECATION")
-    private fun forceArabicResources() {
-        val arabic = Locale.forLanguageTag("ar")
-        Locale.setDefault(arabic)
-        val activityResources = compose.activity.resources
-        val targetResources = context.resources
-        originalActivityConfiguration = Configuration(activityResources.configuration)
-        originalTargetConfiguration = Configuration(targetResources.configuration)
-        val configuration = Configuration(activityResources.configuration).apply {
-            setLocale(arabic)
-            setLayoutDirection(arabic)
-        }
-        activityResources.updateConfiguration(configuration, activityResources.displayMetrics)
-        targetResources.updateConfiguration(configuration, targetResources.displayMetrics)
-    }
 
     @After fun cleanUp() {
         compose.runOnIdle { scenario.intValue = 0 }
@@ -88,20 +70,16 @@ class LiveVisualArtifactsTest {
             LiveRegistry.controller = null
             ChatViewModelStore.release(sessionId)
         }
-        compose.runOnIdle {
-            originalActivityConfiguration?.let {
-                compose.activity.resources.updateConfiguration(it, compose.activity.resources.displayMetrics)
-            }
-            originalTargetConfiguration?.let {
-                context.resources.updateConfiguration(it, context.resources.displayMetrics)
-            }
-        }
         if (db.isOpen) db.close()
-        Locale.setDefault(originalLocale)
     }
 
     @Test fun captureFourArabicDarkScenarios() {
-        compose.runOnIdle { forceArabicResources() }
+        val arabic = Locale.forLanguageTag("ar")
+        val arabicConfiguration = Configuration(context.resources.configuration).apply {
+            setLocale(arabic)
+            setLayoutDirection(arabic)
+        }
+        val arabicContext = context.createConfigurationContext(arabicConfiguration)
         val outputDir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "live-visual-artifacts",
@@ -115,8 +93,9 @@ class LiveVisualArtifactsTest {
         }
 
         compose.setContent {
-            MinisTheme(darkTheme = true) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalContext provides arabicContext) {
+                MinisTheme(darkTheme = true) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     when (scenario.intValue) {
                         0 -> FirstRunSetupScreen(
                             agentName = "المتبصر",
@@ -150,6 +129,7 @@ class LiveVisualArtifactsTest {
                                 onToggleMicrophone = {},
                             )
                         }
+                    }
                     }
                 }
             }
