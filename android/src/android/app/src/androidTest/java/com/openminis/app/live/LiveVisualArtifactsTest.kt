@@ -3,6 +3,7 @@ package com.openminis.app.live
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,7 +94,10 @@ class LiveVisualArtifactsTest {
         }
 
         compose.setContent {
-            CompositionLocalProvider(LocalContext provides arabicContext) {
+            CompositionLocalProvider(
+                LocalContext provides arabicContext,
+                LocalActivityResultRegistryOwner provides compose.activity,
+            ) {
                 MinisTheme(darkTheme = true) {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     when (scenario.intValue) {
