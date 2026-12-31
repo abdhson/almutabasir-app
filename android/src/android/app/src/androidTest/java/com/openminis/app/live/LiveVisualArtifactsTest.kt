@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -315,12 +315,32 @@ class LiveVisualArtifactsTest {
             val slider = compose.onNodeWithTag("live-inactivity-slider").performScrollTo()
             slider.assertExists()
             val sliderBounds = slider.fetchSemanticsNode().boundsInRoot
-            slider.performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, sliderBounds.height / 2f)) }
+            val currentSeconds = (previewController?.inactivityMs ?: 120_000L) / 1000f
+            val currentFraction = ((currentSeconds - 30f) / 570f).coerceIn(0f, 1f)
+            val currentThumbX = sliderBounds.width * (1f - currentFraction)
+            val sliderCenterY = sliderBounds.height / 2f
+            diagnosticPhase = "drag slider to physical left endpoint"
+            slider.performTouchInput {
+                swipe(
+                    start = androidx.compose.ui.geometry.Offset(currentThumbX, sliderCenterY),
+                    end = androidx.compose.ui.geometry.Offset(sliderBounds.width * 0.08f, sliderCenterY),
+                    durationMillis = 400,
+                )
+            }
             compose.waitForIdle()
-            assertTrue("Physical left of RTL slider must select a long timeout", (previewController?.inactivityMs ?: 0L) > 500_000L)
-            slider.performTouchInput { click(androidx.compose.ui.geometry.Offset(sliderBounds.width - 4f, sliderBounds.height / 2f)) }
+            val leftValue = previewController?.inactivityMs ?: 0L
+            assertTrue("Physical left of RTL slider must select a long timeout; actual=$leftValue", leftValue > 500_000L)
+            diagnosticPhase = "drag slider to physical right endpoint"
+            slider.performTouchInput {
+                swipe(
+                    start = androidx.compose.ui.geometry.Offset(sliderBounds.width * 0.08f, sliderCenterY),
+                    end = androidx.compose.ui.geometry.Offset(sliderBounds.width * 0.92f, sliderCenterY),
+                    durationMillis = 400,
+                )
+            }
             compose.waitForIdle()
-            assertTrue("Physical right of RTL slider must select a short timeout", (previewController?.inactivityMs ?: Long.MAX_VALUE) < 130_000L)
+            val rightValue = previewController?.inactivityMs ?: Long.MAX_VALUE
+            assertTrue("Physical right of RTL slider must select a short timeout; actual=$rightValue", rightValue < 130_000L)
             saveScreenshot(outputDir, "03g-live-settings-direction-quota.png")
 
             diagnosticPhase = "select audio and LOW thinking settings"
