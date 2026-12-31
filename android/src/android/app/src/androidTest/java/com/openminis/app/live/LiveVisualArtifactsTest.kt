@@ -2,6 +2,7 @@ package com.openminis.app.live
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
@@ -212,7 +213,7 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithText("نماذج التفريغ الصوتي فقط (1)").assertExists()
             compose.onNodeWithText("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (1)").assertExists()
             compose.onNodeWithText("Gemini Live 1").assertExists()
-            saveScreenshot(outputDir, "03c-live-model-picker-open.png")
+            saveScreenshot(outputDir, "03c-live-model-picker-open.png", includeSystemWindows = true)
         } catch (failure: Throwable) {
             val causeType = failure.cause?.javaClass?.simpleName ?: "none"
             throw AssertionError("Live welcome/model-picker screenshot failed during: $diagnosticPhase (cause=$causeType)", failure)
@@ -297,10 +298,17 @@ class LiveVisualArtifactsTest {
         }
     }
 
-    private fun saveScreenshot(directory: File, name: String) {
+    private fun saveScreenshot(directory: File, name: String, includeSystemWindows: Boolean = false) {
         compose.waitForIdle()
-        val bitmap: Bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
-            "تعذر التقاط شاشة المحاكي"
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bitmap = if (includeSystemWindows) {
+            checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "تعذر التقاط شاشة المحاكي" }
+        } else {
+            val decorView = compose.activity.window.decorView
+            check(decorView.width > 0 && decorView.height > 0) { "نافذة المحاكي لم تُرسم بعد" }
+            Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888).also { capture ->
+                instrumentation.runOnMainSync { decorView.draw(Canvas(capture)) }
+            }
         }
         check(bitmap.width > 0 && bitmap.height > 0) { "لقطة شاشة المحاكي فارغة" }
         FileOutputStream(File(directory, name)).use { output ->
