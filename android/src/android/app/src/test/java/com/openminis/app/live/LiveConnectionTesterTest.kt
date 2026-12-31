@@ -19,14 +19,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 
 class LiveConnectionTesterTest {
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
     private lateinit var endpoint: okhttp3.HttpUrl
-    private val serverSockets = CopyOnWriteArrayList<WebSocket>()
 
     @Before fun setUp() {
         val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
@@ -43,10 +41,7 @@ class LiveConnectionTesterTest {
             .newBuilder().scheme("https").host("localhost").build()
     }
 
-    @After fun tearDown() {
-        serverSockets.forEach { it.cancel() }
-        server.shutdown()
-    }
+    @After fun tearDown() { server.shutdown() }
 
     @Test fun websocketRequestUsesTlsAndSendsKeyOnlyAsQueryForProtocolHandshake() {
         val request = liveWebSocketRequest(endpoint, "dummy-test-key")
@@ -65,9 +60,9 @@ class LiveConnectionTesterTest {
     @Test fun decodesBinarySetupCompleteAndReportsRejectedFrameLengthWithoutFailingCheck() = runBlocking {
         server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
-                serverSockets += webSocket
                 webSocket.send("noise".encodeUtf8())
                 webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                webSocket.close(1000, "test_complete")
             }
         }))
         val result = LiveConnectionTester(client, endpoint, timeoutMs = 3_000).test(
@@ -84,23 +79,17 @@ class LiveConnectionTesterTest {
         val fullSetupSeen = AtomicReference<JSONObject?>()
         val minimalSetupSeen = AtomicReference<JSONObject?>()
         server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
-                serverSockets += webSocket
-            }
-
             override fun onMessage(webSocket: WebSocket, text: String) {
                 fullSetupSeen.set(JSONObject(text).getJSONObject("setup"))
                 webSocket.send("""{"error":{"code":1007,"message":"Invalid Setup field; https://example.test/debug?key=dummy-test-key"}}""")
+                webSocket.close(1000, "test_rejected_setup")
             }
         }))
         server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
-                serverSockets += webSocket
-            }
-
             override fun onMessage(webSocket: WebSocket, text: String) {
                 minimalSetupSeen.set(JSONObject(text).getJSONObject("setup"))
                 webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                webSocket.close(1000, "test_complete")
             }
         }))
 
