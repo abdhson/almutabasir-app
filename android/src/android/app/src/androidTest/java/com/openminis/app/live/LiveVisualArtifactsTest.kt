@@ -49,6 +49,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,16 @@ import org.junit.Test
 /** Compose screenshots for Gemini Live UI regressions; artifacts are pulled by android.yml. */
 class LiveVisualArtifactsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    companion object {
+        @AfterClass
+        @JvmStatic
+        fun markScreenshotSuiteComplete() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val base = context.getExternalFilesDir(null) ?: context.filesDir
+            File(File(base, "live-visual-artifacts").apply { mkdirs() }, ".complete").writeText("complete")
+        }
+    }
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val dbDelegate = lazy { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
