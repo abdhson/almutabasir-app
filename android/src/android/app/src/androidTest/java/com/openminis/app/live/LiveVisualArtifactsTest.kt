@@ -275,11 +275,15 @@ class LiveVisualArtifactsTest {
             diagnosticPhase = "capture ready and 403 diagnostic states"
             compose.onNodeWithText("آخر أحداث الاتصال").performScrollTo()
             compose.onNodeWithText("عرض").performClick()
+            compose.onNodeWithText("الحالة: صالح ومرتبط", substring = true).performScrollTo()
+            compose.onNodeWithText("الحالة: صالح ومرتبط", substring = true).assertExists()
             saveScreenshot(outputDir, "03e-live-diagnostics-ready.png")
             apiStatus.set(403)
             runBlocking { previewController!!.refreshModels() }
             compose.waitUntil(15_000) { previewController?.keyStatusText == "غير صالح (401/403)" }
             compose.waitForIdle()
+            compose.onNodeWithText("الحالة: غير صالح (401/403)", substring = true).performScrollTo()
+            compose.onNodeWithText("الحالة: غير صالح (401/403)", substring = true).assertExists()
             saveScreenshot(outputDir, "03f-live-diagnostics-error.png")
 
             diagnosticPhase = "render active session controls"
