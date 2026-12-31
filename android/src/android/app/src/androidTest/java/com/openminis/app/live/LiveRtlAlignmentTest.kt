@@ -25,6 +25,6 @@ class LiveRtlAlignmentTest {
                 }
             }
         }
-        onNodeWithTag("live").assertLeftPositionInRootIsEqualTo(160.dp)
+        compose.onNodeWithTag("live").assertLeftPositionInRootIsEqualTo(160.dp)
     }
 }
