@@ -212,9 +212,10 @@ class LiveVisualArtifactsTest {
         diagnosticPhase = "select Bidi model to close model picker normally"
         compose.onNodeWithText("Gemini Live 1").performClick()
         compose.waitForIdle()
-        diagnosticPhase = "verify selected Bidi model and surviving Compose root"
-        assertTrue("Bidi model selection must update the controller", previewController?.model?.removePrefix("models/") == "gemini-live-1")
+        diagnosticPhase = "verify Compose root after model selection"
         compose.onRoot().assertExists()
+        diagnosticPhase = "verify selected Bidi model state"
+        assertTrue("Bidi model selection must update the controller", previewController?.model?.removePrefix("models/") == "gemini-live-1")
 
         diagnosticPhase = "scroll to LOW thinking chip"
         compose.onNodeWithText("LOW · أدوات أدق").performScrollTo()
