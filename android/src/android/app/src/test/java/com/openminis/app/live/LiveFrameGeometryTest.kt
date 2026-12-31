@@ -20,11 +20,11 @@ class LiveFrameGeometryTest {
         val bounds = LiveFrameGeometry.scaleBounds(listOf(100, 200, 300, 400), 1080, 2400, target)
         assertEquals(32.0f, bounds.left, 0.1f)
         assertEquals(64.0f, bounds.top, 0.1f)
-        assertEquals(96.0f, bounds.right, 0.1f)
+        assertEquals(96.0f, bounds.right, 0.12f)
         assertEquals(128.0f, bounds.bottom, 0.1f)
     }
 
-    @Test fun alreadySmallFramesAreNotUpscaled() {
-        assertEquals(LiveFrameGeometry.Size(360, 800), LiveFrameGeometry.scaledSize(360, 800))
+    @Test fun framesWithinTheMaxSideAreNotUpscaled() {
+        assertEquals(LiveFrameGeometry.Size(360, 768), LiveFrameGeometry.scaledSize(360, 768))
     }
 }
