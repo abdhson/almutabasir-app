@@ -25,6 +25,28 @@ object LiveDiagnostics {
 
     fun securityException(): String = "رفض Android الإذن المطلوب (SecurityException)؛ تحقق من الميكروفون أو التقاط الشاشة"
 
+    /** Single safe lifecycle line; callers pass only a UI action label and numeric display pixels. */
+    fun toolActionResult(
+        actionLabel: String,
+        xPx: Int? = null,
+        yPx: Int? = null,
+        succeeded: Boolean,
+        errorCode: String? = null,
+        responseSent: Boolean,
+    ): String {
+        val safeLabel = actionLabel.filter { it.isLetterOrDigit() || it in " _-" }.take(60).ifBlank { "أداة" }
+        val coordinates = if (xPx != null && yPx != null && xPx >= 0 && yPx >= 0) " ($xPx, $yPx)" else ""
+        val safeError = errorCode?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,64}")) } ?: "تعذر تنفيذ الإجراء"
+        val outcome = when {
+            succeeded -> "نجح"
+            errorCode == "cancelled" -> "أُلغي"
+            errorCode == "user_denied" -> "رفض المستخدم"
+            else -> "فشل: $safeError"
+        }
+        val response = if (responseSent) "تم إرسال toolResponse" else "تعذر إرسال toolResponse"
+        return "$safeLabel$coordinates — $outcome — $response"
+    }
+
     fun redact(value: String, apiKey: String? = null): String {
         var safe = value
         apiKey?.takeIf(String::isNotBlank)?.let { safe = safe.replace(it, "[مفتاح مخفي]") }

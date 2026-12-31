@@ -10,9 +10,15 @@ class LiveProtocolTest {
         assertEquals("models/gemini-live-1", setup.getString("model"))
         assertFalse(setup.getJSONObject("generationConfig").has("thinkingConfig"))
         val functions = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
-        assertEquals(setOf("tap", "swipe", "write", "back", "home", "open_app", "read", "capture_screen"),
+        assertEquals(setOf("tap", "swipe", "type_text", "back", "home", "open_app", "read_screen", "screenshot"),
             (0 until functions.length()).map { functions.getJSONObject(it).getString("name") }.toSet())
         for (i in 0 until functions.length()) assertEquals("BLOCKING", functions.getJSONObject(i).getString("behavior"))
+        val tap = (0 until functions.length()).map { functions.getJSONObject(it) }.first { it.getString("name") == "tap" }
+        assertTrue(tap.getString("description").contains("0 to 1000"))
+        assertTrue(setOf("x", "y", "point", "text", "contentDescription").all { tap.getJSONObject("parameters").getJSONObject("properties").has(it) })
+        val instruction = setup.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
+        assertTrue(instruction.contains("After open_app, call read_screen"))
+        assertTrue(instruction.contains("at most 1 per second"))
     }
 
     @Test fun higherThinkingUsesUppercaseLevelAndNonBlockingToolsWithoutBudget() {
@@ -50,6 +56,15 @@ class LiveProtocolTest {
         val result = body.getJSONArray("functionResponses").getJSONObject(0).getJSONObject("response")
         assertFalse(result.has("scheduling"))
         assertFalse(result.getJSONObject("nested").has("scheduling"))
+    }
+
+    @Test fun failedGestureStillHasAResponseWithOriginalToolNameAndSafeError() {
+        val response = JSONObject().put("ok", false).put("error", "gesture_timeout")
+        val functionResponse = LiveProtocol.toolResponse("call-7", "click", response)
+            .getJSONObject("toolResponse").getJSONArray("functionResponses").getJSONObject(0)
+        assertEquals("call-7", functionResponse.getString("id"))
+        assertEquals("click", functionResponse.getString("name"))
+        assertEquals("gesture_timeout", functionResponse.getJSONObject("response").getString("error"))
     }
 
     @Test fun binaryUtf8JsonUsesSameMessageEnvelopeAndRejectsOnlyInvalidFrames() {
@@ -92,11 +107,43 @@ class LiveProtocolTest {
         assertEquals("x1", LiveProtocol.toolResponse(call.id, call.name, JSONObject().put("ok", true)).getJSONObject("toolResponse").getJSONArray("functionResponses").getJSONObject(0).getString("id"))
     }
 
+    @Test fun toolActionLogIncludesPhysicalCoordinatesOutcomeAndResponseDelivery() {
+        val event = LiveDiagnostics.toolActionResult("نقر", 540, 1200, true, responseSent = true)
+        assertTrue(event.contains("نقر (540, 1200)"))
+        assertTrue(event.contains("نجح"))
+        assertTrue(event.contains("تم إرسال toolResponse"))
+        val failure = LiveDiagnostics.toolActionResult("سحب", succeeded = false, errorCode = "gesture_cancelled", responseSent = true)
+        assertTrue(failure.contains("فشل: gesture_cancelled"))
+        assertFalse(failure.contains("secret"))
+        assertTrue(LiveDiagnostics.toolActionResult("نقر", succeeded = false, errorCode = "user_denied", responseSent = true).contains("رفض المستخدم"))
+        assertTrue(LiveDiagnostics.toolActionResult("نقر", succeeded = false, errorCode = "cancelled", responseSent = true).contains("أُلغي"))
+        assertTrue(LiveDiagnostics.toolActionResult("نقر", succeeded = true, responseSent = false).contains("تعذر إرسال toolResponse"))
+    }
+
     @Test fun stateChangingLiveToolsRequireConfirmation() {
         val gate = ConfirmationGate()
-        listOf("tap", "swipe", "write", "back", "home", "open_app").forEach { assertTrue("$it must ask first", gate.requiresConfirmation(it)) }
-        assertFalse(gate.requiresConfirmation("read"))
-        assertFalse(gate.requiresConfirmation("capture_screen"))
+        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app").forEach { assertTrue("$it must ask first", gate.requiresConfirmation(it)) }
+        assertFalse(gate.requiresConfirmation("read_screen"))
+        assertFalse(gate.requiresConfirmation("screenshot"))
+    }
+
+    @Test fun legacyToolNamesCanonicalizeWithoutChangingOriginalCallName() {
+        assertEquals("type_text", LiveProtocol.canonicalToolName("write"))
+        assertEquals("read_screen", LiveProtocol.canonicalToolName("read"))
+        assertEquals("screenshot", LiveProtocol.canonicalToolName("capture_screen"))
+        assertEquals("tap", LiveProtocol.canonicalToolName("tap"))
+    }
+
+    @Test fun disablingAskFirstNeverHoldsAnyCurrentOrLegacyToolForConfirmation() {
+        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app", "read_screen", "screenshot")
+            .forEach { assertFalse("$it must pass immediately when ask-first is off", ToolConfirmationPolicy.shouldAsk(false, it)) }
+    }
+
+    @Test fun enablingAskFirstPromptsOnlyForStateChangingTools() {
+        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app")
+            .forEach { assertTrue("$it must request confirmation when enabled", ToolConfirmationPolicy.shouldAsk(true, it)) }
+        assertFalse(ToolConfirmationPolicy.shouldAsk(true, "read_screen"))
+        assertFalse(ToolConfirmationPolicy.shouldAsk(true, "screenshot"))
     }
 
     @Test fun goAwayAndSetupCompleteAreRecognizedStrictly() {

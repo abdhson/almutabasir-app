@@ -28,17 +28,19 @@ class LiveSettingsStore(context: Context) {
         val thinkingLevel: String,
         val inactivityMs: Long,
         val askFirst: Boolean,
+        val muteMicDuringModelSpeech: Boolean = false,
     )
 
     fun snapshot(): Snapshot {
-        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, true)
+        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, false, false)
         return Snapshot(
             available = true,
             apiKey = runCatching { p.getString(KEY_API_KEY, null) }.getOrNull()?.takeIf(String::isNotBlank),
             model = runCatching { p.getString(KEY_MODEL, LiveProtocol.MODEL) }.getOrNull() ?: LiveProtocol.MODEL,
             thinkingLevel = runCatching { p.getString(KEY_THINKING, LiveProtocol.THINKING_AUTO) }.getOrNull() ?: LiveProtocol.THINKING_AUTO,
             inactivityMs = runCatching { p.getLong(KEY_TIMEOUT, LiveProtocol.INACTIVITY_TIMEOUT_MS) }.getOrNull() ?: LiveProtocol.INACTIVITY_TIMEOUT_MS,
-            askFirst = runCatching { p.getBoolean(KEY_ASK_FIRST, true) }.getOrNull() ?: true,
+            askFirst = runCatching { p.getBoolean(KEY_ASK_FIRST, false) }.getOrNull() ?: false,
+            muteMicDuringModelSpeech = runCatching { p.getBoolean(KEY_MUTE_MIC_DURING_MODEL_SPEECH, false) }.getOrNull() ?: false,
         )
     }
 
@@ -64,6 +66,10 @@ class LiveSettingsStore(context: Context) {
 
     fun saveAskFirst(value: Boolean): Boolean = prefs?.let {
         runCatching { it.edit().putBoolean(KEY_ASK_FIRST, value).apply(); true }.getOrDefault(false)
+    } ?: false
+
+    fun saveMuteMicDuringModelSpeech(value: Boolean): Boolean = prefs?.let {
+        runCatching { it.edit().putBoolean(KEY_MUTE_MIC_DURING_MODEL_SPEECH, value).apply(); true }.getOrDefault(false)
     } ?: false
 
     fun cachedCatalog(apiKey: String): GeminiModelCatalog? {
@@ -95,6 +101,7 @@ class LiveSettingsStore(context: Context) {
         const val KEY_THINKING = "thinking_level"
         const val KEY_TIMEOUT = "inactivity_ms"
         const val KEY_ASK_FIRST = "ask_first"
+        const val KEY_MUTE_MIC_DURING_MODEL_SPEECH = "mute_mic_during_model_speech"
         const val KEY_MODEL_CACHE = "model_cache_json"
         const val KEY_MODEL_CACHE_KEY_HASH = "model_cache_key_hash"
     }

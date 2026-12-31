@@ -659,6 +659,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStart() {
         super.onStart()
+        com.openminis.app.live.LiveForegroundService.reportAppVisibility(this, true)
         if (!hasResumedFromBackground) {
             hasResumedFromBackground = true
             return
@@ -674,6 +675,11 @@ class MainActivity : ComponentActivity() {
         nav.safeNavigate(newRoute) {
             popUpTo(Routes.SESSION_LIST) { inclusive = false }
         }
+    }
+
+    override fun onStop() {
+        com.openminis.app.live.LiveForegroundService.reportAppVisibility(this, false)
+        super.onStop()
     }
 
     /**

@@ -4,12 +4,17 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Base64
 import androidx.core.content.ContextCompat
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -19,9 +24,11 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import org.json.JSONObject
-import java.util.concurrent.LinkedBlockingQueue
+import java.util.ArrayDeque
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 class LiveSession(
     private val context: Context,
@@ -48,6 +55,9 @@ class LiveSession(
     private val running = AtomicBoolean(false)
     private val setupReady = SetupCompleteGate()
     private val microphoneMuted = AtomicBoolean(false)
+    private val muteMicDuringModelSpeech = AtomicBoolean(false)
+    private val modelSpeechActive = AtomicBoolean(false)
+    private val audioGeneration = AtomicInteger(0)
     private val cleanupStarted = AtomicBoolean(false)
     private val firstFrameSent = AtomicBoolean(false)
     private val firstAudioSent = AtomicBoolean(false)
@@ -55,13 +65,27 @@ class LiveSession(
     private val closeReported = CloseEventGate()
     private val handler = Handler(Looper.getMainLooper())
     private val inactivity = InactivityGuard()
-    private val playbackQueue = LinkedBlockingQueue<ByteArray>(24)
+    private val encodedAudioQueue = EncodedAudioQueue(MAX_ENCODED_AUDIO_CHARS)
+    private val playbackQueue = PlaybackQueue(MAX_QUEUED_AUDIO_BYTES)
+    private val microphoneBytes = AtomicLong(0L)
+    private val microphoneChunks = AtomicLong(0L)
+    private val receivedAudioBytes = AtomicLong(0L)
+    private val receivedAudioChunks = AtomicLong(0L)
+    private val playedAudioBytes = AtomicLong(0L)
+    private val droppedAudioChunks = AtomicLong(0L)
+    private val interruptionCount = AtomicLong(0L)
     @Volatile private var client: OkHttpClient? = null
     @Volatile private var socket: WebSocket? = null
     @Volatile private var recorder: AudioRecord? = null
+    @Volatile private var audioInitThread: Thread? = null
     @Volatile private var audioThread: Thread? = null
+    @Volatile private var decoderThread: Thread? = null
     @Volatile private var player: AudioTrack? = null
     @Volatile private var playbackThread: Thread? = null
+    @Volatile private var echoCanceler: AcousticEchoCanceler? = null
+    @Volatile private var noiseSuppressor: NoiseSuppressor? = null
+    @Volatile private var echoCancelerAvailable = false
+    @Volatile private var savedAudioMode: Int? = null
     @Volatile private var receiverRegistered = false
     @Volatile private var screenCapture: LiveScreenCapture? = null
 
@@ -104,9 +128,7 @@ class LiveSession(
                     onDiagnostic("تم فتح WebSocket؛ إرسال Setup")
                     val setup = LiveProtocol.setup(model, audioEnabled, thinkingLevel)
                     onDiagnostic(LiveProtocol.setupSummary(setup, apiKey))
-                    if (!ws.send(setup.toString())) {
-                        fail("تعذر إرسال إعداد جلسة Gemini")
-                    }
+                    if (!ws.send(setup.toString())) fail("تعذر إرسال إعداد جلسة Gemini")
                 }
 
                 override fun onMessage(ws: WebSocket, text: String) {
@@ -128,13 +150,8 @@ class LiveSession(
                     fail(safe)
                 }
 
-                override fun onClosing(ws: WebSocket, code: Int, reason: String) {
-                    handleClose(code, reason)
-                }
-
-                override fun onClosed(ws: WebSocket, code: Int, reason: String) {
-                    handleClose(code, reason)
-                }
+                override fun onClosing(ws: WebSocket, code: Int, reason: String) { handleClose(code, reason) }
+                override fun onClosed(ws: WebSocket, code: Int, reason: String) { handleClose(code, reason) }
             })
         }, "GeminiLiveNetwork").start()
         handler.post(inactivityCheck)
@@ -203,24 +220,27 @@ class LiveSession(
                 emitMain { listener.onText(it) }
                 onDiagnostic("وصل تفريغ صوتي صادر")
             }
-                LiveProtocol.inputTranscriptionText(message)?.let {
-                    emitMain { listener.onInputText(it) }
-                }
-                if (LiveProtocol.isRoboticsTextModel(model)) {
-                    LiveProtocol.modelTurnText(message).forEach { text -> emitMain { listener.onText(text) } }
-                }
-            if (content.optBoolean("interrupted")) playbackQueue.clear()
+            LiveProtocol.inputTranscriptionText(message)?.let { emitMain { listener.onInputText(it) } }
+            if (LiveProtocol.isRoboticsTextModel(model)) {
+                LiveProtocol.modelTurnText(message).forEach { text -> emitMain { listener.onText(text) } }
+            }
+            if (audioEnabled && content.optBoolean("interrupted")) {
+                audioGeneration.incrementAndGet()
+                interruptionCount.incrementAndGet()
+                encodedAudioQueue.clear()
+                playbackQueue.interrupt()
+                onDiagnostic("مقاطعة صوت النموذج؛ مسح الصوت المعلّق")
+            }
             content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
                 for (i in 0 until parts.length()) {
                     val data = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data") ?: continue
-                    if (audioEnabled) runCatching {
-                        Base64.decode(data, Base64.DEFAULT).takeIf { it.isNotEmpty() }?.let { chunk ->
-                            if (playbackQueue.offer(chunk) && firstAudioReceived.compareAndSet(false, true)) {
-                                onDiagnostic("استُلم أول إطار صوتي من Gemini")
-                            }
-                        }
+                    if (audioEnabled && data.isNotEmpty() && !encodedAudioQueue.offer(data, audioGeneration.get())) {
+                        droppedAudioChunks.incrementAndGet()
                     }
                 }
+            }
+            if (audioEnabled && content.optBoolean("turnComplete")) {
+                encodedAudioQueue.finishReply(audioGeneration.get())
             }
         }
         LiveProtocol.functionCalls(message).forEach { call ->
@@ -228,7 +248,7 @@ class LiveSession(
             emitMain { listener.onToolCall(call) }
         }
         LiveProtocol.cancelledToolCallIds(message).takeIf { it.isNotEmpty() }?.let { ids ->
-            onDiagnostic("ألغى الخادم ${ids.size} طلب أداة؛ لن يُرسل طلب إلغاء عكسي")
+            onDiagnostic("طلب الخادم إلغاء أداة؛ جارٍ إنهاؤها (${ids.size})")
             emitMain { listener.onToolCallCancellation(ids) }
         }
         LiveProtocol.goAwayMs(message)?.let { delay ->
@@ -252,10 +272,10 @@ class LiveSession(
         }
     }
 
-    fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject) {
-        if (!running.get() || !setupReady.isReady()) return
+    fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject): Boolean {
+        if (!running.get() || !setupReady.isReady()) return false
         inactivity.markInput()
-        socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString())
+        return socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString()) == true
     }
 
     fun requestScreenFrameAfterAction() { screenCapture?.requestFrameAfterAction() }
@@ -267,63 +287,262 @@ class LiveSession(
         return nowMuted
     }
 
+    /** Enable/disable muting the input mic while Gemini audio is being played. */
+    fun setMuteMicrophoneDuringModelSpeech(enabled: Boolean) {
+        muteMicDuringModelSpeech.set(enabled)
+    }
+
+    private fun shouldMuteMicrophone(): Boolean = microphoneMuted.get() ||
+        (modelSpeechActive.get() && (muteMicDuringModelSpeech.get() || !echoCancelerAvailable))
+
     private fun startAudio() {
-        Thread({
+        val initializer = Thread({
             var createdPlayer: AudioTrack? = null
             var createdRecorder: AudioRecord? = null
             try {
-                val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-                if (min <= 0) throw IllegalStateException("invalid_audio_buffer")
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                savedAudioMode = audioManager.mode
+                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+
+                val inputMin = AudioRecord.getMinBufferSize(INPUT_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                if (inputMin <= 0) throw IllegalStateException("invalid_input_audio_buffer")
+                val outputMin = AudioTrack.getMinBufferSize(OUTPUT_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                if (outputMin <= 0) throw IllegalStateException("invalid_output_audio_buffer")
+                val outputBufferBytes = calculatedOutputBufferBytes(outputMin)
                 createdPlayer = AudioTrack.Builder()
-                    .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(24000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setBufferSizeInBytes(min * 4)
+                    .setAudioAttributes(AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                    .setAudioFormat(AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(OUTPUT_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build())
+                    .setBufferSizeInBytes(outputBufferBytes)
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
                 if (createdPlayer.state != AudioTrack.STATE_INITIALIZED) throw IllegalStateException("audio_track_uninitialized")
-                createdPlayer.play()
-                createdRecorder = AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2)
+
+                createdRecorder = AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                    INPUT_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(inputMin * 2, INPUT_RATE * PCM16_MONO_BYTES_PER_SAMPLE / 5),
+                )
                 if (createdRecorder.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException("audio_record_uninitialized")
-                createdRecorder.startRecording()
-                if (createdRecorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("audio_record_not_recording")
+                val audioSessionId = createdRecorder.audioSessionId
+                val aec = runCatching { if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(audioSessionId) else null }.getOrNull()
+                if (aec != null) {
+                    val enabled = runCatching { aec.enabled = true; aec.enabled }.getOrDefault(false)
+                    if (enabled) echoCanceler = aec else runCatching { aec.release() }
+                }
+                echoCancelerAvailable = runCatching { echoCanceler?.enabled == true }.getOrDefault(false)
+                val ns = runCatching { if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(audioSessionId) else null }.getOrNull()
+                if (ns != null) {
+                    val enabled = runCatching { ns.enabled = true; ns.enabled }.getOrDefault(false)
+                    if (enabled) noiseSuppressor = ns else runCatching { ns.release() }
+                }
                 if (!running.get()) throw InterruptedException("session_stopped")
-                player = createdPlayer
-                recorder = createdRecorder
-                val output = createdPlayer
+
+                val output = createdPlayer ?: throw IllegalStateException("audio_track_missing")
+                val input = createdRecorder ?: throw IllegalStateException("audio_record_missing")
+                player = output
+                recorder = input
+                input.startRecording()
+                if (input.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("audio_record_not_recording")
                 playbackThread = Thread({
-                    while (running.get() || playbackQueue.isNotEmpty()) {
-                        val chunk = runCatching { playbackQueue.poll(250, TimeUnit.MILLISECONDS) }.getOrNull() ?: continue
-                        runCatching { output.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING) }
-                    }
+                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
+                    playbackLoop(output)
                 }, "GeminiLivePlayback").apply { start() }
+                decoderThread = Thread({ decodeAudioLoop() }, "GeminiLiveAudioDecode").apply { start() }
                 audioThread = Thread({
-                    val input = createdRecorder
-                    val buffer = ByteArray(min)
-                    while (running.get()) {
-                        val read = try { input.read(buffer, 0, buffer.size) } catch (_: Exception) { break }
-                        if (read > 0 && !microphoneMuted.get() && setupReady.isReady()) {
-                            inactivity.markInput()
-                            if (socket?.send(LiveProtocol.pcm16k(buffer.copyOf(read)).toString()) == true && firstAudioSent.compareAndSet(false, true)) {
-                                onDiagnostic("أُرسل أول إطار صوت PCM 16kHz عبر WebSocket")
-                            }
-                        } else if (read < 0) {
-                            onDiagnostic("توقف قارئ الميكروفون؛ رمز القراءة $read")
-                            break
-                        }
-                    }
-                }, "GeminiLiveAudio").apply { start() }
-                onDiagnostic("بدأ بث PCM 16kHz بعد setupComplete")
+                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
+                    microphoneLoop(input, inputMin)
+                }, "GeminiLiveAudioInput").apply { start() }
+                onDiagnostic("بدأ PCM16 أحادي 16kHz من VOICE_COMMUNICATION؛ خرج 24kHz؛ AEC=${if (echoCancelerAvailable) "مفعّل" else "غير متاح"}؛ NS=${if (noiseSuppressor?.enabled == true) "مفعّل" else "غير متاح"}")
             } catch (security: SecurityException) {
-                runCatching { createdRecorder?.release() }
-                runCatching { createdPlayer?.release() }
+                releaseAudioSetup(createdRecorder, createdPlayer)
                 onDiagnostic("رفض Android إذن الميكروفون (SecurityException)")
                 fail("تعذر تشغيل الميكروفون؛ تحقق من الإذن")
             } catch (_: Exception) {
-                runCatching { createdRecorder?.release() }
-                runCatching { createdPlayer?.release() }
+                releaseAudioSetup(createdRecorder, createdPlayer)
                 if (running.get()) fail("تعذر تهيئة الصوت؛ تحقق من الميكروفون وأعد المحاولة")
             }
-        }, "GeminiLiveAudioInit").start()
+        }, "GeminiLiveAudioInit")
+        audioInitThread = initializer
+        initializer.start()
+    }
+
+    private fun releaseAudioSetup(input: AudioRecord?, output: AudioTrack?) {
+        runCatching { input?.stop() }
+        runCatching { input?.release() }
+        runCatching { output?.release() }
+        runCatching { echoCanceler?.release() }
+        runCatching { noiseSuppressor?.release() }
+        echoCanceler = null
+        noiseSuppressor = null
+        recorder = null
+        player = null
+        restoreAudioMode()
+    }
+
+    private fun restoreAudioMode() {
+        val previous = savedAudioMode ?: return
+        savedAudioMode = null
+        runCatching { (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode = previous }
+    }
+
+    private fun microphoneLoop(input: AudioRecord, requestedBufferBytes: Int) {
+        val buffer = ByteArray(requestedBufferBytes.coerceAtLeast(PCM16_MONO_BYTES_PER_SAMPLE))
+        while (running.get()) {
+            val read = try { input.read(buffer, 0, buffer.size) } catch (_: Exception) { break }
+            if (read > 0 && setupReady.isReady()) {
+                val evenBytes = read and -2
+                if (evenBytes > 0 && !shouldMuteMicrophone()) {
+                    inactivity.markInput()
+                    microphoneBytes.addAndGet(evenBytes.toLong())
+                    microphoneChunks.incrementAndGet()
+                    if (socket?.send(LiveProtocol.pcm16k(buffer.copyOf(evenBytes)).toString()) == true && firstAudioSent.compareAndSet(false, true)) {
+                        onDiagnostic("أُرسل أول إطار صوت PCM16 أحادي 16kHz")
+                    }
+                }
+            } else if (read < 0) {
+                if (running.get()) onDiagnostic("توقف قارئ الميكروفون؛ رمز القراءة $read")
+                break
+            }
+        }
+    }
+
+    /** Base64 decoding is deliberately isolated from OkHttp's WebSocket callback thread. */
+    private fun decodeAudioLoop() {
+        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
+        while (running.get() || encodedAudioQueue.hasItems()) {
+            val entry = encodedAudioQueue.take(250L) ?: continue
+            if (entry.generation != audioGeneration.get()) continue
+            if (entry.endOfReply) {
+                playbackQueue.finishReply(entry.generation)
+                continue
+            }
+            val pcm = try { Base64.decode(entry.payload, Base64.DEFAULT) } catch (_: IllegalArgumentException) { null }
+            if (pcm == null || pcm.isEmpty()) {
+                droppedAudioChunks.incrementAndGet()
+                continue
+            }
+            if (entry.generation != audioGeneration.get() || !running.get()) continue
+            val usableBytes = pcm.size and -2
+            if (usableBytes <= 0) continue
+            val aligned = if (usableBytes == pcm.size) pcm else pcm.copyOf(usableBytes)
+            if (playbackQueue.offer(aligned, entry.generation)) {
+                receivedAudioBytes.addAndGet(aligned.size.toLong())
+                receivedAudioChunks.incrementAndGet()
+                if (firstAudioReceived.compareAndSet(false, true)) onDiagnostic("استُلم أول إطار صوتي من Gemini")
+            } else {
+                droppedAudioChunks.incrementAndGet()
+            }
+        }
+    }
+
+    private fun playbackLoop(output: AudioTrack) {
+        val buffered = ArrayList<ByteArray>()
+        var bufferedBytes = 0
+        var firstBufferedAt = 0L
+        var replyActive = false
+        var replyFramesWritten = 0L
+        var replyHeadBase = 0L
+
+        fun writeChunk(bytes: ByteArray) {
+            var offset = 0
+            var zeroWrites = 0
+            while (offset < bytes.size && running.get()) {
+                val count = try { output.write(bytes, offset, bytes.size - offset, OUTPUT_WRITE_MODE) } catch (_: Exception) { -1 }
+                when {
+                    count > 0 -> {
+                        offset += count
+                        playedAudioBytes.addAndGet(count.toLong())
+                        replyFramesWritten += count / PCM16_MONO_BYTES_PER_SAMPLE
+                        zeroWrites = 0
+                    }
+                    count == 0 && zeroWrites++ < 10 -> Thread.yield()
+                    else -> {
+                        onDiagnostic("خطأ في كتابة خرج PCM؛ code=$count")
+                        return
+                    }
+                }
+            }
+        }
+
+        fun beginReply() {
+            if (replyActive) return
+            replyHeadBase = output.playbackHeadPosition.toLong() and 0xffffffffL
+            replyFramesWritten = 0L
+            output.play()
+            modelSpeechActive.set(true)
+            replyActive = true
+            buffered.forEach(::writeChunk)
+            buffered.clear()
+            bufferedBytes = 0
+        }
+
+        fun endReply() {
+            if (!replyActive) return
+            while (running.get()) {
+                val head = output.playbackHeadPosition.toLong() and 0xffffffffL
+                val playedFrames = (head - replyHeadBase) and 0xffffffffL
+                if (playedFrames >= replyFramesWritten) break
+                try { Thread.sleep(10L) } catch (_: InterruptedException) { if (!running.get()) break }
+            }
+            runCatching { output.pause() }
+            modelSpeechActive.set(false)
+            replyActive = false
+            replyFramesWritten = 0L
+            replyHeadBase = output.playbackHeadPosition.toLong() and 0xffffffffL
+        }
+
+        try {
+            while (running.get() || playbackQueue.hasItems()) {
+                val event = playbackQueue.take(250L) ?: continue
+                when (event.kind) {
+                    PlaybackQueue.Kind.INTERRUPT -> {
+                        buffered.clear()
+                        bufferedBytes = 0
+                        runCatching {
+                            output.pause()
+                            if (shouldFlushOnPlaybackEvent(event.kind)) output.flush()
+                        }
+                        modelSpeechActive.set(false)
+                        replyActive = false
+                        replyFramesWritten = 0L
+                        replyHeadBase = output.playbackHeadPosition.toLong() and 0xffffffffL
+                    }
+                    PlaybackQueue.Kind.CHUNK -> {
+                        val chunk = event.bytes ?: continue
+                        if (!replyActive) {
+                            if (buffered.isEmpty()) firstBufferedAt = System.nanoTime()
+                            buffered.add(chunk)
+                            bufferedBytes += chunk.size
+                            if (bufferedBytes >= PREBUFFER_BYTES) beginReply()
+                        } else {
+                            writeChunk(chunk)
+                        }
+                    }
+                    PlaybackQueue.Kind.END_REPLY -> {
+                        if (!replyActive && buffered.isNotEmpty()) {
+                            val ageMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - firstBufferedAt)
+                            val waitMs = (PREBUFFER_MS - ageMs).coerceAtLeast(0L)
+                            if (waitMs > 0L) try { Thread.sleep(waitMs) } catch (_: InterruptedException) { }
+                            if (running.get()) beginReply()
+                        }
+                        endReply()
+                        buffered.clear()
+                        bufferedBytes = 0
+                    }
+                }
+            }
+        } finally {
+            modelSpeechActive.set(false)
+        }
     }
 
     private fun fail(message: String) {
@@ -336,29 +555,41 @@ class LiveSession(
         if (Looper.myLooper() == Looper.getMainLooper()) action() else handler.post(action)
     }
 
-    /** Stop is idempotent; update UI immediately and release blocking resources off the caller thread. */
+    /** Stop is idempotent; update UI immediately and release resources after every audio worker ends. */
     fun stop() {
         if (!running.compareAndSet(true, false)) return
         emitState(State.STOPPING)
         handler.removeCallbacks(inactivityCheck)
         handler.removeCallbacks(setupTimeout)
+        encodedAudioQueue.clear()
         playbackQueue.clear()
+        microphoneMuted.set(true)
         Thread({
             if (!cleanupStarted.compareAndSet(false, true)) return@Thread
             if (receiverRegistered) runCatching { context.unregisterReceiver(receiver) }
             receiverRegistered = false
+            joinWorker(audioInitThread)
+            audioInitThread = null
             runCatching { recorder?.stop() }
-            runCatching { recorder?.release() }
-            recorder = null
-            runCatching { audioThread?.join(1_000L) }
+            joinWorker(audioThread)
             audioThread = null
             runCatching { player?.pause() }
-            runCatching { player?.flush() }
             runCatching { player?.stop() }
+            joinWorker(decoderThread)
+            decoderThread = null
+            joinWorker(playbackThread)
+            playbackThread = null
+            val underruns = runCatching { player?.underrunCount ?: -1 }.getOrDefault(-1)
+            runCatching { echoCanceler?.release() }
+            runCatching { noiseSuppressor?.release() }
+            echoCanceler = null
+            noiseSuppressor = null
+            runCatching { recorder?.release() }
+            recorder = null
+            runCatching { player?.flush() }
             runCatching { player?.release() }
             player = null
-            runCatching { playbackThread?.join(1_000L) }
-            playbackThread = null
+            restoreAudioMode()
             screenCapture?.close()
             socket?.let { ws ->
                 runCatching { ws.close(1000, "session_stopped") }
@@ -370,12 +601,101 @@ class LiveSession(
                 runCatching { network.dispatcher.executorService.shutdown() }
             }
             client = null
+            onDiagnostic("إحصاءات الصوت: mic=${microphoneChunks.get()} chunks/${microphoneBytes.get()} bytes؛ received=${receivedAudioChunks.get()} chunks/${receivedAudioBytes.get()} bytes؛ played=${playedAudioBytes.get()} bytes؛ dropped=${droppedAudioChunks.get()}؛ interrupted=${interruptionCount.get()}؛ AEC=${if (echoCancelerAvailable) "on" else "off"}؛ underruns=$underruns")
             emitState(State.STOPPED)
         }, "GeminiLiveCleanup").start()
+    }
+
+    private fun joinWorker(thread: Thread?) {
+        if (thread == null || thread === Thread.currentThread()) return
+        while (thread.isAlive) runCatching { thread.join() }
+    }
+
+    private sealed interface EncodedEntry {
+        val generation: Int
+        data class Payload(val payload: String, override val generation: Int) : EncodedEntry
+        data class End(override val generation: Int) : EncodedEntry
+    }
+
+    private class EncodedAudioQueue(private val maxChars: Int) {
+        private val lock = Object()
+        private val entries = ArrayDeque<EncodedEntry>()
+        private var queuedChars = 0
+        fun offer(payload: String, generation: Int): Boolean = synchronized(lock) {
+            if (payload.length > maxChars || queuedChars + payload.length > maxChars || entries.size >= MAX_AUDIO_QUEUE_ITEMS - 1) return@synchronized false
+            entries.addLast(EncodedEntry.Payload(payload, generation))
+            queuedChars += payload.length
+            lock.notifyAll()
+            true
+        }
+        fun finishReply(generation: Int) = synchronized(lock) {
+            if (entries.size < MAX_AUDIO_QUEUE_ITEMS) {
+                entries.addLast(EncodedEntry.End(generation))
+                lock.notifyAll()
+            }
+        }
+        fun take(timeoutMs: Long): EncodedEntry? = synchronized(lock) {
+            if (entries.isEmpty()) lock.wait(timeoutMs)
+            val entry = entries.pollFirst() ?: return@synchronized null
+            if (entry is EncodedEntry.Payload) queuedChars -= entry.payload.length
+            entry
+        }
+        fun hasItems(): Boolean = synchronized(lock) { entries.isNotEmpty() }
+        fun clear() = synchronized(lock) { entries.clear(); queuedChars = 0; lock.notifyAll() }
+    }
+
+    internal class PlaybackQueue(private val maxBytes: Int) {
+        enum class Kind { CHUNK, END_REPLY, INTERRUPT }
+        data class Event(val kind: Kind, val bytes: ByteArray? = null, val generation: Int = 0)
+        private val lock = Object()
+        private val events = ArrayDeque<Event>()
+        private var queuedBytes = 0
+        fun offer(bytes: ByteArray, generation: Int): Boolean = synchronized(lock) {
+            if (bytes.size > maxBytes || queuedBytes + bytes.size > maxBytes || events.size >= MAX_AUDIO_QUEUE_ITEMS - 1) return@synchronized false
+            events.addLast(Event(Kind.CHUNK, bytes, generation))
+            queuedBytes += bytes.size
+            lock.notifyAll()
+            true
+        }
+        fun finishReply(generation: Int) = synchronized(lock) {
+            if (events.size < MAX_AUDIO_QUEUE_ITEMS) {
+                events.addLast(Event(Kind.END_REPLY, generation = generation))
+                lock.notifyAll()
+            }
+        }
+        fun interrupt() = synchronized(lock) {
+            events.clear()
+            queuedBytes = 0
+            events.addLast(Event(Kind.INTERRUPT))
+            lock.notifyAll()
+        }
+        fun take(timeoutMs: Long): Event? = synchronized(lock) {
+            if (events.isEmpty()) lock.wait(timeoutMs)
+            val event = events.pollFirst() ?: return@synchronized null
+            if (event.kind == Kind.CHUNK) queuedBytes -= event.bytes?.size ?: 0
+            event
+        }
+        fun hasItems(): Boolean = synchronized(lock) { events.isNotEmpty() }
+        fun clear() = synchronized(lock) { events.clear(); queuedBytes = 0; lock.notifyAll() }
     }
 
     companion object {
         private const val SETUP_TIMEOUT_MS = 20_000L
         private const val WS_ENDPOINT = "https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        internal const val INPUT_RATE = 16_000
+        internal const val OUTPUT_RATE = 24_000
+        private const val PCM16_MONO_BYTES_PER_SAMPLE = 2
+        internal const val PREBUFFER_MS = 200L
+        internal const val PREBUFFER_BYTES = OUTPUT_RATE * PCM16_MONO_BYTES_PER_SAMPLE * PREBUFFER_MS.toInt() / 1000
+        internal const val OUTPUT_WRITE_MODE = AudioTrack.WRITE_BLOCKING
+        private const val MAX_QUEUED_AUDIO_BYTES = OUTPUT_RATE * PCM16_MONO_BYTES_PER_SAMPLE * 4
+        private const val MAX_ENCODED_AUDIO_CHARS = MAX_QUEUED_AUDIO_BYTES * 4 / 3
+        private const val MAX_AUDIO_QUEUE_ITEMS = 64
+
+        internal fun calculatedOutputBufferBytes(minBufferSize: Int): Int =
+            maxOf(minBufferSize * 4, OUTPUT_RATE * PCM16_MONO_BYTES_PER_SAMPLE * 400 / 1000)
+
+        internal fun shouldFlushOnPlaybackEvent(kind: PlaybackQueue.Kind): Boolean =
+            kind == PlaybackQueue.Kind.INTERRUPT
     }
 }

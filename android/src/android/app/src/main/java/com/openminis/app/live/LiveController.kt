@@ -25,6 +25,8 @@ class LiveController(
     private val settings = LiveSettingsStore(context)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pendingToolCalls = mutableSetOf<String>()
+    private val activeToolCalls = java.util.concurrent.ConcurrentHashMap<String, LiveProtocol.FunctionCall>()
+    private val completedToolCalls = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val operationGate = LiveOperationGate()
     private var apiKeyValue: String? = null
     private var storeAvailable = false
@@ -43,7 +45,12 @@ class LiveController(
     var isManualModel: Boolean = false
     var thinkingLevel: String = LiveProtocol.THINKING_AUTO
     var inactivityMs: Long = LiveProtocol.INACTIVITY_TIMEOUT_MS
-    var askFirst: Boolean = true
+    var askFirst: Boolean = false
+    var echoMuteDuringModelSpeech: Boolean = false
+        set(value) {
+            field = value
+            session?.setMuteMicrophoneDuringModelSpeech(value)
+        }
     var catalog: GeminiModelCatalog = GeminiModelCatalog(emptyList()); private set
     var catalogStatus: String = "لم تُحدّث قائمة النماذج"; private set
     var keyStatusText: String = "جارٍ تحميل حالة التخزين…"; private set
@@ -54,8 +61,6 @@ class LiveController(
     var operationLabel: String = ""; private set
     var diagnosticError: String? = null; private set
     var onChanged: (() -> Unit)? = null
-    var requestConfirmation: ((LiveProtocol.FunctionCall, () -> Unit) -> Unit)? = null
-    var onToolCallsCancelled: ((List<String>) -> Unit)? = null
     private var waitingForProjection = false
 
     val sessionInProgress: Boolean
@@ -89,6 +94,7 @@ class LiveController(
         thinkingLevel = snapshot.thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: LiveProtocol.THINKING_AUTO
         inactivityMs = snapshot.inactivityMs.coerceIn(30_000L, 600_000L)
         askFirst = snapshot.askFirst
+        echoMuteDuringModelSpeech = snapshot.muteMicDuringModelSpeech
         keyStatusText = when {
             !storeAvailable -> "التخزين المشفّر غير متاح على هذا الجهاز"
             apiKeyValue.isNullOrBlank() -> "غير مضاف"
@@ -168,11 +174,13 @@ class LiveController(
         val selectedThinking = thinkingLevel.uppercase().takeIf { it in THINKING_LEVELS } ?: LiveProtocol.THINKING_AUTO
         val timeout = inactivityMs.coerceIn(30_000L, 600_000L)
         val confirmation = askFirst
+        val echoMute = echoMuteDuringModelSpeech
         withContext(Dispatchers.IO) {
             settings.saveModel(selectedModel)
             settings.saveThinkingLevel(selectedThinking)
             settings.saveInactivityMs(timeout)
             settings.saveAskFirst(confirmation)
+            settings.saveMuteMicDuringModelSpeech(echoMute)
         }
     }
 
@@ -423,6 +431,10 @@ class LiveController(
             onDiagnostic = ::addEvent,
         )
         session = liveSession
+        activeToolCalls.clear()
+        completedToolCalls.clear()
+        pendingToolCalls.clear()
+        liveSession.setMuteMicrophoneDuringModelSpeech(echoMuteDuringModelSpeech)
         liveSession.start()
         message = "جاري الاتصال…"
         toolStatus = "لا توجد أداة قيد التنفيذ"
@@ -442,40 +454,66 @@ class LiveController(
     }
 
     private fun execute(call: LiveProtocol.FunctionCall) {
-        if (!pendingToolCalls.remove(call.id)) return
+        if (!activeToolCalls.containsKey(call.id) || completedToolCalls.contains(call.id)) return
+        pendingToolCalls.remove(call.id)
         val actionLabel = actionLabel(call.name)
         toolStatus = "جارٍ تنفيذ $actionLabel…"
+        LiveForegroundService.reportToolResult(context, toolStatus)
         notifyChanged()
         Thread({
             val result = runCatching {
-                LiveAccessibilityAdapter(context).execute(call.name, call.args) { session?.requestScreenFrameAfterAction() }
+                LiveAccessibilityAdapter(context).execute(LiveProtocol.canonicalToolName(call.name), call.args) { session?.requestScreenFrameAfterAction() }
             }.getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
-            session?.sendToolResponse(call, result)
-            onMain {
-                toolStatus = if (result.optBoolean("ok")) "$actionLabel — نجح" else
-                    "$actionLabel — فشل: ${result.optString("error").ifBlank { "تعذر تنفيذ الإجراء" }}"
-                notifyChanged()
-            }
+            finishToolCall(call, result, actionLabel)
         }, "GeminiLiveAccessibilityAction").start()
     }
 
     private fun actionLabel(name: String): String = when (name) {
         "tap", "click" -> "نقر"
         "swipe", "drag" -> "سحب"
-        "write", "type" -> "كتابة نص"
+        "write", "type", "type_text" -> "كتابة نص"
         "back" -> "رجوع"
         "home" -> "الرئيسية"
         "open_app" -> "فتح تطبيق"
-        "read" -> "قراءة عناصر الشاشة"
-        "capture_screen" -> "التقاط الشاشة"
+        "read", "read_screen" -> "قراءة عناصر الشاشة"
+        "capture_screen", "screenshot" -> "التقاط الشاشة"
         else -> "أداة ${name.take(40)}"
     }
 
+    private fun finishToolCall(call: LiveProtocol.FunctionCall, result: JSONObject, actionLabel: String = actionLabel(call.name)) {
+        if (!completedToolCalls.add(call.id)) return
+        activeToolCalls.remove(call.id)
+        pendingToolCalls.remove(call.id)
+        // Every completed, rejected, timed-out or cancelled call requests a current frame; the
+        // screen-capture component enforces its 1 FPS limit, so rapid tools remain bounded.
+        session?.requestScreenFrameAfterAction()
+        val responseSent = session?.sendToolResponse(call, result) == true
+        val ok = result.optBoolean("ok")
+        val error = result.optString("error").ifBlank { "تعذر تنفيذ الإجراء" }.take(100)
+        val px = result.optInt("xPx", -1)
+        val py = result.optInt("yPx", -1)
+        val prefix = if (px >= 0 && py >= 0) "$actionLabel ($px, $py)" else actionLabel
+        val summary = if (ok) "$prefix — نجح" else "$prefix — فشل: $error"
+        addEvent(LiveDiagnostics.toolActionResult(
+            actionLabel = actionLabel,
+            xPx = px.takeIf { it >= 0 },
+            yPx = py.takeIf { it >= 0 },
+            succeeded = ok,
+            errorCode = error.takeUnless { ok },
+            responseSent = responseSent,
+        ))
+        LiveForegroundService.reportToolResult(context, summary)
+        if (ok && LiveProtocol.canonicalToolName(call.name) == "tap" && px >= 0 && py >= 0) {
+            LiveForegroundService.showTapIndicator(context, px, py)
+        }
+        onMain {
+            toolStatus = summary
+            notifyChanged()
+        }
+    }
+
     fun rejectToolCall(call: LiveProtocol.FunctionCall) {
-        if (!pendingToolCalls.remove(call.id)) return
-        session?.sendToolResponse(call, JSONObject().put("ok", false).put("error", "user_denied"))
-        toolStatus = "رفض المستخدم الإجراء: ${actionLabel(call.name)}"
-        notifyChanged()
+        finishToolCall(call, JSONObject().put("ok", false).put("error", "user_denied"))
     }
 
     fun toggleMicrophone(): Boolean {
@@ -486,6 +524,10 @@ class LiveController(
 
     fun stop() {
         waitingForProjection = false
+        activeToolCalls.values.toList().forEach { call ->
+            LiveForegroundService.cancelToolConfirmation(context, call.id)
+            finishToolCall(call, JSONObject().put("ok", false).put("error", "cancelled"))
+        }
         session?.stop()
         session = null
         pendingToolCalls.clear()
@@ -504,6 +546,10 @@ class LiveController(
         LiveRegistry.sessionActive.value = state == LiveSession.State.ACTIVE
         LiveForegroundService.reportSessionState(context, state == LiveSession.State.ACTIVE)
         if (state == LiveSession.State.STOPPED) {
+            activeToolCalls.values.toList().forEach { call ->
+                LiveForegroundService.cancelToolConfirmation(context, call.id)
+                finishToolCall(call, JSONObject().put("ok", false).put("error", "cancelled"))
+            }
             session = null
             pendingToolCalls.clear()
             waitingForProjection = false
@@ -528,21 +574,31 @@ class LiveController(
     }
 
     override fun onToolCall(call: LiveProtocol.FunctionCall) = onMain {
-        if (!pendingToolCalls.add(call.id)) return@onMain
-        toolStatus = if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) "ينتظر تأكيدك: ${actionLabel(call.name)}" else "جارٍ تنفيذ ${actionLabel(call.name)}…"
-        addEvent("طلب أداة ${call.name.take(40)}")
-        if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) {
-            requestConfirmation?.invoke(call) { execute(call) }
-                ?: rejectToolCall(call)
+        if (activeToolCalls.putIfAbsent(call.id, call) != null) return@onMain
+        pendingToolCalls.add(call.id)
+        val ask = ToolConfirmationPolicy.shouldAsk(askFirst, call.name)
+        toolStatus = if (ask) "ينتظر تأكيدك: ${actionLabel(call.name)}" else "جارٍ تنفيذ ${actionLabel(call.name)}…"
+        LiveForegroundService.reportToolResult(context, toolStatus)
+        if (ask) {
+            LiveForegroundService.requestToolConfirmation(context, call) { decision ->
+                onMain {
+                    if (!activeToolCalls.containsKey(call.id) || completedToolCalls.contains(call.id)) return@onMain
+                    when (decision) {
+                        "approved" -> execute(call)
+                        "user_denied" -> finishToolCall(call, JSONObject().put("ok", false).put("error", "user_denied"))
+                        else -> finishToolCall(call, JSONObject().put("ok", false).put("error", "cancelled"))
+                    }
+                }
+            }
         } else execute(call)
         notifyChanged()
     }
 
     override fun onToolCallCancellation(ids: List<String>) = onMain {
-        val cancelled = ids.filter { pendingToolCalls.remove(it) }
-        if (cancelled.isNotEmpty()) {
-            toolStatus = "ألغى Gemini ${cancelled.size} طلب أداة؛ لم يُرسل إلغاء عكسي"
-            onToolCallsCancelled?.invoke(cancelled)
+        val cancelledCalls = ids.mapNotNull { activeToolCalls[it] }
+        cancelledCalls.forEach { call ->
+            LiveForegroundService.cancelToolConfirmation(context, call.id)
+            finishToolCall(call, JSONObject().put("ok", false).put("error", "cancelled"))
         }
         notifyChanged()
     }

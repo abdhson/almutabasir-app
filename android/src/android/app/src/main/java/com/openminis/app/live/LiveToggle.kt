@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +48,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +71,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -123,7 +124,6 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     var key by remember { mutableStateOf("") }
     var keyVisible by remember { mutableStateOf(false) }
     var microphoneMuted by remember { mutableStateOf(false) }
-    var pendingConfirmation by remember { mutableStateOf<Pair<LiveProtocol.FunctionCall, () -> Unit>?>(null) }
     var showModelSheet by remember { mutableStateOf(false) }
     var modelSearch by remember { mutableStateOf("") }
     var accessibilityTestStatus by remember { mutableStateOf("") }
@@ -138,19 +138,11 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     DisposableEffect(controller, owner) {
         controller.onChanged = { tick++ }
-        controller.requestConfirmation = { call, proceed ->
-            if (pendingConfirmation == null) pendingConfirmation = call to proceed else controller.rejectToolCall(call)
-        }
-        controller.onToolCallsCancelled = { ids ->
-            if (pendingConfirmation?.first?.id in ids) pendingConfirmation = null
-        }
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) tick++ }
         owner.lifecycle.addObserver(observer)
         onDispose {
             owner.lifecycle.removeObserver(observer)
             controller.onChanged = null
-            controller.requestConfirmation = null
-            controller.onToolCallsCancelled = null
         }
     }
 
@@ -271,7 +263,11 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                     if (accessibilityTestStatus.isNotBlank()) {
                         Text(accessibilityTestStatus, modifier = Modifier.testTag("live-accessibility-test-result"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    PermissionRow("الظهور فوق التطبيقات", overlay) {
+                    PermissionRow(
+                        "الظهور فوق التطبيقات",
+                        overlay,
+                        status = if (!overlay && LiveForegroundService.isXiaomiRedmi()) LiveForegroundService.overlayPermissionGuidance(context) else null,
+                    ) {
                         activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
                     }
                     PermissionRow(
@@ -297,6 +293,15 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         scope.launch { controller.persistSettings() }
                         tick++
                     }
+                    if (!controller.askFirst) {
+                        Text("قد ينفذ النموذج الأفعال مباشرةً دون طلب موافقة", color = MaterialTheme.colorScheme.error)
+                    }
+                    SettingRow("وضع منع الصدى (إسكات الميكروفون أثناء كلام النموذج)", controller.echoMuteDuringModelSpeech) {
+                        controller.echoMuteDuringModelSpeech = it
+                        scope.launch { controller.persistSettings() }
+                        tick++
+                    }
+                    Text("إذا لم يتوفر AEC، يُفعّل إسكات الميكروفون تلقائياً أثناء كلام النموذج.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Text("النموذج المحدد", style = MaterialTheme.typography.titleSmall)
                     OutlinedButton(onClick = { showModelSheet = true }, enabled = !sessionInProgress && !controller.operationBusy, modifier = Modifier.fillMaxWidth().testTag("live-model-picker")) {
                         Column(Modifier.fillMaxWidth()) {
@@ -339,22 +344,29 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         }
                     }
                     Text("مهلة الخمول: ${controller.inactivityMs / 1000} ثانية", style = MaterialTheme.typography.titleSmall)
-                    Slider(
-                        value = controller.inactivityMs.toFloat() / 1000f,
-                        onValueChange = { controller.inactivityMs = (it.toLong() * 1000L).coerceIn(30_000L, 600_000L); tick++ },
-                        onValueChangeFinished = { scope.launch { controller.persistSettings() } },
-                        valueRange = 30f..600f,
-                        steps = 18,
-                        enabled = !sessionInProgress && !controller.operationBusy,
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("30 ث", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("600 ث", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Slider(
+                            modifier = Modifier.testTag("live-inactivity-slider"),
+                            value = controller.inactivityMs.toFloat() / 1000f,
+                            onValueChange = { controller.inactivityMs = (it.toLong() * 1000L).coerceIn(30_000L, 600_000L); tick++ },
+                            onValueChangeFinished = { scope.launch { controller.persistSettings() } },
+                            valueRange = 30f..600f,
+                            steps = 18,
+                            enabled = !sessionInProgress && !controller.operationBusy,
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("30 ث", modifier = Modifier.testTag("live-timeout-min"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("600 ث", modifier = Modifier.testTag("live-timeout-max"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     Text("حدود الخطة المجانية:", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("5 جلسات متزامنة", "5 RPM", "65,000 TPM", "20 RPD").forEach { badge ->
-                            Text(badge, modifier = Modifier.background(Color(0xFF273246), MaterialTheme.shapes.small).padding(horizontal = 8.dp, vertical = 4.dp), color = Color(0xFFF4C75E), style = MaterialTheme.typography.bodySmall)
+                            val badgeContent: @Composable () -> Unit = {
+                                Text(badge, modifier = Modifier.background(Color(0xFF273246), MaterialTheme.shapes.small).padding(horizontal = 8.dp, vertical = 4.dp), color = Color(0xFFF4C75E), style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (badge == "5 جلسات متزامنة") badgeContent()
+                            else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { badgeContent() }
                         }
                     }
                     Text("قد تستخدم Google بيانات الخطة المجانية لتحسين الخدمة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -445,15 +457,6 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
         }
     }
 
-    pendingConfirmation?.let { (call, proceed) ->
-        AlertDialog(
-            onDismissRequest = { controller.rejectToolCall(call); pendingConfirmation = null },
-            title = { Text("تأكيد الإجراء") },
-            text = { Text("هل تسمح بتنفيذ: ${call.name}؟") },
-            confirmButton = { Button(onClick = { pendingConfirmation = null; proceed() }) { Text("تأكيد") } },
-            dismissButton = { OutlinedButton(onClick = { controller.rejectToolCall(call); pendingConfirmation = null }) { Text("إلغاء") } },
-        )
-    }
 }
 
 @Composable

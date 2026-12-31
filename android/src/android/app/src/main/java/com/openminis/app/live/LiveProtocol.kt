@@ -47,6 +47,7 @@ object LiveProtocol {
             if (includeOptionalFields) {
                 val behavior = if (robotics || level == null || level == "MINIMAL") "BLOCKING" else "NON_BLOCKING"
                 put("tools", JSONArray().put(JSONObject().put("functionDeclarations", toolDeclarations(behavior))))
+                put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_INSTRUCTION))))
                 if (!robotics && audio) put("inputAudioTranscription", JSONObject())
                 if (!robotics) put("outputAudioTranscription", JSONObject())
             }
@@ -55,17 +56,19 @@ object LiveProtocol {
 
     private fun toolDeclarations(behavior: String): JSONArray = JSONArray().apply {
         val declarations = listOf(
-            declaration("tap", "Tap a screen point expressed in thousandths of screen width and height.", objectParam("point")),
-            declaration("swipe", "Swipe between two screen points.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+            declaration("tap", "Tap at normalized display coordinates x and y from 0 to 1000 (not JPEG pixels), or target a visible element by text/contentDescription.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("x", integerSchema()).put("y", integerSchema()).put("point", pointSchema())
+                .put("text", stringSchema()).put("contentDescription", stringSchema()))),
+            declaration("swipe", "Swipe between normalized full-display points (each x/y is 0..1000, not JPEG pixels).", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("from", pointSchema()).put("to", pointSchema()).put("durationMs", integerSchema()))),
-            declaration("write", "Type text into the currently focused editable field.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+            declaration("type_text", "Type text into the currently focused editable field.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("text", stringSchema())).put("required", JSONArray().put("text"))),
             declaration("back", "Navigate back in the current application.", emptySchema()),
             declaration("home", "Return to the Android home screen.", emptySchema()),
             declaration("open_app", "Open an installed Android application by package name.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("packageName", stringSchema()).put("app", stringSchema()))),
-            declaration("read", "Read the current accessibility window and recent UI events.", emptySchema()),
-            declaration("capture_screen", "Request a fresh user-consented screen frame.", emptySchema()),
+            declaration("read_screen", "Read visible accessibility elements and identify useful text/contentDescription targets.", emptySchema()),
+            declaration("screenshot", "Request a fresh user-consented screen frame.", emptySchema()),
         )
         declarations.forEach { it.put("behavior", behavior); put(it) }
     }
@@ -82,6 +85,19 @@ object LiveProtocol {
     private fun emptySchema() = JSONObject().put("type", "OBJECT").put("properties", JSONObject())
     private fun integerSchema() = JSONObject().put("type", "INTEGER")
     private fun stringSchema() = JSONObject().put("type", "STRING")
+
+    const val SYSTEM_INSTRUCTION = """
+        You can control the Android screen only with the declared tools. Screen coordinates are normalized from 0 to 1000 across the full physical display width and height; never use pixels from the smaller JPEG as tap coordinates. Prefer targeting a visible element with tap text or contentDescription when possible. After open_app, call read_screen to inspect the new app, then use only the necessary tap, type_text, swipe, back, or home tools. After every tool, allow/send a fresh JPEG screen frame before deciding the next action; frames are limited to at most 1 per second. Keep tool calls concise and report success or failure accurately.
+    """.trimIndent()
+
+    /** Maps historical names to the current public tool names while preserving the server name for responses. */
+    fun canonicalToolName(name: String): String = when (name) {
+        "write", "type" -> "type_text"
+        "read", "capture_screen" -> if (name == "read") "read_screen" else "screenshot"
+        "click" -> "tap"
+        "drag" -> "swipe"
+        else -> name
+    }
 
     /** A whitelist-only summary for diagnostics; never serialize the setup or request URL. */
     fun setupSummary(setup: JSONObject, apiKey: String? = null): String {
@@ -215,12 +231,17 @@ object LiveProtocol {
 }
 
 class ConfirmationGate(private val sensitive: Set<String> = DEFAULT_SENSITIVE) {
-    fun requiresConfirmation(name: String): Boolean = name in sensitive
+    fun requiresConfirmation(name: String): Boolean = name in sensitive || LiveProtocol.canonicalToolName(name) in sensitive
     companion object {
-        // Every tool that can change app/system state is confirmed by default.
+        // These state-changing tools prompt only when the user's ask-first setting is enabled.
         // Reading the accessibility tree and requesting a consented screen frame are observational.
-        val DEFAULT_SENSITIVE = setOf("tap", "swipe", "write", "back", "home", "open_app")
+        val DEFAULT_SENSITIVE = setOf("tap", "swipe", "type_text", "back", "home", "open_app")
     }
+}
+
+/** When the user disables ask-first, no tool is held behind an approval gate. */
+object ToolConfirmationPolicy {
+    fun shouldAsk(askFirst: Boolean, name: String): Boolean = askFirst && ConfirmationGate().requiresConfirmation(name)
 }
 
 class InactivityGuard(private val now: () -> Long = { System.currentTimeMillis() }) {

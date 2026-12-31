@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
@@ -50,6 +51,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -296,6 +298,26 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithTag("live-accessibility-test-result").assertExists()
             compose.onNodeWithText("تلقائي (مستحسن) · بلا thinkingConfig").performScrollTo().assertExists()
             compose.onNodeWithText("مهلة الخمول: 120 ثانية").performScrollTo().assertExists()
+            assertFalse("Ask-first must be disabled by default", previewController?.askFirst ?: true)
+            assertFalse("Echo-mute must be optional by default", previewController?.echoMuteDuringModelSpeech ?: true)
+            compose.onNodeWithText("قد ينفذ النموذج الأفعال مباشرةً دون طلب موافقة").performScrollTo().assertExists()
+            listOf("20 RPD", "65,000 TPM", "5 RPM", "5 جلسات متزامنة").forEach { badge ->
+                compose.onNodeWithText(badge, useUnmergedTree = true).performScrollTo().assertExists()
+            }
+            compose.onNodeWithTag("live-timeout-min").performScrollTo()
+            val minLabel = compose.onNodeWithTag("live-timeout-min").fetchSemanticsNode().boundsInRoot
+            val maxLabel = compose.onNodeWithTag("live-timeout-max").fetchSemanticsNode().boundsInRoot
+            assertTrue("30-second label must be physically right of 600 seconds in RTL", minLabel.center.x > maxLabel.center.x)
+            val slider = compose.onNodeWithTag("live-inactivity-slider").performScrollTo()
+            slider.assertExists()
+            val sliderBounds = slider.fetchSemanticsNode().boundsInRoot
+            slider.performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, sliderBounds.height / 2f)) }
+            compose.waitForIdle()
+            assertTrue("Physical left of RTL slider must select a long timeout", (previewController?.inactivityMs ?: 0L) > 500_000L)
+            slider.performTouchInput { click(androidx.compose.ui.geometry.Offset(sliderBounds.width - 4f, sliderBounds.height / 2f)) }
+            compose.waitForIdle()
+            assertTrue("Physical right of RTL slider must select a short timeout", (previewController?.inactivityMs ?: Long.MAX_VALUE) < 130_000L)
+            saveScreenshot(outputDir, "03g-live-settings-direction-quota.png")
 
             diagnosticPhase = "select audio and LOW thinking settings"
             compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()
