@@ -207,11 +207,13 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("نماذج Live المتوافقة مع BidiGenerateContent (1)").assertExists()
         compose.onNodeWithText("نماذج التفريغ الصوتي فقط (1)").assertExists()
         compose.onNodeWithText("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (1)").assertExists()
+        compose.onNodeWithText("Gemini Live 1").assertExists()
         saveScreenshot(outputDir, "03c-live-model-picker-open.png")
-        diagnosticPhase = "dismiss model picker using Android back"
-        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        diagnosticPhase = "select Bidi model to close model picker normally"
+        compose.onNodeWithText("Gemini Live 1").performClick()
         compose.waitForIdle()
-        diagnosticPhase = "verify Compose root after model picker dismissal"
+        diagnosticPhase = "verify selected Bidi model and surviving Compose root"
+        assertTrue("Bidi model selection must update the controller", previewController?.model?.removePrefix("models/") == "gemini-live-1")
         compose.onRoot().assertExists()
 
         diagnosticPhase = "scroll to LOW thinking chip"
