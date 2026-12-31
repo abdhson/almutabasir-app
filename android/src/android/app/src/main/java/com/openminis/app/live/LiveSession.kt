@@ -31,9 +31,16 @@ class LiveSession(
     private val listener: Listener,
     private val client: OkHttpClient = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build(),
 ) {
-    interface Listener { fun onState(state: State); fun onText(text: String); fun onToolCall(call: LiveProtocol.FunctionCall); fun onError(message: String) }
+    interface Listener {
+        fun onState(state: State)
+        fun onText(text: String)
+        fun onToolCall(call: LiveProtocol.FunctionCall)
+        fun onToolCallCancellation(ids: List<String>)
+        fun onError(message: String)
+    }
     enum class State { CONNECTING, ACTIVE, STOPPING, STOPPED }
     private val running = AtomicBoolean(false)
+    private val microphoneMuted = AtomicBoolean(false)
     private val handler = Handler(Looper.getMainLooper())
     private val inactivity = InactivityGuard()
     private var socket: WebSocket? = null
@@ -64,30 +71,48 @@ class LiveSession(
             content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
                 for (i in 0 until parts.length()) {
                     val data = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data") ?: continue
-                    runCatching { player?.write(Base64.decode(data, Base64.DEFAULT), 0, Base64.decode(data, Base64.DEFAULT).size) }
+                    runCatching { Base64.decode(data, Base64.DEFAULT).let { audio -> player?.write(audio, 0, audio.size) } }
                 }
             }
         }
         LiveProtocol.functionCalls(message).forEach(listener::onToolCall)
+        LiveProtocol.cancelledToolCallIds(message).takeIf { it.isNotEmpty() }?.let(listener::onToolCallCancellation)
         LiveProtocol.goAwayMs(message)?.let { delay -> handler.postDelayed({ if (running.get()) stop() }, delay.coerceAtMost(10_000L)) }
     }
     fun sendText(text: String) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.text(text).toString()) } }
     fun sendScreenJpeg(jpeg: ByteArray) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.jpeg(jpeg).toString()) } }
     fun sendToolResponse(call: LiveProtocol.FunctionCall, response: JSONObject) { if (running.get()) { inactivity.markInput(); socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString()) } }
     fun requestScreenFrameAfterAction() { screenCapture?.requestFrameAfterAction() }
+    fun toggleMicrophone(): Boolean {
+        if (!audioEnabled || !running.get()) return false
+        val muted = !microphoneMuted.getAndSet(!microphoneMuted.get())
+        if (muted) socket?.send(LiveProtocol.audioStreamEnd().toString())
+        return muted
+    }
 
     private fun startAudio() {
         val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return
         player = AudioTrack.Builder().setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()).setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(24000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(min * 4).setTransferMode(AudioTrack.MODE_STREAM).build().also { it.play() }
         recorder = AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2).also { it.startRecording() }
-        audioThread = Thread { val r = recorder ?: return@Thread; val buffer = ByteArray(min); while (running.get()) { val n = r.read(buffer, 0, buffer.size); if (n > 0) socket?.send(LiveProtocol.pcm16k(buffer.copyOf(n)).toString()) } }.apply { name = "GeminiLiveAudio"; start() }
+        audioThread = Thread {
+            val r = recorder ?: return@Thread
+            val buffer = ByteArray(min)
+            while (running.get()) {
+                val n = r.read(buffer, 0, buffer.size)
+                if (n > 0 && !microphoneMuted.get()) socket?.send(LiveProtocol.pcm16k(buffer.copyOf(n)).toString())
+            }
+        }.apply { name = "GeminiLiveAudio"; start() }
     }
     fun stop() {
         if (!running.compareAndSet(true, false)) return
         listener.onState(State.STOPPING); handler.removeCallbacks(inactivityCheck)
-        runCatching { context.unregisterReceiver(receiver) }; runCatching { recorder?.stop() }; runCatching { recorder?.release() }; recorder = null
-        runCatching { player?.stop() }; runCatching { player?.release() }; player = null; audioThread = null
-        screenCapture?.close(); socket?.close(1000, "user_stop"); socket = null; listener.onState(State.STOPPED)
+        runCatching { context.unregisterReceiver(receiver) }
+        runCatching { recorder?.stop() }; runCatching { recorder?.release() }; recorder = null
+        audioThread?.interrupt(); audioThread = null
+        runCatching { player?.stop() }; runCatching { player?.release() }; player = null
+        screenCapture?.close()
+        socket?.let { runCatching { it.close(1000, "user_stop") }; runCatching { it.cancel() } }; socket = null
+        listener.onState(State.STOPPED)
     }
 }

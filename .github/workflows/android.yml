@@ -6,7 +6,7 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/chat-core]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/chat-core, feat/gemini-live-mode]
   pull_request:
   workflow_dispatch:
 
@@ -74,7 +74,7 @@ jobs:
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
+          packages: platforms;android-35 platforms;android-36 system-images;android-35;google_apis;x86_64 platform-tools emulator build-tools;35.0.0 cmake;3.22.1 ndk;${{ env.NDK_VERSION }}
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
@@ -96,36 +96,6 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:clean :app:compileDebugKotlin --console=plain --no-daemon
-
-      - name: assembleDebug
-        working-directory: android/src/android
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:assembleDebug --console=plain --no-daemon
-
-      - name: Inspect PRoot libraries in Debug APK
-        id: proot_apk
-        run: |
-          set -euo pipefail
-          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
-          entries="$(unzip -Z1 "$apk")"
-          missing=0
-          for entry in \
-            lib/arm64-v8a/libproot.so \
-            lib/arm64-v8a/libproot-loader.so \
-            lib/arm64-v8a/libproot-loader32.so; do
-            if grep -Fxq "$entry" <<< "$entries"; then
-              echo "FOUND $entry"
-            else
-              echo "MISSING $entry"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -eq 0 ]]; then
-            echo "all_present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "all_present=false" >> "$GITHUB_OUTPUT"
-          fi
 
       # Run the complete JVM unit-test suite without package filters so all Android module tests
       # participate in the same required check.
@@ -176,13 +146,70 @@ jobs:
           print(f"Executed={executed} Passed={passed} Failed={failed} Skipped={totals['skipped']}")
           PY
 
-      # The on-device tests cannot run here (no emulator), but the source set must keep
-      # compiling or io.github.nanomuse.reach.ReachHubInstrumentedTest never runs anywhere (#332).
       - name: androidTest compiles
         working-directory: android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:compileDebugAndroidTestKotlin --console=plain --no-daemon
+
+      - name: Live UI screenshots on x86_64 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          force-avd-creation: true
+          emulator-boot-timeout: 1200
+          script: |
+            set +e
+            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+            cd android/src/android
+            ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.openminis.app.live.LiveVisualArtifactsTest --console=plain --no-daemon
+            test_status=$?
+            mkdir -p "$GITHUB_WORKSPACE/live-visual-artifacts"
+            adb pull /sdcard/Android/data/io.github.almutabasir.app/files/live-visual-artifacts/. "$GITHUB_WORKSPACE/live-visual-artifacts/" || true
+            exit "$test_status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gemini-live-visual-artifacts-${{ github.sha }}
+          path: live-visual-artifacts/*.png
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: assembleDebug (arm64-v8a release artifact)
+        working-directory: android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+
+      - name: Inspect PRoot libraries in Debug APK
+        id: proot_apk
+        run: |
+          set -euo pipefail
+          apk="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          entries="$(unzip -Z1 "$apk")"
+          missing=0
+          for entry in \
+            lib/arm64-v8a/libproot.so \
+            lib/arm64-v8a/libproot-loader.so \
+            lib/arm64-v8a/libproot-loader32.so; do
+            if grep -Fxq "$entry" <<< "$entries"; then
+              echo "FOUND $entry"
+            else
+              echo "MISSING $entry"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -eq 0 ]]; then
+            echo "all_present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "all_present=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Badging
         run: |

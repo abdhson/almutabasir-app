@@ -74,6 +74,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -162,6 +163,7 @@ import com.openminis.app.ui.components.MinisAlertDialog
 import com.openminis.app.ui.components.MinisMenu
 import com.openminis.app.ui.components.MinisMenuDivider
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -265,7 +267,6 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.ArrowCircleDown
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -2951,12 +2952,21 @@ fun ChatScreen(
                     // nanoMuse: inside the home shell the slot is Muse's round
                     // hamburger, which opens the chats drawer.
                     if (nmHome != null) {
-                        io.github.nanomuse.ui.home.MuseRoundButton(
-                            icon = Icons.Filled.Menu,
-                            contentDescription = stringResource(R.string.nm_open_drawer),
-                            onClick = nmHome.onOpenDrawer,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
+                        Row(
+                            modifier = Modifier.padding(start = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (nmHome.isMainChat) {
+                                com.openminis.app.live.LiveHeaderButton(onClick = nmHome.onOpenLive)
+                            }
+                            io.github.nanomuse.ui.home.MuseRoundButton(
+                                icon = Icons.Filled.Menu,
+                                contentDescription = stringResource(R.string.nm_open_drawer),
+                                onClick = nmHome.onOpenDrawer,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
                     } else
                     // [T-android-tablet-split] See `isTwoPane`.
                     if (!isTwoPane) {
@@ -3037,15 +3047,7 @@ fun ChatScreen(
                 },
                 actions = {
                     // iOS: "..." circle button → dropdown menu
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (nmHome?.isMainChat == true) {
-                            io.github.nanomuse.ui.home.MuseRoundButton(
-                                icon = Icons.Outlined.GraphicEq,
-                                contentDescription = "جيمني لايف",
-                                onClick = nmHome.onOpenLive,
-                            )
-                        }
-                        Box {
+                    Box {
                         // nanoMuse: Muse's round "•••" when hosted in the home shell.
                         if (nmHome != null) {
                             io.github.nanomuse.ui.home.MuseRoundButton(
@@ -3420,7 +3422,6 @@ fun ChatScreen(
                                 )
                             }
                         }
-                    }
                     }
                 },
                 windowInsets = WindowInsets.statusBars,

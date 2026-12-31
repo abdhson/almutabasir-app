@@ -13,6 +13,7 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** User-consented screen capture. Frames are compressed in memory and never written to disk. */
 class LiveScreenCapture(
@@ -27,6 +28,7 @@ class LiveScreenCapture(
     private var lastAt = 0L
     private var lastDigest: String? = null
     private var forceNext = false
+    private val closed = AtomicBoolean(false)
 
     init {
         val manager = context.getSystemService(MediaProjectionManager::class.java)
@@ -46,8 +48,11 @@ class LiveScreenCapture(
         val image = reader.acquireLatestImage() ?: return
         try {
             val plane = image.planes[0]
-            val bitmap = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
-            bitmap.copyPixelsFromBuffer(plane.buffer)
+            val paddedWidth = image.width + (plane.rowStride - plane.pixelStride * image.width) / plane.pixelStride
+            val padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
+            padded.copyPixelsFromBuffer(plane.buffer)
+            val bitmap = if (paddedWidth == image.width) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
+            if (bitmap !== padded) padded.recycle()
             val out = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, 55, out)
             bitmap.recycle()
@@ -61,5 +66,10 @@ class LiveScreenCapture(
         } finally { image.close() }
     }
 
-    fun close() { runCatching { reader.close() }; runCatching { projection.stop() } }
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        runCatching { reader.setOnImageAvailableListener(null, null) }
+        runCatching { reader.close() }
+        runCatching { projection.stop() }
+    }
 }

@@ -12,6 +12,7 @@ import org.json.JSONObject
 
 class LiveController(private val context: Context) : LiveSession.Listener {
     private val settings = LiveSettingsStore(context)
+    private val pendingToolCalls = mutableSetOf<String>()
     var session: LiveSession? = null; private set
     var state: LiveSession.State = LiveSession.State.STOPPED; private set
     var message: String = ""; private set
@@ -22,12 +23,25 @@ class LiveController(private val context: Context) : LiveSession.Listener {
     var askFirst: Boolean = settings.askFirst()
     var onChanged: (() -> Unit)? = null
     var requestConfirmation: ((LiveProtocol.FunctionCall, () -> Unit) -> Unit)? = null
+    var onToolCallsCancelled: ((List<String>) -> Unit)? = null
     private var waitingForProjection = false
 
-    fun hasIndependentKey(): Boolean = !settings.apiKey().isNullOrBlank()
-    fun keyStatus(): String = if (hasIndependentKey()) "محفوظ ومشفّر" else "غير مضاف"
-    fun saveIndependentKey(value: String) { if (value.isBlank()) settings.clearApiKey() else settings.saveApiKey(value) }
-    fun clearIndependentKey() { settings.clearApiKey() }
+    fun hasIndependentKey(): Boolean = settings.isAvailable() && !settings.apiKey().isNullOrBlank()
+    fun keyStatus(): String = when {
+        !settings.isAvailable() -> "التخزين المشفّر غير متاح على هذا الجهاز"
+        hasIndependentKey() -> "محفوظ ومشفّر"
+        else -> "غير مضاف"
+    }
+    fun saveIndependentKey(value: String): Boolean {
+        val saved = value.isNotBlank() && settings.saveApiKey(value)
+        if (!saved) fail("تعذر حفظ المفتاح في التخزين المشفّر؛ لم يُحفظ كنص عادي")
+        return saved
+    }
+    fun clearIndependentKey(): Boolean {
+        val cleared = settings.clearApiKey()
+        if (!cleared) fail("تعذر مسح المفتاح من التخزين المشفّر")
+        return cleared
+    }
     fun persistSettings() {
         settings.saveModel(model)
         settings.saveThinkingLevel(thinkingLevel)
@@ -46,32 +60,109 @@ class LiveController(private val context: Context) : LiveSession.Listener {
     }
 
     fun startAfterProjection(resultCode: Int, data: Intent?) {
-        if (!waitingForProjection || data == null) return fail("لم تتم الموافقة على التقاط الشاشة")
+        if (!waitingForProjection || resultCode != Activity.RESULT_OK || data == null) {
+            waitingForProjection = false
+            return fail("لم تتم الموافقة على التقاط الشاشة")
+        }
+        if (settings.apiKey().isNullOrBlank()) {
+            waitingForProjection = false
+            return fail("مفتاح Gemini Live المستقل غير موجود")
+        }
+        persistSettings()
+        val intent = Intent(context, LiveForegroundService::class.java)
+            .putExtra(LiveForegroundService.EXTRA_AUDIO, audioEnabled)
+            .putExtra(LiveForegroundService.EXTRA_PROJECTION_RESULT, resultCode)
+            .putExtra(LiveForegroundService.EXTRA_PROJECTION_DATA, data)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (_: Exception) {
+            waitingForProjection = false
+            fail("تعذر بدء خدمة جلسة جيمني لايف")
+            return
+        }
+        message = "جاري تهيئة جلسة جيمني لايف…"
+        onChanged?.invoke()
+    }
+
+    /** Called only after the service has entered foreground mode. */
+    fun startAfterForegroundService(resultCode: Int, data: Intent?) {
+        if (!waitingForProjection || resultCode != Activity.RESULT_OK || data == null || session != null) return
         waitingForProjection = false
         val key = settings.apiKey() ?: return fail("مفتاح Gemini Live المستقل غير موجود")
-        val capture = runCatching { LiveScreenCapture(context, resultCode, data) { frame, _ -> session?.sendScreenJpeg(frame) } }.getOrElse { return fail("تعذر بدء التقاط الشاشة") }
-        persistSettings()
-        ContextCompat.startForegroundService(context, Intent(context, LiveForegroundService::class.java).putExtra(LiveForegroundService.EXTRA_AUDIO, audioEnabled))
-        session = LiveSession(context, key, model = model, audioEnabled = audioEnabled, thinkingLevel = thinkingLevel, inactivityTimeoutMs = inactivityMs, screenCapture = capture, listener = this).also { it.start() }
-        message = "جاري الاتصال…"; onChanged?.invoke()
+        val capture = runCatching {
+            LiveScreenCapture(context, resultCode, data) { frame, _ -> session?.sendScreenJpeg(frame) }
+        }.getOrElse {
+            context.stopService(Intent(context, LiveForegroundService::class.java))
+            return fail("تعذر بدء التقاط الشاشة")
+        }
+        val liveSession = LiveSession(
+            context = context,
+            apiKey = key,
+            model = model,
+            audioEnabled = audioEnabled,
+            thinkingLevel = thinkingLevel,
+            inactivityTimeoutMs = inactivityMs,
+            screenCapture = capture,
+            listener = this,
+        )
+        session = liveSession
+        liveSession.start()
+        message = "جاري الاتصال…"
+        onChanged?.invoke()
     }
 
     private fun execute(call: LiveProtocol.FunctionCall) {
+        if (!pendingToolCalls.remove(call.id)) return
         val result = LiveAccessibilityAdapter(context).execute(call.name, call.args) { session?.requestScreenFrameAfterAction() }
         session?.sendToolResponse(call, result)
     }
 
-    fun stop() { session?.stop(); session = null; context.stopService(Intent(context, LiveForegroundService::class.java)); state = LiveSession.State.STOPPED; onChanged?.invoke() }
+    fun rejectToolCall(call: LiveProtocol.FunctionCall) {
+        if (!pendingToolCalls.remove(call.id)) return
+        session?.sendToolResponse(call, JSONObject().put("ok", false).put("error", "user_denied"))
+    }
+
+    fun toggleMicrophone(): Boolean {
+        val muted = session?.toggleMicrophone() ?: false
+        onChanged?.invoke()
+        return muted
+    }
+
+    fun stop() {
+        waitingForProjection = false
+        session?.stop()
+        session = null
+        pendingToolCalls.clear()
+        context.stopService(Intent(context, LiveForegroundService::class.java))
+        state = LiveSession.State.STOPPED
+        message = "متوقف"
+        onChanged?.invoke()
+    }
     private fun fail(text: String) { message = text; onChanged?.invoke() }
-    override fun onState(state: LiveSession.State) { this.state = state; message = if (state == LiveSession.State.ACTIVE) "مباشر" else state.name; onChanged?.invoke() }
+    override fun onState(state: LiveSession.State) {
+        this.state = state
+        if (state == LiveSession.State.STOPPED) {
+            session = null
+            pendingToolCalls.clear()
+            waitingForProjection = false
+            message = "متوقف"
+            context.stopService(Intent(context, LiveForegroundService::class.java))
+        } else message = if (state == LiveSession.State.ACTIVE) "مباشر" else state.name
+        onChanged?.invoke()
+    }
     override fun onText(text: String) { message = text.take(120); onChanged?.invoke() }
     override fun onToolCall(call: LiveProtocol.FunctionCall) {
+        if (!pendingToolCalls.add(call.id)) return
         if (askFirst && ConfirmationGate().requiresConfirmation(call.name)) {
             requestConfirmation?.invoke(call) { execute(call) }
-                ?: session?.sendToolResponse(call, JSONObject().put("ok", false).put("error", "confirmation_required"))
+                ?: rejectToolCall(call)
         } else execute(call)
     }
-    override fun onError(message: String) { fail(message); stop() }
+    override fun onToolCallCancellation(ids: List<String>) {
+        val cancelled = ids.filter { pendingToolCalls.remove(it) }
+        if (cancelled.isNotEmpty()) onToolCallsCancelled?.invoke(cancelled)
+    }
+    override fun onError(message: String) { stop(); fail(message) }
 
     companion object {
         const val REQUEST_AUDIO = 4801
