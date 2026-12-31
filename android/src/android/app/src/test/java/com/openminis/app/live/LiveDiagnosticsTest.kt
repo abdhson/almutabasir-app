@@ -9,7 +9,7 @@ class LiveDiagnosticsTest {
         assertTrue(LiveDiagnostics.httpStatus(401).contains("غير صالح"))
         assertTrue(LiveDiagnostics.httpStatus(403).contains("غير صالح"))
         assertTrue(LiveDiagnostics.httpStatus(429).contains("حصة"))
-        assertTrue(LiveDiagnostics.websocketClose(1007).contains("Bidi"))
+        assertTrue(LiveDiagnostics.websocketClose(1007).contains("إعداد النموذج"))
         assertTrue(LiveDiagnostics.websocketClose(1008).contains("خمول"))
         assertTrue(LiveDiagnostics.securityException().contains("SecurityException"))
     }
