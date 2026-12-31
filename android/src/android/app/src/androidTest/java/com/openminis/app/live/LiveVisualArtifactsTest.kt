@@ -103,6 +103,8 @@ class LiveVisualArtifactsTest {
     }
 
     @Test fun captureFourArabicDarkScenarios() {
+        var diagnosticPhase = "prepare test fixtures"
+        try {
         val arabic = Locale.forLanguageTag("ar")
         val arabicConfiguration = Configuration(context.resources.configuration).apply {
             setLocale(arabic)
@@ -124,6 +126,7 @@ class LiveVisualArtifactsTest {
             )
         }
 
+        diagnosticPhase = "set Compose content and render welcome screen"
         compose.setContent {
             CompositionLocalProvider(
                 LocalContext provides arabicContext,
@@ -175,6 +178,7 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("جيمني لايف").assertDoesNotExist()
         saveScreenshot(outputDir, "01-onboarding-login.png")
 
+        diagnosticPhase = "switch to main chat and find Live header button"
         compose.runOnIdle { scenario.intValue = 1 }
         compose.waitUntil(30_000) {
             compose.onAllNodesWithText("جيمني لايف").fetchSemanticsNodes().isNotEmpty()
@@ -188,6 +192,7 @@ class LiveVisualArtifactsTest {
         assertTrue("Live button should remain near the right screen edge", buttonBounds.right >= rootBounds.right - rightInsetTolerancePx)
         saveScreenshot(outputDir, "02-main-chat-rtl.png")
 
+        diagnosticPhase = "switch to Live panel and verify initial controls"
         compose.runOnIdle { scenario.intValue = 2 }
         compose.waitForIdle()
         compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
@@ -196,6 +201,7 @@ class LiveVisualArtifactsTest {
         compose.waitUntil(15_000) { previewController?.keyStatusText == "صالح ومرتبط" }
         saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
 
+        diagnosticPhase = "open model picker and capture it"
         compose.onNodeWithTag("live-model-picker").performScrollTo().performClick()
         compose.onNodeWithText("اختيار نموذج Gemini").assertExists()
         compose.onNodeWithText("نماذج Live المتوافقة مع BidiGenerateContent (1)").assertExists()
@@ -205,6 +211,7 @@ class LiveVisualArtifactsTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
 
+        diagnosticPhase = "change mode and thinking level"
         compose.onNodeWithText("LOW · أدوات أدق").performScrollTo()
         compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()
         compose.onNodeWithText("LOW · أدوات أدق").performScrollTo().performClick()
@@ -213,6 +220,7 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("اسألني أولاً للأفعال الحساسة").assertExists()
         saveScreenshot(outputDir, "03b-live-panel-modes-settings.png")
 
+        diagnosticPhase = "expand diagnostics and capture ready/error states"
         compose.onNodeWithText("آخر أحداث الاتصال").performScrollTo()
         compose.onNodeWithText("عرض").performClick()
         saveScreenshot(outputDir, "03e-live-diagnostics-ready.png")
@@ -222,11 +230,15 @@ class LiveVisualArtifactsTest {
         compose.waitForIdle()
         saveScreenshot(outputDir, "03f-live-diagnostics-error.png")
 
+        diagnosticPhase = "switch to active-session controls"
         compose.runOnIdle { scenario.intValue = 3 }
         compose.waitForIdle()
         compose.onNodeWithText("● مباشر").assertExists()
         compose.onNodeWithText("إيقاف").assertExists()
         saveScreenshot(outputDir, "04-live-active-controls.png")
+        } catch (failure: Throwable) {
+            throw AssertionError("Live visual artifact test failed during: $diagnosticPhase", failure)
+        }
     }
 
     private fun saveScreenshot(directory: File, name: String) {
