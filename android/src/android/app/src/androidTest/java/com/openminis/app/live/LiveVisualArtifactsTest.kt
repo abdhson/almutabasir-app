@@ -14,24 +14,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.openminis.app.data.db.AppDatabase
+import com.openminis.app.data.db.ChatSessionEntity
+import com.openminis.app.data.repository.ChatRepository
+import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.ui.chat.ChatScreen
+import com.openminis.app.ui.chat.ChatViewModelStore
 import com.openminis.app.ui.theme.MinisTheme
+import io.github.nanomuse.ui.chat.NmHomeChrome
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileOutputStream
-import org.junit.Assert.assertEquals
+import java.util.UUID
+import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,83 +51,105 @@ import org.junit.Test
 class LiveVisualArtifactsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val db by lazy { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
+    private val sessionId = "live-visual-${UUID.randomUUID()}"
+    private val scenario = mutableIntStateOf(0)
+
+    @After fun cleanUp() {
+        compose.runOnIdle { scenario.intValue = 0 }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            LiveRegistry.controller?.stop()
+            LiveRegistry.controller = null
+            ChatViewModelStore.release(sessionId)
+        }
+        if (db.isOpen) db.close()
+    }
+
     @Test fun captureFourArabicDarkScenarios() {
         val outputDir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "live-visual-artifacts",
         ).apply { mkdirs() }
-
-        compose.setContent {
-            MinisTheme(darkTheme = true) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    FirstRunSetupScreen(
-                        agentName = "المتبصر",
-                        signedIn = false,
-                        hasGroups = false,
-                        onSignIn = {},
-                        onAddProvider = {},
-                        onSelectModels = {},
-                        onStart = {},
-                        onSettings = {},
-                        hasProviders = false,
-                    )
-                }
-            }
+        val chatRepository = ChatRepository(db.chatDao())
+        val providerRepository = ProviderRepository(context)
+        runBlocking {
+            db.chatDao().insertSession(
+                ChatSessionEntity(sessionId, modelId = "fixture", createdAt = 0, updatedAt = 0),
+            )
         }
-        compose.waitForIdle()
-        compose.onNodeWithText("جيمني لايف").assertDoesNotExist()
-        saveScreenshot(outputDir, "01-onboarding-login.png")
 
         compose.setContent {
             MinisTheme(darkTheme = true) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        Row(
-                            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets(0.dp, 24.dp, 0.dp, 0.dp)).testTag("rtl-header"),
-                            horizontalArrangement = Arrangement.Start,
+                    when (scenario.intValue) {
+                        0 -> FirstRunSetupScreen(
+                            agentName = "المتبصر",
+                            signedIn = false,
+                            hasGroups = false,
+                            onSignIn = {},
+                            onAddProvider = {},
+                            onSelectModels = {},
+                            onStart = {},
+                            onSettings = {},
+                            hasProviders = false,
+                        )
+
+                        1 -> ChatScreen(
+                            sessionId = sessionId,
+                            chatRepository = chatRepository,
+                            providerRepository = providerRepository,
+                            onBack = {},
+                            nmHome = NmHomeChrome(isMainChat = true, onOpenDrawer = {}, onOpenLive = {}),
+                        )
+
+                        2 -> LivePanel(activity = compose.activity, onDismiss = {})
+
+                        3 -> Column(
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
                         ) {
-                            LiveHeaderButton(onClick = {}, modifier = Modifier.testTag("live-header-button"))
+                            LiveActiveStateCard(
+                                audioEnabled = true,
+                                microphoneMuted = false,
+                                onStop = {},
+                                onToggleMicrophone = {},
+                            )
                         }
                     }
                 }
             }
         }
-        compose.waitForIdle()
-        val rootBounds = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        val buttonBounds = compose.onNodeWithTag("live-header-button").fetchSemanticsNode().boundsInRoot
-        assertEquals(rootBounds.right, buttonBounds.right, 1f)
-        compose.onNodeWithTag("live-header-button").assertTopPositionInRootIsEqualTo(24.dp)
-        saveScreenshot(outputDir, "02-main-header-rtl.png")
 
+        compose.waitForIdle()
+        compose.onNodeWithText("جيمني لايف").assertDoesNotExist()
+        saveScreenshot(outputDir, "01-onboarding-login.png")
+
+        compose.runOnIdle { scenario.intValue = 1 }
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithText("جيمني لايف").fetchSemanticsNodes().isNotEmpty()
+        }
+        val rootBounds = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val buttonBounds = compose.onNodeWithText("جيمني لايف").fetchSemanticsNode().boundsInRoot
+        val rightInsetTolerancePx = 32f * compose.activity.resources.displayMetrics.density
+        assertTrue("Live button must be at the physical right in RTL", buttonBounds.left > rootBounds.right / 2f)
+        val statusBarInsetPx = 24f * compose.activity.resources.displayMetrics.density
+        assertTrue("Live button must respect the status-bar inset", buttonBounds.top >= statusBarInsetPx - 1f)
+        assertTrue("Live button should remain near the right screen edge", buttonBounds.right >= rootBounds.right - rightInsetTolerancePx)
+        saveScreenshot(outputDir, "02-main-chat-rtl.png")
+
+        compose.runOnIdle { scenario.intValue = 2 }
+        compose.waitForIdle()
+        compose.runOnIdle { ChatViewModelStore.release(sessionId) }
+        compose.waitForIdle()
         LiveRegistry.controller?.stop()
         LiveRegistry.controller = null
-        compose.setContent {
-            MinisTheme(darkTheme = true) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    LivePanel(activity = compose.activity, onDismiss = {})
-                }
-            }
-        }
-        compose.waitForIdle()
         compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
         compose.onNodeWithText("صوت + شاشة").assertExists()
         compose.onNodeWithText("نص + شاشة فقط").assertExists()
         saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
 
-        compose.setContent {
-            MinisTheme(darkTheme = true) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
-                        LiveActiveStateCard(
-                            audioEnabled = true,
-                            microphoneMuted = false,
-                            onStop = {},
-                            onToggleMicrophone = {},
-                        )
-                    }
-                }
-            }
-        }
+        compose.runOnIdle { scenario.intValue = 3 }
         compose.waitForIdle()
         compose.onNodeWithText("● مباشر").assertExists()
         compose.onNodeWithText("إيقاف").assertExists()
