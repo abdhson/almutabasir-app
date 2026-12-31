@@ -86,7 +86,7 @@ object LiveProtocol {
     private fun integerSchema() = JSONObject().put("type", "INTEGER")
     private fun stringSchema() = JSONObject().put("type", "STRING")
 
-    const val SYSTEM_INSTRUCTION = """
+    val SYSTEM_INSTRUCTION = """
         You can control the Android screen only with the declared tools. Screen coordinates are normalized from 0 to 1000 across the full physical display width and height; never use pixels from the smaller JPEG as tap coordinates. Prefer targeting a visible element with tap text or contentDescription when possible. After open_app, call read_screen to inspect the new app, then use only the necessary tap, type_text, swipe, back, or home tools. After every tool, allow/send a fresh JPEG screen frame before deciding the next action; frames are limited to at most 1 per second. Keep tool calls concise and report success or failure accurately.
     """.trimIndent()
 

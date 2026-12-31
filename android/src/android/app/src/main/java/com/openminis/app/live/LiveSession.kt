@@ -421,25 +421,28 @@ class LiveSession(
         while (running.get() || encodedAudioQueue.hasItems()) {
             val entry = encodedAudioQueue.take(250L) ?: continue
             if (entry.generation != audioGeneration.get()) continue
-            if (entry.endOfReply) {
-                playbackQueue.finishReply(entry.generation)
-                continue
-            }
-            val pcm = try { Base64.decode(entry.payload, Base64.DEFAULT) } catch (_: IllegalArgumentException) { null }
-            if (pcm == null || pcm.isEmpty()) {
-                droppedAudioChunks.incrementAndGet()
-                continue
-            }
-            if (entry.generation != audioGeneration.get() || !running.get()) continue
-            val usableBytes = pcm.size and -2
-            if (usableBytes <= 0) continue
-            val aligned = if (usableBytes == pcm.size) pcm else pcm.copyOf(usableBytes)
-            if (playbackQueue.offer(aligned, entry.generation)) {
-                receivedAudioBytes.addAndGet(aligned.size.toLong())
-                receivedAudioChunks.incrementAndGet()
-                if (firstAudioReceived.compareAndSet(false, true)) onDiagnostic("استُلم أول إطار صوتي من Gemini")
-            } else {
-                droppedAudioChunks.incrementAndGet()
+            when (entry) {
+                is EncodedEntry.End -> {
+                    playbackQueue.finishReply(entry.generation)
+                }
+                is EncodedEntry.Payload -> {
+                    val pcm = try { Base64.decode(entry.payload, Base64.DEFAULT) } catch (_: IllegalArgumentException) { null }
+                    if (pcm == null || pcm.isEmpty()) {
+                        droppedAudioChunks.incrementAndGet()
+                        continue
+                    }
+                    if (entry.generation != audioGeneration.get() || !running.get()) continue
+                    val usableBytes = pcm.size and -2
+                    if (usableBytes <= 0) continue
+                    val aligned = if (usableBytes == pcm.size) pcm else pcm.copyOf(usableBytes)
+                    if (playbackQueue.offer(aligned, entry.generation)) {
+                        receivedAudioBytes.addAndGet(aligned.size.toLong())
+                        receivedAudioChunks.incrementAndGet()
+                        if (firstAudioReceived.compareAndSet(false, true)) onDiagnostic("استُلم أول إطار صوتي من Gemini")
+                    } else {
+                        droppedAudioChunks.incrementAndGet()
+                    }
+                }
             }
         }
     }
