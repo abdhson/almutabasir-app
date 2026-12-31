@@ -208,15 +208,22 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("نماذج التفريغ الصوتي فقط (1)").assertExists()
         compose.onNodeWithText("نماذج Live Interactions فقط — لا تدعم BidiGenerateContent (1)").assertExists()
         saveScreenshot(outputDir, "03c-live-model-picker-open.png")
+        diagnosticPhase = "dismiss model picker using Android back"
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+        diagnosticPhase = "verify Compose root after model picker dismissal"
+        compose.onRoot().assertExists()
 
-        diagnosticPhase = "change mode and thinking level"
+        diagnosticPhase = "scroll to LOW thinking chip"
         compose.onNodeWithText("LOW · أدوات أدق").performScrollTo()
+        diagnosticPhase = "toggle audio and screen mode"
         compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()
+        diagnosticPhase = "select LOW thinking level"
         compose.onNodeWithText("LOW · أدوات أدق").performScrollTo().performClick()
+        diagnosticPhase = "capture mode and thinking contrast"
         saveScreenshot(outputDir, "03d-live-mode-thinking-contrast.png")
         compose.waitForIdle()
+        diagnosticPhase = "verify sensitive-action prompt"
         compose.onNodeWithText("اسألني أولاً للأفعال الحساسة").assertExists()
         saveScreenshot(outputDir, "03b-live-panel-modes-settings.png")
 
@@ -237,7 +244,8 @@ class LiveVisualArtifactsTest {
         compose.onNodeWithText("إيقاف").assertExists()
         saveScreenshot(outputDir, "04-live-active-controls.png")
         } catch (failure: Throwable) {
-            throw AssertionError("Live visual artifact test failed during: $diagnosticPhase", failure)
+            val causeType = failure.cause?.javaClass?.simpleName ?: "none"
+            throw AssertionError("Live visual artifact test failed during: $diagnosticPhase (cause=$causeType)", failure)
         }
     }
 
