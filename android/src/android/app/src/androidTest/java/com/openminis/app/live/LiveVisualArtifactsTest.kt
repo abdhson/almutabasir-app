@@ -2,6 +2,7 @@ package com.openminis.app.live
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
@@ -230,8 +231,11 @@ class LiveVisualArtifactsTest {
 
     private fun saveScreenshot(directory: File, name: String) {
         compose.waitForIdle()
-        val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
-            "تعذر التقاط شاشة المحاكي"
+        val decorView = compose.activity.window.decorView
+        check(decorView.width > 0 && decorView.height > 0) { "نافذة المحاكي لم تُرسم بعد" }
+        val bitmap = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            decorView.draw(Canvas(bitmap))
         }
         FileOutputStream(File(directory, name)).use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
