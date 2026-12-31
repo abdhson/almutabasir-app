@@ -1,83 +1,70 @@
-# تقرير تنفيذ «جيمني لايف» والتحقق منه
+# تقرير تسليم Gemini Live — PR #21
 
-**تاريخ التحقق:** 31 ديسمبر 2026<br>
-**الفرع:** `feat/gemini-live-mode`<br>
-**آخر commit للشفرة التي اجتازت Android:** `c9590f46`
-**الحالة:** فحوص Android وTest Suite نجحت. PR #21 مفتوح ولم يُدمج.
+**تاريخ التحقق:** 31 ديسمبر 2026
+**الفرع:** `feat/gemini-live-mode`
+**SHA الشفرة التي اجتازت Android:** `97db1d1bdca099c409feb83de82381464c411b4e`
+**الحالة:** Android وTest Suite ناجحان. PR #21 مفتوح ولم يُدمج.
 
-## نطاق العمل
+## الخلاصة
 
-نُفّذ العمل على `feat/gemini-live-mode` فقط. لم يتغير `main`، ولم يُدمج PR #21. لم يتم الاتصال بـVPS، ولم تُعدّل إعدادات Relay أو Caddy أو النسخ الاحتياطي أو Google Cloud أو OAuth في Drive أو مسارات REST/Relay.
+أُضيف اتصال Gemini Live المباشر عبر Bidi WebSocket، وتحميل ديناميكي للنماذج، وفحص اتصال وتشخيص منقح، وحفظ غير حاجب للمفتاح، وإدارة لدورة الصوت والتقاط الشاشة. أُصلحت أيضاً مشكلة جمع صور المحاكي، ثم تحققت بصرياً من صور الترحيب والمنتقي وحالتي التشخيص.
 
-لا توجد مفاتيح API أو أسرار في المصدر أو السجلات أو هذا التقرير. يُستخدم مفتاح Gemini Live منفصل ويُخزّن محلياً مشفراً. لا تُحفظ إطارات الشاشة الملتقطة بعد الجلسة.
+بقي فحصا Commits وLabels غير ناجحين. فحص Commits يطلب ترويسة DCO في تاريخ الفرع؛ لم أضف `Signed-off-by` نيابةً عن المستخدم ولم أعد كتابة التاريخ. أما Labels فانتهى بـ`startup_failure`.
 
-## البروتوكول ودورة الجلسة
+## أسباب العلل التي عولجت
 
-يتصل التطبيق مباشرةً عبر WebSocket بنقطة `BidiGenerateContent`. يرسل رسالة `setup` للنموذج `models/gemini-live-1`، وينتظر `setupComplete` قبل تفعيل الجلسة. تُعاد نتائج استدعاءات الأدوات بصيغة `toolResponse` مع معرّف الاستدعاء واسمه.
+- **فشل الاتصال:** كان بناء WebSocket يغيّر مخطط `HttpUrl` إلى `wss`. OkHttp 4.12 لا يقبل إلا `http` و`https` في هذا الموضع، فيرمي `IllegalArgumentException`. يستخدم التنفيذ عنوان HTTPS عند تمريره إلى `newWebSocket` ليُجري OkHttp ترقية WebSocket.
+- **انقطاع الإعداد أو غياب الرد:** يتطلب Bidi إرسال `responseModalities: ["AUDIO"]`، حتى في وضع النص؛ وفي هذه الحالة تُقرأ الاستجابة من `outputTranscription`. كما ينتظر العميل `setupComplete` قبل بدء مدخلات الصوت أو الشاشة. عولجت كذلك أحرف `thinkingLevel` الكبيرة وسلوك `NON_BLOCKING` للأدوات في مستويات التفكير الأعلى.
+- **عدم ظهور النماذج أو اختيار نموذج غير متوافق:** استُبدل الاعتماد على اختيار ثابت بجلب صفحات `/v1beta/models` حتى حد 10 صفحات، ثم فرز نماذج Bidi والتفريغ الصوتي وREST وLive Interactions في أقسام منفصلة. لا يُعرض REST أو Transcribe كخيار Bidi.
+- **التوقف أثناء حفظ المفتاح أو الفحص:** نُقلت عمليات Keystore والتخزين والشبكة وتحليل النتائج إلى مسارات IO غير حاجبة، مع حالة انتظار للحفظ والمسح والجلب. لا يُعاد التخزين عند كل حرف.
+- **اللقطات الناقصة أو المضللة:** كان Workflow يسحب الملفات بمجرد ظهور لقطة `04`، قبل انتهاء الاختبار الآخر؛ ثم كان يتخطى السحب الأخير إذا وجد PNG واحدة. أضيفت علامة إتمام من مجموعة الاختبارات وأصبح السحب قبل إزالة بيانات التطبيق. كذلك كانت صورة `decorView` وحدها تستبعد نافذة `ModalBottomSheet`؛ تستخدم لقطة الشاشة الكاملة للمنتقي فقط، والتقاط `decorView` للشاشات العادية. أضيفت تأكيدات مرئية لحالتي المفتاح الجاهز والخطأ.
 
-تُرسل صور الشاشة بصيغة JPEG وBase64 inline، بحد أقصى إطار واحد في الثانية، عند تغير الشاشة أو بعد إجراء. يُرسل إدخال الميكروفون PCM أحادي القناة، 16 kHz و16-bit، بصيغة Base64 inline فقط. يخرج الصوت عبر `AudioTrack` بمعدل 24 kHz.
+## الملفات المعدلة
 
-تُعرّف الأدوات بسلوك `BLOCKING` على مستوى `MINIMAL` و`NON_BLOCKING` للمستويات الأخرى. يقتصر إعداد التفكير على `thinkingLevel` ولا يرسل `thinking_budget`. يظهر تأكيد قبل الإجراءات الحساسة، ويعالج التطبيق إلغاء استدعاءات الأدوات.
-
-يوقف التطبيق الجلسة عند `GoAway` أو خمول 120 ثانية أو `ACTION_SCREEN_OFF` أو أمر الإيقاف. ويحرر عند الإيقاف موارد `AudioRecord` و`AudioTrack` و`MediaProjection` وWebSocket.
-
-## الواجهة
-
-يظهر زر «جيمني لايف» في شاشة المحادثة الرئيسية بعد الدخول فقط. لا يظهر في الترحيب أو الدخول. تحقّق اختبار Compose من موضعه على الطرف الأيمن الفعلي في RTL، ومن احترامه لحافة شريط الحالة.
-
-تضم اللوحة مفتاح Gemini Live مستقلاً مع الحفظ والمسح والإظهار والإخفاء وحالة التخزين. تعرض أذونات إمكانية الوصول والتراكب والميكروفون والتقاط الشاشة. يتيح الوضع «صوت + شاشة» أو «نص + شاشة فقط»، ويبدأ الإعداد على «اسألني أولاً» للإجراءات الحساسة. تشمل اللوحة النموذج ومستوى التفكير ومهلة الخمول.
-
-يوضح الزر الرئيسي «بدء جيمني لايف» ما يلزم قبل البدء، ويبقى معطلاً عند نقص المتطلبات. يتحول إلى «إيقاف» أثناء الجلسة. تحتوي واجهة النشاط على كتم الميكروفون وإيقاف فوري. وتعرض اللوحة حدود الاستخدام المجاني: 5 جلسات متزامنة، 5 RPM، 65,000 TPM، و20 RPD، مع تنبيه احتمال استخدام Google بيانات الخطة المجانية لتحسين الخدمة.
-
-## الملفات الرئيسية
-
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveProtocol.kt`: إنشاء رسائل البروتوكول، تعريف الأدوات، استجابات الأدوات، وإشارات الإلغاء و`GoAway`.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveSession.kt`: WebSocket، الصوت، معالجة رسائل الخادم، مهلة الخمول وتنظيف الموارد.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveScreenCapture.kt`: إذن MediaProjection والتقاط الشاشة وإرسال JPEG مع منع التكرار وحد الإطارات.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveAccessibilityAdapter.kt`: ربط الأدوات بخدمة إمكانية الوصول وتأكيد الإجراءات الحساسة.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveController.kt`: شروط البدء، التخزين المشفر، الأذونات وتنفيذ الأدوات.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveForegroundService.kt`: الخدمة الأمامية وإشعار الجلسة والتحكم العائم.
-- `android/src/android/app/src/main/java/com/openminis/app/live/LiveToggle.kt`: لوحة الإعدادات والتأكيدات العربية.
-- `android/src/android/app/src/main/java/com/openminis/app/ui/chat/ChatScreen.kt` و`android/src/android/app/src/main/java/com/openminis/app/MainActivity.kt`: زر المحادثة الرئيسية وتموضع عناصر التحكم في RTL.
-- `android/src/android/app/src/androidTest/java/com/openminis/app/live/LiveVisualArtifactsTest.kt`: لقطات Compose في RTL والوضع الداكن والتحقق من موضع زر Live.
-- `android/src/android/app/src/test/java/com/openminis/app/live/LiveProtocolTest.kt`: اختبارات JVM للبروتوكول والأدوات والتأكيد والإلغاء والخمول.
+- **البروتوكول والجلب والحالة:** `LiveProtocol.kt`، `LiveSession.kt`، `LiveConnectionTester.kt`، `LiveDiagnostics.kt`، `LiveModelCatalog.kt`، `LiveSettingsStore.kt`، `LiveController.kt`.
+- **الصوت والشاشة والصلاحيات:** `LiveScreenCapture.kt`، `LiveForegroundService.kt`، `LiveAccessibilityAdapter.kt`، `AndroidManifest.xml`.
+- **الواجهة والتموضع:** `LiveToggle.kt`، `ChatScreen.kt`، `MainActivity.kt`، `NmHomeChrome.kt`، `NanoMuseHome.kt`.
+- **الاختبارات:** `LiveConnectionTesterTest.kt`، `LiveDiagnosticsTest.kt`، `LiveModelCatalogTest.kt`، `LiveProtocolTest.kt`، `LiveRtlAlignmentTest.kt`، `LiveVisualArtifactsTest.kt`، `ToolStepBubbleTest.kt`، `AccessibilityServiceDiagnosticsTest.kt`.
+- **البناء والتوثيق:** `.github/workflows/android.yml`، `docs/gemini-live-mode.md`.
 
 ## نتائج GitHub Actions
 
 | الفحص | النتيجة | التفاصيل |
 |---|---|---|
-| Android — [التشغيل 52957555547](https://github.com/abdhson/almutabasir-app/actions/runs/52957555547) | **نجح** | نجح `compileDebugKotlin` وتجميع AndroidTest واختبار لقطات Live على محاكي x86_64 و`assembleDebug` لـarm64-v8a. |
-| Test Suite — [التشغيل 52957555456](https://github.com/abdhson/almutabasir-app/actions/runs/52957555456) | **نجح** | نجحت وظائف الاختبارات متعددة المنصات وRelay. |
-| Commits / DCO — [التشغيل 52957555460](https://github.com/abdhson/almutabasir-app/actions/runs/52957555460) | **فشل** | فشل فحص `Signed-off-by on every commit` بسبب ترويسات DCO المفقودة في تاريخ الفرع. لم أوقّع نيابةً عن المستخدم ولم أعد كتابة التاريخ. |
-| Labels — [التشغيل 52957552456](https://github.com/abdhson/almutabasir-app/actions/runs/52957552456) | `startup_failure` | فشل بدء Action الخاص بالوسوم، وليس اختبار Android. |
+| [Android — تشغيل 52997048091](https://github.com/abdhson/almutabasir-app/actions/runs/52997048091) | **نجح** | `compileDebugKotlin`، اختبارات الوحدة، تجميع AndroidTest، اختبارا المحاكي، فحص PRoot وبيانات APK، و`assembleDebug`. |
+| [Test Suite — تشغيل 52997048087](https://github.com/abdhson/almutabasir-app/actions/runs/52997048087) | **نجح** | نجحت وظائف الاختبارات متعددة المنصات وRelay. |
+| [Commits — تشغيل 52997048114](https://github.com/abdhson/almutabasir-app/actions/runs/52997048114) | **فشل** | فشل `Signed-off-by on every commit` لغياب ترويسات DCO في تاريخ الفرع. لم أوقّع نيابةً عن المستخدم. |
+| [Labels — تشغيل 52997044317](https://github.com/abdhson/almutabasir-app/actions/runs/52997044317) | `startup_failure` | تعذر بدء Action الخاص بالوسوم. |
 
-اجتاز Android وTest Suite على `c9590f46`. فشل اختبار اللقطات في محاولتين وسيطتين أثناء ضبط لغة الاختبار وسياق مالك نتائج Activity؛ عولجتا قبل التشغيل الناجح. لا يدّعي هذا التقرير نجاح DCO.
+أحصى تشغيل Android النهائي 2,789 اختبار وحدة ناجحاً، وصفر إخفاقات، واختباراً واحداً متخطى. اجتاز اختبارا Android المرئيان على محاكي x86_64. لم تُدمج PR #21.
 
-## Artifacts واللقطات
+## APK واللقطات
 
-رفع تشغيل Android الناجح Artifactين غير منتهيي الصلاحية:
+رفع تشغيل Android النهائي Artifactين غير منتهيي الصلاحية:
 
-- APK: `ALMUTABASIR-v2.11-73-91b6ee0-debug-apk`، حجمه 70,523,696 بايت.
-- صور الواجهة: `gemini-live-visual-artifacts-91b6ee0bc1c038db368dbd54ef5cf058d202a809`، ويحتوي خمس لقطات PNG.
+- **APK arm64-v8a:** [`ALMUTABASIR-v2.11-73-5decf7f-debug-apk`](https://github.com/abdhson/almutabasir-app/actions/runs/52997048091/artifacts/18342594750). الحجم بعد التنزيل 75,650,871 بايت. تحقق Workflow من بيانات الإصدار ووجود مكتبات PRoot الثلاث. بصمة SHA-256: `144fe1a17bd9441feb477734471c2b561f403b66f8910e19e991a8427ae5457b`.
+- **صور المحاكي:** [`gemini-live-visual-artifacts-5decf7fc9a8216c12c9622abba7efa387b6166fb`](https://github.com/abdhson/almutabasir-app/actions/runs/52997048091/artifacts/18343772686). يحتوي تسع صور PNG بدقة 1080×1920.
 
-توجد الـArtifacts في [صفحة تشغيل Android الناجح](https://github.com/abdhson/almutabasir-app/actions/runs/52957555547). اكتمل تنزيل اللقطات محلياً ومراجعتها. أما تنزيل APK محلياً فانقطع قبل اكتماله؛ لذلك لا أرفق نسخة محلية غير صالحة، ويُستخدم Artifact المرفوع من صفحة التشغيل.
+راجعت الصور بعد تنزيلها. تتضمن اللقطات الترحيب بلا عناصر Live، والزر في الرئيسية RTL، واللوحة، والمنتقي المفتوح، وخيارات الأوضاع والتفكير، وحالة المفتاح الجاهز و403، وعناصر الجلسة النشطة. اختلفت لقطتا الجاهز والخطأ بصرياً بعد تأكيد نص الحالة في الاختبار.
 
-| اللقطة | المراجعة |
+| ملف اللقطة | ما تحققت منه |
 |---|---|
-| `01-onboarding-login.png` | عربية وداكنة، ولا يظهر فيها زر Live. البطاقة الثالثة محجوبة جزئياً بأزرار الدخول الثابتة. لم تتغير ملفات onboarding أو Insets في هذا الفرع، لذلك تُرك هذا القص القائم دون تعديل. |
-| `02-main-chat-rtl.png` | شاشة `ChatScreen` الرئيسية الفعلية؛ زر Live على الطرف الأيمن وتحت شريط الحالة. |
-| `03-live-panel-key-permissions.png` | مفتاح Live المستقل وحالة المفتاح والأذونات بالعربية. |
-| `03b-live-panel-modes-settings.png` | الوضعان وخيار «اسألني أولاً» والنموذج والتفكير والمهلة وحدود المجاني. |
-| `04-live-active-controls.png` | واجهة حالة النشاط مع كتم الميكروفون والإيقاف. هذه لقطة لمكوّن Compose، وليست اختباراً للنافذة العائمة على جهاز فعلي. |
+| `01-onboarding-login.png` | شاشة الترحيب الفعلية؛ لا يظهر زر أو تراكب Live. تبقى البطاقة الثالثة محجوبة جزئياً بأزرار الدخول الثابتة القائمة. |
+| `02-main-chat-rtl.png` | شاشة المحادثة الفعلية؛ زر Live على الطرف الأيمن وتحت شريط الحالة. |
+| `03-live-panel-key-permissions.png` | إعداد المفتاح المستقل وحالة المفتاح والصلاحيات. |
+| `03c-live-model-picker-open.png` | نافذة المنتقي المنبثقة ظاهرة، مع نموذج Bidi المختار وحدود السياق وأقسام النماذج. |
+| `03d-live-mode-thinking-contrast.png` و`03b-live-panel-modes-settings.png` | تباين الاختيارات وحدود الإعدادات والوضع والتفكير والمهلة. |
+| `03e-live-diagnostics-ready.png` و`03f-live-diagnostics-error.png` | حالة «صالح ومرتبط» وحالة «غير صالح (401/403)» ظاهرتان ومختلفتان. |
+| `04-live-active-controls.png` | لقطة لمكوّن Compose النشط مع التحكم بالكتم والإيقاف؛ لا تختبر نافذة التحكم العائمة على هاتف فعلي. |
 
-يحقق اختبار الترحيب عزل Live عن شاشة الدخول، لكن عبارة «شاشة الترحيب يجب أن تعود نظيفة 100%» لا تنطبق بصرياً على البطاقة المقصوصة في التخطيط السابق. لم أغيّرها لأن ملفات التخطيط وInsets الخاصة بها خارج تغييرات الفرع. أما معيار «زر رئيسي واضح: بدء جيمني لايف» فيظهر في اللوحة، ويُعطّل مع شرح عربي عند غياب المفتاح أو الأذونات.
+## ما بقي لاختبار هاتف حقيقي
 
-## ما بقي على هاتف حقيقي
+لم يُختبر التطبيق على هاتف فعلي، ولم يُستخدم مفتاح Gemini حقيقي لإجراء اتصال بالشبكة. يلزم اختبار موافقة MediaProjection الجديدة لكل جلسة، وبدء الخدمة الأمامية على Android 14+، وإيقاف الجلسة عند قفل الشاشة والخمول، والتقاط الشاشة والصوت، وتراكب عناصر التحكم وإيماءات Accessibility على جهاز فعلي. يختبر المحاكي واجهة الفحص والنماذج عبر بيانات اصطناعية، ولا يثبت نجاح اتصال Google الفعلي.
 
-لم يُبنَ APK أو يُختبر على هاتف حقيقي. لا يتضمن AndroidTest اتصالاً فعلياً بمفتاح Gemini أو جلسة WebSocket إلى Google. يلزم اختبار جهاز فعلي للتحقق من سلوك MediaProjection وتراكب الخدمة وإحداثيات إيماءات Accessibility وتوجيه AudioTrack وإيقاف الجلسة عند قفل الشاشة أو الخمول، ثم اختبار اتصال Gemini بمفتاح يقدمه المستخدم.
+## حدود النطاق وحالة المستودع
 
-## روابط المشروع
+اقتصر العمل على `feat/gemini-live-mode`. لم أعدّل `main` أو أدمج PR #21 أو أغيّر رؤية المستودع. لم أتصل بـVPS ولم ألمس Relay أو Caddy أو SQLite أو `.env` أو النسخ الاحتياطي أو Google Cloud أو OAuth الخاص بـDrive أو وضع REST/Relay القائم. لم تُسجّل مفاتيح API أو أجزاء منها في المصدر أو Logcat أو Git أو التشخيص الظاهر.
 
 - الفرع: [feat/gemini-live-mode](https://github.com/abdhson/almutabasir-app/tree/feat/gemini-live-mode)
 - PR #21: [مفتوح ولم يُدمج](https://github.com/abdhson/almutabasir-app/pull/21)
-- لم يُعدّل `main` ولم يُغيّر مستوى رؤية المستودع.
+- SHA الذي اجتاز Android: `97db1d1bdca099c409feb83de82381464c411b4e`
