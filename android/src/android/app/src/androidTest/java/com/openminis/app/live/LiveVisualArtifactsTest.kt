@@ -257,7 +257,7 @@ class LiveVisualArtifactsTest {
             val localizedContext = arabicContext()
             preparePreviewController()
 
-            diagnosticPhase = "render Live panel in a fresh Compose activity"
+            diagnosticPhase = "install Live panel Compose content"
             compose.setContent {
                 CompositionLocalProvider(
                     LocalContext provides localizedContext,
@@ -284,8 +284,11 @@ class LiveVisualArtifactsTest {
                     }
                 }
             }
+            diagnosticPhase = "select Live panel scenario"
             compose.runOnIdle { scenario.intValue = 2 }
+            diagnosticPhase = "wait for Live panel Compose"
             compose.waitForIdle()
+            diagnosticPhase = "assert Live panel title and mode controls"
             compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
             compose.onNodeWithText("صوت + شاشة").assertExists()
             compose.onNodeWithText("نص + شاشة فقط").assertExists()
@@ -352,7 +355,8 @@ class LiveVisualArtifactsTest {
             saveScreenshot(outputDir, "04-live-active-controls.png")
         } catch (failure: Throwable) {
             val causeType = failure.cause?.javaClass?.simpleName ?: "none"
-            throw AssertionError("Live modes/diagnostics screenshot failed during: $diagnosticPhase (cause=$causeType)", failure)
+            val failureDetail = failure.message?.take(240) ?: "no message"
+            throw AssertionError("Live modes/diagnostics screenshot failed during: $diagnosticPhase (cause=$causeType, detail=$failureDetail)", failure)
         }
     }
 
