@@ -110,7 +110,10 @@ object GeminiModelParser {
                 supportedMethods = methods,
                 compatibility = compatibility,
             )
-        }.distinctBy { it.id }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName }.thenBy { it.id })
+        }.distinctBy { it.id }.sortedWith(Comparator<GeminiLiveModel> { left, right ->
+            val byName = String.CASE_INSENSITIVE_ORDER.compare(left.displayName, right.displayName)
+            if (byName != 0) byName else left.id.compareTo(right.id)
+        })
         return ModelPage(parsed, root.optString("nextPageToken").takeIf(String::isNotBlank))
     }
 }
@@ -159,7 +162,10 @@ class GeminiModelRepository(
             if (pageToken == null) break
         }
         return GeminiModelCatalog(
-            models = all.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName }.thenBy { it.id }),
+            models = all.values.sortedWith(Comparator<GeminiLiveModel> { left, right ->
+                val byName = String.CASE_INSENSITIVE_ORDER.compare(left.displayName, right.displayName)
+                if (byName != 0) byName else left.id.compareTo(right.id)
+            }),
             truncatedAtPageLimit = pageToken != null,
         )
     }
