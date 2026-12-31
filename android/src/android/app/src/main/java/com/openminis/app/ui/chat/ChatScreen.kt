@@ -3421,6 +3421,7 @@ fun ChatScreen(
                             }
                         }
                     }
+                    }
                 },
                 windowInsets = WindowInsets.statusBars,
                 // nanoMuse: transparent; the gradient wrapper behind this bar
