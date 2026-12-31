@@ -18,9 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertRightPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -34,6 +31,7 @@ import com.openminis.app.ui.theme.MinisTheme
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import java.io.File
 import java.io.FileOutputStream
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -83,8 +81,9 @@ class LiveVisualArtifactsTest {
             }
         }
         compose.waitForIdle()
-        val screenWidth = compose.activity.resources.configuration.screenWidthDp.dp
-        compose.onNodeWithTag("live-header-button").assertRightPositionInRootIsEqualTo(screenWidth)
+        val rootBounds = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val buttonBounds = compose.onNodeWithTag("live-header-button").fetchSemanticsNode().boundsInRoot
+        assertEquals(rootBounds.right, buttonBounds.right, 1f)
         compose.onNodeWithTag("live-header-button").assertTopPositionInRootIsEqualTo(24.dp)
         saveScreenshot(outputDir, "02-main-header-rtl.png")
 

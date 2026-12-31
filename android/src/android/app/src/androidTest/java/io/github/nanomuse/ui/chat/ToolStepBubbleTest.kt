@@ -80,7 +80,7 @@ class ToolStepBubbleTest {
         }
         compose.setContent {
             if (showChat.value) MinisTheme {
-                ChatScreen(sessionId, repo, providers, onBack = {}, nmHome = NmHomeChrome(false) {})
+                ChatScreen(sessionId, repo, providers, onBack = {}, nmHome = NmHomeChrome(false, onOpenDrawer = {}))
             }
         }
         waitForText("Visible reply")
