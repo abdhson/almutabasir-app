@@ -17,7 +17,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,7 +42,6 @@ import com.openminis.app.ui.chat.ChatScreen
 import com.openminis.app.ui.chat.ChatViewModelStore
 import com.openminis.app.ui.theme.MinisTheme
 import io.github.nanomuse.ui.chat.NmHomeChrome
-import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -53,6 +56,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -107,6 +111,13 @@ class LiveVisualArtifactsTest {
         LiveRegistry.controller = previewController
         runBlocking { previewController!!.loadSettings() }
         assertTrue("Encrypted preference fixture must initialize", runBlocking { previewController!!.saveIndependentKey("visual-test-placeholder") })
+        previewController!!.inactivityMs = 120_000L
+        previewController!!.askFirst = false
+        previewController!!.echoMuteDuringModelSpeech = false
+        runBlocking {
+            previewController!!.persistSettings()
+            LiveSettingsStore(context).saveSetOfMark(true)
+        }
     }
 
     private fun arabicContext() = context.createConfigurationContext(
@@ -134,7 +145,7 @@ class LiveVisualArtifactsTest {
         if (dbDelegate.isInitialized() && db.isOpen) db.close()
     }
 
-    @Test fun captureWelcomeMainAndLiveModelPicker() {
+    @Test fun captureMainDrawerAndLiveModelPicker() {
         var diagnosticPhase = "prepare fixtures"
         try {
             val outputDir = outputDirectory()
@@ -148,7 +159,7 @@ class LiveVisualArtifactsTest {
                 )
             }
 
-            diagnosticPhase = "render and verify clean welcome screen"
+            diagnosticPhase = "install UI without rendering onboarding or login"
             compose.setContent {
                 CompositionLocalProvider(
                     LocalContext provides localizedContext,
@@ -157,17 +168,6 @@ class LiveVisualArtifactsTest {
                     MinisTheme(darkTheme = true) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             when (scenario.intValue) {
-                                0 -> FirstRunSetupScreen(
-                                    agentName = "المتبصر",
-                                    signedIn = false,
-                                    hasGroups = false,
-                                    onSignIn = {},
-                                    onAddProvider = {},
-                                    onSelectModels = {},
-                                    onStart = {},
-                                    onSettings = {},
-                                    hasProviders = false,
-                                )
                                 1 -> ChatScreen(
                                     sessionId = sessionId,
                                     chatRepository = chatRepository,
@@ -195,11 +195,6 @@ class LiveVisualArtifactsTest {
                     }
                 }
             }
-
-            compose.waitForIdle()
-            compose.onNodeWithText("مرحبًا بك في ALMUTABASIR").assertExists()
-            compose.onNodeWithText("جيمني لايف").assertDoesNotExist()
-            saveScreenshot(outputDir, "01-onboarding-login.png")
 
             diagnosticPhase = "switch to main chat and verify physical-right Live button"
             compose.runOnIdle { scenario.intValue = 1 }
@@ -302,21 +297,39 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithTag("live-accessibility-test-result").assertExists()
             compose.onNodeWithText("تلقائي (مستحسن) · بلا thinkingConfig").performScrollTo().assertExists()
             compose.onNodeWithText("مهلة الخمول: 120 ثانية").performScrollTo().assertExists()
+            compose.onNodeWithText("MEDIUM · تفكير متوازن").performScrollTo().assertExists()
+            compose.onNodeWithText("HIGH · تفكير أعمق").performScrollTo().assertExists()
             assertFalse("Ask-first must be disabled by default", previewController?.askFirst ?: true)
             assertFalse("Echo-mute must be optional by default", previewController?.echoMuteDuringModelSpeech ?: true)
             compose.onNodeWithText("قد ينفذ النموذج الأفعال مباشرةً دون طلب موافقة").performScrollTo().assertExists()
+            val setOfMarkToggle = compose.onNodeWithTag("live-set-of-mark-toggle").performScrollTo()
+            setOfMarkToggle.assertIsOn()
+            assertTrue("setOfMark defaults to true", runBlocking { LiveSettingsStore(context).snapshot().setOfMark })
             listOf("20 RPD", "65,000 TPM", "5 RPM", "5 جلسات متزامنة").forEach { badge ->
                 compose.onNodeWithText(badge, useUnmergedTree = true).performScrollTo().assertExists()
             }
-            compose.onNodeWithTag("live-timeout-min").performScrollTo()
-            val minLabel = compose.onNodeWithTag("live-timeout-min").fetchSemanticsNode().boundsInRoot
-            val maxLabel = compose.onNodeWithTag("live-timeout-max").fetchSemanticsNode().boundsInRoot
-            assertTrue("30-second label must be physically right of 600 seconds in RTL", minLabel.center.x > maxLabel.center.x)
+            val timeoutTicks = listOf(
+                "live-timeout-min" to "30 ث",
+                "live-timeout-tick-60" to "60 ث",
+                "live-timeout-tick-120" to "120 ث",
+                "live-timeout-tick-180" to "180 ث",
+                "live-timeout-tick-300" to "300 ث",
+                "live-timeout-max" to "600 ث",
+            )
+            val timeoutCenters = timeoutTicks.map { (tag, label) ->
+                val node = compose.onNodeWithTag(tag).performScrollTo()
+                node.assertTextEquals(label)
+                node.fetchSemanticsNode().boundsInRoot.center.x
+            }
+            timeoutCenters.zipWithNext().forEachIndexed { index, (right, left) ->
+                assertTrue("Timeout $index labels must proceed physically right-to-left in RTL", right > left)
+            }
             val slider = compose.onNodeWithTag("live-inactivity-slider").performScrollTo()
             slider.assertExists()
+            val rangeInfo = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+            assertEquals("Six timeout choices must render five intervals/four intermediate ticks", 4, rangeInfo.steps)
             val sliderBounds = slider.fetchSemanticsNode().boundsInRoot
-            val currentSeconds = (previewController?.inactivityMs ?: 120_000L) / 1000f
-            val currentFraction = ((currentSeconds - 30f) / 570f).coerceIn(0f, 1f)
+            val currentFraction = 2f / 5f
             val currentThumbX = sliderBounds.width * (1f - currentFraction)
             val sliderCenterY = sliderBounds.height / 2f
             diagnosticPhase = "drag slider to physical left endpoint"
@@ -329,7 +342,8 @@ class LiveVisualArtifactsTest {
             }
             compose.waitForIdle()
             val leftValue = previewController?.inactivityMs ?: 0L
-            assertTrue("Physical left of RTL slider must select a long timeout; actual=$leftValue", leftValue > 500_000L)
+            assertEquals("Physical left of RTL slider must select exactly 600 seconds", 600_000L, leftValue)
+            compose.onNodeWithText("مهلة الخمول: 600 ثانية").performScrollTo().assertExists()
             diagnosticPhase = "drag slider to physical right endpoint"
             slider.performTouchInput {
                 swipe(
@@ -340,8 +354,21 @@ class LiveVisualArtifactsTest {
             }
             compose.waitForIdle()
             val rightValue = previewController?.inactivityMs ?: Long.MAX_VALUE
-            assertTrue("Physical right of RTL slider must select a short timeout; actual=$rightValue", rightValue < 130_000L)
+            assertEquals("Physical right of RTL slider must select exactly 30 seconds", 30_000L, rightValue)
+            compose.onNodeWithText("مهلة الخمول: 30 ثانية").performScrollTo().assertExists()
             saveScreenshot(outputDir, "03g-live-settings-direction-quota.png")
+
+            diagnosticPhase = "persist and restore the setOfMark toggle"
+            compose.onNodeWithTag("live-set-of-mark-toggle").performScrollTo().performClick()
+            compose.waitUntil(5_000) { !runBlocking { LiveSettingsStore(context).snapshot().setOfMark } }
+            compose.runOnIdle { scenario.intValue = 0 }
+            compose.waitForIdle()
+            compose.runOnIdle { scenario.intValue = 2 }
+            compose.waitForIdle()
+            compose.onNodeWithTag("live-set-of-mark-toggle").performScrollTo().assertIsOff()
+            saveScreenshot(outputDir, "03h-live-set-of-mark-restored.png")
+            compose.onNodeWithTag("live-set-of-mark-toggle").performClick()
+            compose.waitUntil(5_000) { runBlocking { LiveSettingsStore(context).snapshot().setOfMark } }
 
             diagnosticPhase = "select audio and LOW thinking settings"
             compose.onNodeWithText("صوت + شاشة").performScrollTo().performClick()

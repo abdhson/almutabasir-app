@@ -29,10 +29,11 @@ class LiveSettingsStore(context: Context) {
         val inactivityMs: Long,
         val askFirst: Boolean,
         val muteMicDuringModelSpeech: Boolean = false,
+        val setOfMark: Boolean = true,
     )
 
     fun snapshot(): Snapshot {
-        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, false, false)
+        val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, false, false, true)
         return Snapshot(
             available = true,
             apiKey = runCatching { p.getString(KEY_API_KEY, null) }.getOrNull()?.takeIf(String::isNotBlank),
@@ -41,6 +42,7 @@ class LiveSettingsStore(context: Context) {
             inactivityMs = runCatching { p.getLong(KEY_TIMEOUT, LiveProtocol.INACTIVITY_TIMEOUT_MS) }.getOrNull() ?: LiveProtocol.INACTIVITY_TIMEOUT_MS,
             askFirst = runCatching { p.getBoolean(KEY_ASK_FIRST, false) }.getOrNull() ?: false,
             muteMicDuringModelSpeech = runCatching { p.getBoolean(KEY_MUTE_MIC_DURING_MODEL_SPEECH, false) }.getOrNull() ?: false,
+            setOfMark = runCatching { p.getBoolean(KEY_SET_OF_MARK, true) }.getOrNull() ?: true,
         )
     }
 
@@ -70,6 +72,10 @@ class LiveSettingsStore(context: Context) {
 
     fun saveMuteMicDuringModelSpeech(value: Boolean): Boolean = prefs?.let {
         runCatching { it.edit().putBoolean(KEY_MUTE_MIC_DURING_MODEL_SPEECH, value).apply(); true }.getOrDefault(false)
+    } ?: false
+
+    fun saveSetOfMark(value: Boolean): Boolean = prefs?.let {
+        runCatching { it.edit().putBoolean(KEY_SET_OF_MARK, value).apply(); true }.getOrDefault(false)
     } ?: false
 
     fun cachedCatalog(apiKey: String): GeminiModelCatalog? {
@@ -102,6 +108,7 @@ class LiveSettingsStore(context: Context) {
         const val KEY_TIMEOUT = "inactivity_ms"
         const val KEY_ASK_FIRST = "ask_first"
         const val KEY_MUTE_MIC_DURING_MODEL_SPEECH = "mute_mic_during_model_speech"
+        const val KEY_SET_OF_MARK = "set_of_mark"
         const val KEY_MODEL_CACHE = "model_cache_json"
         const val KEY_MODEL_CACHE_KEY_HASH = "model_cache_key_hash"
     }

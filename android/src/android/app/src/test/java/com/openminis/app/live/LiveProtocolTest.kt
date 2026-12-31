@@ -5,24 +5,33 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LiveProtocolTest {
-    @Test fun defaultSetupUsesAutoWithoutThinkingConfigAndBlockingTools() {
+    @Test fun defaultSetupUsesAudioAutoAndBlockingToolsWithLocalTreeSchemas() {
         val setup = LiveProtocol.setup().getJSONObject("setup")
         assertEquals("models/gemini-live-1", setup.getString("model"))
         assertFalse(setup.getJSONObject("generationConfig").has("thinkingConfig"))
+        assertEquals("AUDIO", setup.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
+        assertTrue(setup.has("outputAudioTranscription"))
         val functions = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
-        assertEquals(setOf("tap", "swipe", "type_text", "back", "home", "open_app", "read_screen", "screenshot"),
+        val expected = setOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "back", "home", "open_app", "read_screen", "screenshot")
+        assertEquals(expected,
             (0 until functions.length()).map { functions.getJSONObject(it).getString("name") }.toSet())
         for (i in 0 until functions.length()) assertEquals("BLOCKING", functions.getJSONObject(i).getString("behavior"))
         val tap = (0 until functions.length()).map { functions.getJSONObject(it) }.first { it.getString("name") == "tap" }
         assertTrue(tap.getString("description").contains("0 to 1000"))
-        assertTrue(setOf("x", "y", "point", "text", "contentDescription").all { tap.getJSONObject("parameters").getJSONObject("properties").has(it) })
+        assertTrue(setOf("x", "y", "point", "text", "contentDescription", "expectedPackage").all { tap.getJSONObject("parameters").getJSONObject("properties").has(it) })
+        val schemas = (0 until functions.length()).map { functions.getJSONObject(it) }.associateBy { it.getString("name") }
+        assertTrue(schemas.getValue("click_node").getJSONObject("parameters").getJSONArray("required").toString().contains("id"))
+        assertTrue(schemas.getValue("set_text").getJSONObject("parameters").getJSONArray("required").toString().contains("text"))
+        assertTrue(schemas.getValue("scroll").getJSONObject("parameters").getJSONArray("required").toString().contains("direction"))
         val instruction = setup.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
-        assertTrue(instruction.contains("After open_app, call read_screen"))
-        assertTrue(instruction.contains("at most 1 per second"))
+        assertTrue(instruction.contains("After open_app, inspect the uiTree"))
+        assertTrue(instruction.contains("Never repeat a failed action"))
+        assertTrue(instruction.contains("5–8 words"))
+        assertTrue(instruction.contains("at most 1 FPS"))
     }
 
     @Test fun higherThinkingUsesUppercaseLevelAndNonBlockingToolsWithoutBudget() {
-        val setup = LiveProtocol.setup(model = "gemini-4-live", thinkingLevel = "HIGH").getJSONObject("setup")
+        val setup = LiveProtocol.setup(model = "gemini-live-1", thinkingLevel = "HIGH").getJSONObject("setup")
         val thinking = setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig")
         assertEquals("HIGH", thinking.getString("thinkingLevel"))
         assertFalse(thinking.has("thinkingBudget"))
@@ -30,32 +39,41 @@ class LiveProtocolTest {
         for (i in 0 until functions.length()) assertEquals("NON_BLOCKING", functions.getJSONObject(i).getString("behavior"))
     }
 
-    @Test fun minimalSetupContainsOnlyModelAndSuitableModality() {
+    @Test fun gemini4LiveUsesNonBlockingToolsEvenWithAutoThinking() {
+        val setup = LiveProtocol.setup(model = "gemini-4-live", thinkingLevel = "AUTO").getJSONObject("setup")
+        assertFalse(setup.getJSONObject("generationConfig").has("thinkingConfig"))
+        val functions = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
+        for (i in 0 until functions.length()) assertEquals("NON_BLOCKING", functions.getJSONObject(i).getString("behavior"))
+    }
+
+    @Test fun minimalSetupContainsOnlyModelAndAudioModalityEvenForRobotics() {
         val setup = LiveProtocol.minimalSetup("gemini-live-1").getJSONObject("setup")
         assertEquals(setOf("model", "generationConfig"), setup.keys().asSequence().toSet())
         assertEquals(setOf("responseModalities"), setup.getJSONObject("generationConfig").keys().asSequence().toSet())
         assertEquals("AUDIO", setup.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
+        assertFalse(setup.has("outputAudioTranscription"))
         val robotics = LiveProtocol.minimalSetup("gemini-robotics-er-2-streaming-preview").getJSONObject("setup")
-        assertEquals("TEXT", robotics.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
+        assertEquals("AUDIO", robotics.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
         assertFalse(robotics.has("tools"))
         assertFalse(robotics.has("thinkingConfig"))
     }
 
-    @Test fun roboticsSetupIsTextOnlyAndUsesBlockingTools() {
+    @Test fun roboticsSetupUsesAudioTranscriptionAndNonBlockingToolsAtHigherThinking() {
         val setup = LiveProtocol.setup("gemini-robotics-er-2-streaming-preview", audio = true, thinkingLevel = "HIGH").getJSONObject("setup")
-        assertEquals("TEXT", setup.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
+        assertEquals("AUDIO", setup.getJSONObject("generationConfig").getJSONArray("responseModalities").getString(0))
         assertFalse(setup.has("inputAudioTranscription"))
-        assertFalse(setup.has("outputAudioTranscription"))
+        assertTrue(setup.has("outputAudioTranscription"))
         val declarations = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
-        for (i in 0 until declarations.length()) assertEquals("BLOCKING", declarations.getJSONObject(i).getString("behavior"))
+        for (i in 0 until declarations.length()) assertEquals("NON_BLOCKING", declarations.getJSONObject(i).getString("behavior"))
     }
 
     @Test fun toolResponseRecursivelyRemovesScheduling() {
-        val response = JSONObject("""{"ok":true,"scheduling":"WHEN_IDLE","nested":{"scheduling":"SILENT"}}""")
+        val response = JSONObject("""{"ok":true,"scheduling":"WHEN_IDLE","nested":{"scheduling":"SILENT","items":[{"scheduling":"ASYNC"}]}}""")
         val body = LiveProtocol.toolResponse("id", "tap", response).getJSONObject("toolResponse")
         val result = body.getJSONArray("functionResponses").getJSONObject(0).getJSONObject("response")
         assertFalse(result.has("scheduling"))
         assertFalse(result.getJSONObject("nested").has("scheduling"))
+        assertFalse(result.getJSONObject("nested").getJSONArray("items").getJSONObject(0).has("scheduling"))
     }
 
     @Test fun failedGestureStillHasAResponseWithOriginalToolNameAndSafeError() {
@@ -82,7 +100,7 @@ class LiveProtocolTest {
         val summary = LiveProtocol.setupSummary(setup, "secret-test-key")
         assertTrue(summary.contains("responseModalities=AUDIO"))
         assertTrue(summary.contains("thinkingLevel=محذوف"))
-        assertTrue(summary.contains("tools=8"))
+        assertTrue(summary.contains("tools=11"))
         assertTrue(summary.contains("behavior=BLOCKING"))
         assertFalse(summary.contains("secret-test-key"))
         assertFalse(summary.contains("https://"))
@@ -112,6 +130,13 @@ class LiveProtocolTest {
         assertTrue(event.contains("نقر (540, 1200)"))
         assertTrue(event.contains("نجح"))
         assertTrue(event.contains("تم إرسال toolResponse"))
+        val measured = LiveDiagnostics.toolActionResult("click_node #12", succeeded = true, responseSent = true,
+            method = "node", toolMs = 170, frameMs = 65, source = "a11y", packageName = "com.whatsapp", nodeCount = 32)
+        assertTrue(measured.contains("node"))
+        assertTrue(measured.contains("170ms"))
+        assertTrue(measured.contains("frame=65ms (a11y)"))
+        assertTrue(measured.contains("com.whatsapp"))
+        assertTrue(measured.contains("nodes=32"))
         val failure = LiveDiagnostics.toolActionResult("سحب", succeeded = false, errorCode = "gesture_cancelled", responseSent = true)
         assertTrue(failure.contains("فشل: gesture_cancelled"))
         assertFalse(failure.contains("secret"))
@@ -122,7 +147,7 @@ class LiveProtocolTest {
 
     @Test fun stateChangingLiveToolsRequireConfirmation() {
         val gate = ConfirmationGate()
-        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app").forEach { assertTrue("$it must ask first", gate.requiresConfirmation(it)) }
+        listOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "write", "back", "home", "open_app").forEach { assertTrue("$it must ask first", gate.requiresConfirmation(it)) }
         assertFalse(gate.requiresConfirmation("read_screen"))
         assertFalse(gate.requiresConfirmation("screenshot"))
     }
@@ -140,7 +165,7 @@ class LiveProtocolTest {
     }
 
     @Test fun enablingAskFirstPromptsOnlyForStateChangingTools() {
-        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app")
+        listOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "write", "back", "home", "open_app")
             .forEach { assertTrue("$it must request confirmation when enabled", ToolConfirmationPolicy.shouldAsk(true, it)) }
         assertFalse(ToolConfirmationPolicy.shouldAsk(true, "read_screen"))
         assertFalse(ToolConfirmationPolicy.shouldAsk(true, "screenshot"))

@@ -18,7 +18,7 @@ object LiveProtocol {
     fun isRoboticsTextModel(model: String): Boolean = model.removePrefix("models/")
         .equals("gemini-robotics-er-2-streaming-preview", ignoreCase = true)
 
-    fun responseModality(model: String): String = if (isRoboticsTextModel(model)) "TEXT" else "AUDIO"
+    fun responseModality(model: String): String = "AUDIO"
 
     fun setup(model: String = MODEL, audio: Boolean = false, thinkingLevel: String = THINKING_AUTO): JSONObject =
         buildSetup(model, audio, thinkingLevel, includeOptionalFields = true)
@@ -45,28 +45,38 @@ object LiveProtocol {
                 }
             })
             if (includeOptionalFields) {
-                val behavior = if (robotics || level == null || level == "MINIMAL") "BLOCKING" else "NON_BLOCKING"
+                val higherThinking = level != null && level != "MINIMAL"
+                val behavior = if (normalizedModel.startsWith("gemini-4-live", ignoreCase = true) || higherThinking) "NON_BLOCKING" else "BLOCKING"
                 put("tools", JSONArray().put(JSONObject().put("functionDeclarations", toolDeclarations(behavior))))
                 put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_INSTRUCTION))))
                 if (!robotics && audio) put("inputAudioTranscription", JSONObject())
-                if (!robotics) put("outputAudioTranscription", JSONObject())
+                put("outputAudioTranscription", JSONObject())
             }
         })
     }
 
     private fun toolDeclarations(behavior: String): JSONArray = JSONArray().apply {
         val declarations = listOf(
-            declaration("tap", "Tap at normalized display coordinates x and y from 0 to 1000 (not JPEG pixels), or target a visible element by text/contentDescription.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
-                .put("x", integerSchema()).put("y", integerSchema()).put("point", pointSchema())
+            declaration("tap", "Tap at normalized display coordinates x and y from 0 to 1000 (not JPEG pixels), or target a visible element by text/contentDescription. Include expectedPackage when known.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("x", integerSchema()).put("y", integerSchema()).put("point", pointSchema()).put("expectedPackage", stringSchema())
                 .put("text", stringSchema()).put("contentDescription", stringSchema()))),
+            declaration("click_node", "Click a numbered interactive uiTree node. Pass its id and snapshotId; stale snapshots are rejected safely.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("id", stringSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()))
+                .put("required", JSONArray().put("id"))),
+            declaration("set_text", "Set text on a numbered non-password editable uiTree node. submit may send IME_ENTER. Never use for password fields.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("id", stringSchema()).put("text", stringSchema()).put("submit", booleanSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()))
+                .put("required", JSONArray().put("id").put("text"))),
+            declaration("scroll", "Scroll a numbered scrollable uiTree node in direction up, down, left, or right; id is optional when one scrollable node is obvious.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("direction", stringSchema()).put("id", stringSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()))
+                .put("required", JSONArray().put("direction"))),
             declaration("swipe", "Swipe between normalized full-display points (each x/y is 0..1000, not JPEG pixels).", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("from", pointSchema()).put("to", pointSchema()).put("durationMs", integerSchema()))),
             declaration("type_text", "Type text into the currently focused editable field.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("text", stringSchema())).put("required", JSONArray().put("text"))),
             declaration("back", "Navigate back in the current application.", emptySchema()),
             declaration("home", "Return to the Android home screen.", emptySchema()),
-            declaration("open_app", "Open an installed Android application by package name.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
-                .put("packageName", stringSchema()).put("app", stringSchema()))),
+            declaration("open_app", "Open an installed Android application by its local display name or common Arabic/English name.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("name", stringSchema()).put("packageName", stringSchema()).put("app", stringSchema()))),
             declaration("read_screen", "Read visible accessibility elements and identify useful text/contentDescription targets.", emptySchema()),
             declaration("screenshot", "Request a fresh user-consented screen frame.", emptySchema()),
         )
@@ -85,9 +95,10 @@ object LiveProtocol {
     private fun emptySchema() = JSONObject().put("type", "OBJECT").put("properties", JSONObject())
     private fun integerSchema() = JSONObject().put("type", "INTEGER")
     private fun stringSchema() = JSONObject().put("type", "STRING")
+    private fun booleanSchema() = JSONObject().put("type", "BOOLEAN")
 
     val SYSTEM_INSTRUCTION = """
-        You can control the Android screen only with the declared tools. Screen coordinates are normalized from 0 to 1000 across the full physical display width and height; never use pixels from the smaller JPEG as tap coordinates. Prefer targeting a visible element with tap text or contentDescription when possible. After open_app, call read_screen to inspect the new app, then use only the necessary tap, type_text, swipe, back, or home tools. After every tool, allow/send a fresh JPEG screen frame before deciding the next action; frames are limited to at most 1 per second. Keep tool calls concise and report success or failure accurately.
+        Act immediately without a spoken preamble. Prefer numbered uiTree nodes and matching [number] image marks with click_node, set_text, and scroll; use normalized tap coordinates only when no node is marked. After open_app, inspect the uiTree supplied in its toolResponse. Never repeat a failed action. Use changed screen frames only, at most 1 FPS. When done, answer aloud in 5–8 words and report success accurately.
     """.trimIndent()
 
     /** Maps historical names to the current public tool names while preserving the server name for responses. */
@@ -141,16 +152,23 @@ object LiveProtocol {
         }),
     ))
 
-    private fun withoutScheduling(source: JSONObject): JSONObject = JSONObject(source.toString()).apply {
-        remove("scheduling")
-        keys().asSequence().toList().forEach { key ->
-            when (val value = opt(key)) {
-                is JSONObject -> put(key, withoutScheduling(value))
-                is JSONArray -> for (index in 0 until value.length()) {
-                    if (value.opt(index) is JSONObject) value.put(index, withoutScheduling(value.getJSONObject(index)))
-                }
-            }
+    private fun withoutScheduling(source: JSONObject): JSONObject = sanitizeJsonObject(JSONObject(source.toString()))
+
+    private fun sanitizeJsonObject(source: JSONObject): JSONObject = JSONObject().apply {
+        source.keys().asSequence().toList().forEach { key ->
+            if (key != "scheduling") put(key, sanitizeJsonValue(source.opt(key)))
         }
+    }
+
+    private fun sanitizeJsonArray(source: JSONArray): JSONArray = JSONArray().apply {
+        for (index in 0 until source.length()) put(sanitizeJsonValue(source.opt(index)))
+    }
+
+    private fun sanitizeJsonValue(value: Any?): Any? = when (value) {
+        is JSONObject -> sanitizeJsonObject(value)
+        is JSONArray -> sanitizeJsonArray(value)
+        JSONObject.NULL, null -> JSONObject.NULL
+        else -> value
     }
 
     sealed interface DecodedServerFrame {
@@ -235,7 +253,7 @@ class ConfirmationGate(private val sensitive: Set<String> = DEFAULT_SENSITIVE) {
     companion object {
         // These state-changing tools prompt only when the user's ask-first setting is enabled.
         // Reading the accessibility tree and requesting a consented screen frame are observational.
-        val DEFAULT_SENSITIVE = setOf("tap", "swipe", "type_text", "back", "home", "open_app")
+        val DEFAULT_SENSITIVE = setOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "back", "home", "open_app")
     }
 }
 

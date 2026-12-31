@@ -33,6 +33,12 @@ object LiveDiagnostics {
         succeeded: Boolean,
         errorCode: String? = null,
         responseSent: Boolean,
+        method: String = "node",
+        toolMs: Long = 0L,
+        frameMs: Long = 0L,
+        source: String = "a11y",
+        packageName: String = "",
+        nodeCount: Int = 0,
     ): String {
         val safeLabel = actionLabel.filter { it.isLetterOrDigit() || it in " _-" }.take(60).ifBlank { "أداة" }
         val coordinates = if (xPx != null && yPx != null && xPx >= 0 && yPx >= 0) " ($xPx, $yPx)" else ""
@@ -44,7 +50,10 @@ object LiveDiagnostics {
             else -> "فشل: $safeError"
         }
         val response = if (responseSent) "تم إرسال toolResponse" else "تعذر إرسال toolResponse"
-        return "$safeLabel$coordinates — $outcome — $response"
+        val safeMethod = method.takeIf { it in setOf("node", "gesture", "tap") } ?: "node"
+        val safeSource = source.takeIf { it == "a11y" || it == "projection" } ?: "unknown"
+        val safePackage = packageName.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,180}")) }.orEmpty()
+        return "$safeLabel$coordinates [$safeMethod] — $outcome | ${toolMs.coerceAtLeast(0L)}ms | frame=${frameMs.coerceAtLeast(0L)}ms ($safeSource) | $safePackage | nodes=${nodeCount.coerceAtLeast(0)} | $response"
     }
 
     fun redact(value: String, apiKey: String? = null): String {

@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.view.Display
 import android.content.Context
 import android.content.Intent
@@ -291,11 +292,13 @@ class MinisAccessibilityService : AccessibilityService() {
             visited++
             try {
                 val visible = safeAccessibilityCall(false) { node.isVisibleToUser }
-                val label = if (visible) safeAccessibilityCall("") { node.text?.toString().orEmpty() }.take(180) else ""
-                val description = if (visible) safeAccessibilityCall("") { node.contentDescription?.toString().orEmpty() }.take(180) else ""
+                val password = safeAccessibilityCall(false) { node.isPassword } ||
+                    isPasswordInputType(safeAccessibilityCall(0) { node.inputType })
+                val label = if (visible && !password) safeAccessibilityCall("") { node.text?.toString().orEmpty() }.take(180) else ""
+                val description = if (visible && !password) safeAccessibilityCall("") { node.contentDescription?.toString().orEmpty() }.take(180) else ""
                 val bounds = android.graphics.Rect()
                 safeAccessibilityCall(Unit) { node.getBoundsInScreen(bounds) }
-                if (visible && (!bounds.isEmpty || label.isNotBlank() || description.isNotBlank())) {
+                if (visible && !password && (!bounds.isEmpty || label.isNotBlank() || description.isNotBlank())) {
                     elements.add(mapOf(
                         "text" to label.takeIf(String::isNotBlank),
                         "contentDescription" to description.takeIf(String::isNotBlank),
@@ -307,14 +310,24 @@ class MinisAccessibilityService : AccessibilityService() {
                         ),
                     ))
                 }
-                val childCount = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(limit - visited)
-                for (index in 0 until childCount) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(index) }?.let(pending::addLast)
+                if (!password) {
+                    val childCount = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(limit - visited)
+                    for (index in 0 until childCount) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(index) }?.let(pending::addLast)
+                }
             } finally {
                 safeAccessibilityCall(Unit) { node.recycle() }
             }
         }
         while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() }
         return elements
+    }
+
+    private fun isPasswordInputType(inputType: Int): Boolean {
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
     }
 
     // nanoMuse: guard window metadata reads against OEM and Binder failures.
@@ -449,6 +462,7 @@ class MinisAccessibilityService : AccessibilityService() {
         val bitmap: Bitmap?,
         val errorCode: String? = null,
         val errorMessage: String? = null,
+        val rateLimited: Boolean = false,
     )
 
     /**
@@ -495,7 +509,10 @@ class MinisAccessibilityService : AccessibilityService() {
                 }
 
                 override fun onFailure(errorCode: Int) {
-                    safeAccessibilityCall(Unit) { resultGate.complete(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode")) }
+                    val rateLimited = isScreenshotRateLimitError(errorCode)
+                    safeAccessibilityCall(Unit) {
+                        resultGate.complete(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode", rateLimited))
+                    }
                     done.countDown()
                 }
             })
@@ -521,3 +538,7 @@ class MinisAccessibilityService : AccessibilityService() {
         node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }
+
+/** Identifies the framework's explicit takeScreenshot cadence error without exposing Binder text. */
+internal fun isScreenshotRateLimitError(errorCode: Int): Boolean =
+    errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT

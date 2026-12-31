@@ -106,7 +106,7 @@ class LiveForegroundService : Service() {
         notification = connectingNotification
         foregroundStarted = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
+                val types = (if (intent?.hasExtra(EXTRA_PROJECTION_RESULT) == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0) or
                     if (intent?.getBooleanExtra(EXTRA_AUDIO, false) == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
                 startForeground(ID, connectingNotification, types)
             } else startForeground(ID, connectingNotification)
@@ -126,6 +126,8 @@ class LiveForegroundService : Service() {
             }
             // Controller constructs LiveSession only after this service has entered foreground.
             LiveRegistry.controller?.startAfterForegroundService(resultCode, resultData)
+        } else {
+            LiveRegistry.controller?.startAfterAccessibilityForegroundService()
         }
         return START_NOT_STICKY
     }

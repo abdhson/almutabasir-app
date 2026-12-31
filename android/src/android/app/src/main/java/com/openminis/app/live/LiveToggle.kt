@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -117,6 +118,7 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val controller = remember { (LiveRegistry.controller ?: LiveController(context)).also { LiveRegistry.controller = it } }
+    val settingsStore = remember(context) { LiveSettingsStore(context) }
     val owner = LocalLifecycleOwner.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -129,8 +131,13 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     var accessibilityTestStatus by remember { mutableStateOf("") }
     var manualModelExpanded by remember { mutableStateOf(false) }
     var diagnosticsExpanded by remember { mutableStateOf(false) }
+    var setOfMark by remember { mutableStateOf(true) }
 
-    LaunchedEffect(controller) { controller.loadSettings() }
+    LaunchedEffect(controller, settingsStore) {
+        controller.loadSettings()
+        setOfMark = withContext(Dispatchers.IO) { settingsStore.snapshot().setOfMark }
+        controller.setOfMarkEnabled = setOfMark
+    }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         controller.startAfterProjection(it.resultCode, it.data)
         tick++
@@ -286,7 +293,7 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                     Text("وضع التشغيل", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = controller.audioEnabled, enabled = !sessionInProgress && !controller.isRoboticsTextModel, colors = chipColors, onClick = { controller.audioEnabled = true; tick++ }, label = { Text("صوت + شاشة") })
-                        FilterChip(selected = !controller.audioEnabled, enabled = !sessionInProgress, colors = chipColors, onClick = { controller.audioEnabled = false; tick++ }, label = { Text(if (controller.isRoboticsTextModel) "نص + شاشة · robotics" else "نص + شاشة فقط") })
+                        FilterChip(selected = !controller.audioEnabled, enabled = !sessionInProgress, colors = chipColors, onClick = { controller.audioEnabled = false; tick++ }, label = { Text(if (controller.isRoboticsTextModel) "شاشة + تفريغ نصي · robotics" else "نص + شاشة فقط") })
                     }
                     SettingRow("اسألني أولاً للأفعال الحساسة", controller.askFirst) {
                         controller.askFirst = it
@@ -294,19 +301,33 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         tick++
                     }
                     if (!controller.askFirst) {
-                        Text("قد ينفذ النموذج الأفعال مباشرةً دون طلب موافقة", color = MaterialTheme.colorScheme.error)
+                        Text("قد ينفذ النموذج الأفعال مباشرةً دون طلب موافقة", color = Color(0xFFB08A45))
                     }
+                    Spacer(Modifier.height(8.dp))
                     SettingRow("وضع منع الصدى (إسكات الميكروفون أثناء كلام النموذج)", controller.echoMuteDuringModelSpeech) {
                         controller.echoMuteDuringModelSpeech = it
+                        scope.launch { controller.persistSettings() }
+                        tick++
+                    }
+                    SettingRow(
+                        "إظهار علامات العناصر",
+                        setOfMark,
+                        switchTag = "live-set-of-mark-toggle",
+                    ) { enabled ->
+                        setOfMark = enabled
+                        controller.setOfMarkEnabled = enabled
                         scope.launch { controller.persistSettings() }
                         tick++
                     }
                     Text("إذا لم يتوفر AEC، يُفعّل إسكات الميكروفون تلقائياً أثناء كلام النموذج.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Text("النموذج المحدد", style = MaterialTheme.typography.titleSmall)
                     OutlinedButton(onClick = { showModelSheet = true }, enabled = !sessionInProgress && !controller.operationBusy, modifier = Modifier.fillMaxWidth().testTag("live-model-picker")) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(controller.catalog.models.firstOrNull { it.id == controller.model.removePrefix("models/") }?.displayName ?: controller.model)
-                            Text("${controller.model} · ${if (controller.isManualModel) "يدوي/تجريبي" else "Live Bidi"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(controller.catalog.models.firstOrNull { it.id == controller.model.removePrefix("models/") }?.displayName ?: controller.model)
+                                Text("${controller.model} · ${if (controller.isManualModel) "يدوي/تجريبي" else "Live Bidi"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "اختيار نموذج", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Text("مستوى التفكير", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -332,31 +353,45 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("MEDIUM", "HIGH").forEach { level ->
+                        listOf("MEDIUM" to "MEDIUM · تفكير متوازن", "HIGH" to "HIGH · تفكير أعمق").forEach { (level, label) ->
                             FilterChip(
                                 selected = controller.thinkingLevel == level,
                                 enabled = thinkingSupported && !sessionInProgress && !controller.operationBusy,
                                 modifier = Modifier.weight(1f),
                                 colors = chipColors,
                                 onClick = { controller.thinkingLevel = level; scope.launch { controller.persistSettings() }; tick++ },
-                                label = { Text(level, maxLines = 1) },
+                                label = { Text(label, maxLines = 1) },
                             )
                         }
                     }
-                    Text("مهلة الخمول: ${controller.inactivityMs / 1000} ثانية", style = MaterialTheme.typography.titleSmall)
+                    val timeoutOptionsSeconds = listOf(30, 60, 120, 180, 300, 600)
+                    val selectedTimeoutIndex = timeoutOptionsSeconds.indices.minBy { index ->
+                        kotlin.math.abs(timeoutOptionsSeconds[index] * 1000L - controller.inactivityMs)
+                    }
+                    Text("مهلة الخمول: ${timeoutOptionsSeconds[selectedTimeoutIndex]} ثانية", style = MaterialTheme.typography.titleSmall)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Slider(
                             modifier = Modifier.testTag("live-inactivity-slider"),
-                            value = controller.inactivityMs.toFloat() / 1000f,
-                            onValueChange = { controller.inactivityMs = (it.toLong() * 1000L).coerceIn(30_000L, 600_000L); tick++ },
+                            value = selectedTimeoutIndex.toFloat(),
+                            onValueChange = { index ->
+                                val optionIndex = index.toInt().coerceIn(timeoutOptionsSeconds.indices)
+                                controller.inactivityMs = timeoutOptionsSeconds[optionIndex] * 1000L
+                                tick++
+                            },
                             onValueChangeFinished = { scope.launch { controller.persistSettings() } },
-                            valueRange = 30f..600f,
-                            steps = 18,
+                            valueRange = 0f..timeoutOptionsSeconds.lastIndex.toFloat(),
+                            steps = timeoutOptionsSeconds.size - 2,
                             enabled = !sessionInProgress && !controller.operationBusy,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("30 ث", modifier = Modifier.testTag("live-timeout-min"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("600 ث", modifier = Modifier.testTag("live-timeout-max"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            timeoutOptionsSeconds.forEachIndexed { index, seconds ->
+                                val tag = when (index) {
+                                    0 -> "live-timeout-min"
+                                    timeoutOptionsSeconds.lastIndex -> "live-timeout-max"
+                                    else -> "live-timeout-tick-$seconds"
+                                }
+                                Text("$seconds ث", modifier = Modifier.testTag(tag), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                     Text("حدود الخطة المجانية:", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -414,7 +449,7 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                 }
                 if (controller.catalog.roboticsModels.isNotEmpty()) {
                     Text("نماذج الروبوتات والنص فقط (${controller.catalog.roboticsModels.size})", style = MaterialTheme.typography.titleMedium)
-                    Text("ترجع TEXT فقط وتستخدم أدوات BLOCKING؛ اختيارها يحوّل الوضع تلقائياً إلى نص + شاشة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("تخرج AUDIO مع تفريغ نصي للرد؛ لا يتاح إدخال الميكروفون، ويُختار سلوك الأدوات وفق مستوى التفكير.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     controller.catalog.roboticsModels.filter(filter).forEach { item ->
                         ModelEntry(item, selected = controller.model.removePrefix("models/") == item.id, selectable = true) {
                             controller.setModel(item.id, manual = false)
@@ -494,9 +529,9 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun SettingRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingRow(label: String, checked: Boolean, switchTag: String? = null, onCheckedChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = if (switchTag == null) Modifier else Modifier.testTag(switchTag))
     }
 }

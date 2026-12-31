@@ -278,7 +278,11 @@ class LiveSession(
         return socket?.send(LiveProtocol.toolResponse(call.id, call.name, response).toString()) == true
     }
 
-    fun requestScreenFrameAfterAction() { screenCapture?.requestFrameAfterAction() }
+    fun requestScreenFrameAfterAction(onComplete: ((Long, String) -> Unit)? = null) {
+        val capture = screenCapture
+        if (capture == null) onComplete?.invoke(0L, "unavailable")
+        else capture.requestFrameAfterAction(onComplete)
+    }
 
     fun toggleMicrophone(): Boolean {
         if (!audioEnabled || !running.get()) return false

@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +64,8 @@ class LiveController(
     var diagnosticError: String? = null; private set
     var onChanged: (() -> Unit)? = null
     private var waitingForProjection = false
+    private var liveAccessibilityAdapter: LiveAccessibilityAdapter? = null
+    var setOfMarkEnabled: Boolean = true
 
     val sessionInProgress: Boolean
         get() = waitingForProjection || session != null || state != LiveSession.State.STOPPED
@@ -95,6 +99,7 @@ class LiveController(
         inactivityMs = snapshot.inactivityMs.coerceIn(30_000L, 600_000L)
         askFirst = snapshot.askFirst
         echoMuteDuringModelSpeech = snapshot.muteMicDuringModelSpeech
+        setOfMarkEnabled = snapshot.setOfMark
         keyStatusText = when {
             !storeAvailable -> "التخزين المشفّر غير متاح على هذا الجهاز"
             apiKeyValue.isNullOrBlank() -> "غير مضاف"
@@ -175,12 +180,14 @@ class LiveController(
         val timeout = inactivityMs.coerceIn(30_000L, 600_000L)
         val confirmation = askFirst
         val echoMute = echoMuteDuringModelSpeech
+        val marks = setOfMarkEnabled
         withContext(Dispatchers.IO) {
             settings.saveModel(selectedModel)
             settings.saveThinkingLevel(selectedThinking)
             settings.saveInactivityMs(timeout)
             settings.saveAskFirst(confirmation)
             settings.saveMuteMicDuringModelSpeech(echoMute)
+            settings.saveSetOfMark(marks)
         }
     }
 
@@ -370,10 +377,27 @@ class LiveController(
         if (com.openminis.app.accessibility.MinisAccessibilityService.getInstance() == null) { fail("فعّل خدمة إمكانية الوصول للتحكم بالأفعال"); activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); return }
         if (!Settings.canDrawOverlays(context)) { fail("اسمح بالظهور فوق التطبيقات لإظهار زر الإيقاف العائم"); activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); return }
         waitingForProjection = true
-        message = "اسمح بالتقاط الشاشة للبدء"
-        addEvent("طلب موافقة MediaProjection جديدة لهذه الجلسة")
-        notifyChanged()
-        requestProjection()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            message = "بدء التقاط الشاشة عبر خدمة إمكانية الوصول…"
+            addEvent("بدء جلسة Accessibility-first؛ بلا نافذة موافقة MediaProjection")
+            startAccessibilityForegroundService()
+        } else {
+            message = "اسمح بالتقاط الشاشة للبدء"
+            addEvent("طلب موافقة MediaProjection لإصدار Android أقدم من 11")
+            notifyChanged()
+            requestProjection()
+        }
+    }
+
+    private fun startAccessibilityForegroundService() {
+        val intent = Intent(context, LiveForegroundService::class.java)
+            .putExtra(LiveForegroundService.EXTRA_AUDIO, audioEnabled)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (_: Exception) {
+            waitingForProjection = false
+            fail("تعذر بدء خدمة جلسة جيمني لايف")
+        }
     }
 
     fun startAfterProjection(resultCode: Int, data: Intent?) {
@@ -410,7 +434,19 @@ class LiveController(
             return
         }
         waitingForProjection = false
+        startLiveSession(resultCode, data)
+    }
+
+    fun startAfterAccessibilityForegroundService() {
+        if (!waitingForProjection || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || session != null) return
+        waitingForProjection = false
+        startLiveSession(null, null)
+    }
+
+    private fun startLiveSession(resultCode: Int?, data: Intent?) {
         val key = apiKeyValue ?: return fail("مفتاح Gemini Live المستقل غير موجود")
+        val adapter = LiveAccessibilityAdapter(context)
+        liveAccessibilityAdapter = adapter
         val liveSession = LiveSession(
             context = context,
             apiKey = key,
@@ -425,6 +461,9 @@ class LiveController(
                     data = data,
                     onFrame = { frame, _ -> session?.sendScreenJpeg(frame) },
                     onStopped = { session?.stop() },
+                    uiTreeProvider = { adapter.lastSnapshot() ?: adapter.snapshot() },
+                    setOfMarkEnabled = { setOfMarkEnabled },
+                    onDiagnostic = { detail -> if (!detail.startsWith("frame=")) addEvent(detail) },
                 )
             },
             listener = this,
@@ -461,9 +500,12 @@ class LiveController(
         LiveForegroundService.reportToolResult(context, toolStatus)
         notifyChanged()
         Thread({
+            val startedAt = SystemClock.elapsedRealtime()
             val result = runCatching {
-                LiveAccessibilityAdapter(context).execute(LiveProtocol.canonicalToolName(call.name), call.args) { session?.requestScreenFrameAfterAction() }
+                (liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it })
+                    .execute(LiveProtocol.canonicalToolName(call.name), call.args)
             }.getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
+            result.put("toolMs", (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L))
             finishToolCall(call, result, actionLabel)
         }, "GeminiLiveAccessibilityAction").start()
     }
@@ -484,32 +526,61 @@ class LiveController(
         if (!completedToolCalls.add(call.id)) return
         activeToolCalls.remove(call.id)
         pendingToolCalls.remove(call.id)
-        // Every completed, rejected, timed-out or cancelled call requests a current frame; the
-        // screen-capture component enforces its 1 FPS limit, so rapid tools remain bounded.
-        session?.requestScreenFrameAfterAction()
-        val responseSent = session?.sendToolResponse(call, result) == true
-        val ok = result.optBoolean("ok")
-        val error = result.optString("error").ifBlank { "تعذر تنفيذ الإجراء" }.take(100)
-        val px = result.optInt("xPx", -1)
-        val py = result.optInt("yPx", -1)
-        val prefix = if (px >= 0 && py >= 0) "$actionLabel ($px, $py)" else actionLabel
+        val response = ensureToolResponseEnvelope(result, LiveProtocol.canonicalToolName(call.name))
+        val responseSent = session?.sendToolResponse(call, response) == true
+        val ok = response.optBoolean("ok")
+        val error = response.optString("reason").ifBlank { response.optString("error") }.ifBlank { "تعذر تنفيذ الإجراء" }.take(100)
+        val px = response.optInt("xPx", -1)
+        val py = response.optInt("yPx", -1)
+        val canonical = LiveProtocol.canonicalToolName(call.name)
+        val diagnosticAction = if (canonical == "click_node") "$actionLabel #${call.args.optString("id")}" else actionLabel
+        val prefix = if (px >= 0 && py >= 0) "$diagnosticAction ($px, $py)" else diagnosticAction
         val summary = if (ok) "$prefix — نجح" else "$prefix — فشل: $error"
-        addEvent(LiveDiagnostics.toolActionResult(
-            actionLabel = actionLabel,
-            xPx = px.takeIf { it >= 0 },
-            yPx = py.takeIf { it >= 0 },
-            succeeded = ok,
-            errorCode = error.takeUnless { ok },
-            responseSent = responseSent,
-        ))
+        val nodes = response.optJSONObject("uiTree")?.optJSONArray("nodes")?.length() ?: 0
+        val packageName = response.optString("packageName")
+        val reportedMethod = response.optString("method")
+        val diagnosticMethod = when {
+            reportedMethod == "gesture" -> "gesture"
+            canonical == "tap" -> "tap"
+            else -> "node"
+        }
+        session?.requestScreenFrameAfterAction { frameMs, source ->
+            addEvent(LiveDiagnostics.toolActionResult(
+                actionLabel = diagnosticAction,
+                method = diagnosticMethod,
+                toolMs = response.optLong("toolMs", 0L),
+                frameMs = frameMs,
+                source = source,
+                packageName = packageName,
+                nodeCount = nodes,
+                xPx = px.takeIf { it >= 0 },
+                yPx = py.takeIf { it >= 0 },
+                succeeded = ok,
+                errorCode = error.takeUnless { ok },
+                responseSent = responseSent,
+            ))
+        }
         LiveForegroundService.reportToolResult(context, summary)
-        if (ok && LiveProtocol.canonicalToolName(call.name) == "tap" && px >= 0 && py >= 0) {
+        if (ok && canonical in setOf("tap", "click_node") && px >= 0 && py >= 0) {
             LiveForegroundService.showTapIndicator(context, px, py)
         }
         onMain {
             toolStatus = summary
             notifyChanged()
         }
+    }
+
+    private fun ensureToolResponseEnvelope(result: JSONObject, action: String): JSONObject {
+        val snapshot = liveAccessibilityAdapter?.lastSnapshot() ?: liveAccessibilityAdapter?.snapshot()
+        result.put("action", result.optString("action").ifBlank { action })
+        if (!result.has("packageName")) result.put("packageName", snapshot?.packageName.orEmpty())
+        if (!result.has("snapshotId")) result.put("snapshotId", snapshot?.snapshotId.orEmpty())
+        if (result.optJSONObject("uiTree") == null) {
+            result.put("uiTree", snapshot?.toJson() ?: JSONObject().put("snapshotId", "").put("packageName", "").put("nodes", org.json.JSONArray()))
+        }
+        if (result.has("error") && !result.has("reason")) result.put("reason", result.optString("error"))
+        if (!result.has("ok")) result.put("ok", false)
+        return result
     }
 
     fun rejectToolCall(call: LiveProtocol.FunctionCall) {
