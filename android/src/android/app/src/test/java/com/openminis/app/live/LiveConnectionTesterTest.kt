@@ -9,7 +9,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
-import okio.ByteString
+import okio.ByteString.Companion.encodeUtf8
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,8 +60,8 @@ class LiveConnectionTesterTest {
     @Test fun decodesBinarySetupCompleteAndReportsRejectedFrameLengthWithoutFailingCheck() = runBlocking {
         server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
-                webSocket.send(ByteString.encodeUtf8("noise"))
-                webSocket.send(ByteString.encodeUtf8("{\"setupComplete\":{}}"))
+                webSocket.send("noise".encodeUtf8())
+                webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
             }
         }))
         val result = LiveConnectionTester(client, endpoint, timeoutMs = 3_000).test(
@@ -86,7 +86,7 @@ class LiveConnectionTesterTest {
         server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 minimalSetupSeen.set(JSONObject(text).getJSONObject("setup"))
-                webSocket.send(ByteString.encodeUtf8("{\"setupComplete\":{}}"))
+                webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
             }
         }))
 
