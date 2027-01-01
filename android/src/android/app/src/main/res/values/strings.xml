@@ -2042,4 +2042,26 @@
     <string name="nm_ideas_item_event_plan_body" formatted="false">Birthday, team outing, family dinner: give me the headcount, budget and date, and you get a timeline, a shopping list and an invitation you can send as is.</string>
     <string name="nm_ideas_item_phone_cleanup_title" formatted="false">Let me look through the sandbox and shared folders; I\'ll clear the junk and organise the rest.</string>
     <string name="nm_ideas_item_phone_cleanup_body" formatted="false">I list the big files and duplicates, show you the list first and only act when you say so; anything worth keeping goes into the Library.</string>
+    <string name="live_visibility_label">Gemini Live</string>
+    <string name="live_visibility_summary">Show the button at the top of the home screen</string>
+    <string name="live_mute_reply">Mute model reply (silent mode)</string>
+    <string name="live_mute_reply_note">Microphone and transcript remain independent of this option.</string>
+    <string name="live_caption_display_title">Live caption display</string>
+    <string name="live_caption_floating">Floating pill</string>
+    <string name="live_caption_notification">Notification</string>
+    <string name="live_caption_both">Both</string>
+    <string name="live_caption_off">Off</string>
+    <string name="live_clear_speaker">Clear speaker (recommended)</string>
+    <string name="live_response_gain">Reply audio boost: %1$d%%</string>
+    <string name="live_popover_mute_mic">Mute microphone</string>
+    <string name="live_popover_unmute_mic">Turn microphone on</string>
+    <string name="live_popover_mute_reply">Mute reply audio</string>
+    <string name="live_popover_unmute_reply">Turn reply audio on</string>
+    <string name="live_popover_open_settings">Open settings</string>
+    <string name="live_popover_stop">Stop session</string>
+    <string name="live_caption_user">You: %1$s</string>
+    <string name="live_caption_model">Reply: %1$s</string>
+    <string name="live_stage_listen">Listening</string>
+    <string name="live_stage_think">Thinking</string>
+    <string name="live_stage_execute">Executing</string>
 </resources>

@@ -50,7 +50,9 @@ class AccessibilityServiceDiagnosticsTest {
         assertTrue(service.contains("return safeAccessibilityCall(true)"))
 
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertEquals(2, Regex("android:stopWithTask=\"false\"").findAll(manifest).count())
+        // AgentForegroundService, MinisAccessibilityService, and Gemini Live each
+        // intentionally outlive task removal so active sessions can stop cleanly.
+        assertEquals(3, Regex("android:stopWithTask=\"false\"").findAll(manifest).count())
         val activity = File("src/main/java/com/openminis/app/MainActivity.kt").readText()
         val onDestroy = activity.substringAfter("override fun onDestroy()").substringBefore("\n    }")
         assertFalse(onDestroy.contains("stopService("))

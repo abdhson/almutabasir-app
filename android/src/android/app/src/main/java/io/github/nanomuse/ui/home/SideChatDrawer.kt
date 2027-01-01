@@ -67,7 +67,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import com.openminis.app.R
+import com.openminis.app.live.LiveSettingsStore
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -111,6 +113,7 @@ fun SideChatDrawer(
     onSystemFiles: (() -> Unit)? = null,
     onDevices: (() -> Unit)? = null,
     onCoding: (() -> Unit)? = null,
+    onOpenLive: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var renameTarget by remember { mutableStateOf<ChatSessionEntity?>(null) }
@@ -122,6 +125,11 @@ fun SideChatDrawer(
     val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
+    var liveButtonVisible by remember { mutableStateOf(true) }
+    val liveSettingsStore = remember(context) { LiveSettingsStore(context) }
+    LaunchedEffect(liveSettingsStore) {
+        liveButtonVisible = withContext(Dispatchers.IO) { liveSettingsStore.uiPreferences().showGeminiLiveButton }
+    }
     val supervisorViewModel by ChatViewModelStore.activeSupervisorViewModel.collectAsState()
     val emptySupervisorEnabled = remember { MutableStateFlow(false) }
     val emptySupervisorModel = remember { MutableStateFlow<String?>(null) }
@@ -298,6 +306,51 @@ fun SideChatDrawer(
                     }
                 }
                 Icon(Icons.Outlined.Settings, contentDescription = null, tint = nmMuted, modifier = Modifier.size(18.dp))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("live-visibility-setting"),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.live_visibility_label), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = nmInk)
+                    Text(stringResource(R.string.live_visibility_summary), fontSize = 12.sp, color = nmMuted)
+                }
+                Switch(
+                    checked = liveButtonVisible,
+                    modifier = Modifier.testTag("live-visibility-toggle"),
+                    onCheckedChange = { checked ->
+                        liveButtonVisible = checked
+                        scope.launch(Dispatchers.IO) { liveSettingsStore.saveShowGeminiLiveButton(checked) }
+                    },
+                )
+            }
+        }
+
+        val liveActive by com.openminis.app.live.LiveRegistry.sessionActive.collectAsState()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 2.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onOpenLive)
+                .padding(horizontal = 14.dp, vertical = 13.dp)
+                .testTag("live-drawer-entry"),
+        ) {
+            Icon(Icons.Outlined.Terminal, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("جيمني لايف", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = nmInk)
+                Text(
+                    if (liveActive) "جلسة نشطة" else "تحكم مباشر بالشاشة والصوت",
+                    fontSize = 12.sp,
+                    color = nmMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (liveActive) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF4CAF50)))
             }
         }
 

@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.view.Display
 import android.content.Context
 import android.content.Intent
@@ -43,6 +44,9 @@ internal fun recordAccessibilityDiagnosticException(failure: Throwable) {
  */
 // nanoMuse: contain stale Binder and OEM failures at the service boundary.
 internal enum class AccessibilityConnection { CONNECTED, DISCONNECTED }
+
+/** Observable completion states for accessibility gestures, independent of screen content. */
+enum class GestureDispatchResult { COMPLETED, CANCELLED, REJECTED, TIMEOUT, DISCONNECTED }
 
 // nanoMuse: reject and release callback-owned results that arrive after timeout wins.
 internal class OneShotCallbackResult<T>(initialValue: T) {
@@ -256,6 +260,76 @@ class MinisAccessibilityService : AccessibilityService() {
         out
     }
 
+    /** Read-only local health check; counts nodes but never reads or logs their text/content. */
+    fun countVisibleTreeNodes(maxNodes: Int = 500): Int {
+        if (_connection.value != AccessibilityConnection.CONNECTED || maxNodes <= 0) return 0
+        val pending = java.util.ArrayDeque<AccessibilityNodeInfo>()
+        rootNodes().forEach(pending::addLast)
+        var count = 0
+        while (pending.isNotEmpty() && count < maxNodes) {
+            val node = pending.removeFirst()
+            count++
+            val children = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(maxNodes - count)
+            for (index in 0 until children) {
+                safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(index) }?.let(pending::addLast)
+            }
+            safeAccessibilityCall(Unit) { node.recycle() }
+        }
+        while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() }
+        return count
+    }
+
+    /** Bounded on-demand tree snapshot for Live tool responses; contents are returned, never logged. */
+    fun visibleScreenElements(maxNodes: Int = 100): List<Map<String, Any?>> {
+        if (_connection.value != AccessibilityConnection.CONNECTED || maxNodes <= 0) return emptyList()
+        val limit = maxNodes.coerceIn(1, 150)
+        val pending = java.util.ArrayDeque<AccessibilityNodeInfo>()
+        rootNodes().forEach(pending::addLast)
+        val elements = ArrayList<Map<String, Any?>>()
+        var visited = 0
+        while (pending.isNotEmpty() && visited < limit) {
+            val node = pending.removeFirst()
+            visited++
+            try {
+                val visible = safeAccessibilityCall(false) { node.isVisibleToUser }
+                val password = safeAccessibilityCall(false) { node.isPassword } ||
+                    isPasswordInputType(safeAccessibilityCall(0) { node.inputType })
+                val label = if (visible && !password) safeAccessibilityCall("") { node.text?.toString().orEmpty() }.take(180) else ""
+                val description = if (visible && !password) safeAccessibilityCall("") { node.contentDescription?.toString().orEmpty() }.take(180) else ""
+                val bounds = android.graphics.Rect()
+                safeAccessibilityCall(Unit) { node.getBoundsInScreen(bounds) }
+                if (visible && !password && (!bounds.isEmpty || label.isNotBlank() || description.isNotBlank())) {
+                    elements.add(mapOf(
+                        "text" to label.takeIf(String::isNotBlank),
+                        "contentDescription" to description.takeIf(String::isNotBlank),
+                        "bounds" to if (bounds.isEmpty) null else mapOf(
+                            "left" to bounds.left,
+                            "top" to bounds.top,
+                            "right" to bounds.right,
+                            "bottom" to bounds.bottom,
+                        ),
+                    ))
+                }
+                if (!password) {
+                    val childCount = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(limit - visited)
+                    for (index in 0 until childCount) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(index) }?.let(pending::addLast)
+                }
+            } finally {
+                safeAccessibilityCall(Unit) { node.recycle() }
+            }
+        }
+        while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() }
+        return elements
+    }
+
+    private fun isPasswordInputType(inputType: Int): Boolean {
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+    }
+
     // nanoMuse: guard window metadata reads against OEM and Binder failures.
     fun windowInfos(): List<Map<String, Any?>> {
         val out = ArrayList<Map<String, Any?>>()
@@ -286,27 +360,49 @@ class MinisAccessibilityService : AccessibilityService() {
         safeAccessibilityCall(null to null) { (r?.packageName?.toString()) to (r?.className?.toString()) }
     }
 
-    // nanoMuse: fail gestures safely when the accessibility binder is stale.
-    fun dispatchSimpleGesture(path: Path, startTime: Long, durationMs: Long, timeoutMs: Long = 5000): Boolean {
-        if (_connection.value != AccessibilityConnection.CONNECTED) return false
+    /** Dispatch on main and wait only from a worker thread; callback outcomes are never screen data. */
+    fun dispatchSimpleGestureResult(
+        path: Path,
+        startTime: Long,
+        durationMs: Long,
+        timeoutMs: Long = 3_000L,
+    ): GestureDispatchResult {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return GestureDispatchResult.DISCONNECTED
+        if (Looper.myLooper() == Looper.getMainLooper()) return GestureDispatchResult.REJECTED
         val stroke = safeAccessibilityCall<GestureDescription.StrokeDescription?>(null) {
             GestureDescription.StrokeDescription(path, startTime, durationMs)
-        } ?: return false
+        } ?: return GestureDispatchResult.REJECTED
         val gesture = safeAccessibilityCall<GestureDescription?>(null) {
             GestureDescription.Builder().addStroke(stroke).build()
-        } ?: return false
+        } ?: return GestureDispatchResult.REJECTED
         val done = java.util.concurrent.CountDownLatch(1)
-        val ok = booleanArrayOf(false)
-        val callback = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = true; done.countDown() } }
-            override fun onCancelled(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = false; done.countDown() } }
+        val result = java.util.concurrent.atomic.AtomicReference<GestureDispatchResult?>(null)
+        fun complete(value: GestureDispatchResult) {
+            if (result.compareAndSet(null, value)) done.countDown()
         }
-        safeAccessibilityCall(Unit) { Handler(Looper.getMainLooper()).post {
-            val accepted = safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }
-            if (!accepted) done.countDown()
-        } }
-        return safeAccessibilityCall(false) { done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) && ok[0] }
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { complete(GestureDispatchResult.COMPLETED) }
+            override fun onCancelled(g: GestureDescription?) { complete(GestureDispatchResult.CANCELLED) }
+        }
+        val posted = safeAccessibilityCall(false) {
+            Handler(Looper.getMainLooper()).post {
+                if (_connection.value != AccessibilityConnection.CONNECTED) {
+                    complete(GestureDispatchResult.DISCONNECTED)
+                } else {
+                    val accepted = safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }
+                    if (!accepted) complete(if (_connection.value == AccessibilityConnection.CONNECTED) GestureDispatchResult.REJECTED else GestureDispatchResult.DISCONNECTED)
+                }
+            }
+        }
+        if (!posted) return if (_connection.value == AccessibilityConnection.CONNECTED) GestureDispatchResult.REJECTED else GestureDispatchResult.DISCONNECTED
+        val signalled = safeAccessibilityCall(false) { done.await(timeoutMs.coerceIn(1L, 3_000L), TimeUnit.MILLISECONDS) }
+        if (!signalled) return if (_connection.value == AccessibilityConnection.CONNECTED) GestureDispatchResult.TIMEOUT else GestureDispatchResult.DISCONNECTED
+        return result.get() ?: GestureDispatchResult.REJECTED
     }
+
+    // Boolean compatibility wrapper for existing non-Live callers.
+    fun dispatchSimpleGesture(path: Path, startTime: Long, durationMs: Long, timeoutMs: Long = 3_000L): Boolean =
+        dispatchSimpleGestureResult(path, startTime, durationMs, timeoutMs) == GestureDispatchResult.COMPLETED
 
     // nanoMuse: guard multi-touch gesture dispatch and completion callbacks.
     fun dispatchPinch(cx: Float, cy: Float, scale: Float, durationMs: Long): Boolean = safeAccessibilityCall(false) {
@@ -329,17 +425,33 @@ class MinisAccessibilityService : AccessibilityService() {
             .addStroke(GestureDescription.StrokeDescription(p0, 0, durationMs))
             .addStroke(GestureDescription.StrokeDescription(p1, 0, durationMs))
             .build()
+        dispatchGestureDescriptionResult(gesture, 3_000L) == GestureDispatchResult.COMPLETED
+    }
+
+    private fun dispatchGestureDescriptionResult(gesture: GestureDescription, timeoutMs: Long): GestureDispatchResult {
+        if (_connection.value != AccessibilityConnection.CONNECTED) return GestureDispatchResult.DISCONNECTED
+        if (Looper.myLooper() == Looper.getMainLooper()) return GestureDispatchResult.REJECTED
         val done = CountDownLatch(1)
-        val ok = booleanArrayOf(false)
-        val callback = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = true; done.countDown() } }
-            override fun onCancelled(g: GestureDescription?) { safeAccessibilityCall(Unit) { ok[0] = false; done.countDown() } }
+        val result = java.util.concurrent.atomic.AtomicReference<GestureDispatchResult?>(null)
+        fun complete(value: GestureDispatchResult) {
+            if (result.compareAndSet(null, value)) done.countDown()
         }
-        safeAccessibilityCall(Unit) { Handler(Looper.getMainLooper()).post {
-            val accepted = safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }
-            if (!accepted) done.countDown()
-        } }
-        safeAccessibilityCall(false) { done.await(durationMs + 2_000, TimeUnit.MILLISECONDS) && ok[0] }
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { complete(GestureDispatchResult.COMPLETED) }
+            override fun onCancelled(g: GestureDescription?) { complete(GestureDispatchResult.CANCELLED) }
+        }
+        val posted = safeAccessibilityCall(false) {
+            Handler(Looper.getMainLooper()).post {
+                if (_connection.value != AccessibilityConnection.CONNECTED) complete(GestureDispatchResult.DISCONNECTED)
+                else if (!safeAccessibilityCall(false) { dispatchGesture(gesture, callback, null) }) {
+                    complete(if (_connection.value == AccessibilityConnection.CONNECTED) GestureDispatchResult.REJECTED else GestureDispatchResult.DISCONNECTED)
+                }
+            }
+        }
+        if (!posted) return GestureDispatchResult.REJECTED
+        val signalled = safeAccessibilityCall(false) { done.await(timeoutMs.coerceIn(1L, 3_000L), TimeUnit.MILLISECONDS) }
+        if (!signalled) return if (_connection.value == AccessibilityConnection.CONNECTED) GestureDispatchResult.TIMEOUT else GestureDispatchResult.DISCONNECTED
+        return result.get() ?: GestureDispatchResult.REJECTED
     }
 
     /**
@@ -350,6 +462,7 @@ class MinisAccessibilityService : AccessibilityService() {
         val bitmap: Bitmap?,
         val errorCode: String? = null,
         val errorMessage: String? = null,
+        val rateLimited: Boolean = false,
     )
 
     /**
@@ -396,7 +509,10 @@ class MinisAccessibilityService : AccessibilityService() {
                 }
 
                 override fun onFailure(errorCode: Int) {
-                    safeAccessibilityCall(Unit) { resultGate.complete(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode")) }
+                    val rateLimited = isScreenshotRateLimitError(errorCode)
+                    safeAccessibilityCall(Unit) {
+                        resultGate.complete(ShotResult(null, "TAKE_SCREENSHOT_FAILED", "takeScreenshot error code=$errorCode", rateLimited))
+                    }
                     done.countDown()
                 }
             })
@@ -421,4 +537,46 @@ class MinisAccessibilityService : AccessibilityService() {
         }
         node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
+
+    /**
+     * Best-effort write fallback for editors rejecting ACTION_SET_TEXT. Android does not expose
+     * an AccessibilityInputConnection on AccessibilityService's public SDK surface, so first try
+     * an OEM/framework-provided connection reflectively on API 33+, then use a focused paste and
+     * restore the previous clipboard object. The typed payload is never logged.
+     */
+    fun setNodeTextWithFallback(node: AccessibilityNodeInfo, text: String): Boolean {
+        if (setNodeText(node, text)) return true
+        if (!safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }) return false
+        if (Build.VERSION.SDK_INT >= 33 && commitThroughAccessibilityInputConnection(node, text)) return true
+        return pasteAndRestoreClipboard(node, text)
+    }
+
+    private fun commitThroughAccessibilityInputConnection(node: AccessibilityNodeInfo, text: String): Boolean = safeAccessibilityCall(false) {
+        val connectionProvider = node.javaClass.methods.firstOrNull {
+            it.name == "getAccessibilityInputConnection" && it.parameterTypes.isEmpty()
+        } ?: return@safeAccessibilityCall false
+        val connection = connectionProvider.invoke(node) ?: return@safeAccessibilityCall false
+        val commit = connection.javaClass.methods.firstOrNull {
+            it.name == "commitText" && it.parameterTypes.size >= 2
+        } ?: return@safeAccessibilityCall false
+        val parameters = commit.parameterTypes
+        val result = if (parameters.size == 2) commit.invoke(connection, text, 1)
+        else commit.invoke(connection, text, 1, null)
+        result == true
+    }
+
+    private fun pasteAndRestoreClipboard(node: AccessibilityNodeInfo, text: String): Boolean = safeAccessibilityCall(false) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager ?: return@safeAccessibilityCall false
+        val previous = runCatching { clipboard.primaryClip }.getOrNull()
+        try {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text))
+            node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        } finally {
+            runCatching { if (previous != null) clipboard.setPrimaryClip(previous) else clipboard.clearPrimaryClip() }
+        }
+    }
 }
+
+/** Identifies the framework's explicit takeScreenshot cadence error without exposing Binder text. */
+internal fun isScreenshotRateLimitError(errorCode: Int): Boolean =
+    errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT

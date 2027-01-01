@@ -129,6 +129,8 @@ fun NanoMuseHome(
     var chatSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var deviceChatId by rememberSaveable { mutableStateOf<String?>(null) }
     var newChatPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var livePanelOpen by rememberSaveable { mutableStateOf(false) }
+    val openLivePanelRequested by com.openminis.app.live.LiveRegistry.openLivePanelRequest.collectAsState()
     val hubDevices by Hub.devices.collectAsState()
     val deviceChatTargets = remember(hubDevices) { hubDevices.filter { it.id != Hub.deviceId(context) && it.kind != "web" } }
     val onlineDeviceChatTargets = remember(deviceChatTargets) { deviceChatTargets.filter { it.online } }
@@ -137,6 +139,15 @@ fun NanoMuseHome(
     LaunchedEffect(Unit) {
         val main = MainChat.resolve(context, chatRepository)
         if (chatSessionId == null) chatSessionId = main
+    }
+
+    LaunchedEffect(openLivePanelRequested) {
+        if (openLivePanelRequested) {
+            focusManager.clearFocus(force = true)
+            tab = HomeTab.CHAT
+            livePanelOpen = true
+            com.openminis.app.live.LiveRegistry.openLivePanelRequest.value = false
+        }
     }
 
     // contract C10: a sign-in made the open chat another account's — the home is this account's now
@@ -156,8 +167,17 @@ fun NanoMuseHome(
     }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) isHomeResumed = true
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) isHomeResumed = false
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                isHomeResumed = true
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, true)
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                isHomeResumed = false
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, false)
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                com.openminis.app.live.LiveForegroundService.reportAppVisibility(context, false)
+            }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
                 io.github.nanomuse.community.Nudges.refreshIfStale(context)
                 io.github.nanomuse.community.StarPrompt.dayOpened(context)
@@ -459,6 +479,7 @@ fun NanoMuseHome(
                     onSystemFiles = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.sysfiles.ROUTE_SYSTEM_FILES) },
                     onDevices = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) },
                     onCoding = { closeDrawer(); navController.safeNavigate(io.github.nanomuse.ui.coding.ROUTE_CODING) },
+                    onOpenLive = { closeDrawer(); tab = HomeTab.CHAT; livePanelOpen = true },
                 )
             }
         },
@@ -541,7 +562,7 @@ fun NanoMuseHome(
                                 onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
                                 onOpenBotManager = { navController.safeNavigate(Routes.BOTS) },
                                 onOpenTeamManager = { navController.safeNavigate(Routes.AGENT_TEAMS) },
-                                nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
+                                nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }, onOpenLive = { livePanelOpen = true }),
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
                                 nmBottomOverlay = bottom,
@@ -695,6 +716,12 @@ fun NanoMuseHome(
                 }
             },
             onDismiss = { newChatPickerOpen = false },
+        )
+    }
+    if (livePanelOpen && phase == HomePhase.HOME) {
+        com.openminis.app.live.LivePanel(
+            activity = context as android.app.Activity,
+            onDismiss = { livePanelOpen = false },
         )
     }
     DeveloperMessageBubblePopup(

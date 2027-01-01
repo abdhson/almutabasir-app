@@ -406,6 +406,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
     testImplementation("org.json:json:20231013")
     // nanoMuse: Exercise Android speech factories and dispatch in JVM regression tests.
     testImplementation("org.mockito:mockito-core:5.24.0")
