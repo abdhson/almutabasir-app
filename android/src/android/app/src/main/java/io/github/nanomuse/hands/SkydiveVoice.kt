@@ -43,7 +43,12 @@ object SkydiveVoiceController {
     private const val DUPLICATE_WINDOW_MS = 2_500L
     /** Real silence (ms) that must pass before an unconnected partial is treated as final. */
     internal const val PARTIAL_SILENCE_HOLD_MS = 900L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Lazy so merely loading this object in JVM unit tests (which touch only
+    // the pure routing helpers) never resolves Dispatchers.Main; the scope
+    // is created on first real use on-device, where Main always exists.
+    private val scope: CoroutineScope by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
     private val listening = AtomicBoolean(false)
     private var sessionJob: Job? = null
     private var lastStartedUtteranceKey: String? = null
