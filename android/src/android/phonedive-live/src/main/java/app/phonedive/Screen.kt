@@ -200,7 +200,7 @@ class Screen(private val svc: AgentService) {
     }
 
     fun size(): Pair<Int, Int> {
-        val b = svc.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val b = svc.getSystemService(WindowManager::class.java)!!.maximumWindowMetrics.bounds
         return b.width() to b.height()
     }
 

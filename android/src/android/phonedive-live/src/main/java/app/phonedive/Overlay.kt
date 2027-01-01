@@ -80,7 +80,7 @@ enum class AgentState(val color: Int, val labelRes: Int) {
  * 5. Risky-Action Confirm Card with Yes/No buttons.
  */
 class Overlay(private val svc: AgentService) {
-    private val wm = svc.getSystemService(WindowManager::class.java)
+    private val wm: WindowManager = svc.getSystemService(WindowManager::class.java)!!
     private val main = Handler(Looper.getMainLooper())
     private val density = svc.resources.displayMetrics.density
     private fun dp(v: Float) = v * density

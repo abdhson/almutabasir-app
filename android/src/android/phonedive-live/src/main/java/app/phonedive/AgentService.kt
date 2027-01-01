@@ -71,11 +71,12 @@ class AgentService(private val host: AccessibilityService) : ContextWrapper(host
     fun takeScreenshotOfWindow(windowId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshotOfWindow(windowId, executor, callback)
     fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
     fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
-    fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
+    override fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
     // Service starts must target the real host service, not this wrapper.
     override fun startService(intent: Intent) = host.startService(intent)
     override fun startForegroundService(intent: Intent) = host.startForegroundService(intent)
-    override fun <T> getSystemService(serviceClass: Class<T>): T? = host.getSystemService(serviceClass)
+    // NOTE: getSystemService(Class) is final in Context and ContextWrapper already
+    // delegates it to the host service, so no override is needed (or possible) here.
 
     lateinit var prefs: Prefs
     lateinit var memory: Memory
