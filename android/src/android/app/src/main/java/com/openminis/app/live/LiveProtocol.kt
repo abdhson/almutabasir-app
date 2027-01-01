@@ -265,7 +265,7 @@ class ConfirmationGate(private val sensitive: Set<String> = DEFAULT_SENSITIVE) {
     companion object {
         // These state-changing tools prompt only when the user's ask-first setting is enabled.
         // Reading the accessibility tree and requesting a consented screen frame are observational.
-        val DEFAULT_SENSITIVE = setOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "back", "home", "open_app")
+        val DEFAULT_SENSITIVE = setOf("tap", "click_node", "set_text", "scroll", "swipe", "type_text", "back", "home", "open_app", "run_commands")
     }
 }
 

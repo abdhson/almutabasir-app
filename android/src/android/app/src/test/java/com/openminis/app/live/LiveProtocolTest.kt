@@ -161,7 +161,7 @@ class LiveProtocolTest {
     }
 
     @Test fun disablingAskFirstNeverHoldsAnyCurrentOrLegacyToolForConfirmation() {
-        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app", "read_screen", "screenshot")
+        listOf("tap", "swipe", "type_text", "write", "back", "home", "open_app", "run_commands", "read_screen", "screenshot")
             .forEach { assertFalse("$it must pass immediately when ask-first is off", ToolConfirmationPolicy.shouldAsk(false, it)) }
     }
 
