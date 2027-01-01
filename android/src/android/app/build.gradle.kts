@@ -189,6 +189,11 @@ android {
 
 // nanoMuse: verify the sandbox and 16 KiB ELF alignment even when Gradle reuses a cached APK.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Isolated :phonedive-live module runs its own test task; keep :app unit
+    // tests hermetic by forking a fresh JVM per test class so static state
+    // (e.g. Dispatchers.Main set/reset by coroutine tests) cannot leak
+    // between classes such as SkydiveVoiceTest.
+    forkEvery = 1
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
