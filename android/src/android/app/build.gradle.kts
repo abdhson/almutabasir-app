@@ -162,6 +162,18 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    // Both the host's RealTimeCutVADLibrary and the isolated :phonedive-live
+    // module's onnxruntime-android ship libonnxruntime.so for arm64-v8a.
+    // Keep the module's newer 1.32.0 build (its Java API is what the copied
+    // code was written against; the VAD library only dlopens the .so by
+    // name through ONNX Runtime's stable C API) and drop the older copy
+    // so :app:mergeDebugNativeLibs does not fail on the duplicate path.
+    packaging {
+        jniLibs {
+            excludes += "**/libonnxruntime.so"
+        }
+    }
+
     // [T-android-downgrade-compat] MigrationTestHelper loads the exported
     // schema JSON from the TEST APK's assets, not from the project directory —
     // without this it fails with "Cannot find the schema file in the assets

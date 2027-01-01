@@ -521,3 +521,8 @@ Relay, Google Drive/OAuth, PRoot and the existing
    SkydiveAuth.kt (4 sites); two `let { continue }` restructured to plain
    if-blocks in SkydiveClient.kt / SkydiveProtocol.kt; module sets
    `-Xlanguage-version=2.2` for break/continue-in-lambda. No logic changed.
+8. Duplicate native lib: host RealTimeCutVADLibrary and the module's
+   onnxruntime-android both ship `lib/arm64-v8a/libonnxruntime.so`
+   (:app:mergeDebugNativeLibs failed on the duplicate path). :app packaging
+   now excludes `**/libonnxruntime.so` from the older copy, keeping the
+   module's 1.32.0 build; the VAD library uses ONNX Runtime's stable C API.
