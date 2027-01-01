@@ -81,8 +81,8 @@ class MainActivity : Activity() {
     private lateinit var permissionBadge: TextView
     private lateinit var quickGridBox: LinearLayout
     private lateinit var commandsGridBox: LinearLayout
-    private lateinit var micMuteBtn: android.widget.ImageButton
-    private lateinit var screenReadBtn: android.widget.ImageButton
+    private lateinit var micMuteBtn: android.widget.ImageView
+    private lateinit var screenReadBtn: android.widget.ImageView
     private lateinit var confirmBadge: TextView
     private lateinit var statusDot: View
     private lateinit var statusBadge: TextView
@@ -1653,6 +1653,40 @@ class MainActivity : Activity() {
         // ALMUTABASIR redesign: old hero chips replaced by the 2x2 quick grid.
         renderQuickGrid()
     }
+
+    private fun chip(label: String, icon: Int, menu: Boolean = true, primary: Boolean = false, onClick: (View) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(if (primary) 46f else 42f)
+        setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
+        background = diveCardDrawable(d, 999f, Color.WHITE, if (primary) Color.WHITE else bgCard)
+        applySkyElevation(if (primary) 5f else 2f, 0x260C1E38)
+        val iconSize = dp(if (primary) 20f else 17f)
+        addView(iconView(icon, if (primary) accentBlueDeep else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
+        contentDescription = label
+        addView(TextView(this@MainActivity).apply {
+            text = label
+            textSize = if (primary) 15.5f else 13.5f
+            maxLines = 1
+            maxWidth = dp(if (primary) 220f else if (menu) 104f else 190f)
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(textPrimary)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        if (menu) addView(iconView(R.drawable.ic_expand, textMuted), LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginStart = dp(2f) })
+        setOnClickListener {
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            onClick(this)
+        }
+    }
+
+    private fun suggestion(prompt: String, icon: Int, onSent: () -> Unit = {}) = chip(prompt, icon, menu = false) {
+        AgentService.instance?.let { svc ->
+            onSent()
+            submitRequest(svc, prompt)
+            renderSuggestions()
+        } ?: openAccessibilitySettings()
+    }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) } }
 
     private fun renderSuggestions() {
         commandsGridBox.removeAllViews()

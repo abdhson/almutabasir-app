@@ -23,6 +23,7 @@ import android.accessibilityservice.InputMethod
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
@@ -49,34 +50,32 @@ import kotlinx.coroutines.launch
  * - Teach-by-Showing live Accessibility recorder
  * - Auto-resume after vivo pauses Accessibility in Settings
  */
-class AgentService(private val host: AccessibilityService) : Voice.Listener {
+class AgentService(private val host: AccessibilityService) : ContextWrapper(host), Voice.Listener {
     // Unified accessibility bridge (ALMUTABASIR): the single enabled service is
     // com.openminis.app.accessibility.MinisAccessibilityService; this controller
     // delegates every framework capability to that host so «تحكم مباشر» and the
     // app supervisor share one service, one process and one permission.
+    // Extending ContextWrapper(host) makes this controller usable as the Context
+    // everywhere the copied engine expects the service-as-context (getString,
+    // getSharedPreferences, startActivity, Intent targets, system services...).
     val rootInActiveWindow get() = host.rootInActiveWindow
     val windows get() = host.windows
     val inputMethod get() = host.inputMethod
     val packageName: String get() = host.packageName
     val filesDir get() = host.filesDir
-    val applicationContext: Context get() = host.applicationContext
-    val resources get() = host.resources
-    val packageManager get() = host.packageManager
     val mainExecutor get() = host.mainExecutor
     fun dispatchGesture(gesture: android.accessibilityservice.GestureDescription, callback: AccessibilityService.GestureResultCallback?, handler: android.os.Handler?) = host.dispatchGesture(gesture, callback, handler)
     fun performGlobalAction(action: Int) = host.performGlobalAction(action)
     fun findFocus(focus: Int) = host.findFocus(focus)
     fun takeScreenshot(displayId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshot(displayId, executor, callback)
     fun takeScreenshotOfWindow(windowId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshotOfWindow(windowId, executor, callback)
-    fun getSystemService(name: String) = host.getSystemService(name)
-    fun <T> getSystemService(serviceClass: Class<T>) = host.getSystemService(serviceClass)
-    fun startActivity(intent: Intent) = host.startActivity(intent)
-    fun stopService(intent: Intent) = host.stopService(intent)
     fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
     fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
     fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
-    fun checkSelfPermission(permission: String) = host.checkSelfPermission(permission)
-    fun startForegroundService(intent: Intent) = host.startForegroundService(intent)
+    // Service starts must target the real host service, not this wrapper.
+    override fun startService(intent: Intent) = host.startService(intent)
+    override fun startForegroundService(intent: Intent) = host.startForegroundService(intent)
+    override fun <T> getSystemService(serviceClass: Class<T>): T? = host.getSystemService(serviceClass)
 
     lateinit var prefs: Prefs
     lateinit var memory: Memory
@@ -160,6 +159,13 @@ class AgentService(private val host: AccessibilityService) : Voice.Listener {
 
     /** Called by the unified host service right after it connects. */
     fun attach() {
+        if (::prefs.isInitialized) {
+            // Already attached: re-attaching would re-create Prefs/Memory/Screen and
+            // lose session state. The host may call attach again on reconnect; keep state.
+            instance = this
+            onStateChanged?.invoke()
+            return
+        }
         L.init(filesDir)
         prefs = Prefs(this)
         memory = Memory(this)
