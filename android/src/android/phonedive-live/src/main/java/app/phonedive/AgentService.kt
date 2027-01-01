@@ -61,17 +61,14 @@ class AgentService(private val host: AccessibilityService) : ContextWrapper(host
     val rootInActiveWindow get() = host.rootInActiveWindow
     val windows get() = host.windows
     val inputMethod get() = host.inputMethod
-    override val packageName: String get() = host.packageName
-    override val filesDir get() = host.filesDir
-    override val mainExecutor get() = host.mainExecutor
+    // packageName/filesDir/mainExecutor/registerReceiver/unregisterReceiver and every
+    // other Context capability are inherited from ContextWrapper(host), which already
+    // delegates them to the host service — no manual delegation needed (or allowed).
     fun dispatchGesture(gesture: android.accessibilityservice.GestureDescription, callback: AccessibilityService.GestureResultCallback?, handler: android.os.Handler?) = host.dispatchGesture(gesture, callback, handler)
     fun performGlobalAction(action: Int) = host.performGlobalAction(action)
     fun findFocus(focus: Int) = host.findFocus(focus)
     fun takeScreenshot(displayId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshot(displayId, executor, callback)
     fun takeScreenshotOfWindow(windowId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshotOfWindow(windowId, executor, callback)
-    override fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
-    override fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
-    override fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
     // Service starts must target the real host service, not this wrapper.
     override fun startService(intent: Intent) = host.startService(intent)
     override fun startForegroundService(intent: Intent) = host.startForegroundService(intent)
