@@ -154,7 +154,7 @@ class LiveController(
             return true
         } finally {
             keyActionLoading = false
-            if (message.startsWith("جارٍ حفظ المفتاح")) message = keyStatusText
+            if (message.startsWith("جارٍ حفظ المفتاح")) message = ""
             endOperation()
         }
     }
