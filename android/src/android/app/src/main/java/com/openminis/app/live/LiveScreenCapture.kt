@@ -37,6 +37,7 @@ class LiveScreenCapture internal constructor(
     private val uiTreeProvider: () -> UiTreeSnapshot? = { null },
     private val setOfMarkEnabled: () -> Boolean = { true },
     private val onDiagnostic: (String) -> Unit = {},
+    private val onBeforeCapture: () -> Unit = {},
 ) {
     private val worker = HandlerThread("GeminiLiveScreenCapture").apply { start() }
     private val handler = Handler(worker.looper)
@@ -99,6 +100,7 @@ class LiveScreenCapture internal constructor(
             return@Runnable
         }
         lastCaptureAt = now
+        runCatching { onBeforeCapture() }
         val frameStarted = SystemClock.elapsedRealtime()
         val shot = service.captureScreenshot(timeoutMs = SCREENSHOT_TIMEOUT_MS)
         val bitmap = shot.bitmap

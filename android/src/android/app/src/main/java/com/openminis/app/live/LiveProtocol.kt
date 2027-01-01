@@ -110,6 +110,9 @@ object LiveProtocol {
 
     val SYSTEM_INSTRUCTION = """
         Act immediately without a spoken preamble. Combine expected local actions in one run_commands call (1–8 sequential steps) to avoid extra cloud round trips. Prefer click_text for a named conversation or clear visible button; use click_node only with a current id and expectedLabel when available. After the batch, verify activeHeader and uiTree before claiming the intended screen or action succeeded. Never repeat a failed action. Prefer numbered uiTree nodes and matching [number] image marks for other actions; use normalized tap coordinates only when no node is marked. Use changed screen frames only, at most 1 FPS. When done, answer aloud in 5–8 words and report success accurately.
+        BACK RULE (mandatory): any user request meaning go back / leave this page must be executed immediately with the back() tool (GLOBAL_ACTION_BACK). Never use click_node or tap for it, and never tap the middle of the screen for it.
+        OPEN_APP RULE: if open_app fails but you can see the app icon on screen or in the app drawer, NEVER say the app is not installed; tap it directly with click_text or click_node. open_app may return app_match_not_found with suggestedMatches - pick from them or tap the visible icon.
+        NO DEFLECTION: never tell the user to use an app on their device; execute run_commands or open_app immediately. For composite requests like open YouTube and play any song, do not stop at the home page: inspect uiTree and actually play a video/song. To close an app, use home() to leave it (back() first if inside a page) and say you returned to the home screen.
     """.trimIndent()
 
     /** Maps historical names to the current public tool names while preserving the server name for responses. */

@@ -122,6 +122,8 @@ class LiveController(
         if (!apiKeyValue.isNullOrBlank() && catalog.models.isEmpty()) refreshModels()
     }
 
+    fun foregroundPackageName(): String = liveAccessibilityAdapter?.foregroundPackageName().orEmpty()
+
     fun hasIndependentKey(): Boolean = storeAvailable && !apiKeyValue.isNullOrBlank()
     fun keyStatus(): String = keyStatusText
     fun events(): List<String> = synchronized(eventsLock) { mutableEvents.toList() }
@@ -152,6 +154,7 @@ class LiveController(
             return true
         } finally {
             keyActionLoading = false
+            if (message.startsWith("جارٍ حفظ المفتاح")) message = keyStatusText
             endOperation()
         }
     }
@@ -536,6 +539,7 @@ class LiveController(
                     uiTreeProvider = { adapter.lastSnapshot() ?: adapter.snapshot() },
                     setOfMarkEnabled = { setOfMarkEnabled },
                     onDiagnostic = { detail -> if (!detail.startsWith("frame=")) addEvent(detail) },
+                    onBeforeCapture = { LiveForegroundService.hideOverlayForCapture(context) },
                 )
             },
             listener = this,
@@ -572,11 +576,13 @@ class LiveController(
         if (!activeToolCalls.containsKey(call.id) || completedToolCalls.contains(call.id)) return
         pendingToolCalls.remove(call.id)
         val actionLabel = actionLabel(call.name)
+        LiveForegroundService.hidePopoverNow(context)
         toolStatus = "جارٍ تنفيذ $actionLabel…"
         LiveForegroundService.reportToolResult(context, toolStatus)
         notifyChanged()
         Thread({
             val startedAt = SystemClock.elapsedRealtime()
+            liveAccessibilityAdapter?.onActionStart = { LiveForegroundService.hidePopoverNow(context) }
             val result = runCatching {
                 (liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it })
                     .execute(LiveProtocol.canonicalToolName(call.name), call.args)
@@ -611,7 +617,7 @@ class LiveController(
         val canonical = LiveProtocol.canonicalToolName(call.name)
         val diagnosticAction = if (canonical == "click_node") "$actionLabel #${call.args.optString("id")}" else actionLabel
         val prefix = if (px >= 0 && py >= 0) "$diagnosticAction ($px, $py)" else diagnosticAction
-        val summary = if (ok) "$prefix — نجح" else "$prefix — فشل: $error"
+        val summary = if (ok) "$prefix — نجح" else "$prefix — فشل: ${LiveAccessibilityActionRules.arabicErrorMessage(error)}"
         val nodes = response.optJSONObject("uiTree")?.optJSONArray("nodes")?.length() ?: 0
         val packageName = response.optString("packageName")
         val reportedMethod = response.optString("method")
@@ -712,14 +718,19 @@ class LiveController(
     }
 
     override fun onText(text: String) = onMain {
-        lastReply = text.takeLast(1000)
+        lastReply = LiveAccessibilityActionRules.appendTranscript(lastReply, text)
         message = "وصل رد من Gemini"
         addEvent("وصل نص رد من Gemini")
         notifyChanged()
     }
 
+    override fun onTurnComplete() = onMain {
+        lastReply = ""
+        lastInputTranscript = ""
+    }
+
     override fun onInputText(text: String) = onMain {
-        lastInputTranscript = text.takeLast(500)
+        lastInputTranscript = LiveAccessibilityActionRules.appendTranscript(lastInputTranscript, text)
         when (LiveLocalCommandRules.parse(text)) {
             LiveLocalVoiceCommand.STOP -> {
                 addEvent("أمر صوتي محلي: إيقاف الجلسة")
@@ -729,6 +740,12 @@ class LiveController(
             LiveLocalVoiceCommand.MUTE_RESPONSE -> {
                 setResponseAudioMuted(true)
                 addEvent("أمر صوتي محلي: كتم صوت الرد؛ الميكروفون مستمر")
+                notifyChanged()
+                return@onMain
+            }
+            LiveLocalVoiceCommand.BACK -> {
+                addEvent("أمر صوتي محلي: رجوع")
+                Thread({ runCatching { (liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it }).execute("back", JSONObject()) } }, "GeminiLiveLocalBack").start()
                 notifyChanged()
                 return@onMain
             }

@@ -3,7 +3,7 @@ package com.openminis.app.live
 import java.text.Normalizer
 import java.util.Locale
 
-internal enum class LiveLocalVoiceCommand { STOP, MUTE_RESPONSE, PAUSE_TOOLS, NONE }
+internal enum class LiveLocalVoiceCommand { STOP, MUTE_RESPONSE, PAUSE_TOOLS, BACK, NONE }
 
 /** Matches only short, explicit Arabic control utterances; ordinary sentences remain untouched. */
 internal object LiveLocalCommandRules {
@@ -11,6 +11,7 @@ internal object LiveLocalCommandRules {
         "وقف", "ايقاف" -> LiveLocalVoiceCommand.STOP
         "اسكت" -> LiveLocalVoiceCommand.MUTE_RESPONSE
         "استنى", "انتظر" -> LiveLocalVoiceCommand.PAUSE_TOOLS
+        "ارجع", "رجوع", "ارحع", "ارجعى", "رجع" -> LiveLocalVoiceCommand.BACK
         else -> LiveLocalVoiceCommand.NONE
     }
 

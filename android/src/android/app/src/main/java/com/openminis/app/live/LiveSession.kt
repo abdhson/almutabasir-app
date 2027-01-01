@@ -56,6 +56,7 @@ class LiveSession(
         fun onState(state: State)
         fun onText(text: String)
         fun onInputText(text: String) {}
+        fun onTurnComplete() {}
         fun onToolCall(call: LiveProtocol.FunctionCall)
         fun onToolCallCancellation(ids: List<String>)
         fun onError(message: String)
@@ -258,8 +259,11 @@ class LiveSession(
                     }
                 }
             }
-            if (audioEnabled && responseOutputEnabled.get() && content.optBoolean("turnComplete")) {
-                encodedAudioQueue.finishReply(audioGeneration.get())
+            if (content.optBoolean("turnComplete")) {
+                emitMain { listener.onTurnComplete() }
+                if (audioEnabled && responseOutputEnabled.get()) {
+                    encodedAudioQueue.finishReply(audioGeneration.get())
+                }
             }
         }
         LiveProtocol.functionCalls(message).forEach { call ->

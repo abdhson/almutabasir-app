@@ -51,10 +51,16 @@ class LiveAccessibilityAdapter(private val context: Context) {
     private val actionLock = ReentrantLock()
     @Volatile private var currentSnapshot: UiTreeSnapshot? = null
     @Volatile private var cachedApps: Map<String, String>? = null
+    @Volatile var onActionStart: (() -> Unit)? = null
 
     private fun service(): MinisAccessibilityService? = MinisAccessibilityService.getInstance()
 
     internal fun lastSnapshot(): UiTreeSnapshot? = currentSnapshot
+
+    internal fun foregroundPackageName(): String {
+        val svc = service() ?: return ""
+        return foregroundPackage(svc).orEmpty()
+    }
 
     internal fun snapshot(): UiTreeSnapshot? = actionLock.withLock {
         val svc = service() ?: return@withLock null
@@ -68,6 +74,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
     @Suppress("UNUSED_PARAMETER")
     fun execute(name: String, args: JSONObject, afterAction: () -> Unit = {}): JSONObject = actionLock.withLock {
         val canonical = LiveProtocol.canonicalToolName(name)
+        runCatching { onActionStart?.invoke() }
         if (canonical == "run_commands") return@withLock runCommands(args, afterAction)
         if (canonical == "wait_ms") {
             val result = waitMs(args)
@@ -100,6 +107,19 @@ class LiveAccessibilityAdapter(private val context: Context) {
             return@withLock responseEnvelope(false, canonical, "package_changed", captureSnapshot(svc))
         }
 
+        if ((canonical == "set_text" || canonical == "type_text") && expectedSnapshot != null &&
+            !LiveAccessibilityActionRules.snapshotMatches(expectedSnapshot, before.snapshotId)) {
+            val fresh = captureSnapshot(svc)
+            val recovered = recoverSetText(svc, args, fresh)
+            if (recovered != null) {
+                val afterR = stableSnapshot(svc, fresh)
+                return responseEnvelope(true, canonical, snapshot = afterR).apply {
+                    put("activeHeader", activeHeader(afterR))
+                    put("recoveredByLabel", true)
+                    recovered.matchedLabel?.let { put("matchedLabel", it) }
+                }
+            }
+        }
         val result = when (canonical) {
             "tap" -> tap(svc, args, before)
             "click_text" -> clickText(svc, args, before)
@@ -123,6 +143,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
             result.xPx?.let { put("xPx", it) }
             result.yPx?.let { put("yPx", it) }
             result.packageName?.let { put("launchedPackage", it) }
+            if (result.suggestedMatches.isNotEmpty()) put("suggestedMatches", JSONArray(result.suggestedMatches))
+            if (result.recoveredByLabel) put("recoveredByLabel", true)
         }
     }
 
@@ -135,6 +157,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
         val yPx: Int? = null,
         val packageName: String? = null,
         val matchedLabel: String? = null,
+        val suggestedMatches: List<String> = emptyList(),
+        val recoveredByLabel: Boolean = false,
     )
 
     private fun responseEnvelope(ok: Boolean, action: String, error: String? = null, snapshot: UiTreeSnapshot?): JSONObject =
@@ -173,20 +197,31 @@ class LiveAccessibilityAdapter(private val context: Context) {
             }
             val response = execute(command, stepArgs, afterAction)
             val succeeded = response.optBoolean("ok", false)
+            val reason = response.optString("reason").ifBlank { response.optString("error") }
             val result = JSONObject()
                 .put("ok", succeeded)
                 .put("cmd", command)
                 .put("matchedLabel", response.optString("matchedLabel"))
-                .put("reason", response.optString("reason"))
+                .put("reason", reason)
+                .put("step", index + 1).put("of", steps.length())
+            if (response.has("recoveredByLabel")) result.put("recoveredByLabel", response.optBoolean("recoveredByLabel"))
+            if (response.has("suggestedMatches")) result.put("suggestedMatches", response.opt("suggestedMatches"))
             results.put(result)
             if (!succeeded) {
                 batchOk = false
                 break
             }
+            if (command in STATE_CHANGING_TOOLS) {
+                val svc = service()
+                if (svc != null) stableSnapshot(svc, currentSnapshot ?: captureSnapshot(svc))
+            }
         }
         val finalTree = snapshot() ?: currentSnapshot
-        return responseEnvelope(batchOk, "run_commands", if (batchOk) null else "step_failed", finalTree)
+        val failedStep = if (!batchOk) results.optJSONObject(results.length() - 1) else null
+        val detailed = if (failedStep != null) "step_failed:${failedStep.optString("cmd")}->${failedStep.optString("reason")}" else null
+        return responseEnvelope(batchOk, "run_commands", detailed, finalTree)
             .put("results", results)
+            .put("failedStep", failedStep?.optInt("step", -1) ?: -1)
     }
 
     private fun unpackStep(step: JSONObject): Pair<String, JSONObject> {
@@ -562,6 +597,16 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 val liveLabel = safeNodeLabel(node)
                 val actualLabel = liveLabel.ifBlank { if (expectedLabel == null) snapshotLabel else "" }
                 if (size == ref.path.size && !LiveAccessibilityActionRules.expectedLabelMatches(expectedLabel, actualLabel)) {
+                    val recovered = expectedLabel?.let { label ->
+                        val fresh = captureSnapshot(svc)
+                        val hits = fresh.items.filter { !it.ref.password && it.ref.packageName == ref.packageName &&
+                            LiveAccessibilityActionRules.textMatchScore(label, it.label) >= 2 }
+                        if (hits.size == 1) hits.first() else null
+                    }
+                    if (recovered != null) {
+                        return clickText(svc, JSONObject().put("query", recovered.label), captureSnapshot(svc))
+                            .copy(recoveredByLabel = true, matchedLabel = recovered.label)
+                    }
                     return ActionResult(false, "node", "expected_label_mismatch", matchedLabel = actualLabel)
                 }
                 val bounds = Rect().also { safeAccessibilityCall(Unit) { node.getBoundsInScreen(it) } }
@@ -650,6 +695,15 @@ class LiveAccessibilityAdapter(private val context: Context) {
     }
 
     private fun dispatchTap(svc: MinisAccessibilityService, x: Float, y: Float): GestureDispatchResult {
+        var result = dispatchTapOnce(svc, x, y)
+        if (LiveAccessibilityActionRules.shouldRetryGesture(result.name)) {
+            try { Thread.sleep(120L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+            result = dispatchTapOnce(svc, x, y)
+        }
+        return result
+    }
+
+    private fun dispatchTapOnce(svc: MinisAccessibilityService, x: Float, y: Float): GestureDispatchResult {
         val path = Path().apply { moveTo(x, y); lineTo(x, LiveAccessibilityActionRules.tapEndY(y)) }
         return svc.dispatchSimpleGestureResult(path, 0L, LiveAccessibilityActionRules.TAP_GESTURE_DURATION_MS)
     }
@@ -743,6 +797,23 @@ class LiveAccessibilityAdapter(private val context: Context) {
         return ActionResult(false, "node", if (foundPassword) "password_field_blocked" else "focused_field_not_found")
     }
 
+    private fun recoverSetText(svc: MinisAccessibilityService, args: JSONObject, fresh: UiTreeSnapshot): ActionResult? {
+        val text = args.optString("text"); val hint = args.optString("hint")
+        val item = if (hint.isNotBlank()) {
+            fresh.items.filter { it.actions.contains('e') && !it.ref.password }
+                .mapNotNull { c -> LiveAccessibilityActionRules.textMatchScore(hint, c.label).takeIf { it > 0 }?.let { c to it } }
+                .sortedByDescending { it.second }.firstOrNull()?.first
+        } else null
+            ?: fresh.items.firstOrNull { it.actions.contains('e') && !it.ref.password }
+            ?: return null
+        val node = resolveNode(svc, item.ref, item.ref.path) ?: return null
+        return try {
+            if (safeAccessibilityCall(false) { node.isPassword }) null
+            else if (safeAccessibilityCall(false) { svc.setNodeTextWithFallback(node, text) }) ActionResult(true, "node", matchedLabel = item.label)
+            else null
+        } finally { safeAccessibilityCall(Unit) { node.recycle() } }
+    }
+
     private fun openApp(requestedName: String): ActionResult {
         val key = LiveAccessibilityActionRules.normalizeAppName(requestedName)
         if (key.isBlank()) return ActionResult(false, "open_app", "app_name_required")
@@ -762,7 +833,12 @@ class LiveAccessibilityAdapter(private val context: Context) {
             }
         }
         if (packageName == null && requestedName.contains('.')) packageName = requestedName.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
-        val resolvedPackage = packageName ?: return ActionResult(false, "open_app", "app_not_installed")
+        val appsList = if (packageName == null) installedAppList() else emptyList()
+        if (packageName == null && appsList.isNotEmpty()) {
+            packageName = LiveAppMatcher.find(requestedName, appsList).firstOrNull()?.packageName
+        }
+        val resolvedPackage = packageName ?: return ActionResult(false, "open_app", "app_match_not_found",
+            suggestedMatches = LiveAppMatcher.suggestedLabels(requestedName, appsList))
         val launch = context.packageManager.getLaunchIntentForPackage(resolvedPackage)
             ?: return ActionResult(false, "open_app", "app_not_launchable", packageName = resolvedPackage)
         return try {
@@ -777,6 +853,19 @@ class LiveAccessibilityAdapter(private val context: Context) {
     private fun resolveIntentPackage(intent: Intent): String? = try {
         context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
     } catch (_: Exception) { null }
+
+    private fun installedAppList(): List<InstalledApp> {
+        val result = ArrayList<InstalledApp>()
+        try {
+            val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            context.packageManager.queryIntentActivities(launchIntent, 0).forEach { info ->
+                val pkg = info.activityInfo?.packageName ?: return@forEach
+                val label = runCatching { info.loadLabel(context.packageManager).toString() }.getOrDefault("")
+                if (label.isNotBlank()) result += InstalledApp(label, pkg)
+            }
+        } catch (_: Exception) { }
+        return result.distinctBy { it.packageName }
+    }
 
     private fun installedApps(): Map<String, String> {
         cachedApps?.let { return it }

@@ -48,6 +48,8 @@ class LiveForegroundService : Service() {
     private var muteButton: TextView? = null
     private var replyMuteButton: TextView? = null
     private var popoverParams: WindowManager.LayoutParams? = null
+    private var popoverAutoHide: Runnable? = null
+    private var lastForegroundPackage: String = ""
     private var displayBounds: DisplayBounds? = null
     private var uiPreferences = LiveSettingsStore.UiPreferences()
     private var uiPreferencesLoaded = false
@@ -352,6 +354,12 @@ class LiveForegroundService : Service() {
             if (uiPreferences.captionDisplay in setOf(LIVE_CAPTION_NOTIFICATION, LIVE_CAPTION_BOTH)) updateNotification()
             positionStatusCapsule()
         }
+        val fgPackage = runCatching { controller.foregroundPackageName() }.getOrDefault("")
+        if (fgPackage.isNotBlank()) {
+            if (lastForegroundPackage.isNotBlank() && fgPackage != lastForegroundPackage) hidePopover()
+            lastForegroundPackage = fgPackage
+        }
+        if (controller.toolStatus.startsWith("جارٍ تنفيذ")) hidePopover()
         val status = controller.toolStatus
         val nextState = when {
             status.startsWith("جارٍ تنفيذ") || status.startsWith("ينتظر تأكيد") -> "execute"
@@ -483,11 +491,13 @@ class LiveForegroundService : Service() {
         menu.addView(settings)
         menu.addView(stop)
         mic.setOnClickListener {
+            hidePopover()
             val muted = LiveRegistry.controller?.toggleMicrophone() ?: microphoneIsMuted
             microphoneIsMuted = muted
             mic.text = getString(if (muted) R.string.live_popover_unmute_mic else R.string.live_popover_mute_mic)
         }
         reply.setOnClickListener {
+            hidePopover()
             val controller = LiveRegistry.controller
             val muted = controller?.toggleResponseAudioMute() ?: !uiPreferences.muteModelReply
             uiPreferences = uiPreferences.copy(muteModelReply = muted)
@@ -505,8 +515,12 @@ class LiveForegroundService : Service() {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
             (220 * density).roundToInt(), WindowManager.LayoutParams.WRAP_CONTENT, type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.TOP or Gravity.LEFT }
+        menu.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE) { hidePopover(); true } else false
+        }
+        schedulePopoverAutoHide()
         popover = menu
         popoverParams = params
         try {
@@ -542,7 +556,35 @@ class LiveForegroundService : Service() {
         runCatching { manager.updateViewLayout(menu, params) }
     }
 
+    private fun schedulePopoverAutoHide() {
+        popoverAutoHide?.let { mainHandler.removeCallbacks(it) }
+        val hide = Runnable { hidePopover() }
+        popoverAutoHide = hide
+        mainHandler.postDelayed(hide, 5_000L)
+    }
+
+    private fun hideOverlayForScreenshot() {
+        hidePopover()
+        statusCapsule?.visibility = View.INVISIBLE
+        controls?.visibility = View.INVISIBLE
+    }
+
+    private fun restoreOverlayAfterScreenshot() {
+        if (sessionReady && !appForeground && Settings.canDrawOverlays(this)) {
+            controls?.visibility = View.VISIBLE
+            if (uiPreferences.captionDisplay in setOf(LIVE_CAPTION_FLOATING, LIVE_CAPTION_BOTH)) {
+                statusCapsule?.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    fun hidePopoverNow() {
+        mainHandler.post { hidePopover() }
+    }
+
     private fun hidePopover() {
+        popoverAutoHide?.let { mainHandler.removeCallbacks(it) }
+        popoverAutoHide = null
         val menu = popover ?: return
         runCatching { windowManager?.removeView(menu) }
         popover = null
@@ -721,6 +763,19 @@ class LiveForegroundService : Service() {
             }
         }
 
+        fun hidePopoverNow(context: Context) {
+            val service = synchronized(companionLock) { activeService?.get() }
+            service?.hidePopoverNow()
+        }
+
+        fun hideOverlayForCapture(context: Context) {
+            val service = synchronized(companionLock) { activeService?.get() } ?: return
+            mainHandler.post {
+                service.hideOverlayForScreenshot()
+                mainHandler.postDelayed({ service.restoreOverlayAfterScreenshot() }, 350L)
+            }
+        }
+
         /** Display a short, already-safe action summary; never pass tool arguments or screen text. */
         fun reportToolResult(context: Context, safeStatus: String) {
             if (LiveRegistry.controller?.session == null) return
@@ -811,8 +866,9 @@ class LiveForegroundService : Service() {
     }
 
     private fun showToolResult(summary: String) {
-        latestToolResult = summary
-        lastCaption = "${getString(R.string.live_stage_execute)} · $summary"
+        val localized = LiveAccessibilityActionRules.localizeStatus(summary)
+        latestToolResult = localized
+        lastCaption = "${getString(R.string.live_stage_execute)} · $localized"
         lastCaptionAt = SystemClock.elapsedRealtime()
         resultText?.let { text ->
             if (uiPreferences.captionDisplay in setOf(LIVE_CAPTION_FLOATING, LIVE_CAPTION_BOTH)) {
