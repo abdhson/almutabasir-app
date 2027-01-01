@@ -108,7 +108,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
             "set_text" -> setText(svc, args, before)
             "scroll" -> scroll(svc, args, before)
             "type_text" -> typeText(svc, args, before)
-            "wait_ms" -> waitMs(args.optLong("ms", args.optLong("wait_ms", 0L)))
+            "wait_ms" -> waitMs(args)
             "back" -> ActionResult(svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK), "global")
             "home" -> ActionResult(svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME), "global")
             "open_app" -> openApp(args.optString("name").ifBlank { args.optString("app") }.ifBlank { args.optString("packageName") })
@@ -512,7 +512,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
             val raw = safeAccessibilityCall("") { candidate.text?.toString().orEmpty() }
                 .ifBlank { safeAccessibilityCall("") { candidate.contentDescription?.toString().orEmpty() } }
                 .ifBlank { safeAccessibilityCall("") { candidate.viewIdResourceName?.substringAfterLast('/')?.orEmpty() } }
-            return raw.replace(Regex("[\\p{Cc}\\s]+"), " ").trim().take(UITreeSerializer.MAX_LABEL_CHARS)
+            return raw.orEmpty().replace(Regex("[\\p{Cc}\\s]+"), " ").trim().take(UITreeSerializer.MAX_LABEL_CHARS)
         }
         readableLabel(node).takeIf(String::isNotBlank)?.let { return it }
         val pending = ArrayDeque<AccessibilityNodeInfo>()

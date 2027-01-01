@@ -862,4 +862,9 @@ private class TapRippleView(context: Context) : View(context) {
 object LiveRegistry {
     var controller: LiveController? = null
     val sessionActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val openLivePanelRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    fun requestOpenLivePanel() {
+        openLivePanelRequest.value = true
+    }
 }

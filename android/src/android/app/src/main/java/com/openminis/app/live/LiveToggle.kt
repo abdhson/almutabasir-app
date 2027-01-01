@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.openminis.app.R
 
 @Composable
 fun LiveHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
