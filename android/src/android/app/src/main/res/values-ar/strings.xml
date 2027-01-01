@@ -3401,4 +3401,26 @@
     <string name="settings_hub_intelligence_intro">أضف مزوّدي الذكاء الاصطناعي، ونظّم مجموعات النماذج، واختر النموذج المناسب لكل مهمة.</string>
     <string name="settings_hub_control_voice_intro">اضبط التحكم باللمس والصوت والعمل في الخلفية وأذونات الجهاز للوصول السلس.</string>
     <string name="soul_lang_ar">العربية</string>
+    <string name="live_visibility_label">جيمني لايف</string>
+    <string name="live_visibility_summary">إظهار الزر في أعلى الشاشة الرئيسية</string>
+    <string name="live_mute_reply">كتم صوت الرد (وضع صامت)</string>
+    <string name="live_mute_reply_note">يبقى الميكروفون والتفريغ النصي مستقلين عن هذا الخيار.</string>
+    <string name="live_caption_display_title">عرض النص الحي</string>
+    <string name="live_caption_floating">كبسولة عائمة</string>
+    <string name="live_caption_notification">إشعار</string>
+    <string name="live_caption_both">كلاهما</string>
+    <string name="live_caption_off">إيقاف</string>
+    <string name="live_clear_speaker">مكبر صوت واضح (موصى به)</string>
+    <string name="live_response_gain">تعزيز صوت الرد: %1$d%%</string>
+    <string name="live_popover_mute_mic">كتم الميكروفون</string>
+    <string name="live_popover_unmute_mic">تشغيل الميكروفون</string>
+    <string name="live_popover_mute_reply">كتم صوت الرد</string>
+    <string name="live_popover_unmute_reply">تشغيل صوت الرد</string>
+    <string name="live_popover_open_settings">فتح الإعدادات</string>
+    <string name="live_popover_stop">إيقاف الجلسة</string>
+    <string name="live_caption_user">أنت: %1$s</string>
+    <string name="live_caption_model">الرد: %1$s</string>
+    <string name="live_stage_listen">استماع</string>
+    <string name="live_stage_think">تفكير</string>
+    <string name="live_stage_execute">تنفيذ</string>
 </resources>

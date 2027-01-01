@@ -130,6 +130,7 @@ fun NanoMuseHome(
     var deviceChatId by rememberSaveable { mutableStateOf<String?>(null) }
     var newChatPickerOpen by rememberSaveable { mutableStateOf(false) }
     var livePanelOpen by rememberSaveable { mutableStateOf(false) }
+    val openLivePanelRequested by com.openminis.app.live.LiveRegistry.openLivePanelRequest.collectAsState()
     val hubDevices by Hub.devices.collectAsState()
     val deviceChatTargets = remember(hubDevices) { hubDevices.filter { it.id != Hub.deviceId(context) && it.kind != "web" } }
     val onlineDeviceChatTargets = remember(deviceChatTargets) { deviceChatTargets.filter { it.online } }
@@ -138,6 +139,15 @@ fun NanoMuseHome(
     LaunchedEffect(Unit) {
         val main = MainChat.resolve(context, chatRepository)
         if (chatSessionId == null) chatSessionId = main
+    }
+
+    LaunchedEffect(openLivePanelRequested) {
+        if (openLivePanelRequested) {
+            focusManager.clearFocus(force = true)
+            tab = HomeTab.CHAT
+            livePanelOpen = true
+            com.openminis.app.live.LiveRegistry.openLivePanelRequest.value = false
+        }
     }
 
     // contract C10: a sign-in made the open chat another account's — the home is this account's now

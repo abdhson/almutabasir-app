@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.Looper
@@ -15,9 +16,11 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class LiveController(
     private val context: Context,
@@ -29,6 +32,7 @@ class LiveController(
     private val pendingToolCalls = mutableSetOf<String>()
     private val activeToolCalls = java.util.concurrent.ConcurrentHashMap<String, LiveProtocol.FunctionCall>()
     private val completedToolCalls = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val deferredToolCalls = java.util.ArrayDeque<LiveProtocol.FunctionCall>()
     private val operationGate = LiveOperationGate()
     private var apiKeyValue: String? = null
     private var storeAvailable = false
@@ -53,6 +57,8 @@ class LiveController(
             field = value
             session?.setMuteMicrophoneDuringModelSpeech(value)
         }
+    var uiPreferences: LiveSettingsStore.UiPreferences = LiveSettingsStore.UiPreferences()
+        private set
     var catalog: GeminiModelCatalog = GeminiModelCatalog(emptyList()); private set
     var catalogStatus: String = "لم تُحدّث قائمة النماذج"; private set
     var keyStatusText: String = "جارٍ تحميل حالة التخزين…"; private set
@@ -64,6 +70,8 @@ class LiveController(
     var diagnosticError: String? = null; private set
     var onChanged: (() -> Unit)? = null
     private var waitingForProjection = false
+    private var toolsPaused = false
+    private var pendingHomeActivity: WeakReference<Activity>? = null
     private var liveAccessibilityAdapter: LiveAccessibilityAdapter? = null
     var setOfMarkEnabled: Boolean = true
 
@@ -92,6 +100,7 @@ class LiveController(
     suspend fun loadSettings() {
         if (initialized) return
         val snapshot = withContext(Dispatchers.IO) { settings.snapshot() }
+        uiPreferences = withContext(Dispatchers.IO) { settings.uiPreferences() }
         storeAvailable = snapshot.available
         apiKeyValue = snapshot.apiKey
         model = snapshot.model.ifBlank { LiveProtocol.MODEL }
@@ -189,6 +198,52 @@ class LiveController(
             settings.saveMuteMicDuringModelSpeech(echoMute)
             settings.saveSetOfMark(marks)
         }
+    }
+
+    fun applyUiPreferences(preferences: LiveSettingsStore.UiPreferences) {
+        uiPreferences = preferences.copy(
+            captionDisplay = preferences.captionDisplay.takeIf { it in LIVE_CAPTION_MODES } ?: LIVE_CAPTION_FLOATING,
+            responseGain = preferences.responseGain.coerceIn(1f, 1.8f),
+        )
+        session?.setResponseAudioMuted(uiPreferences.muteModelReply)
+        session?.setOutputGainPercent((uiPreferences.responseGain * 100f).roundToInt())
+        session?.setPreferClearSpeaker(uiPreferences.clearSpeaker)
+    }
+
+    fun setResponseAudioMuted(muted: Boolean) {
+        uiPreferences = uiPreferences.copy(muteModelReply = muted)
+        session?.setResponseAudioMuted(muted)
+        Thread { settings.saveMuteModelReply(muted) }.start()
+        notifyChanged()
+    }
+
+    fun toggleResponseAudioMute(): Boolean {
+        val muted = !uiPreferences.muteModelReply
+        setResponseAudioMuted(muted)
+        return muted
+    }
+
+    fun setCaptionDisplay(value: String) {
+        val mode = value.takeIf { it in LIVE_CAPTION_MODES } ?: LIVE_CAPTION_FLOATING
+        uiPreferences = uiPreferences.copy(captionDisplay = mode)
+        Thread { settings.saveCaptionDisplay(mode) }.start()
+        LiveForegroundService.refreshUiPreferences(context)
+        notifyChanged()
+    }
+
+    fun setClearSpeaker(enabled: Boolean) {
+        uiPreferences = uiPreferences.copy(clearSpeaker = enabled)
+        session?.setPreferClearSpeaker(enabled)
+        Thread { settings.saveClearSpeaker(enabled) }.start()
+        notifyChanged()
+    }
+
+    fun setResponseGain(gain: Float) {
+        val safeGain = gain.coerceIn(1f, 1.8f)
+        uiPreferences = uiPreferences.copy(responseGain = safeGain)
+        session?.setOutputGainPercent((safeGain * 100f).roundToInt())
+        Thread { settings.saveResponseGain(safeGain) }.start()
+        notifyChanged()
     }
 
     suspend fun refreshModels() {
@@ -376,6 +431,7 @@ class LiveController(
         if (audioEnabled && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return fail("يلزم السماح بالميكروفون لتشغيل الصوت")
         if (com.openminis.app.accessibility.MinisAccessibilityService.getInstance() == null) { fail("فعّل خدمة إمكانية الوصول للتحكم بالأفعال"); activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); return }
         if (!Settings.canDrawOverlays(context)) { fail("اسمح بالظهور فوق التطبيقات لإظهار زر الإيقاف العائم"); activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); return }
+        pendingHomeActivity = WeakReference(activity)
         waitingForProjection = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             message = "بدء التقاط الشاشة عبر خدمة إمكانية الوصول…"
@@ -435,12 +491,28 @@ class LiveController(
         }
         waitingForProjection = false
         startLiveSession(resultCode, data)
+        returnToHomeAfterStart()
     }
 
     fun startAfterAccessibilityForegroundService() {
         if (!waitingForProjection || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || session != null) return
         waitingForProjection = false
         startLiveSession(null, null)
+        returnToHomeAfterStart()
+    }
+
+    private fun returnToHomeAfterStart() {
+        val activity = pendingHomeActivity?.get()
+        pendingHomeActivity = null
+        val leave = {
+            val movedToBack = runCatching { activity?.moveTaskToBack(true) == true }.getOrDefault(false)
+            if (!movedToBack) {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) leave() else mainHandler.post(leave)
     }
 
     private fun startLiveSession(resultCode: Int?, data: Intent?) {
@@ -468,6 +540,10 @@ class LiveController(
             },
             listener = this,
             onDiagnostic = ::addEvent,
+            responseAudioMuted = uiPreferences.muteModelReply,
+            outputGainPercent = (uiPreferences.responseGain * 100f).roundToInt(),
+            preferClearSpeaker = uiPreferences.clearSpeaker,
+            audioTrackUsage = if (uiPreferences.clearSpeaker) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA,
         )
         session = liveSession
         activeToolCalls.clear()
@@ -602,6 +678,9 @@ class LiveController(
         session?.stop()
         session = null
         pendingToolCalls.clear()
+        deferredToolCalls.clear()
+        toolsPaused = false
+        pendingHomeActivity = null
         LiveRegistry.sessionActive.value = false
         context.stopService(Intent(context, LiveForegroundService::class.java))
         state = LiveSession.State.STOPPED
@@ -641,11 +720,54 @@ class LiveController(
 
     override fun onInputText(text: String) = onMain {
         lastInputTranscript = text.takeLast(500)
+        when (LiveLocalCommandRules.parse(text)) {
+            LiveLocalVoiceCommand.STOP -> {
+                addEvent("أمر صوتي محلي: إيقاف الجلسة")
+                stop()
+                return@onMain
+            }
+            LiveLocalVoiceCommand.MUTE_RESPONSE -> {
+                setResponseAudioMuted(true)
+                addEvent("أمر صوتي محلي: كتم صوت الرد؛ الميكروفون مستمر")
+                notifyChanged()
+                return@onMain
+            }
+            LiveLocalVoiceCommand.PAUSE_TOOLS -> {
+                toolsPaused = true
+                toolStatus = "الأدوات متوقفة مؤقتاً"
+                LiveForegroundService.reportToolResult(context, toolStatus)
+                addEvent("أمر صوتي محلي: إيقاف مؤقت لتنفيذ الأدوات")
+                notifyChanged()
+                return@onMain
+            }
+            LiveLocalVoiceCommand.NONE -> if (toolsPaused) resumeDeferredToolCalls()
+        }
         notifyChanged()
+    }
+
+    private fun resumeDeferredToolCalls() {
+        toolsPaused = false
+        val queued = deferredToolCalls.toList()
+        deferredToolCalls.clear()
+        addEvent("استؤنف تنفيذ الأدوات بأمر المستخدم")
+        queued.forEach(::routeToolCall)
     }
 
     override fun onToolCall(call: LiveProtocol.FunctionCall) = onMain {
         if (activeToolCalls.putIfAbsent(call.id, call) != null) return@onMain
+        if (toolsPaused) {
+            pendingToolCalls.add(call.id)
+            deferredToolCalls.addLast(call)
+            toolStatus = "الأدوات متوقفة مؤقتاً؛ بانتظار أمر جديد"
+            LiveForegroundService.reportToolResult(context, toolStatus)
+            notifyChanged()
+            return@onMain
+        }
+        routeToolCall(call)
+    }
+
+    private fun routeToolCall(call: LiveProtocol.FunctionCall) {
+        if (!activeToolCalls.containsKey(call.id) || completedToolCalls.contains(call.id)) return
         pendingToolCalls.add(call.id)
         val ask = ToolConfirmationPolicy.shouldAsk(askFirst, call.name)
         toolStatus = if (ask) "ينتظر تأكيدك: ${actionLabel(call.name)}" else "جارٍ تنفيذ ${actionLabel(call.name)}…"
@@ -666,6 +788,7 @@ class LiveController(
     }
 
     override fun onToolCallCancellation(ids: List<String>) = onMain {
+        deferredToolCalls.removeIf { it.id in ids }
         val cancelledCalls = ids.mapNotNull { activeToolCalls[it] }
         cancelledCalls.forEach { call ->
             LiveForegroundService.cancelToolConfirmation(context, call.id)

@@ -51,13 +51,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,11 +85,21 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun LiveHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-        modifier = modifier.height(40.dp),
-    ) { Text("جيمني لايف", maxLines = 1, color = MaterialTheme.colorScheme.onPrimary) }
+    val context = LocalContext.current
+    val visible by liveShowButtonState.collectAsState()
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(context) {
+        val initial = withContext(Dispatchers.IO) { LiveSettingsStore(context).uiPreferences().showGeminiLiveButton }
+        liveShowButtonState.value = initial
+        loaded = true
+    }
+    if (loaded && visible != false) {
+        Button(
+            onClick = onClick,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+            modifier = modifier.height(40.dp).testTag("live-header-button"),
+        ) { Text(stringResource(R.string.live_visibility_label), maxLines = 1, color = MaterialTheme.colorScheme.onPrimary) }
+    }
 }
 
 @Composable
@@ -132,10 +144,20 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
     var manualModelExpanded by remember { mutableStateOf(false) }
     var diagnosticsExpanded by remember { mutableStateOf(false) }
     var setOfMark by remember { mutableStateOf(true) }
+    var muteModelReply by remember { mutableStateOf(false) }
+    var captionDisplay by remember { mutableStateOf(LIVE_CAPTION_FLOATING) }
+    var clearSpeaker by remember { mutableStateOf(true) }
+    var responseGain by remember { mutableStateOf(1f) }
 
     LaunchedEffect(controller, settingsStore) {
         controller.loadSettings()
-        setOfMark = withContext(Dispatchers.IO) { settingsStore.snapshot().setOfMark }
+        val uiPrefs = withContext(Dispatchers.IO) { settingsStore.uiPreferences() }
+        setOfMark = withContext(Dispatchers.IO) { settingsStore.isSetOfMarkEnabled() }
+        muteModelReply = uiPrefs.muteModelReply
+        captionDisplay = uiPrefs.captionDisplay
+        clearSpeaker = uiPrefs.clearSpeaker
+        responseGain = uiPrefs.responseGain
+        controller.applyUiPreferences(uiPrefs)
         controller.setOfMarkEnabled = setOfMark
     }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -308,6 +330,56 @@ fun LivePanel(activity: Activity, onDismiss: () -> Unit) {
                         controller.echoMuteDuringModelSpeech = it
                         scope.launch { controller.persistSettings() }
                         tick++
+                    }
+                    SettingRow(
+                        stringResource(R.string.live_mute_reply),
+                        muteModelReply,
+                        switchTag = "live-mute-model-reply",
+                    ) { enabled ->
+                        muteModelReply = enabled
+                        controller.setResponseAudioMuted(enabled)
+                    }
+                    Text(stringResource(R.string.live_mute_reply_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.live_caption_display_title), style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            LIVE_CAPTION_FLOATING to stringResource(R.string.live_caption_floating),
+                            LIVE_CAPTION_NOTIFICATION to stringResource(R.string.live_caption_notification),
+                        ).forEach { (value, label) ->
+                            FilterChip(
+                                selected = captionDisplay == value,
+                                onClick = { captionDisplay = value; controller.setCaptionDisplay(value) },
+                                modifier = Modifier.weight(1f).testTag("live-caption-$value"),
+                                label = { Text(label, maxLines = 1) },
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            LIVE_CAPTION_BOTH to stringResource(R.string.live_caption_both),
+                            LIVE_CAPTION_OFF to stringResource(R.string.live_caption_off),
+                        ).forEach { (value, label) ->
+                            FilterChip(
+                                selected = captionDisplay == value,
+                                onClick = { captionDisplay = value; controller.setCaptionDisplay(value) },
+                                modifier = Modifier.weight(1f).testTag("live-caption-$value"),
+                                label = { Text(label, maxLines = 1) },
+                            )
+                        }
+                    }
+                    SettingRow(stringResource(R.string.live_clear_speaker), clearSpeaker, switchTag = "live-clear-speaker") { enabled ->
+                        clearSpeaker = enabled
+                        controller.setClearSpeaker(enabled)
+                    }
+                    Text(stringResource(R.string.live_response_gain, (responseGain * 100).toInt()), style = MaterialTheme.typography.titleSmall)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Slider(
+                            value = responseGain,
+                            onValueChange = { responseGain = it },
+                            onValueChangeFinished = { controller.setResponseGain(responseGain) },
+                            valueRange = 1f..1.8f,
+                            modifier = Modifier.testTag("live-response-gain"),
+                        )
                     }
                     SettingRow(
                         "إظهار علامات العناصر",

@@ -537,6 +537,44 @@ class MinisAccessibilityService : AccessibilityService() {
         }
         node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
+
+    /**
+     * Best-effort write fallback for editors rejecting ACTION_SET_TEXT. Android does not expose
+     * an AccessibilityInputConnection on AccessibilityService's public SDK surface, so first try
+     * an OEM/framework-provided connection reflectively on API 33+, then use a focused paste and
+     * restore the previous clipboard object. The typed payload is never logged.
+     */
+    fun setNodeTextWithFallback(node: AccessibilityNodeInfo, text: String): Boolean {
+        if (setNodeText(node, text)) return true
+        if (!safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }) return false
+        if (Build.VERSION.SDK_INT >= 33 && commitThroughAccessibilityInputConnection(node, text)) return true
+        return pasteAndRestoreClipboard(node, text)
+    }
+
+    private fun commitThroughAccessibilityInputConnection(node: AccessibilityNodeInfo, text: String): Boolean = safeAccessibilityCall(false) {
+        val connectionProvider = node.javaClass.methods.firstOrNull {
+            it.name == "getAccessibilityInputConnection" && it.parameterTypes.isEmpty()
+        } ?: return@safeAccessibilityCall false
+        val connection = connectionProvider.invoke(node) ?: return@safeAccessibilityCall false
+        val commit = connection.javaClass.methods.firstOrNull {
+            it.name == "commitText" && it.parameterTypes.size >= 2
+        } ?: return@safeAccessibilityCall false
+        val parameters = commit.parameterTypes
+        val result = if (parameters.size == 2) commit.invoke(connection, text, 1)
+        else commit.invoke(connection, text, 1, null)
+        result == true
+    }
+
+    private fun pasteAndRestoreClipboard(node: AccessibilityNodeInfo, text: String): Boolean = safeAccessibilityCall(false) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager ?: return@safeAccessibilityCall false
+        val previous = runCatching { clipboard.primaryClip }.getOrNull()
+        try {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text))
+            node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        } finally {
+            runCatching { if (previous != null) clipboard.setPrimaryClip(previous) else clipboard.clearPrimaryClip() }
+        }
+    }
 }
 
 /** Identifies the framework's explicit takeScreenshot cadence error without exposing Binder text. */

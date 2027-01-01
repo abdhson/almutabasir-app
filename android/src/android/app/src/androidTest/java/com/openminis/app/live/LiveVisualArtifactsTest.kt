@@ -9,12 +9,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,6 +42,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.openminis.app.data.db.AppDatabase
@@ -113,11 +124,14 @@ class LiveVisualArtifactsTest {
         assertTrue("Encrypted preference fixture must initialize", runBlocking { previewController!!.saveIndependentKey("visual-test-placeholder") })
         previewController!!.inactivityMs = 120_000L
         previewController!!.askFirst = false
-        previewController!!.echoMuteDuringModelSpeech = false
-        runBlocking {
-            previewController!!.persistSettings()
-            LiveSettingsStore(context).saveSetOfMark(true)
-        }
+            previewController!!.echoMuteDuringModelSpeech = false
+            runBlocking {
+                previewController!!.persistSettings()
+                LiveSettingsStore(context).saveSetOfMark(true)
+                LiveSettingsStore(context).saveShowGeminiLiveButton(true)
+                LiveSettingsStore(context).saveMuteModelReply(false)
+                LiveSettingsStore(context).saveCaptionDisplay(LIVE_CAPTION_FLOATING)
+            }
     }
 
     private fun arabicContext() = context.createConfigurationContext(
@@ -189,6 +203,7 @@ class LiveVisualArtifactsTest {
                                     onSetMain = {},
                                     onOpenLive = {},
                                 )
+                                5 -> LiveOverlayShowcase()
                                 else -> Box(Modifier.fillMaxSize())
                             }
                         }
@@ -215,10 +230,26 @@ class LiveVisualArtifactsTest {
             compose.waitForIdle()
             compose.onNodeWithText("المشرف").assertExists()
             compose.onNodeWithTag("live-drawer-entry").assertExists()
+            compose.onNodeWithTag("live-visibility-toggle").assertIsOn()
             val supervisorBounds = compose.onNodeWithText("المشرف").fetchSemanticsNode().boundsInRoot
             val liveDrawerBounds = compose.onNodeWithTag("live-drawer-entry").fetchSemanticsNode().boundsInRoot
+            val liveVisibilityBounds = compose.onNodeWithTag("live-visibility-setting").fetchSemanticsNode().boundsInRoot
+            assertTrue("Live visibility switch must be laid out below Supervisor", liveVisibilityBounds.top >= supervisorBounds.bottom)
             assertTrue("Live entry must be laid out below Supervisor", liveDrawerBounds.top >= supervisorBounds.bottom)
             saveScreenshot(outputDir, "02b-rtl-drawer-live-entry.png")
+
+            diagnosticPhase = "disable the home-header Live button and persist the drawer setting"
+            compose.onNodeWithTag("live-visibility-toggle").performClick().assertIsOff()
+            compose.waitUntil(5_000) { !runBlocking { LiveSettingsStore(context).uiPreferences().showGeminiLiveButton } }
+            compose.runOnIdle { scenario.intValue = 1 }
+            compose.waitForIdle()
+            compose.waitUntil(5_000) { compose.onNodeWithTag("live-header-button").fetchSemanticsNodes().isEmpty() }
+            saveScreenshot(outputDir, "02c-home-header-live-hidden.png")
+            compose.runOnIdle { scenario.intValue = 4 }
+            compose.waitForIdle()
+            compose.onNodeWithTag("live-visibility-toggle").assertIsOff()
+            compose.onNodeWithTag("live-visibility-toggle").performClick().assertIsOn()
+            compose.waitUntil(5_000) { runBlocking { LiveSettingsStore(context).uiPreferences().showGeminiLiveButton } }
 
             diagnosticPhase = "render Live panel and verify key and mode controls"
             compose.runOnIdle { scenario.intValue = 2 }
@@ -226,6 +257,22 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithText("مفتاح Gemini Live المستقل").assertExists()
             compose.onNodeWithText("صوت + شاشة").assertExists()
             compose.onNodeWithText("نص + شاشة فقط").assertExists()
+            val replyMute = compose.onNodeWithTag("live-mute-model-reply").performScrollTo()
+            replyMute.assertIsOff()
+            listOf("live-caption-floating", "live-caption-notification", "live-caption-both", "live-caption-off").forEach { tag ->
+                compose.onNodeWithTag(tag).performScrollTo().assertExists()
+            }
+            compose.onNodeWithTag("live-clear-speaker").performScrollTo().assertIsOn()
+            compose.onNodeWithTag("live-response-gain").performScrollTo().assertExists()
+            saveScreenshot(outputDir, "03i-live-response-caption-settings.png")
+            compose.onNodeWithTag("live-mute-model-reply").performScrollTo().performClick().assertIsOn()
+            compose.waitUntil(5_000) { runBlocking { LiveSettingsStore(context).uiPreferences().muteModelReply } }
+            compose.onNodeWithTag("live-caption-notification").performScrollTo().performClick()
+            compose.waitUntil(5_000) { runBlocking { LiveSettingsStore(context).uiPreferences().captionDisplay == LIVE_CAPTION_NOTIFICATION } }
+            compose.onNodeWithTag("live-caption-floating").performScrollTo().performClick()
+            compose.waitUntil(5_000) { runBlocking { LiveSettingsStore(context).uiPreferences().captionDisplay == LIVE_CAPTION_FLOATING } }
+            compose.onNodeWithTag("live-mute-model-reply").performScrollTo().performClick()
+            compose.waitUntil(5_000) { !runBlocking { LiveSettingsStore(context).uiPreferences().muteModelReply } }
             compose.waitUntil(15_000) { previewController?.keyStatusText == "المفتاح صالح (HTTP) — WebSocket لم يُفحص" }
             saveScreenshot(outputDir, "03-live-panel-key-permissions.png")
 
@@ -273,6 +320,7 @@ class LiveVisualArtifactsTest {
                                         onToggleMicrophone = {},
                                     )
                                 }
+                                5 -> LiveOverlayShowcase()
                                 else -> Box(Modifier.fillMaxSize())
                             }
                         }
@@ -400,6 +448,13 @@ class LiveVisualArtifactsTest {
             compose.onNodeWithText("● مباشر").assertExists()
             compose.onNodeWithText("إيقاف").assertExists()
             saveScreenshot(outputDir, "04-live-active-controls.png")
+            diagnosticPhase = "capture orb states and the quick-control popover"
+            compose.runOnIdle { scenario.intValue = 5 }
+            compose.waitForIdle()
+            listOf("استماع", "تفكير", "تنفيذ · فتح واتساب", "كتم الميكروفون", "كتم صوت الرد", "فتح الإعدادات", "إيقاف الجلسة").forEach {
+                compose.onNodeWithText(it).assertExists()
+            }
+            saveScreenshot(outputDir, "05-live-floating-orb-states-popover.png")
         } catch (failure: Throwable) {
             val causeType = failure.cause?.javaClass?.simpleName ?: "none"
             val failureDetail = failure.message?.take(240) ?: "no message"
@@ -424,5 +479,43 @@ class LiveVisualArtifactsTest {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
         bitmap.recycle()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun LiveOverlayShowcase() {
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF101722)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("حالات الأيقونة العائمة", color = Color.White, style = MaterialTheme.typography.titleLarge)
+        listOf(
+            Triple("استماع", "≈", Color(0xFF168FD3)),
+            Triple("تفكير", "◌", Color(0xFFD79B27)),
+            Triple("تنفيذ · فتح واتساب", "✓", Color(0xFF15976C)),
+        ).forEach { (label, glyph, color) ->
+            Row(
+                Modifier.fillMaxWidth().background(Color(0xFF1A2636), RoundedCornerShape(22.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, color = Color.White, fontSize = 14.sp)
+                    if (label == "استماع") Text("أنت: افتح واتساب", color = Color(0xFFD0DAE7), fontSize = 12.sp)
+                    if (label == "تفكير") Text("كبسولة شفافة تتلاشى تلقائياً", color = Color(0xFFD0DAE7), fontSize = 12.sp)
+                }
+                Box(Modifier.size(50.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+                    Text(glyph, color = Color.White, fontSize = 23.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Column(
+            Modifier.fillMaxWidth().background(Color(0xFF172235), RoundedCornerShape(20.dp)).padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf("كتم الميكروفون", "كتم صوت الرد", "فتح الإعدادات", "إيقاف الجلسة").forEach { label ->
+                Text(label, Modifier.fillMaxWidth().background(Color(0xFF223149), RoundedCornerShape(13.dp)).padding(horizontal = 14.dp, vertical = 10.dp), color = Color.White)
+            }
+        }
     }
 }

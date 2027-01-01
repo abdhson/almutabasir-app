@@ -49,7 +49,7 @@ object LiveProtocol {
                 val behavior = if (normalizedModel.startsWith("gemini-4-live", ignoreCase = true) || higherThinking) "NON_BLOCKING" else "BLOCKING"
                 put("tools", JSONArray().put(JSONObject().put("functionDeclarations", toolDeclarations(behavior))))
                 put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_INSTRUCTION))))
-                if (!robotics && audio) put("inputAudioTranscription", JSONObject())
+                if (!robotics) put("inputAudioTranscription", JSONObject())
                 put("outputAudioTranscription", JSONObject())
             }
         })
@@ -60,8 +60,8 @@ object LiveProtocol {
             declaration("tap", "Tap at normalized display coordinates x and y from 0 to 1000 (not JPEG pixels), or target a visible element by text/contentDescription. Include expectedPackage when known.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("x", integerSchema()).put("y", integerSchema()).put("point", pointSchema()).put("expectedPackage", stringSchema())
                 .put("text", stringSchema()).put("contentDescription", stringSchema()))),
-            declaration("click_node", "Click a numbered interactive uiTree node. Pass its id and snapshotId; stale snapshots are rejected safely.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
-                .put("id", stringSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()))
+            declaration("click_node", "Click a numbered interactive uiTree node. Pass its id and snapshotId; expectedLabel rejects stale or adjacent rows safely.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("id", stringSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()).put("expectedLabel", stringSchema()))
                 .put("required", JSONArray().put("id"))),
             declaration("set_text", "Set text on a numbered non-password editable uiTree node. submit may send IME_ENTER. Never use for password fields.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("id", stringSchema()).put("text", stringSchema()).put("submit", booleanSchema()).put("snapshotId", stringSchema()).put("expectedPackage", stringSchema()))
@@ -77,6 +77,8 @@ object LiveProtocol {
             declaration("home", "Return to the Android home screen.", emptySchema()),
             declaration("open_app", "Open an installed Android application by its local display name or common Arabic/English name.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("name", stringSchema()).put("packageName", stringSchema()).put("app", stringSchema()))),
+            declaration("run_commands", "Run 1 to 8 local UI steps sequentially in one batch. Stop at the first failure. Prefer click_text for a named person or visible label; verify activeHeader and uiTree before claiming success.", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                .put("steps", batchStepsSchema())).put("required", JSONArray().put("steps"))),
             declaration("read_screen", "Read visible accessibility elements and identify useful text/contentDescription targets.", emptySchema()),
             declaration("screenshot", "Request a fresh user-consented screen frame.", emptySchema()),
         )
@@ -93,12 +95,21 @@ object LiveProtocol {
         .put("x", integerSchema()).put("y", integerSchema())).put("required", JSONArray().put("x").put("y"))
 
     private fun emptySchema() = JSONObject().put("type", "OBJECT").put("properties", JSONObject())
+    private fun batchStepsSchema() = JSONObject().put("type", "ARRAY").put("minItems", 1).put("maxItems", 8)
+        .put("items", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+            .put("cmd", stringSchema()).put("command", stringSchema()).put("action", stringSchema())
+            .put("name", stringSchema()).put("query", stringSchema()).put("occurrence", integerSchema())
+            .put("id", stringSchema()).put("snapshotId", stringSchema()).put("expectedLabel", stringSchema())
+            .put("text", stringSchema()).put("hint", stringSchema()).put("submit", booleanSchema())
+            .put("x", integerSchema()).put("y", integerSchema()).put("expectedPackage", stringSchema())
+            .put("direction", stringSchema()).put("ms", integerSchema()).put("wait_ms", integerSchema()))
+            .put("required", JSONArray().put("cmd")))
     private fun integerSchema() = JSONObject().put("type", "INTEGER")
     private fun stringSchema() = JSONObject().put("type", "STRING")
     private fun booleanSchema() = JSONObject().put("type", "BOOLEAN")
 
     val SYSTEM_INSTRUCTION = """
-        Act immediately without a spoken preamble. Prefer numbered uiTree nodes and matching [number] image marks with click_node, set_text, and scroll; use normalized tap coordinates only when no node is marked. After open_app, inspect the uiTree supplied in its toolResponse. Never repeat a failed action. Use changed screen frames only, at most 1 FPS. When done, answer aloud in 5–8 words and report success accurately.
+        Act immediately without a spoken preamble. Combine expected local actions in one run_commands call (1–8 sequential steps) to avoid extra cloud round trips. Prefer click_text for a named conversation or clear visible button; use click_node only with a current id and expectedLabel when available. After the batch, verify activeHeader and uiTree before claiming the intended screen or action succeeded. Never repeat a failed action. Prefer numbered uiTree nodes and matching [number] image marks for other actions; use normalized tap coordinates only when no node is marked. Use changed screen frames only, at most 1 FPS. When done, answer aloud in 5–8 words and report success accurately.
     """.trimIndent()
 
     /** Maps historical names to the current public tool names while preserving the server name for responses. */
@@ -106,6 +117,7 @@ object LiveProtocol {
         "write", "type" -> "type_text"
         "read", "capture_screen" -> if (name == "read") "read_screen" else "screenshot"
         "click" -> "tap"
+        "run_commands" -> "run_commands"
         "drag" -> "swipe"
         else -> name
     }

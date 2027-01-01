@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import com.openminis.app.R
+import com.openminis.app.live.LiveSettingsStore
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -124,6 +125,11 @@ fun SideChatDrawer(
     val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
+    var liveButtonVisible by remember { mutableStateOf(true) }
+    val liveSettingsStore = remember(context) { LiveSettingsStore(context) }
+    LaunchedEffect(liveSettingsStore) {
+        liveButtonVisible = withContext(Dispatchers.IO) { liveSettingsStore.uiPreferences().showGeminiLiveButton }
+    }
     val supervisorViewModel by ChatViewModelStore.activeSupervisorViewModel.collectAsState()
     val emptySupervisorEnabled = remember { MutableStateFlow(false) }
     val emptySupervisorModel = remember { MutableStateFlow<String?>(null) }
@@ -300,6 +306,23 @@ fun SideChatDrawer(
                     }
                 }
                 Icon(Icons.Outlined.Settings, contentDescription = null, tint = nmMuted, modifier = Modifier.size(18.dp))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("live-visibility-setting"),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.live_visibility_label), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = nmInk)
+                    Text(stringResource(R.string.live_visibility_summary), fontSize = 12.sp, color = nmMuted)
+                }
+                Switch(
+                    checked = liveButtonVisible,
+                    modifier = Modifier.testTag("live-visibility-toggle"),
+                    onCheckedChange = { checked ->
+                        liveButtonVisible = checked
+                        scope.launch(Dispatchers.IO) { liveSettingsStore.saveShowGeminiLiveButton(checked) }
+                    },
+                )
             }
         }
 

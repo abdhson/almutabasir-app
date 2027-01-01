@@ -68,6 +68,11 @@ class LiveAccessibilityAdapter(private val context: Context) {
     @Suppress("UNUSED_PARAMETER")
     fun execute(name: String, args: JSONObject, afterAction: () -> Unit = {}): JSONObject = actionLock.withLock {
         val canonical = LiveProtocol.canonicalToolName(name)
+        if (canonical == "run_commands") return@withLock runCommands(args, afterAction)
+        if (canonical == "wait_ms") {
+            val result = waitMs(args)
+            return@withLock responseEnvelope(result.ok, canonical, result.error, currentSnapshot)
+        }
         val svc = service()
         if (svc == null) return@withLock responseEnvelope(
             ok = false,
@@ -97,11 +102,13 @@ class LiveAccessibilityAdapter(private val context: Context) {
 
         val result = when (canonical) {
             "tap" -> tap(svc, args, before)
+            "click_text" -> clickText(svc, args, before)
             "swipe" -> swipe(svc, args)
             "click_node" -> clickNode(svc, args, before)
             "set_text" -> setText(svc, args, before)
             "scroll" -> scroll(svc, args, before)
-            "type_text" -> writeFocused(svc, args.optString("text"))
+            "type_text" -> typeText(svc, args, before)
+            "wait_ms" -> waitMs(args.optLong("ms", args.optLong("wait_ms", 0L)))
             "back" -> ActionResult(svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK), "global")
             "home" -> ActionResult(svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME), "global")
             "open_app" -> openApp(args.optString("name").ifBlank { args.optString("app") }.ifBlank { args.optString("packageName") })
@@ -109,6 +116,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
         }
         val after = if (canonical in STATE_CHANGING_TOOLS) stableSnapshot(svc, before) else before
         responseEnvelope(result.ok, canonical, result.error, after).apply {
+            put("activeHeader", activeHeader(after))
+            result.matchedLabel?.let { put("matchedLabel", it) }
             result.method.takeIf(String::isNotBlank)?.let { put("method", it) }
             result.gestureResult?.let { put("gestureResult", it.name) }
             result.xPx?.let { put("xPx", it) }
@@ -125,6 +134,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
         val xPx: Int? = null,
         val yPx: Int? = null,
         val packageName: String? = null,
+        val matchedLabel: String? = null,
     )
 
     private fun responseEnvelope(ok: Boolean, action: String, error: String? = null, snapshot: UiTreeSnapshot?): JSONObject =
@@ -134,7 +144,91 @@ class LiveAccessibilityAdapter(private val context: Context) {
             .put("packageName", snapshot?.packageName.orEmpty())
             .put("snapshotId", snapshot?.snapshotId.orEmpty())
             .put("uiTree", snapshot?.toJson() ?: emptyTreeJson())
+            .put("activeHeader", activeHeader(snapshot))
             .also { if (error != null) it.put("reason", error).put("error", error) }
+
+    /** Runs all steps locally; per-step trees stay internal and only the final envelope carries uiTree. */
+    private fun runCommands(args: JSONObject, afterAction: () -> Unit): JSONObject {
+        val steps = args.optJSONArray("steps")
+        if (steps == null || !LiveAccessibilityActionRules.validBatchSize(steps.length())) {
+            val tree = currentSnapshot
+            return responseEnvelope(false, "run_commands", "invalid_step_count", tree)
+                .put("results", JSONArray())
+        }
+        val results = JSONArray()
+        var batchOk = true
+        for (index in 0 until steps.length()) {
+            val raw = steps.optJSONObject(index)
+            if (raw == null) {
+                results.put(JSONObject().put("ok", false).put("cmd", "invalid").put("matchedLabel", "").put("reason", "invalid_step"))
+                batchOk = false
+                break
+            }
+            val (command, stepArgs) = unpackStep(raw)
+            if (!LiveAccessibilityActionRules.isBatchCommand(command)) {
+                results.put(JSONObject().put("ok", false).put("cmd", "unsupported")
+                    .put("matchedLabel", "").put("reason", "unsupported_step"))
+                batchOk = false
+                break
+            }
+            val response = execute(command, stepArgs, afterAction)
+            val succeeded = response.optBoolean("ok", false)
+            val result = JSONObject()
+                .put("ok", succeeded)
+                .put("cmd", command)
+                .put("matchedLabel", response.optString("matchedLabel"))
+                .put("reason", response.optString("reason"))
+            results.put(result)
+            if (!succeeded) {
+                batchOk = false
+                break
+            }
+        }
+        val finalTree = snapshot() ?: currentSnapshot
+        return responseEnvelope(batchOk, "run_commands", if (batchOk) null else "step_failed", finalTree)
+            .put("results", results)
+    }
+
+    private fun unpackStep(step: JSONObject): Pair<String, JSONObject> {
+        val nestedCommand = BATCH_COMMAND_ORDER.firstOrNull { step.opt(it) is JSONObject }
+        val command = (nestedCommand ?: step.optString("cmd").ifBlank { step.optString("command").ifBlank { step.optString("action") } })
+            .trim().lowercase(Locale.ROOT)
+        val payload = if (nestedCommand != null) step.optJSONObject(nestedCommand) ?: JSONObject()
+            else step.optJSONObject("args")?.let { JSONObject(it.toString()) } ?: JSONObject(step.toString())
+        if (nestedCommand == null) listOf("cmd", "command", "action", "args").forEach(payload::remove)
+        return command to payload
+    }
+
+    private fun waitMs(args: JSONObject): ActionResult {
+        val requested = args.optLong("ms", args.optLong("wait_ms", 0L))
+        if (requested !in 0L..LiveAccessibilityActionRules.MAX_WAIT_MS) return ActionResult(false, "wait", "wait_out_of_range")
+        if (requested > 0) try { Thread.sleep(requested) } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return ActionResult(false, "wait", "wait_interrupted")
+        }
+        return ActionResult(true, "wait")
+    }
+
+    private fun typeText(svc: MinisAccessibilityService, args: JSONObject, snapshot: UiTreeSnapshot): ActionResult {
+        val id = args.optString("id").takeIf(String::isNotBlank)
+        val hint = args.optString("hint").takeIf(String::isNotBlank)
+        if (id != null || hint != null) {
+            val item = if (id != null) snapshot.items.firstOrNull { it.id == id }
+            else snapshot.items.asSequence().filter { it.actions.contains('e') && !it.ref.password }
+                .mapNotNull { candidate -> LiveAccessibilityActionRules.textMatchScore(hint!!, candidate.label)
+                    .takeIf { it > 0 }?.let { candidate to it } }
+                .sortedWith(compareByDescending<Pair<UiTreeItem, Int>> { it.second }.thenBy { it.first.bounds[1] })
+                .firstOrNull()?.first
+            if (item == null) return ActionResult(false, "text", "editable_field_not_found")
+            return setText(svc, JSONObject(args.toString()).put("id", item.id), snapshot).copy(matchedLabel = item.label)
+        }
+        return writeFocused(svc, args.optString("text"), snapshot)
+    }
+
+    private fun activeHeader(snapshot: UiTreeSnapshot?): String {
+        val tree = snapshot ?: return ""
+        return LiveAccessibilityActionRules.activeHeader(tree.height, tree.items.map { Triple(it.bounds[1], it.bounds[0], it.label) })
+    }
 
     private fun emptyTreeJson() = JSONObject()
         .put("snapshotId", "")
@@ -147,6 +241,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
         val candidates = ArrayList<UiTreeCandidate>()
         var foreground = ""
         var visited = 0
+        val visibleApplicationWindowIds = mutableSetOf<Int>()
         data class Visit(val node: AccessibilityNodeInfo, val path: List<Int>, val depth: Int)
         val windows = safeAccessibilityCall(emptyList()) { svc.defaultDisplayWindows() }
         for (window in windows) {
@@ -159,8 +254,11 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 val windowType = safeAccessibilityCall(AccessibilityWindowInfo.TYPE_APPLICATION) { window.type }
                 val rootPackage = safeAccessibilityCall("") { windowRoot.packageName?.toString().orEmpty() }
                 if (rootPackage.isBlank() || isOwnPackage(rootPackage) ||
-                    (windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY && rootPackage == context.packageName)
+                    windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
                 ) continue
+                if (windowType == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    visibleApplicationWindowIds += safeAccessibilityCall(window.id) { window.id }
+                }
                 if (foreground.isBlank() && safeAccessibilityCall(false) { window.isActive || window.isFocused }) foreground = rootPackage
 
                 pending.addLast(Visit(windowRoot, emptyList(), 0))
@@ -232,9 +330,9 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 val root = activeRoot
                 if (root != null) {
                     val rootPackage = safeAccessibilityCall("") { root.packageName?.toString().orEmpty() }
-                    if (rootPackage.isNotBlank() && !isOwnPackage(rootPackage)) {
+                    val windowId = safeAccessibilityCall(-1) { root.windowId }
+                    if (rootPackage.isNotBlank() && !isOwnPackage(rootPackage) && windowId in visibleApplicationWindowIds) {
                         if (foreground.isBlank()) foreground = rootPackage
-                        val windowId = safeAccessibilityCall(-1) { root.windowId }
                         pending.addLast(Visit(root, emptyList(), 0))
                         activeRoot = null
                         while (pending.isNotEmpty() && visited < MAX_VISITED_NODES) {
@@ -358,8 +456,8 @@ class LiveAccessibilityAdapter(private val context: Context) {
         val chosen = if (text != null || description != null) {
             snapshot.items.firstOrNull { item ->
                 LiveAccessibilityActionRules.packageMatches(snapshot.packageName, item.ref.packageName) &&
-                    !item.ref.password && ((text != null && item.label.equals(text, ignoreCase = true)) ||
-                    (description != null && item.label.equals(description, ignoreCase = true)))
+                    !item.ref.password && ((text != null && LiveAccessibilityActionRules.textMatchScore(text, item.label) > 0) ||
+                    (description != null && LiveAccessibilityActionRules.textMatchScore(description, item.label) > 0))
             }?.ref
         } else null
         val point = chosen?.let(::center) ?: run {
@@ -368,14 +466,72 @@ class LiveAccessibilityAdapter(private val context: Context) {
             LiveCoordinateMapper.map(pointSpec.optDouble("x", 500.0), pointSpec.optDouble("y", 500.0), width, height)
         }
         val result = dispatchTap(svc, point.x, point.y)
-        return ActionResult(
-            result == GestureDispatchResult.COMPLETED,
-            "tap",
-            gestureResultError(result),
-            result,
-            point.x.toInt(),
-            point.y.toInt(),
-        )
+        return ActionResult(result == GestureDispatchResult.COMPLETED, "tap", gestureResultError(result), result,
+            point.x.toInt(), point.y.toInt(), matchedLabel = chosen?.let { ref -> snapshot.items.firstOrNull { it.ref == ref }?.label })
+    }
+
+    private fun clickText(svc: MinisAccessibilityService, args: JSONObject, snapshot: UiTreeSnapshot): ActionResult {
+        val query = args.optString("query").ifBlank { args.optString("text") }
+        if (query.isBlank()) return ActionResult(false, "text", "query_required")
+        val rankedMatches = snapshot.items.asSequence()
+            .filter { !it.ref.password && it.ref.packageName != context.packageName && it.ref.packageName != UITreeSerializer.OWN_PACKAGE }
+            .mapNotNull { item -> LiveAccessibilityActionRules.textMatchScore(query, item.label).takeIf { it > 0 }?.let { item to it } }
+            .sortedWith(compareByDescending<Pair<UiTreeItem, Int>> { it.second }.thenBy { it.first.bounds[1] }.thenBy { it.first.bounds[0] })
+            .toList()
+        val matches = rankedMatches.fold(mutableListOf<Pair<UiTreeItem, Int>>()) { unique, candidate ->
+            if (unique.none { LiveAccessibilityActionRules.sameVisualTarget(it.first.bounds, candidate.first.bounds) }) {
+                unique += candidate
+            }
+            unique
+        }
+        val occurrence = args.optInt("occurrence", 1)
+        if (occurrence !in 1..matches.size) return ActionResult(false, "text", "target_not_found")
+        val item = matches[occurrence - 1].first
+        val node = resolveNode(svc, item.ref, item.ref.path) ?: return ActionResult(false, "text", "node_not_found", matchedLabel = item.label)
+        try {
+            if (safeAccessibilityCall(false) { node.isPassword }) return ActionResult(false, "text", "password_field_blocked")
+            val actualLabel = safeNodeLabel(node)
+            if (actualLabel.isBlank()) return ActionResult(false, "text", "target_label_unavailable")
+            if (LiveAccessibilityActionRules.textMatchScore(query, actualLabel) == 0) {
+                return ActionResult(false, "text", "target_changed", matchedLabel = actualLabel)
+            }
+            val bounds = Rect().also { safeAccessibilityCall(Unit) { node.getBoundsInScreen(it) } }
+            if (safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }) {
+                return ActionResult(true, "text", matchedLabel = actualLabel.ifBlank { item.label })
+            }
+            val point = center(bounds.takeIf { !it.isEmpty } ?: Rect(item.ref.left, item.ref.top, item.ref.right, item.ref.bottom))
+            val gesture = dispatchTap(svc, point.x, point.y)
+            return ActionResult(gesture == GestureDispatchResult.COMPLETED, "gesture", gestureResultError(gesture), gesture,
+                point.x.toInt(), point.y.toInt(), matchedLabel = actualLabel.ifBlank { item.label })
+        } finally { safeAccessibilityCall(Unit) { node.recycle() } }
+    }
+
+    private fun safeNodeLabel(node: AccessibilityNodeInfo): String {
+        fun readableLabel(candidate: AccessibilityNodeInfo): String {
+            if (safeAccessibilityCall(false) { candidate.isPassword } || isPasswordInputType(safeAccessibilityCall(0) { candidate.inputType })) return ""
+            val raw = safeAccessibilityCall("") { candidate.text?.toString().orEmpty() }
+                .ifBlank { safeAccessibilityCall("") { candidate.contentDescription?.toString().orEmpty() } }
+                .ifBlank { safeAccessibilityCall("") { candidate.viewIdResourceName?.substringAfterLast('/')?.orEmpty() } }
+            return raw.replace(Regex("[\\p{Cc}\\s]+"), " ").trim().take(UITreeSerializer.MAX_LABEL_CHARS)
+        }
+        readableLabel(node).takeIf(String::isNotBlank)?.let { return it }
+        val pending = ArrayDeque<AccessibilityNodeInfo>()
+        val count = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(32)
+        for (i in 0 until count) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { node.getChild(i) }?.let(pending::addLast)
+        try {
+            while (pending.isNotEmpty()) {
+                val child = pending.removeFirst()
+                try {
+                    val label = readableLabel(child)
+                    if (label.isNotBlank()) return label
+                    if (!safeAccessibilityCall(false) { child.isPassword }) {
+                        val childCount = safeAccessibilityCall(0) { child.childCount }.coerceAtMost(32 - pending.size)
+                        for (i in 0 until childCount) safeAccessibilityCall<AccessibilityNodeInfo?>(null) { child.getChild(i) }?.let(pending::addLast)
+                    }
+                } finally { safeAccessibilityCall(Unit) { child.recycle() } }
+            }
+        } finally { while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() } }
+        return ""
     }
 
     private fun swipe(svc: MinisAccessibilityService, args: JSONObject): ActionResult {
@@ -395,12 +551,19 @@ class LiveAccessibilityAdapter(private val context: Context) {
         val ref = snapshot.refsById[id] ?: return ActionResult(false, "node", "node_not_found")
         if (ref.password) return ActionResult(false, "node", "password_field_blocked")
         if (!isCurrentPackage(svc, ref.packageName)) return ActionResult(false, "node", "package_changed")
+        val expectedLabel = args.optString("expectedLabel").takeIf(String::isNotBlank)
+        val snapshotLabel = snapshot.items.firstOrNull { it.id == id }?.label.orEmpty()
         val originalBounds = Rect(ref.left, ref.top, ref.right, ref.bottom)
         var nearestClickableBounds: Rect? = null
         for (size in ref.path.size downTo 0) {
             val node = resolveNode(svc, ref, ref.path.take(size)) ?: continue
             try {
                 if (safeAccessibilityCall(false) { node.isPassword }) return ActionResult(false, "node", "password_field_blocked")
+                val liveLabel = safeNodeLabel(node)
+                val actualLabel = liveLabel.ifBlank { if (expectedLabel == null) snapshotLabel else "" }
+                if (size == ref.path.size && !LiveAccessibilityActionRules.expectedLabelMatches(expectedLabel, actualLabel)) {
+                    return ActionResult(false, "node", "expected_label_mismatch", matchedLabel = actualLabel)
+                }
                 val bounds = Rect().also { safeAccessibilityCall(Unit) { node.getBoundsInScreen(it) } }
                 val isTarget = size == ref.path.size
                 val clickable = safeAccessibilityCall(false) { node.isClickable }
@@ -408,7 +571,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 if (!isTarget && nearestClickableBounds == null && !bounds.isEmpty) nearestClickableBounds = Rect(bounds)
                 if (safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }) {
                     val point = center(bounds.takeIf { !it.isEmpty } ?: nearestClickableBounds ?: originalBounds)
-                    return ActionResult(true, "node", xPx = point.x.toInt(), yPx = point.y.toInt())
+                    return ActionResult(true, "node", xPx = point.x.toInt(), yPx = point.y.toInt(), matchedLabel = actualLabel)
                 }
             } finally { safeAccessibilityCall(Unit) { node.recycle() } }
         }
@@ -421,6 +584,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
             gesture,
             point.x.toInt(),
             point.y.toInt(),
+            matchedLabel = snapshotLabel,
         )
     }
 
@@ -439,7 +603,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
             if (!safeAccessibilityCall(false) { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }) {
                 // Some editable nodes accept SET_TEXT without a separate focus action.
             }
-            if (!safeAccessibilityCall(false) { svc.setNodeText(node, text) }) return ActionResult(false, "node", "set_text_failed")
+            if (!safeAccessibilityCall(false) { svc.setNodeTextWithFallback(node, text) }) return ActionResult(false, "node", "set_text_failed")
             if (args.optBoolean("submit", false)) {
                 var submitted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     safeAccessibilityCall(false) {
@@ -543,7 +707,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
     private fun center(ref: UiNodeRef) = LiveCoordinateMapper.PixelPoint((ref.left + ref.right) / 2f, (ref.top + ref.bottom) / 2f)
     private fun center(rect: Rect) = LiveCoordinateMapper.PixelPoint((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f)
 
-    private fun writeFocused(svc: MinisAccessibilityService, text: String): ActionResult {
+    private fun writeFocused(svc: MinisAccessibilityService, text: String, snapshot: UiTreeSnapshot): ActionResult {
         val pending = ArrayDeque<AccessibilityNodeInfo>()
         svc.rootNodes().forEach(pending::addLast)
         var foundPassword = false
@@ -557,7 +721,7 @@ class LiveAccessibilityAdapter(private val context: Context) {
                         continue
                     }
                     if (safeAccessibilityCall(false) { node.isFocused && node.isEditable }) {
-                        val set = safeAccessibilityCall(false) { svc.setNodeText(node, text) }
+                        val set = safeAccessibilityCall(false) { svc.setNodeTextWithFallback(node, text) }
                         return ActionResult(set, "node", "set_text_failed".takeUnless { set })
                     }
                     val count = safeAccessibilityCall(0) { node.childCount }.coerceAtMost(MAX_VISITED_NODES)
@@ -565,16 +729,38 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 } finally { safeAccessibilityCall(Unit) { node.recycle() } }
             }
         } finally { while (pending.isNotEmpty()) safeAccessibilityCall(Unit) { pending.removeFirst().recycle() } }
+        if (!foundPassword) {
+            val firstVisibleEditor = snapshot.items.firstOrNull { it.actions.contains('e') && !it.ref.password }
+            if (firstVisibleEditor != null) {
+                val node = resolveNode(svc, firstVisibleEditor.ref, firstVisibleEditor.ref.path)
+                if (node != null) try {
+                    if (safeAccessibilityCall(false) { node.isPassword }) return ActionResult(false, "node", "password_field_blocked")
+                    val set = safeAccessibilityCall(false) { svc.setNodeTextWithFallback(node, text) }
+                    return ActionResult(set, "node", "set_text_failed".takeUnless { set }, matchedLabel = firstVisibleEditor.label)
+                } finally { safeAccessibilityCall(Unit) { node.recycle() } }
+            }
+        }
         return ActionResult(false, "node", if (foundPassword) "password_field_blocked" else "focused_field_not_found")
     }
 
     private fun openApp(requestedName: String): ActionResult {
         val key = LiveAccessibilityActionRules.normalizeAppName(requestedName)
         if (key.isBlank()) return ActionResult(false, "open_app", "app_name_required")
-        var packageName = LiveAccessibilityActionRules.packageAlias(requestedName)
-        if (packageName == null && key in setOf("camera", "كاميرا", "الكاميرا")) packageName = resolveIntentPackage(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
-        if (packageName == null && key in setOf("phone", "dialer", "الهاتف", "اتصال", "المكالمات")) packageName = resolveIntentPackage(Intent(Intent.ACTION_DIAL))
-        if (packageName == null) packageName = installedApps()[key]
+        val alias = LiveAccessibilityActionRules.packageAlias(requestedName)
+        var packageName = when (alias) {
+            "camera" -> resolveIntentPackage(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+            "phone" -> resolveIntentPackage(Intent(Intent.ACTION_DIAL))
+            else -> alias?.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
+        }
+        if (packageName == null) {
+            val apps = installedApps()
+            packageName = apps[key]
+            if (packageName == null && key in setOf("notes", "الملاحظات", "ملاحظات")) {
+                packageName = apps.entries.firstOrNull { (label, _) ->
+                    label.contains("notes") || label.contains("ملاحظ") || label.contains("memo")
+                }?.value
+            }
+        }
         if (packageName == null && requestedName.contains('.')) packageName = requestedName.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
         val resolvedPackage = packageName ?: return ActionResult(false, "open_app", "app_not_installed")
         val launch = context.packageManager.getLaunchIntentForPackage(resolvedPackage)
@@ -611,10 +797,11 @@ class LiveAccessibilityAdapter(private val context: Context) {
     companion object {
         private const val MAX_VISITED_NODES = 900
         private const val MAX_DEPTH = 30
-        private const val MIN_STABILITY_MS = 120L
+        private const val MIN_STABILITY_MS = 100L
         private const val MAX_STABILITY_MS = 650L
         private const val POLL_INTERVAL_MS = 100L
         private val NODE_ACTIONS = setOf("click_node", "set_text", "scroll")
-        private val STATE_CHANGING_TOOLS = setOf("tap", "swipe", "click_node", "set_text", "scroll", "type_text", "back", "home", "open_app")
+        private val STATE_CHANGING_TOOLS = setOf("tap", "click_text", "swipe", "click_node", "set_text", "scroll", "type_text", "back", "home", "open_app")
+        private val BATCH_COMMAND_ORDER = listOf("open_app", "click_text", "click_node", "type_text", "tap", "scroll", "wait_ms", "back", "home")
     }
 }

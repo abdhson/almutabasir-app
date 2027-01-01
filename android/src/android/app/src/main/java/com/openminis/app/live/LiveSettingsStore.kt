@@ -4,6 +4,14 @@ import android.content.Context
 import com.openminis.app.util.EncryptedPrefsFactory
 import org.json.JSONObject
 import java.security.MessageDigest
+import kotlinx.coroutines.flow.MutableStateFlow
+
+internal const val LIVE_CAPTION_FLOATING = "floating"
+internal const val LIVE_CAPTION_NOTIFICATION = "notification"
+internal const val LIVE_CAPTION_BOTH = "both"
+internal const val LIVE_CAPTION_OFF = "off"
+internal val LIVE_CAPTION_MODES = setOf(LIVE_CAPTION_FLOATING, LIVE_CAPTION_NOTIFICATION, LIVE_CAPTION_BOTH, LIVE_CAPTION_OFF)
+internal val liveShowButtonState = MutableStateFlow<Boolean?>(null)
 
 /** Dedicated encrypted storage for Gemini Live; deliberately separate from provider/Relay stores.
  * Call every method from Dispatchers.IO: EncryptedSharedPreferences initialization and encryption
@@ -31,6 +39,54 @@ class LiveSettingsStore(context: Context) {
         val muteMicDuringModelSpeech: Boolean = false,
         val setOfMark: Boolean = true,
     )
+
+    /** UI-only preferences. This accessor never reads API-key or model-cache entries. */
+    data class UiPreferences(
+        val showGeminiLiveButton: Boolean = true,
+        val muteModelReply: Boolean = false,
+        val captionDisplay: String = LIVE_CAPTION_FLOATING,
+        val clearSpeaker: Boolean = true,
+        val responseGain: Float = 1f,
+    )
+
+    fun uiPreferences(): UiPreferences {
+        val p = prefs ?: return UiPreferences().also { liveShowButtonState.value = it.showGeminiLiveButton }
+        val visible = runCatching { p.getBoolean(KEY_SHOW_LIVE_BUTTON, true) }.getOrDefault(true)
+        liveShowButtonState.value = visible
+        return UiPreferences(
+            showGeminiLiveButton = visible,
+            muteModelReply = runCatching { p.getBoolean(KEY_MUTE_MODEL_REPLY, false) }.getOrDefault(false),
+            captionDisplay = runCatching { p.getString(KEY_CAPTION_DISPLAY, LIVE_CAPTION_FLOATING) }.getOrNull()
+                ?.takeIf { it in LIVE_CAPTION_MODES } ?: LIVE_CAPTION_FLOATING,
+            clearSpeaker = runCatching { p.getBoolean(KEY_CLEAR_SPEAKER, true) }.getOrDefault(true),
+            responseGain = runCatching { p.getFloat(KEY_RESPONSE_GAIN, 1f) }.getOrDefault(1f).coerceIn(1f, 1.8f),
+        )
+    }
+
+    fun saveShowGeminiLiveButton(value: Boolean): Boolean = saveUiBoolean(KEY_SHOW_LIVE_BUTTON, value).also {
+        if (it) liveShowButtonState.value = value
+    }
+
+    fun saveMuteModelReply(value: Boolean): Boolean = saveUiBoolean(KEY_MUTE_MODEL_REPLY, value)
+
+    fun saveCaptionDisplay(value: String): Boolean {
+        val mode = value.takeIf { it in LIVE_CAPTION_MODES } ?: LIVE_CAPTION_FLOATING
+        return prefs?.let { runCatching { it.edit().putString(KEY_CAPTION_DISPLAY, mode).apply(); true }.getOrDefault(false) } ?: false
+    }
+
+    fun saveClearSpeaker(value: Boolean): Boolean = saveUiBoolean(KEY_CLEAR_SPEAKER, value)
+
+    fun saveResponseGain(value: Float): Boolean = prefs?.let {
+        runCatching { it.edit().putFloat(KEY_RESPONSE_GAIN, value.coerceIn(1f, 1.8f)).apply(); true }.getOrDefault(false)
+    } ?: false
+
+    private fun saveUiBoolean(key: String, value: Boolean): Boolean = prefs?.let {
+        runCatching { it.edit().putBoolean(key, value).apply(); true }.getOrDefault(false)
+    } ?: false
+
+    fun isSetOfMarkEnabled(): Boolean = prefs?.let {
+        runCatching { it.getBoolean(KEY_SET_OF_MARK, true) }.getOrDefault(true)
+    } ?: true
 
     fun snapshot(): Snapshot {
         val p = prefs ?: return Snapshot(false, null, LiveProtocol.MODEL, LiveProtocol.THINKING_AUTO, LiveProtocol.INACTIVITY_TIMEOUT_MS, false, false, true)
@@ -111,5 +167,10 @@ class LiveSettingsStore(context: Context) {
         const val KEY_SET_OF_MARK = "set_of_mark"
         const val KEY_MODEL_CACHE = "model_cache_json"
         const val KEY_MODEL_CACHE_KEY_HASH = "model_cache_key_hash"
+        const val KEY_SHOW_LIVE_BUTTON = "show_gemini_live_button"
+        const val KEY_MUTE_MODEL_REPLY = "mute_model_reply"
+        const val KEY_CAPTION_DISPLAY = "caption_display"
+        const val KEY_CLEAR_SPEAKER = "clear_speaker"
+        const val KEY_RESPONSE_GAIN = "response_gain"
     }
 }
