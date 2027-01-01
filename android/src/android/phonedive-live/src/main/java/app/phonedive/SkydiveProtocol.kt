@@ -446,7 +446,8 @@ private object SkydiveShortcut {
         }
         val result = mutableSetOf<String>()
         for (word in tokens) {
-            modifier(word)?.let { result += it; continue }
+            val mapped = modifier(word)
+            if (mapped != null) { result += mapped; continue }
             val parts = expand(word).split('+', ',', ' ', '\t').filter { it.isNotEmpty() }
             if (parts.isEmpty()) throw SkydiveCursorException(SkydiveCursorException.Kind.UNSUPPORTED)
             for (item in parts) {

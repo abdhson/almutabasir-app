@@ -982,7 +982,8 @@ class SkydiveClient(
             if (id.isEmpty() || id.toByteArray(Charsets.UTF_8).size >= 1024 || receipts.size >= 6000) {
                 throw SkydiveAuthException("Skydive session limit reached. Start a new session.")
             }
-            receipts[id]?.let { report(it); continue }
+            val seen = receipts[id]
+            if (seen != null) { report(seen); continue }
 
             val body = update.optJSONObject("command") ?: JSONObject()
             val type = body.optString("type", "")

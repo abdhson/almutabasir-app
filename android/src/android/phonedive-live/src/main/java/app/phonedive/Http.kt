@@ -53,7 +53,7 @@ object Http {
             auth.newCall(Request.Builder()
                 .url("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
                 .header("x-goog-api-key", key).build()
-            ).execute().use { it.code in setOf(400, 401, 403) && "API_KEY" in it.body.string() }
+            ).execute().use { it.code in setOf(400, 401, 403) && "API_KEY" in (it.body?.string() ?: "") }
         }.getOrDefault(false)
     }
 }

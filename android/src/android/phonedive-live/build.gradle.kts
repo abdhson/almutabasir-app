@@ -43,6 +43,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Copied code uses break/continue in inline lambdas (Kotlin 2.2+ feature,
+    // upstream builds with Kotlin 2.5.0; host pins 2.1.0).
+    kotlinOptions { freeCompilerArgs += "-Xlanguage-version=2.2" }
     packaging {
         jniLibs.useLegacyPackaging = true
         dex.useLegacyPackaging = true

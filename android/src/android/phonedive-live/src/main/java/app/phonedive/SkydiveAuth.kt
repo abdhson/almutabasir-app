@@ -142,7 +142,7 @@ class SkydiveAuth(private val prefs: Prefs) {
             .build()
         val req = Request.Builder().url(TOKEN).post(form).build()
         client.newCall(req).execute().use { resp ->
-            val raw = resp.body.string()
+            val raw = (resp.body?.string() ?: "")
             if (resp.code != 200) {
                 throw SkydiveAuthException("Skydive sign-in failed (HTTP ${resp.code}).", accountIssue = true)
             }
@@ -190,7 +190,7 @@ class SkydiveAuth(private val prefs: Prefs) {
             .post(payload.toRequestBody(JSON_MEDIA))
             .build()
         client.newCall(req).execute().use { resp ->
-            val raw = resp.body.string()
+            val raw = (resp.body?.string() ?: "")
             if (resp.code == 400 || resp.code == 401) {
                 signOut()
                 throw SkydiveAuthException("Your Skydive sign-in expired. Connect ChatGPT again.", accountIssue = true)
@@ -273,7 +273,7 @@ class SkydiveAuth(private val prefs: Prefs) {
         var raw: String
         client.newCall(buildRequest(access)).execute().use { resp ->
             code = resp.code
-            raw = resp.body.string()
+            raw = (resp.body?.string() ?: "")
         }
         if (code == 401) {
             renew()
@@ -281,7 +281,7 @@ class SkydiveAuth(private val prefs: Prefs) {
                 ?: throw SkydiveAuthException("Sign in to Skydive again.", accountIssue = true)
             client.newCall(buildRequest(renewed)).execute().use { resp ->
                 code = resp.code
-                raw = resp.body.string()
+                raw = (resp.body?.string() ?: "")
             }
         }
 

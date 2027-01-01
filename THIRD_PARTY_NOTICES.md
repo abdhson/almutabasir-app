@@ -516,3 +516,8 @@ Relay, Google Drive/OAuth, PRoot and the existing
    AGP 8.7.3 / compileSdk 36 (checkDebugAarMetadata). The copied code uses
    no APIs from the newer versions (verified by grep); coroutines 1.11.0,
    Material 1.14.0, ONNX Runtime 1.32.0 and Stream WebRTC 1.3.10 are kept.
+7. Compile fixes for the host toolchain (Kotlin 2.1.0 / OkHttp 4.12.0
+   nullability): `body.string()` → `body?.string() ?: ""` in Http.kt and
+   SkydiveAuth.kt (4 sites); two `let { continue }` restructured to plain
+   if-blocks in SkydiveClient.kt / SkydiveProtocol.kt; module sets
+   `-Xlanguage-version=2.2` for break/continue-in-lambda. No logic changed.
