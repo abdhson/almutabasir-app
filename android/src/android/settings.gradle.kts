@@ -29,3 +29,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Minis"
 include(":app")
+// Isolated copy of tamtom/phonedive v1.0.11 Android code (GPL-3.0-only).
+// Runs in its own process; :app talks to it only via Intent. See
+// THIRD_PARTY_NOTICES.md.
+include(":phonedive-live")

@@ -476,3 +476,37 @@ not carry `languageCodes` (server rejects it with close code 1007) — Arabic is
 enforced via `systemInstruction`; (2) VAD padding of 300ms with low end-of-speech
 sensitivity. ALMUTABASIR itself is GPL-3.0 (see `LICENSE`), so the licenses are
 compatible.
+
+### Isolated copy in `:phonedive-live` (branch `feat/phonedive-live-isolated`)
+
+On this branch the complete Android Kotlin code of tamtom/phonedive v1.0.11
+is copied **verbatim** into the isolated Gradle module
+`android/src/android/phonedive-live/` (56 Kotlin files under
+`src/main/java/app/phonedive/`, including `GeminiLive.kt`, `PhoneBrain.kt`,
+`Prompt.kt`, `Screen.kt`, `LocalTools.kt`, `Prefs.kt`, `AgentService.kt`,
+`Executor.kt`, `Overlay.kt`, `MainActivity.kt` and the rest), plus its
+`res/` resources (drawables, `values`/`values-ar` strings, styles, xml
+configs) and `assets/` (ONNX VAD/wake-word models, bundled LICENSE/NOTICE),
+and its JVM unit tests under `src/test/`. Original copyright headers are
+preserved on every copied file. Its dependencies (OkHttp 5.5.1,
+kotlinx-coroutines 1.11.0, ONNX Runtime 1.32.0, Stream WebRTC 1.3.10,
+Material 1.14.0) are declared only in `phonedive-live/build.gradle.kts`.
+
+Minimal isolation edits (documented deviations from verbatim):
+1. Library `namespace = "app.phonedive"`, `compileSdk = 36` (host AGP 8.7.3);
+   upstream used compileSdk 37 but needs nothing above API 34.
+2. Module manifest runs every component in a separate process
+   (`android:process=":phonedive"`), drops the LAUNCHER intent-filter
+   (entry is via ALMUTABASIR's drawer), and omits the default-assistant
+   VoiceInteractionService pair, the notification-listener service and the
+   home-screen widget so they cannot hijack system roles.
+3. `MainActivity.onCreate` accepts an optional Gemini key via Intent extra
+   `phonedive_live_gemini_key` (in-memory only, never logged).
+4. Accessibility service strings renamed to «المتبصر — لايف (PhoneDive)»
+   in both locales; phonedive launcher mipmaps dropped (host icon kept).
+5. `BuildConfig.VERSION_NAME` provided as "1.0.11".
+
+The host app (`:app`) was touched only to depend on the module and to add
+one drawer entry (`PhoneDiveEntry`) that opens it via Intent. Chat, agents,
+Relay, Google Drive/OAuth, PRoot and the existing
+`MinisAccessibilityService` are unchanged.

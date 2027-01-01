@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Smartphone
@@ -351,6 +352,36 @@ fun SideChatDrawer(
             }
             if (liveActive) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF4CAF50)))
+            }
+        }
+
+        // Isolated PhoneDive Live module (:phonedive-live, GPL-3.0-only,
+        // own process). Opening it only starts its activity via Intent.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 2.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable {
+                    scope.launch(Dispatchers.IO) {
+                        runCatching { com.openminis.app.live.PhoneDiveEntry.open(context) }
+                    }
+                }
+                .padding(horizontal = 14.dp, vertical = 13.dp)
+                .testTag("phonedive-live-drawer-entry"),
+        ) {
+            Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("لايف PhoneDive (معزول)", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = nmInk)
+                Text(
+                    "وحدة منفصلة بعملية مستقلة — Omar Altamimi / GPL-3.0",
+                    fontSize = 12.sp,
+                    color = nmMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 

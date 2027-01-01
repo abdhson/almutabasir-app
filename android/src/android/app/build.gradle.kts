@@ -267,6 +267,9 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") && it
     .configureEach { dependsOn(stageDebugSkillAssets) }
 
 dependencies {
+    // Isolated PhoneDive Live module (GPL-3.0-only, own process/deps).
+    implementation(project(":phonedive-live"))
+
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
