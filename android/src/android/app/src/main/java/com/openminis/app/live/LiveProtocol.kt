@@ -44,8 +44,9 @@ object LiveProtocol {
                     put("thinkingConfig", JSONObject().put("thinkingLevel", level))
                 }
                 if (includeOptionalFields && !robotics) {
+                    // NOTE: no languageCodes here — Gemini Live rejects speechConfig.languageCodes
+                    // with close code 1007. Arabic is enforced via systemInstruction instead.
                     put("speechConfig", JSONObject()
-                        .put("languageCodes", JSONArray().put("ar-EG").put("ar-SA").put("ar"))
                         .put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", "Puck"))))
                 }
             })
@@ -55,7 +56,7 @@ object LiveProtocol {
                         .put("disabled", false)
                         .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH")
                         .put("endOfSpeechSensitivity", "END_SENSITIVITY_LOW")
-                        .put("prefixPaddingMs", 100)
+                        .put("prefixPaddingMs", 300)
                         .put("silenceDurationMs", 900)))
             }
             if (includeOptionalFields) {

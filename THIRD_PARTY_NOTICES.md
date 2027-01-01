@@ -456,3 +456,23 @@ dependency is added. Source repositories and license texts:
   https://raw.githubusercontent.com/google/adk-kotlin/main/LICENSE
 - JetBrains Koog: https://github.com/JetBrains/koog and
   https://github.com/JetBrains/koog/blob/develop/LICENSE.txt
+
+## tamtom/phonedive — v1.0.11 (reference only, no code copied)
+
+- Project: https://github.com/tamtom/phonedive (release v1.0.11)
+- License: GNU General Public License v3.0 (GPL-3.0-only), full text in `third_party/phonedive/LICENSE`
+- Copyright: Copyright (C) 2026 Omar Altamimi (https://omartamimi.com)
+- Additional attribution terms (Section 7(b)): credit Omar Altamimi and link to
+  https://github.com/tamtom/phonedive in source, README and NOTICE files.
+
+Status in ALMUTABASIR: **No source code from phonedive was copied into this
+repository.** Its Android Live section is a tightly coupled whole (GeminiLive,
+Executor, Overlay, AgentService, Brain/PhoneBrain, Prefs, ONNX wake-word/VAD
+models, WebRTC/Skydive transport) that cannot be transplanted partially without
+replacing ALMUTABASIR's own live engine, accessibility service, multi-agent
+rooms, Relay and PRoot integration. Only two protocol-level facts were adopted
+as independently re-implemented configuration values: (1) `speechConfig` must
+not carry `languageCodes` (server rejects it with close code 1007) — Arabic is
+enforced via `systemInstruction`; (2) VAD padding of 300ms with low end-of-speech
+sensitivity. ALMUTABASIR itself is GPL-3.0 (see `LICENSE`), so the licenses are
+compatible.
