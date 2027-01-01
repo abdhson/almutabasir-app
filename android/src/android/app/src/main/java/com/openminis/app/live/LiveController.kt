@@ -586,15 +586,15 @@ class LiveController(
             val adapter = liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it }
             val canonicalName = LiveProtocol.canonicalToolName(call.name)
             val done = java.util.concurrent.CountDownLatch(1)
-            @Volatile var toolResult: JSONObject? = null
+            val toolResult = java.util.concurrent.atomic.AtomicReference<JSONObject?>(null)
             Thread({
-                toolResult = runCatching { adapter.execute(canonicalName, call.args) }
+                toolResult.set(runCatching { adapter.execute(canonicalName, call.args) }
                     .getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
+                )
                 done.countDown()
             }, "GeminiLiveToolWorker").start()
             val finished = try { done.await(TOOL_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
-            val result = if (finished) (toolResult ?: JSONObject().put("ok", false).put("error", "tool_failed"))
                 else JSONObject().put("ok", false).put("error", "tool_timeout")
                     .put("hint", "توقفت الأداة بعد ${TOOL_TIMEOUT_MS}ms؛ أعد المحاولة بخطوة أصغر أو بأداة مختلفة، ولا تكرر نفس الخطوة")
             result.put("toolMs", (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L))
