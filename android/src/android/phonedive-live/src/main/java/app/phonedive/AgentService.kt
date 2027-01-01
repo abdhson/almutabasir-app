@@ -156,6 +156,8 @@ class AgentService(private val host: AccessibilityService) : ContextWrapper(host
     private var volPttActive = false
 
     /** Called by the unified host service right after it connects. */
+    fun isAttached(): Boolean = ::prefs.isInitialized
+
     fun attach() {
         if (::prefs.isInitialized) {
             // Already attached: re-attaching would re-create Prefs/Memory/Screen and

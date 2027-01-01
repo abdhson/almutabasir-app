@@ -162,7 +162,7 @@ class MinisAccessibilityService : AccessibilityService() {
     /** Shares ALMUTABASIR's saved Gemini key with Direct Control (in-memory only; never logged). */
     fun syncDirectControlGeminiKey() {
         val bridge = directControl ?: return
-        if (!bridge::prefs.isInitialized) return
+        if (!bridge.isAttached()) return
         val key = runCatching {
             val app = applicationContext as? com.openminis.app.MinisApp ?: return@runCatching null
             val repo = app.providerRepositoryOrNull ?: return@runCatching null
