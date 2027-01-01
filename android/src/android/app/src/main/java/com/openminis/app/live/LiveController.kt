@@ -595,6 +595,7 @@ class LiveController(
             }, "GeminiLiveToolWorker").start()
             val finished = try { done.await(TOOL_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+            val result = if (finished) (toolResult.get() ?: JSONObject().put("ok", false).put("error", "tool_failed"))
                 else JSONObject().put("ok", false).put("error", "tool_timeout")
                     .put("hint", "توقفت الأداة بعد ${TOOL_TIMEOUT_MS}ms؛ أعد المحاولة بخطوة أصغر أو بأداة مختلفة، ولا تكرر نفس الخطوة")
             result.put("toolMs", (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L))
