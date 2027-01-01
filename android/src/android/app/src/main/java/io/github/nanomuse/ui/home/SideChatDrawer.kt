@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import com.openminis.app.R
-import com.openminis.app.live.LiveSettingsStore
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
@@ -126,11 +125,6 @@ fun SideChatDrawer(
     val hubDevices by io.github.nanomuse.hub.Hub.devices.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
-    var liveButtonVisible by remember { mutableStateOf(true) }
-    val liveSettingsStore = remember(context) { LiveSettingsStore(context) }
-    LaunchedEffect(liveSettingsStore) {
-        liveButtonVisible = withContext(Dispatchers.IO) { liveSettingsStore.uiPreferences().showGeminiLiveButton }
-    }
     val supervisorViewModel by ChatViewModelStore.activeSupervisorViewModel.collectAsState()
     val emptySupervisorEnabled = remember { MutableStateFlow(false) }
     val emptySupervisorModel = remember { MutableStateFlow<String?>(null) }
@@ -193,170 +187,9 @@ fun SideChatDrawer(
 
         // Main chat row — selected when it is what the chat tab shows.
         val mainSelected = currentSessionId == null || currentSessionId == mainSessionId
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (mainSelected) nmRowSelected else Color.Transparent)
-                .clickable(onClick = onOpenMain)
-                .padding(horizontal = 14.dp, vertical = 13.dp),
-        ) {
-            Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
-            Spacer(Modifier.size(14.dp))
-            Text(
-                text = stringResource(R.string.nm_drawer_main_chat),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = nmInk,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                io.github.nanomuse.ui.chat.ChatRunningIndicator(mainSessionId, nmMuted)
-                io.github.nanomuse.ui.chat.UnreadReplyDot(mainSessionId)
-            }
-        }
 
-        // nanoMuse: Devices — the account's other Muses, one tap away like a chat (docs/every-device.md)
-        if (onDevices != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onDevices)
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
-            ) {
-                Icon(Icons.Outlined.Devices, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
-                Spacer(Modifier.size(14.dp))
-                Text(
-                    text = stringResource(R.string.nm_devices_title),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = nmInk,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = when {
-                        !hubConnected -> stringResource(R.string.nm_devices_off)
-                        othersOnline == 0 -> stringResource(R.string.nm_hub_service_alone_short)
-                        else -> pluralStringResource(R.plurals.nm_hub_service_devices, othersOnline, othersOnline)
-                    },
-                    fontSize = 13.sp,
-                    color = nmMuted,
-                )
-            }
-        }
-
-        val supervisorModelName = providerConfig.modelEntries
-            .firstOrNull { it.id == supervisorModelId }
-            ?.model?.displayName?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.supervisor_choose_model)
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(nmRowSelected)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.supervisor_toggle),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = nmInk,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = supervisorEnabled,
-                    enabled = supervisorViewModel != null,
-                    onCheckedChange = { supervisorViewModel?.setSupervisorEnabled(it) },
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(enabled = supervisorViewModel != null) { supervisorPickerOpen = true }
-                    .padding(vertical = 8.dp),
-            ) {
-                Icon(Icons.Outlined.Terminal, contentDescription = null, tint = io.github.nanomuse.ui.home.MuseTones.action, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.size(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = supervisorModelName,
-                        fontSize = 14.sp,
-                        color = nmInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (supervisorStatus.isNotBlank()) {
-                        Text(
-                            text = supervisorStatus,
-                            fontSize = 12.sp,
-                            color = Color(0xFFFFB4AB),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Icon(Icons.Outlined.Settings, contentDescription = null, tint = nmMuted, modifier = Modifier.size(18.dp))
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("live-visibility-setting"),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.live_visibility_label), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = nmInk)
-                    Text(stringResource(R.string.live_visibility_summary), fontSize = 12.sp, color = nmMuted)
-                }
-                Switch(
-                    checked = liveButtonVisible,
-                    modifier = Modifier.testTag("live-visibility-toggle"),
-                    onCheckedChange = { checked ->
-                        liveButtonVisible = checked
-                        scope.launch(Dispatchers.IO) { liveSettingsStore.saveShowGeminiLiveButton(checked) }
-                    },
-                )
-            }
-        }
-
-        val liveActive by com.openminis.app.live.LiveRegistry.sessionActive.collectAsState()
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 2.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onOpenLive)
-                .padding(horizontal = 14.dp, vertical = 13.dp)
-                .testTag("live-drawer-entry"),
-        ) {
-            Icon(Icons.Outlined.Terminal, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
-            Spacer(Modifier.size(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("جيمني لايف", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = nmInk)
-                Text(
-                    if (liveActive) "جلسة نشطة" else "تحكم مباشر بالشاشة والصوت",
-                    fontSize = 12.sp,
-                    color = nmMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (liveActive) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF4CAF50)))
-            }
-        }
-
-        // Isolated PhoneDive Live module (:phonedive-live, GPL-3.0-only,
-        // own process). Opening it only starts its activity via Intent.
+        // «تحكم مباشر» — native Direct Control section (same process, unified
+        // accessibility service, shared Gemini key).
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -365,18 +198,18 @@ fun SideChatDrawer(
                 .clip(RoundedCornerShape(12.dp))
                 .clickable {
                     scope.launch(Dispatchers.IO) {
-                        runCatching { com.openminis.app.live.PhoneDiveEntry.open(context) }
+                        runCatching { com.openminis.app.directcontrol.DirectControlEntry.open(context) }
                     }
                 }
                 .padding(horizontal = 14.dp, vertical = 13.dp)
-                .testTag("phonedive-live-drawer-entry"),
+                .testTag("direct-control-drawer-entry"),
         ) {
             Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("لايف PhoneDive (معزول)", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = nmInk)
+                Text("تحكم مباشر", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = nmInk)
                 Text(
-                    "وحدة منفصلة بعملية مستقلة — Omar Altamimi / GPL-3.0",
+                    "تحكم صوتي وبصري ذكي بالشاشة",
                     fontSize = 12.sp,
                     color = nmMuted,
                     maxLines = 1,

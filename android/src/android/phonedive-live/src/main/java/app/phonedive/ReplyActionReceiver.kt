@@ -13,7 +13,7 @@ class ReplyActionReceiver : BroadcastReceiver() {
         if (intent?.action != ACTION_COPY_REPLY) return
         val text = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: return
         context.getSystemService(ClipboardManager::class.java)
-            ?.setPrimaryClip(ClipData.newPlainText("PhoneDive", text))
+            ?.setPrimaryClip(ClipData.newPlainText("ALMUTABASIR", text))
         val res = Strings.of(context, Prefs(context))
         Toast.makeText(context, res.getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
     }

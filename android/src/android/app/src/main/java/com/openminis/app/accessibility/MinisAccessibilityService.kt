@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.MutableStateFlow // nanoMuse: observe accessibili
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import io.github.nanomuse.accessibility.AccessibilityServiceDiagnostics
+import app.phonedive.AgentService as DirectControlAgentService
+import app.phonedive.Prefs as DirectControlPrefs
 import io.github.nanomuse.accessibility.AccessibilityServiceEndReason
 
 // nanoMuse: persist only the exception class, never Binder text or screen content.
@@ -137,6 +139,42 @@ class MinisAccessibilityService : AccessibilityService() {
 
     val nodeRegistry: NodeRegistry = NodeRegistry()
 
+    // Unified Accessibility Bridge: «تحكم مباشر» (DirectControl) runs on this single
+    // service/process. The bridge is created lazily so the supervisor path never
+    // pays its cost until the user opens Direct Control.
+    @Volatile var directControl: DirectControlAgentService? = null
+        private set
+
+    /** Returns (creating on first use) the Direct Control controller bound to this service. */
+    fun directControlBridge(): DirectControlAgentService {
+        directControl?.let { return it }
+        return synchronized(this) {
+            directControl ?: DirectControlAgentService(this).also { bridge ->
+                directControl = bridge
+                bridge.attach()
+            }
+        }
+    }
+
+    /** True when Direct Control was opened at least once and its bridge is live. */
+    fun directControlActive(): Boolean = directControl != null
+
+    /** Shares ALMUTABASIR's saved Gemini key with Direct Control (in-memory only; never logged). */
+    fun syncDirectControlGeminiKey() {
+        val bridge = directControl ?: return
+        if (!bridge::prefs.isInitialized) return
+        val key = runCatching {
+            val app = applicationContext as? com.openminis.app.MinisApp ?: return@runCatching null
+            val repo = app.providerRepositoryOrNull ?: return@runCatching null
+            repo.enabledInstances(com.openminis.app.data.model.ProviderType.gemini)
+                .firstOrNull()?.let { repo.loadApiKey(it.id) }
+        }.getOrNull()
+        if (!key.isNullOrBlank() && bridge.prefs.geminiKey.isNullOrBlank()) {
+            bridge.prefs.geminiKey = key
+            bridge.prefs.provider = "gemini_live"
+        }
+    }
+
     // nanoMuse: track framework lifecycle rather than treating object creation as a connection.
     override fun onCreate() {
         super.onCreate()
@@ -175,6 +213,12 @@ class MinisAccessibilityService : AccessibilityService() {
         } catch (t: Throwable) {
             AppLogger.warning(TAG, "markGranted failed: ${t.message}")
         }
+        // Unified bridge: if Direct Control was used before a rebind, re-attach it
+        // to this fresh service instance and share the saved Gemini key.
+        directControl?.let { bridge ->
+            runCatching { bridge.attach() }
+            runCatching { syncDirectControlGeminiKey() }
+        }
     }
 
     // nanoMuse: contain event and listener failures so callbacks cannot crash the service.
@@ -191,12 +235,15 @@ class MinisAccessibilityService : AccessibilityService() {
             eventRing.offer(rec)
             while (eventRing.size > EVENT_RING_CAP) eventRing.poll()
             for (listener in eventListeners) safeAccessibilityCall(Unit) { listener(rec) }
+            // Forward to the Direct Control bridge when active (same service, same process).
+            directControl?.let { bridge -> safeAccessibilityCall(Unit) { bridge.onBridgeEvent(event) } }
         }
     }
 
     // nanoMuse: an interrupt pauses callbacks but does not mean Android unbound the service.
     override fun onInterrupt() {
         AppLogger.info(TAG, "service interrupted by framework; connection state unchanged")
+        directControl?.let { runCatching { it.onBridgeInterrupt() } }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -222,6 +269,7 @@ class MinisAccessibilityService : AccessibilityService() {
         // nanoMuse: retain the last terminal lifecycle event without storing app screen data.
         AccessibilityServiceDiagnostics.record(this, AccessibilityServiceEndReason.ON_DESTROY)
         markConnection(AccessibilityConnection.DISCONNECTED)
+        directControl?.let { runCatching { it.detach() } }
         if (_instance === this) _instance = null
         super.onDestroy()
         eventRing.clear()
@@ -229,6 +277,18 @@ class MinisAccessibilityService : AccessibilityService() {
         eventListeners.clear()
         AppLogger.info(TAG, "service destroyed")
     }
+
+    // Unified bridge: volume-key walkie-talkie / emergency-stop for Direct Control.
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
+        val bridge = directControl
+        if (bridge != null && runCatching { bridge.onBridgeKeyEvent(event) }.getOrDefault(false)) return true
+        return super.onKeyEvent(event)
+    }
+
+    // Android 13+ direct InputMethod for Direct Control typing (flagInputMethodEditor).
+    @RequiresApi(33)
+    override fun onCreateInputMethod(): android.accessibilityservice.InputMethod =
+        directControlBridge().createInputMethod()
 
     // nanoMuse: read only default-display windows so pairing auto-read never mixes secondary displays.
     fun defaultDisplayWindows(): List<AccessibilityWindowInfo> = safeAccessibilityCall(emptyList()) {

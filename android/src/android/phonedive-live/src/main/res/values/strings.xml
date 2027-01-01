@@ -1,16 +1,16 @@
 <resources>
-    <string name="app_name">PhoneDive</string>
-    <string name="service_name">المتبصر — لايف (PhoneDive)</string>
-    <string name="service_description">Lets PhoneDive read the screen, capture app windows, and tap, drag, scroll and type when you ask. Nothing runs until you trigger PhoneDive.</string>
-    <string name="notif_service_name">PhoneDive Phone Brain</string>
-    <string name="text_action_label">Ask PhoneDive</string>
+    <string name="app_name">ALMUTABASIR — Direct Control</string>
+    <string name="service_name">ALMUTABASIR — Direct Control</string>
+    <string name="service_description">Lets ALMUTABASIR read the screen, capture app windows, and tap, drag, scroll and type when you ask in Direct Control. Nothing runs until you start it.</string>
+    <string name="notif_service_name">ALMUTABASIR — Direct Control</string>
+    <string name="text_action_label">Ask ALMUTABASIR</string>
 
     <!-- Status & Header -->
     <string name="status_active">Active</string>
     <string name="status_ready">Ready</string>
     <string name="status_setup">Setup</string>
-    <string name="hero_headline_ready">Ready when you are</string>
-    <string name="hero_headline_active">PhoneDive is live</string>
+    <string name="hero_headline_ready">Ready for direct control</string>
+    <string name="hero_headline_active">Listening now…</string>
     <string name="action_done">Done</string>
 
     <!-- Hero & Quick Run -->
@@ -23,13 +23,13 @@
     <string name="toast_enable_accessibility_first">Enable Accessibility Controls first</string>
 
     <!-- Setup Wizard -->
-    <string name="setup_title">Set up PhoneDive</string>
+    <string name="setup_title">Set up Direct Control</string>
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_step_mic">Allow the microphone</string>
     <string name="setup_step_ai">Choose your AI</string>
     <string name="setup_step_access">Turn on phone control</string>
-    <string name="setup_mic_desc">PhoneDive hears your voice commands.</string>
-    <string name="setup_mic_blocked_desc">The microphone is off for PhoneDive. Turn it on in the app settings.</string>
+    <string name="setup_mic_desc">ALMUTABASIR hears your voice commands.</string>
+    <string name="setup_mic_blocked_desc">The microphone is off for ALMUTABASIR. Turn it on in the app settings.</string>
     <string name="btn_allow_mic">Allow microphone</string>
     <string name="btn_open_app_settings">Open app settings</string>
     <string name="link_type_instead">Type instead of speaking</string>
@@ -39,38 +39,38 @@
     <string name="hint_paste_gemini_key">Paste the Gemini API key</string>
     <string name="btn_save">Save</string>
     <string name="link_get_free_gemini_key">Get a free key from Google AI Studio ↗</string>
-    <string name="setup_access_desc">1. Tap PhoneDive Controls and turn on the switch.\n2. Tap Allow. PhoneDive opens again by itself.</string>
+    <string name="setup_access_desc">1. Tap ALMUTABASIR — Direct Control and turn on the switch.\n2. Tap Allow. ALMUTABASIR opens again by itself.</string>
     <string name="btn_open_accessibility">Open Accessibility settings</string>
     <string name="setup_step_block">Remove the restriction</string>
-    <string name="setup_block_desc">Android restricts phone control, because PhoneDive is not from Google Play. Do this first, one time only.</string>
-    <string name="setup_block_steps">1. Tap PhoneDive Controls.\n2. Close the message and come back here.\n3. PhoneDive opens App info. Tap the menu ⋮ at the top.\n4. Tap “%1$s”. Your phone may ask for your fingerprint or PIN.</string>
+    <string name="setup_block_desc">Android restricts phone control, because ALMUTABASIR is not from Google Play. Do this first, one time only.</string>
+    <string name="setup_block_steps">1. Tap ALMUTABASIR — Direct Control.\n2. Close the message and come back here.\n3. ALMUTABASIR opens App info. Tap the menu ⋮ at the top.\n4. Tap “%1$s”. Your phone may ask for your fingerprint or PIN.</string>
     <string name="setup_block_menu">Allow restricted settings</string>
-    <string name="setup_block_toast_tap">Tap PhoneDive Controls, close the message, then come back.</string>
+    <string name="setup_block_toast_tap">Tap ALMUTABASIR — Direct Control, close the message, then come back.</string>
     <string name="setup_block_toast_menu">Tap the menu ⋮ at the top, then “%1$s”.</string>
     <string name="setup_block_skip_tap">Did 1 and 2 already? Open App info</string>
     <string name="setup_block_again">Still restricted? Remove the restriction again</string>
     <string name="setup_picture_note">Your phone may look a little different.</string>
-    <string name="update_title">PhoneDive %1$s is ready</string>
+    <string name="update_title">ALMUTABASIR %1$s is ready</string>
     <string name="update_desc">Tap Update, open the downloaded file and tap Update again. Your settings stay.</string>
     <string name="update_button">Update</string>
     <string name="update_none">You have the newest version.</string>
     <string name="update_no_answer">Can\'t check now. Try again later.</string>
     <string name="update_check">Version %1$s · Check for updates</string>
     <string name="setup_samsung_hint">On a Samsung phone, open Installed apps first.</string>
-    <string name="setup_ai_chatgpt_about">Talks with you and sees your screen. Sign in with a ChatGPT plan that has Skydive, such as Pro.</string>
+    <string name="setup_ai_chatgpt_about">Talks with you and sees your screen. Sign in with a ChatGPT plan that has Live Stream, such as Pro.</string>
     <string name="setup_ai_free">Free</string>
     <string name="setup_ai_gemini_about">Talks with you and sees your screen. Needs a free key from Google. No bank card.</string>
     <string name="setup_key_refused">Google does not accept this key. Copy the whole key again.</string>
     <string name="setup_ai_more">More choices</string>
     <string name="setup_ai_single">ChatGPT, one request at a time</string>
-    <string name="setup_ai_single_about">Works without Skydive. Your plan\'s limits apply.</string>
+    <string name="setup_ai_single_about">Works without Live Stream. Your plan\'s limits apply.</string>
 
     <!-- Battery & Shortcut Tips -->
-    <string name="battery_tip_title">Keep PhoneDive on in the background</string>
+    <string name="battery_tip_title">Keep ALMUTABASIR on in the background</string>
     <string name="battery_tip_desc">Some phones stop apps in the background to save battery. Allow unrestricted battery use to prevent this.</string>
     <string name="btn_allow">Allow</string>
     <string name="btn_not_now">Not now</string>
-    <string name="shortcut_tip_desc">Add the PhoneDive Quick Settings tile (pull down status bar → Edit) or enable Default Assistant in Settings.</string>
+    <string name="shortcut_tip_desc">Add the ALMUTABASIR Quick Settings tile (pull down status bar → Edit) or enable Default Assistant in Settings.</string>
 
     <!-- Starter Chips -->
     <string name="starter_open_youtube">Open YouTube</string>
@@ -131,7 +131,7 @@
     <string name="backup_auto">Auto (next configured)</string>
     <string name="backup_off">Off</string>
     <string name="dialog_backup_provider_title">Backup Failover</string>
-    <string name="hint_backup_provider">If the main model fails before acting, PhoneDive retries seamlessly on the backup.</string>
+    <string name="hint_backup_provider">If the main model fails before acting, ALMUTABASIR retries seamlessly on the backup.</string>
     <string name="switch_native_aec">Hardware echo cancellation (AEC)</string>
     <string name="hint_native_aec">Android 13+: talk over videos or TTS replies without headphones.</string>
     <string name="err_add_openrouter_key">Add an OpenRouter API key in Settings.</string>
@@ -232,7 +232,7 @@
     <string name="cap_macro">Routine Replay</string>
     <string name="cap_brain">Notifications &amp; Clipboard</string>
     <string name="cap_fast_capture">30 FPS Fast Screen Capture (MediaProjection)</string>
-    <string name="hint_fast_capture">Optional GPU screen sharing for Gemini Live, Realtime, and turn-based models (~5 ms capture, zero overlay blink). Skydive uses it automatically.</string>
+    <string name="hint_fast_capture">Optional GPU screen sharing for Gemini Live, Realtime, and turn-based models (~5 ms capture, zero overlay blink). Live Stream uses it automatically.</string>
     <string name="hint_speech_languages">Speech languages (en-US,ar-JO)</string>
     <string name="label_routines">Routines</string>
     <string name="hint_name">Name</string>
@@ -295,7 +295,7 @@
     <string name="risk_send_message">Send message</string>
     <string name="risk_call_fmt">Call %1$s</string>
     <string name="toast_paused_in_settings">Paused in Settings. Will resume automatically.</string>
-    <string name="toast_turn_on_controls_first">Turn on PhoneDive Controls first.</string>
+    <string name="toast_turn_on_controls_first">Turn on ALMUTABASIR — Direct Control first.</string>
 
     <!-- Action Step Verbs -->
     <string name="step_tap">Tap</string>
@@ -327,16 +327,16 @@
     <string name="step_with_target_fmt">%1$s \"%2$s\"</string>
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
-    <string name="notif_channel_session">PhoneDive session</string>
-    <string name="notif_listening_title">PhoneDive is listening</string>
+    <string name="notif_channel_session">ALMUTABASIR — Direct Control session</string>
+    <string name="notif_listening_title">ALMUTABASIR — Direct Control is listening</string>
     <string name="notif_listening_text">Talk to it at any time. Tap End to stop.</string>
     <string name="notif_action_end">End</string>
     <string name="tile_set_up">Set up</string>
     <string name="tile_active">Active</string>
     <string name="tile_tap_to_talk">Tap to talk</string>
-    <string name="widget_ask_phonedive">Ask PhoneDive</string>
-    <string name="voice_gemini_failed">Gemini transcription failed. PhoneDive uses Android speech for now.</string>
-    <string name="voice_mic_missing">Microphone permission is missing. Allow microphone in PhoneDive.</string>
+    <string name="widget_ask_phonedive">Ask ALMUTABASIR</string>
+    <string name="voice_gemini_failed">Gemini transcription failed. ALMUTABASIR uses Android speech for now.</string>
+    <string name="voice_mic_missing">Microphone permission is missing. Allow microphone in ALMUTABASIR.</string>
 
     <!-- Local Tools -->
     <string name="local_battery_fmt">Battery %1$d%%</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">Fast</string>
     <string name="live_low">Low</string>
     <string name="live_medium">Medium</string>
-    <string name="skydive_desktop">Skydive setup for Mac and Windows ↗</string>
-    <string name="provider_tag_skydive_webrtc">ChatGPT WebRTC</string>
-    <string name="skydive_sign_in">Connect ChatGPT for Skydive</string>
-    <string name="skydive_reconnect">Reconnect Skydive</string>
-    <string name="skydive_opening">Opening ChatGPT sign-in for Skydive…</string>
-    <string name="skydive_signed_in">Connected to Skydive</string>
-    <string name="skydive_sign_in_required">Connect your ChatGPT account under Skydive in Settings first.</string>
-    <string name="skydive_note">Connects directly to OpenAI Skydive over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Skydive access (Pro, Business Premium, or Plus trial).</string>
-    <string name="skydive_status_connecting">Connecting to Skydive…</string>
+    <string name="live stream_desktop">Live Stream setup for Mac and Windows ↗</string>
+    <string name="provider_tag_live stream_webrtc">ChatGPT WebRTC</string>
+    <string name="live stream_sign_in">Connect ChatGPT for Live Stream</string>
+    <string name="live stream_reconnect">Reconnect Live Stream</string>
+    <string name="live stream_opening">Opening ChatGPT sign-in for Live Stream…</string>
+    <string name="live stream_signed_in">Connected to Live Stream</string>
+    <string name="live stream_sign_in_required">Connect your ChatGPT account under Live Stream in Settings first.</string>
+    <string name="live stream_note">Connects directly to OpenAI Live Stream over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Live Stream access (Pro, Business Premium, or Plus trial).</string>
+    <string name="live stream_status_connecting">Connecting to Live Stream…</string>
     <string name="practice_first">Open Calculator and press 8 × 7 then equals</string>
     <string name="practice_next">Now add 4</string>
     <string name="practice_hint">Start a session. Say or type the first request and check for 56. Try the follow-up and look for 60. Return here and tap Stop.</string>
@@ -372,10 +372,10 @@
     <string name="privacy_live">OpenAI receives your shared screen, including visible notifications, and any voice you share. Stop before opening private content.</string>
     <string name="privacy_turn">Your selected provider may receive requests, screen content, visible notifications and any voice you share. Stop before opening private content.</string>
     <string name="setup_help">Help &amp; diagnostics</string>
-    <string name="setup_help_body">• Account declined or at limit? Switch to another assistant in Settings.\n• Screen sharing stopped? Unlock your phone and start again.\n• Voice not working? Allow Microphone or choose Type Only.\n• Taps not landing? Re-enable PhoneDive Controls in Accessibility.</string>
+    <string name="setup_help_body">• Account declined or at limit? Switch to another assistant in Settings.\n• Screen sharing stopped? Unlock your phone and start again.\n• Voice not working? Allow Microphone or choose Type Only.\n• Taps not landing? Re-enable ALMUTABASIR — Direct Control in Accessibility.</string>
     <string name="test_uncertain">Could not verify the tap. Keep the target visible and try again.</string>
     <string name="test_title">Test one tap</string>
-    <string name="test_note">Keep this target visible. PhoneDive will tap it once on this phone. No AI account needed.</string>
+    <string name="test_note">Keep this target visible. ALMUTABASIR will tap it once on this phone. No AI account needed.</string>
     <string name="test_target">Tap target</string>
     <string name="test_passed">Tap verified</string>
     <string name="share_cancelled">Sharing cancelled. No session started.</string>
@@ -385,12 +385,12 @@
     <string name="share_stopped">Screen sharing stopped, so the session ended.</string>
     <string name="quiet_ended">Session ended after 2 quiet minutes.</string>
     <string name="allow_screens">Use occasional screenshots</string>
-    <string name="allow_screens_hint">When you start from a shortcut without live sharing, PhoneDive can send screenshots to Skydive using accessibility controls. Allow this for future shortcut sessions?</string>
+    <string name="allow_screens_hint">When you start from a shortcut without live sharing, ALMUTABASIR can send screenshots to Live Stream using accessibility controls. Allow this for future shortcut sessions?</string>
     <string name="help_preview">Preview support details</string>
     <string name="help_copy">Copy details</string>
     <string name="test_repeat">Test tap control</string>
     <string name="test_visible">Scroll until the full target is visible, then try again.</string>
-    <string name="switch_quiet_auto_end">End a quiet Skydive session</string>
+    <string name="switch_quiet_auto_end">End a quiet Live Stream session</string>
     <string name="hint_quiet_auto_end">After 2 minutes with no use, the session ends and screen sharing stops.</string>
     <string name="switch_yolo_mode">YOLO Mode (skip confirmations)</string>
     <string name="hint_yolo_mode">Execute all commands directly without showing Yes/No confirmation dialogs.</string>
@@ -409,7 +409,7 @@
     <string name="fault_pd62_title">Microphone unavailable</string>
     <string name="fault_pd62_steps">Switch to Type Only right now or enable Microphone in App Settings.</string>
     <string name="fault_pd63_title">Phone controls unavailable</string>
-    <string name="fault_pd63_steps">Re-enable PhoneDive Controls in Accessibility settings and repeat the tap test.</string>
+    <string name="fault_pd63_steps">Re-enable ALMUTABASIR — Direct Control in Accessibility settings and repeat the tap test.</string>
     <string name="fault_pd64_title">Couldn\'t reach %1$s</string>
     <string name="fault_pd64_steps">Check your internet connection and try again, or switch assistants.</string>
     <string name="fault_pd65_title">%1$s limit reached</string>
@@ -429,14 +429,14 @@
     <string name="sheet_opening">Opening sign-in…</string>
     <string name="tile_tip">Add a 1-tap start button</string>
     <string name="mic_smart_name">Tap to talk</string>
-    <string name="mic_live_about">Talk any time. PhoneDive keeps listening.</string>
+    <string name="mic_live_about">Talk any time. ALMUTABASIR keeps listening.</string>
     <string name="mic_smart_about">Tap the orb or hold Volume down to talk.</string>
     <string name="mic_wake_about">Say “Hey Jarvis” to start.</string>
     <string name="mic_type_about">The microphone stays off.</string>
     <string name="confirm_ask">Ask first</string>
     <string name="confirm_ask_about">You approve sensitive actions before they run.</string>
     <string name="confirm_yolo_about">Runs everything without asking you.</string>
-    <string name="about_skydive">Watches your screen live and talks with you. Uses your ChatGPT account.</string>
+    <string name="about_live stream">Watches your screen live and talks with you. Uses your ChatGPT account.</string>
     <string name="about_gemini_live">Live voice conversation from Google.</string>
     <string name="about_openai_realtime">Live voice conversation with an OpenAI key.</string>
     <string name="about_chatgpt">Step-by-step tasks with your ChatGPT plan.</string>
@@ -446,26 +446,26 @@
     <string name="about_claude">Runs through the Claude bridge on your computer.</string>
     <string name="sheet_use">Use %1$s</string>
     <string name="section_about">About</string>
-    <string name="about_title">About PhoneDive</string>
-    <string name="about_row_sub">Omar Altamimi · omartamimi.com</string>
-    <string name="about_creator_label">Created by</string>
-    <string name="about_creator_name">Omar Altamimi</string>
-    <string name="about_creator_handle">@omartamimi.ai</string>
-    <string name="about_bio">Free, open-source AI assistant that sees and controls your phone by voice or text — built by Omar Altamimi.</string>
+    <string name="about_title">About ALMUTABASIR</string>
+    <string name="about_row_sub">ALMUTABASIR · abdhson</string>
+    <string name="about_creator_label">المطوّر:</string>
+    <string name="about_creator_name">AbdulSamee Haj Mohammed (abdhson)</string>
+    <string name="about_creator_handle">abdhson</string>
+    <string name="about_bio">ALMUTABASIR is an AI assistant app for Android — chat, agents, and direct voice-and-vision screen control in Direct Control.</string>
     <string name="about_version_fmt">Version %1$s</string>
     <string name="about_links_title">Official links</string>
-    <string name="about_website">Website</string>
+    <string name="about_website">Official ALMUTABASIR</string>
     <string name="about_guide">Install Guide</string>
-    <string name="about_github">GitHub (Source Code)</string>
-    <string name="about_instagram">Instagram</string>
+    <string name="about_github">Official ALMUTABASIR repository</string>
+    <string name="about_instagram">Official ALMUTABASIR</string>
     <string name="about_license_title">Open-Source License (GNU GPLv3)</string>
-    <string name="about_license_body">Copyright © 2026 Omar Altamimi. Licensed under GNU GPLv3 with Section 7(b) attribution terms. Anyone using, modifying, or redistributing this code or app must credit Omar Altamimi (omartamimi.com), link to github.com/tamtom/phonedive, keep this About screen intact, and share derivative source code under GPLv3.</string>
-    <string name="about_view_license">View full license</string>
+    <string name="about_license_body">ALMUTABASIR is distributed under GPL-3.0. Full open-source component licenses are shown on the Open-source licenses page under About.</string>
+    <string name="about_view_license">View full licenses</string>
     <string name="about_back">Back</string>
 
     <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word & Experimental 24h Memory -->
     <string name="notif_channel_replies">Assistant replies</string>
-    <string name="notif_reply_title">PhoneDive</string>
+    <string name="notif_reply_title">ALMUTABASIR — Direct Control</string>
     <string name="overlay_mode_wake_custom_fmt">Mode: %1$s</string>
     <string name="overlay_chip_wake_custom">Wake</string>
     <string name="mic_wake_custom_short">Wake</string>
@@ -486,7 +486,7 @@
     <string name="output_hint_notification">Send replies as notifications — floating speech box stays hidden.</string>
     <string name="output_hint_both">Show replies in both the floating speech box and notifications.</string>
     <string name="output_hint_none">Floating speech box and reply notifications are completely disabled.</string>
-    <string name="output_hint_notif_perm">Allow Notifications permission so PhoneDive can deliver reply notifications.</string>
+    <string name="output_hint_notif_perm">Allow Notifications permission so Direct Control can deliver reply notifications.</string>
     <string name="switch_mute_ai_voice">Disable AI voice (Silent)</string>
     <string name="hint_mute_ai_voice">Silences all automatic AI voice output across TTS, Live voice, and confirmation cues.</string>
     <string name="tts_muted_note">AI voice is muted above. Turn it off to re-enable spoken replies.</string>
@@ -500,8 +500,35 @@
     <string name="toast_memory_24h_cleared">24-hour memory cleared</string>
 
     <!-- One-time Follow Developer Banner -->
-    <string name="follow_banner_title">Built by Omar Altamimi</string>
-    <string name="follow_banner_desc">Follow @omartamimi.ai on Instagram for PhoneDive updates and new AI tools.</string>
-    <string name="follow_banner_cta">Follow @omartamimi.ai</string>
-    <string name="phonedive_live_title">المتبصر — لايف (PhoneDive)</string>
+    <string name="follow_banner_title">ALMUTABASIR</string>
+    <string name="follow_banner_desc">Follow ALMUTABASIR updates and new AI tools.</string>
+    <string name="follow_banner_cta">ALMUTABASIR</string>
+    <string name="phonedive_live_title">ALMUTABASIR — Direct Control</string>
+    <string name="direct_control_title">Direct Control</string>
+    <string name="direct_control_back">Back to main chat</string>
+    <string name="direct_control_history">Command history</string>
+    <string name="direct_control_history_empty">No commands yet — start Direct Control and the latest command will appear here.</string>
+    <string name="direct_control_model">Smart model</string>
+    <string name="direct_control_listening">Listening mode</string>
+    <string name="direct_control_language">Language</string>
+    <string name="direct_control_confirm_level">Confirmation level</string>
+    <string name="direct_control_confirm_smart">Smart — confirm sensitive actions</string>
+    <string name="direct_control_confirm_fast">Immediate — run right away</string>
+    <string name="direct_control_perm_on">Permission on</string>
+    <string name="direct_control_perm_off">Enable permission</string>
+    <string name="direct_control_sub_ready">Active model: %1$s</string>
+    <string name="direct_control_sub_active">Session running — talk or type a screen command.</string>
+    <string name="direct_control_mute_mic">Mute microphone</string>
+    <string name="direct_control_read_screen">Read screen</string>
+    <string name="direct_control_read_screen_cmd">Read the current screen and briefly describe what you see.</string>
+    <string name="direct_control_muted">Reply voice muted</string>
+    <string name="direct_control_unmuted">Reply voice unmuted</string>
+    <string name="direct_control_official_repo">Official ALMUTABASIR repository</string>
+    <string name="direct_control_licenses">Open-source licenses</string>
+    <string name="direct_control_about_name">ALMUTABASIR — Direct Control</string>
+    <string name="direct_control_group_connection">Connection & intelligence</string>
+    <string name="direct_control_group_voice">Voice & listening</string>
+    <string name="direct_control_group_control">Control & safety</string>
+    <string name="direct_control_group_appearance">Appearance & floating bubble</string>
+    <string name="direct_control_group_about">About ALMUTABASIR</string>
 </resources>

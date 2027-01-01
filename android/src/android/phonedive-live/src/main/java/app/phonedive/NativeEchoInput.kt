@@ -31,7 +31,7 @@ internal class NativeEchoInput private constructor(
         private const val RATE = 16_000
         private const val FORMAT = AudioFormat.ENCODING_PCM_16BIT
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
-        private const val TAG = "PhoneDive"
+        private const val TAG = "DirectControl"
 
         @SuppressLint("MissingPermission")
         fun open(onFailure: (String) -> Unit, onRead: () -> Unit): NativeEchoInput {

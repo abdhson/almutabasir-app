@@ -493,7 +493,7 @@ class WakeWord(private val context: Context, private val prefs: Prefs, private v
     }
 
     companion object {
-        private const val TAG = "PhoneDive"
+        private const val TAG = "DirectControl"
         private const val THRESHOLD = 0.35f
         private const val COOLDOWN_MS = 2200L
     }

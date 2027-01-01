@@ -460,7 +460,7 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
     }
 
     companion object {
-        const val TAG = "PhoneDive"
+        const val TAG = "DirectControl"
         private const val NEAR_FIELD_RMS = 4.2f
         private const val ENGINE_NONE = 0
         private const val ENGINE_GEMINI = 1

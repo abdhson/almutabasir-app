@@ -49,7 +49,35 @@ import kotlinx.coroutines.launch
  * - Teach-by-Showing live Accessibility recorder
  * - Auto-resume after vivo pauses Accessibility in Settings
  */
-class AgentService : AccessibilityService(), Voice.Listener {
+class AgentService(private val host: AccessibilityService) : Voice.Listener {
+    // Unified accessibility bridge (ALMUTABASIR): the single enabled service is
+    // com.openminis.app.accessibility.MinisAccessibilityService; this controller
+    // delegates every framework capability to that host so «تحكم مباشر» and the
+    // app supervisor share one service, one process and one permission.
+    val rootInActiveWindow get() = host.rootInActiveWindow
+    val windows get() = host.windows
+    val inputMethod get() = host.inputMethod
+    val packageName: String get() = host.packageName
+    val filesDir get() = host.filesDir
+    val applicationContext: Context get() = host.applicationContext
+    val resources get() = host.resources
+    val packageManager get() = host.packageManager
+    val mainExecutor get() = host.mainExecutor
+    fun dispatchGesture(gesture: android.accessibilityservice.GestureDescription, callback: AccessibilityService.GestureResultCallback?, handler: android.os.Handler?) = host.dispatchGesture(gesture, callback, handler)
+    fun performGlobalAction(action: Int) = host.performGlobalAction(action)
+    fun findFocus(focus: Int) = host.findFocus(focus)
+    fun takeScreenshot(displayId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshot(displayId, executor, callback)
+    fun takeScreenshotOfWindow(windowId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshotOfWindow(windowId, executor, callback)
+    fun getSystemService(name: String) = host.getSystemService(name)
+    fun <T> getSystemService(serviceClass: Class<T>) = host.getSystemService(serviceClass)
+    fun startActivity(intent: Intent) = host.startActivity(intent)
+    fun stopService(intent: Intent) = host.stopService(intent)
+    fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
+    fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
+    fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
+    fun checkSelfPermission(permission: String) = host.checkSelfPermission(permission)
+    fun startForegroundService(intent: Intent) = host.startForegroundService(intent)
+
     lateinit var prefs: Prefs
     lateinit var memory: Memory
     lateinit var screen: Screen
@@ -130,7 +158,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
     private var lastVolPressAt = 0L
     private var volPttActive = false
 
-    override fun onServiceConnected() {
+    /** Called by the unified host service right after it connects. */
+    fun attach() {
         L.init(filesDir)
         prefs = Prefs(this)
         memory = Memory(this)
@@ -147,8 +176,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
         if (BuildConfig.DEBUG) {
             registerReceiver(debug, IntentFilter(DEBUG_ACTION), "android.permission.DUMP", null, Context.RECEIVER_EXPORTED)
         }
-        TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
-        L.i(TAG, "PhoneDive 10x service connected")
+        TileService.requestListeningState(host, ComponentName(host, StartTile::class.java))
+        L.i(TAG, "DirectControl bridge connected")
         // The setup sent the user to the Accessibility settings. Bring PhoneDive back for the next step.
         // The switch works, so a later visit to the setup needs only the last step of the guide.
         prefs.restrictedStage = 2
@@ -172,7 +201,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     /** Enables Android 13+ direct AccessibilityInputConnection & tracks EditorBinding for tree-less editors (Joyride pattern). */
     @RequiresApi(33)
-    override fun onCreateInputMethod(): InputMethod = object : InputMethod(this) {
+    fun createInputMethod(): InputMethod = object : InputMethod(host) {
         override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
             super.onStartInput(attribute, restarting)
             lastEventAt = SystemClock.uptimeMillis()
@@ -201,9 +230,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
         }
     }
 
-    /** Volume-Down Walkie-Talkie PTT (hold >220ms) & Double-Tap Emergency Stop (<380ms). */
-    override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (!sessionOn || !prefs.volumePtt || event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyEvent(event)
+    /** Volume-Down Walkie-Talkie PTT (hold >220ms) & Double-Tap Emergency Stop (<380ms). Bridge entry from the host service. */
+    fun onBridgeKeyEvent(event: KeyEvent): Boolean {
+        if (!sessionOn || !prefs.volumePtt || event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false
         val now = SystemClock.uptimeMillis()
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
@@ -230,10 +259,11 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 }
             }
         }
-        return super.onKeyEvent(event)
+        return false
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+    /** Called by the unified host service for every accessibility event. */
+    fun onBridgeEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString().orEmpty()
         if (pkg == packageName) return
         lastEventAt = SystemClock.uptimeMillis()
@@ -299,9 +329,10 @@ class AgentService : AccessibilityService(), Voice.Listener {
         }
     }
 
-    override fun onInterrupt() {}
+    fun onBridgeInterrupt() {}
 
-    override fun onDestroy() {
+    /** Called by the unified host service when it is destroyed/unbound. */
+    fun detach() {
         instance = null
         onStateChanged?.invoke()
         if (BuildConfig.DEBUG) runCatching { unregisterReceiver(debug) }
@@ -317,7 +348,6 @@ class AgentService : AccessibilityService(), Voice.Listener {
             endSession("service destroyed"); agent.shutdown(); voice.release(); wake.release()
         }
         scope.cancel()
-        super.onDestroy()
     }
 
     /**
@@ -357,7 +387,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 .onFailure { L.w(TAG, "foreground service failed: ${it.message}") }
             agent.warm()
             apps.preload()
-            TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
+            TileService.requestListeningState(host, ComponentName(host, StartTile::class.java))
             L.i(TAG, "session started (provider=${prefs.provider}, micMode=${prefs.micMode}, projection=$withProjection)")
         } else if (projectionIntent != null) {
             val vsIntent = Intent(this, VoiceService::class.java)
@@ -501,7 +531,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             overlay.hide()
         }
         stopService(Intent(this, VoiceService::class.java))
-        TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
+        TileService.requestListeningState(host, ComponentName(host, StartTile::class.java))
         L.i(TAG, "session ended ($reason)")
     }
 
@@ -614,7 +644,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
     }
 
     companion object {
-        const val TAG = "PhoneDive"
+        const val TAG = "DirectControl"
         const val DEBUG_ACTION = "app.phonedive.DEBUG"
         const val RESUME_WINDOW_MS = 15 * 60_000L
         @Volatile var instance: AgentService? = null

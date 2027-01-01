@@ -659,7 +659,6 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStart() {
         super.onStart()
-        com.openminis.app.live.LiveForegroundService.reportAppVisibility(this, true)
         if (!hasResumedFromBackground) {
             hasResumedFromBackground = true
             return
@@ -678,7 +677,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        com.openminis.app.live.LiveForegroundService.reportAppVisibility(this, false)
         super.onStop()
     }
 

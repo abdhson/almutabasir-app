@@ -14,7 +14,7 @@ import android.service.voice.VoiceInteractionSessionService
 class PhoneDiveVoiceInteractionService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
-        L.i("PhoneDive", "Default Assistant service ready")
+        L.i("DirectControl", "Default Assistant service ready")
     }
 }
 

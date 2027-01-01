@@ -33,37 +33,37 @@ import kotlin.math.sin
  * (sky blue #218DFA -> cyan #4CC2F9, sunlit golden glow #FFE4AD, origami amber-coral #F5AD3D -> #F0654A).
  */
 object DivePalette {
-    // Typography & surfaces
-    const val INK = 0xFF0C1E38.toInt()
-    const val DETAIL = 0xFF47607F.toInt()
-    const val MUTED = 0xFF69819E.toInt()
-    const val HAIRLINE = 0x180C1E38
+    // ALMUTABASIR navy & gold identity (Material 3 Dark, Arabic RTL)
+    const val INK = 0xFF0E1626.toInt()          // night navy background
+    const val DETAIL = 0xFF8FA3C8.toInt()       // soft steel-blue secondary text
+    const val MUTED = 0xFF6B7FA3.toInt()        // muted caption text
+    const val HAIRLINE = 0x24FFFFFF
 
-    // Sky canvas
-    const val SKY_TOP = 0xFFCEEAFF.toInt()
-    const val SKY_CALM_TOP = 0xFFE2F2FF.toInt()
-    const val SKY_SHEET = 0xFFEFF7FE.toInt()
-    const val CARD_FILL = 0xDCFFFFFF.toInt()
-    const val FIELD_FILL = 0xEEFFFFFF.toInt()
+    // Navy canvas (replaces the old light sky)
+    const val SKY_TOP = 0xFF0E1626.toInt()
+    const val SKY_CALM_TOP = 0xFF0E1626.toInt()
+    const val SKY_SHEET = 0xFF131E33.toInt()
+    const val CARD_FILL = 0xFF16223C.toInt()
+    const val FIELD_FILL = 0xFF1A2947.toInt()
 
-    // App icon brand accents
-    const val SKY_BLUE = 0xFF218DFA.toInt()
-    const val SKY_START = 0xFF2693FC.toInt()
-    const val SKY_DEEP = 0xFF106CE2.toInt()
-    const val SKY_CYAN = 0xFF4CC2F9.toInt()
-    const val SUN_GOLD = 0xFFF5AD3D.toInt()
+    // ALMUTABASIR gold accents (dark navy text on gold buttons)
+    const val SKY_BLUE = 0xFFF5C542.toInt()
+    const val SKY_START = 0xFFF7CE68.toInt()
+    const val SKY_DEEP = 0xFFD9A62E.toInt()
+    const val SKY_CYAN = 0xFFF5C542.toInt()
+    const val SUN_GOLD = 0xFFF5C542.toInt()
     const val SUN_GLOW = 0xFFFFE4AD.toInt()
-    const val CORAL = 0xFFF0654A.toInt()
-    const val CORAL_DEEP = 0xFFD93F41.toInt()
-    const val SEA = 0xFF0D9488.toInt()
-    const val SEA_LIGHT = 0xFF14B8A6.toInt()
+    const val CORAL = 0xFFF0857A.toInt()
+    const val CORAL_DEEP = 0xFFE56B5E.toInt()
+    const val SEA = 0xFF2FBF8F.toInt()
+    const val SEA_LIGHT = 0xFF4ADE9E.toInt()
 
     enum class Hue(val start: Int, val end: Int) {
-        SKY(0xFFBDE6FF.toInt(), 0xFF78C4FC.toInt()),
-        SUN(0xFFFFEDBD.toInt(), 0xFFFCBC78.toInt()),
-        CORAL(0xFFFFDBCF.toInt(), 0xFFFA9F8E.toInt()),
-        CLOUD(0xFFCCF5FF.toInt(), 0xFF8CDDFB.toInt()),
-        TEAL(0xFFC2F7ED.toInt(), 0xFF7FE0D4.toInt()),
+        SKY(0xFF2A3C5F.toInt(), 0xFF1C2A47.toInt()),
+        SUN(0xFFF7CE68.toInt(), 0xFFD9A62E.toInt()),
+        CORAL(0xFFF5A396.toInt(), 0xFFE56B5E.toInt()),
+        CLOUD(0xFF3A4F78.toInt(), 0xFF24365C.toInt()),
+        TEAL(0xFF35C795.toInt(), 0xFF1F9D74.toInt()),
     }
 }
 
@@ -82,8 +82,7 @@ fun applyLightEdgeToEdge(activity: Activity) {
         if (Build.VERSION.SDK_INT < 35) w.setDecorFitsSystemWindows(false)
         decor.post {
             try {
-                val flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                val flags = 0
                 w.insetsController?.setSystemBarsAppearance(flags, flags)
             } catch (_: Throwable) {
             }

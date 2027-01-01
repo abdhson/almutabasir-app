@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- :phonedive-live manifest. Adapted from tamtom/phonedive v1.0.11
      (GPL-3.0-only, Copyright (C) 2026 Omar Altamimi) with minimal isolation
-     edits only: every component runs in its own process (:phonedive), the
+     edits only: all components run in the host app process (merged as «تحكم مباشر»), the
      launcher intent-filter is dropped (entry is via ALMUTABASIR's UI), the
      assistant/voice-interaction and widget components are left out so they
      cannot hijack system roles, and the ONNX telemetry provider stays
@@ -34,16 +34,14 @@
 
     <application android:supportsRtl="true" android:allowBackup="false">
 
-        <activity android:name=".MainActivity" android:exported="false" android:launchMode="singleTask"
-            android:process=":phonedive" android:label="@string/phonedive_live_title"
+        <activity android:name=".MainActivity" android:exported="false" android:launchMode="singleTask" android:label="@string/direct_control_title"
             android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.PhoneDive"/>
 
-        <activity android:name=".SpeedCheckActivity" android:exported="false"
-            android:process=":phonedive" android:theme="@style/Theme.PhoneDive"
+        <activity android:name=".SpeedCheckActivity" android:exported="false" android:theme="@style/Theme.PhoneDive"
             android:windowSoftInputMode="adjustResize"/>
 
         <activity android:name=".TextActionActivity" android:exported="true"
-            android:label="@string/text_action_label" android:process=":phonedive"
+            android:label="@string/text_action_label"
             android:theme="@style/Theme.PhoneDive.Dialog" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT"/>
@@ -52,21 +50,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Accessibility Control Engine (isolated process) -->
-        <service android:name=".AgentService" android:exported="true" android:label="@string/service_name"
-            android:process=":phonedive"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility"/>
-        </service>
-
         <!-- Foreground Mic & Optional 30 FPS MediaProjection Service -->
-        <service android:name=".VoiceService" android:exported="false" android:process=":phonedive"
+        <service android:name=".VoiceService" android:exported="false"
             android:foregroundServiceType="microphone|mediaProjection"/>
 
         <!-- Quick Settings Tile -->
-        <service android:name=".StartTile" android:exported="true" android:label="@string/phonedive_live_title"
-            android:process=":phonedive"
+        <service android:name=".StartTile" android:exported="true" android:label="@string/direct_control_title"
             android:icon="@android:drawable/ic_btn_speak_now"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
@@ -74,7 +63,7 @@
         </service>
 
         <!-- Assistant reply notification quick actions (Copy) -->
-        <receiver android:name=".ReplyActionReceiver" android:exported="false" android:process=":phonedive"/>
+        <receiver android:name=".ReplyActionReceiver" android:exported="false"/>
 
         <!-- PhoneDive uses ONNX Runtime only on the phone. Do not start its Microsoft usage reporting. -->
         <provider android:name="ai.onnxruntime.TelemetryInitializer"

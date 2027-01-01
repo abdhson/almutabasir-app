@@ -93,6 +93,9 @@ class Agent(private val svc: AgentService) {
 
     private fun log(msg: String) = L.i(TAG, msg)
 
+    /** Latest completed command summary for the Direct Control history sheet. */
+    fun lastTaskSummaryForUi(): String = lastTaskSummary
+
     // ---- Live Session Lifecycle (Gemini Live + OpenAI Realtime) ----
 
     fun startLiveIfSelected(): Boolean {
@@ -928,7 +931,7 @@ class Agent(private val svc: AgentService) {
     }
 
     private fun providerDisplayName(): String = when (prefs.provider) {
-        "skydive" -> "Skydive"
+        "skydive" -> "Live Stream"
         "gemini_live" -> "Gemini Live"
         "openai_realtime" -> "OpenAI Realtime"
         "openrouter" -> "OpenRouter"
@@ -1106,13 +1109,13 @@ class Agent(private val svc: AgentService) {
             }
             "look" -> { task.lookNext = true; return End.CONTINUE }
             "read_notifs" -> {
-                val data = if (prefs.phoneBrainEnabled) PhoneBrain.formatNotifications(12) else "(Phone Brain disabled in PhoneDive settings)"
+                val data = if (prefs.phoneBrainEnabled) PhoneBrain.formatNotifications(12) else "(Phone Brain disabled in Direct Control settings)"
                 task.extraContext = "Recent notifications:\n$data"
                 task.log += "read_notifs -> loaded"
                 return End.CONTINUE
             }
             "read_clip" -> {
-                val data = if (prefs.phoneBrainEnabled) PhoneBrain.readClipboard(svc) else "(Phone Brain disabled in PhoneDive settings)"
+                val data = if (prefs.phoneBrainEnabled) PhoneBrain.readClipboard(svc) else "(Phone Brain disabled in Direct Control settings)"
                 task.extraContext = "Clipboard:\n$data"
                 task.log += "read_clip -> loaded"
                 return End.CONTINUE
@@ -1319,7 +1322,7 @@ class Agent(private val svc: AgentService) {
     }
 
     companion object {
-        const val TAG = "PhoneDive"
+        const val TAG = "DirectControl"
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
         const val EARLY_OPEN_STABLE_MS = 300L

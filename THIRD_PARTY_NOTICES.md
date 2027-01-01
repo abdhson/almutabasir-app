@@ -526,3 +526,18 @@ Relay, Google Drive/OAuth, PRoot and the existing
    (:app:mergeDebugNativeLibs failed on the duplicate path). :app packaging
    now excludes `**/libonnxruntime.so` from the older copy, keeping the
    module's 1.32.0 build; the VAD library uses ONNX Runtime's stable C API.
+
+
+## Direct Control merge update (2027-01-02)
+
+The `:phonedive-live` engine is now merged natively into ALMUTABASIR as the
+«تحكم مباشر» (Direct Control) section: same process (no `:phonedive`
+process), one unified accessibility service (ALMUTABASIR's own), and the
+app's shared Gemini API key. The previous isolated-process setup and the
+old in-app Gemini Live section were removed. GPL-3.0 attribution for the
+copied engine (Omar Altamimi, https://github.com/tamtom/phonedive) is kept
+in the source headers, in `third_party/phonedive/LICENSE`, and on the
+hidden «تراخيص مفتوحة المصدر» page under About. Visible UI strings,
+notifications, the drawer and the accessibility service name now use only
+ALMUTABASIR / Direct Control identity. Historical origin notes in code
+comments (Joyride/Freedive patterns) remain as source comments only.

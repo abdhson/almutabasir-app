@@ -80,7 +80,7 @@ class MediaProjectionStream(private val context: Context) {
             thread = ht
             stopped.set(false)
         }
-        L.i("PhoneDive", "MediaProjection fast stream started (${capW}x${capH})")
+        L.i("DirectControl", "MediaProjection fast stream started (${capW}x${capH})")
         return true
     }
 

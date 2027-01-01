@@ -552,7 +552,7 @@ class Executor(private val svc: AgentService) {
      */
     private fun setClipboard(text: String): Outcome = runCatching {
         val cm = svc.getSystemService(ClipboardManager::class.java) ?: return Outcome(false, "clipboard unavailable")
-        cm.setPrimaryClip(ClipData.newPlainText("PhoneDive", text))
+        cm.setPrimaryClip(ClipData.newPlainText("ALMUTABASIR", text))
         Outcome(true, "copied \"${text.take(40)}\" to clipboard")
     }.getOrElse { Outcome(false, "clipboard write failed") }
 

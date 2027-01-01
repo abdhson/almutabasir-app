@@ -107,7 +107,7 @@ class ChatGptAuth(private val prefs: Prefs) {
                 append("&client_id=").append(enc(previousClient ?: DYNAMIC_CLIENT))
                 append("&resource=").append(enc(RESOURCE))
                 append("&ext_agent_host_id=").append(enc(hostId))
-                if (previousClient == null) append("&agent_name_hint=PhoneDive")
+                if (previousClient == null) append("&agent_name_hint=ALMUTABASIR")
             }
 
             withContext(Dispatchers.Main) {
@@ -157,7 +157,7 @@ class ChatGptAuth(private val prefs: Prefs) {
     fun bearerToken(): String {
         val current = prefs.chatGptAccessToken
         val client = prefs.chatGptClientId
-        if (current.isNullOrBlank() || client.isNullOrBlank()) throw PlannerError("Sign in with ChatGPT in PhoneDive first")
+        if (current.isNullOrBlank() || client.isNullOrBlank()) throw PlannerError("Sign in with ChatGPT in ALMUTABASIR first")
         val now = System.currentTimeMillis() / 1000
         if (now + 45 < prefs.chatGptExpiresAt) return current
 
@@ -303,7 +303,7 @@ class ChatGptAuth(private val prefs: Prefs) {
                         URLDecoder.decode(pair.substringAfter('=', ""), "UTF-8")
                 }
                 val html = "<html><body style='background:#0b0f17;color:#fff;font-family:sans-serif;text-align:center;padding:60px'>" +
-                    "<h2>PhoneDive connected!</h2><p>You can return to PhoneDive now.</p></body></html>"
+                    "<h2>ALMUTABASIR connected!</h2><p>You can return to ALMUTABASIR now.</p></body></html>"
                 val bytes = html.toByteArray()
                 val resp = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n" +
                     "Connection: close\r\nContent-Length: ${bytes.size}\r\n\r\n"

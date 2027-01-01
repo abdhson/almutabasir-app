@@ -2958,7 +2958,23 @@ fun ChatScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (nmHome.isMainChat) {
-                                com.openminis.app.live.LiveHeaderButton(onClick = nmHome.onOpenLive)
+                                // «تحكم مباشر» — gold pill opens Direct Control directly.
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier
+                                        .padding(start = 4.dp)
+                                        .size(40.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(androidx.compose.ui.graphics.Color(0xFFF5C542))
+                                        .clickable(onClick = nmHome.onOpenLive),
+                                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Mic,
+                                        contentDescription = "تحكم مباشر",
+                                        tint = androidx.compose.ui.graphics.Color(0xFF0E1626),
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                             io.github.nanomuse.ui.home.MuseRoundButton(
                                 icon = Icons.Filled.Menu,

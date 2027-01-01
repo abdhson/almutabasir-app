@@ -14,8 +14,8 @@
     <string name="a11y_repair_row_shizuku">إصلاح إذن إمكانية الوصول</string>
     <string name="a11y_repair_row_sub">أُلغي الإذن، غالبًا بسبب الإيقاف القسري</string>
     <string name="a11y_repair_section_header">يتطلب الانتباه</string>
-    <string name="a11y_service_description">يتيح لـ ALMUTABASIR قراءة بنية واجهة المستخدم على الشاشة، وتنفيذ النقرات والإيماءات، وتلقّي أحداث النظام نيابةً عن الوكلاء الذين يستدعون android-a11y-cli.</string>
-    <string name="a11y_service_label">المُتَبَصِّر</string>
+    <string name="a11y_service_description">يتيح للمتبصر قراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك في «تحكم مباشر» أو عبر مشرف الواجهة. لا يعمل شيء حتى تقوم بتشغيله.</string>
+    <string name="a11y_service_label">المتبصر — تحكم مباشر</string>
     <string name="a11y_service_summary">واجهة خلفية لأتمتة طبقة واجهة المستخدم في ALMUTABASIR</string>
     <string name="abc_action_bar_home_description">التوجه إلى المنزل</string>
     <string name="abc_action_bar_up_description">التنقل إلى أعلى</string>

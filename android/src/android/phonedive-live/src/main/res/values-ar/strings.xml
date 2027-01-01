@@ -1,16 +1,16 @@
 <resources>
-    <string name="app_name">PhoneDive</string>
-    <string name="service_name">المتبصر — لايف (PhoneDive)</string>
-    <string name="service_description">يسمح لتطبيق PhoneDive بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل PhoneDive.</string>
-    <string name="notif_service_name">ذاكرة PhoneDive</string>
-    <string name="text_action_label">اسأل PhoneDive</string>
+    <string name="app_name">المتبصر — تحكم مباشر</string>
+    <string name="service_name">المتبصر — تحكم مباشر</string>
+    <string name="service_description">يتيح للمتبصر قراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك في «تحكم مباشر». لا يعمل شيء حتى تقوم بتشغيله.</string>
+    <string name="notif_service_name">المتبصر — تحكم مباشر</string>
+    <string name="text_action_label">اسأل المتبصر</string>
 
     <!-- Status & Header -->
     <string name="status_active">نشط</string>
     <string name="status_ready">جاهز</string>
     <string name="status_setup">إعداد</string>
-    <string name="hero_headline_ready">جاهز متى ما أردت</string>
-    <string name="hero_headline_active">PhoneDive يعمل الآن</string>
+    <string name="hero_headline_ready">جاهز للتحكم المباشر</string>
+    <string name="hero_headline_active">يستمع الآن…</string>
     <string name="action_done">تم</string>
 
     <!-- Hero & Quick Run -->
@@ -23,13 +23,13 @@
     <string name="toast_enable_accessibility_first">فعّل إمكانية الوصول أولاً</string>
 
     <!-- Setup Wizard -->
-    <string name="setup_title">إعداد PhoneDive</string>
+    <string name="setup_title">إعداد تحكم مباشر</string>
     <string name="setup_step_of">الخطوة %1$d من %2$d</string>
     <string name="setup_step_mic">السماح بالميكروفون</string>
     <string name="setup_step_ai">اختر الذكاء الاصطناعي</string>
     <string name="setup_step_access">تفعيل التحكم بالهاتف</string>
-    <string name="setup_mic_desc">يستمع PhoneDive لأوامرك الصوتية.</string>
-    <string name="setup_mic_blocked_desc">الميكروفون متوقف لتطبيق PhoneDive. فعّله من إعدادات التطبيق.</string>
+    <string name="setup_mic_desc">يستمع المتبصر لأوامرك الصوتية.</string>
+    <string name="setup_mic_blocked_desc">الميكروفون متوقف لتطبيق المتبصر. فعّله من إعدادات التطبيق.</string>
     <string name="btn_allow_mic">السماح بالميكروفون</string>
     <string name="btn_open_app_settings">فتح إعدادات التطبيق</string>
     <string name="link_type_instead">الكتابة بدل التحدث</string>
@@ -39,38 +39,38 @@
     <string name="hint_paste_gemini_key">الصق مفتاح Gemini API</string>
     <string name="btn_save">حفظ</string>
     <string name="link_get_free_gemini_key">احصل على مفتاح مجاني من Google AI Studio ↗</string>
-    <string name="setup_access_desc">1. اضغط على «تحكم PhoneDive» وفعّل المفتاح.\n2. اضغط «سماح». سيفتح PhoneDive تلقائيًا.</string>
+    <string name="setup_access_desc">1. اضغط على «تحكم مباشر» وفعّل المفتاح.\n2. اضغط «سماح». سيفتح المتبصر تلقائيًا.</string>
     <string name="btn_open_accessibility">فتح إعدادات إمكانية الوصول</string>
     <string name="setup_step_block">أزل التقييد</string>
-    <string name="setup_block_desc">يقيّد أندرويد التحكم بالهاتف لأن PhoneDive ليس من Google Play. افعل هذا أولًا، ولمرة واحدة فقط.</string>
-    <string name="setup_block_steps">1. اضغط على «تحكم PhoneDive».\n2. أغلق الرسالة وارجع إلى هنا.\n3. يفتح PhoneDive معلومات التطبيق. اضغط القائمة ⋮ في الأعلى.\n4. اضغط «%1$s». قد يطلب هاتفك بصمتك أو رمز PIN.</string>
+    <string name="setup_block_desc">يقيّد أندرويد التحكم بالهاتف لأن المتبصر ليس من Google Play. افعل هذا أولًا، ولمرة واحدة فقط.</string>
+    <string name="setup_block_steps">1. اضغط على «تحكم مباشر».\n2. أغلق الرسالة وارجع إلى هنا.\n3. يفتح المتبصر معلومات التطبيق. اضغط القائمة ⋮ في الأعلى.\n4. اضغط «%1$s». قد يطلب هاتفك بصمتك أو رمز PIN.</string>
     <string name="setup_block_menu">السماح بالإعدادات المحظورة</string>
-    <string name="setup_block_toast_tap">اضغط «تحكم PhoneDive»، وأغلق الرسالة، ثم ارجع.</string>
+    <string name="setup_block_toast_tap">اضغط «تحكم مباشر»، وأغلق الرسالة، ثم ارجع.</string>
     <string name="setup_block_toast_menu">اضغط القائمة ⋮ في الأعلى، ثم «%1$s».</string>
     <string name="setup_block_skip_tap">أنهيت 1 و2؟ افتح معلومات التطبيق</string>
     <string name="setup_block_again">ما زال مقيّدًا؟ أزل التقييد مرة أخرى</string>
     <string name="setup_picture_note">قد يختلف شكل هاتفك قليلًا.</string>
-    <string name="update_title">PhoneDive %1$s جاهز</string>
+    <string name="update_title">المتبصر %1$s جاهز</string>
     <string name="update_desc">اضغط «تحديث»، ثم افتح الملف بعد تنزيله واضغط «تحديث» مرة أخرى. تبقى إعداداتك.</string>
     <string name="update_button">تحديث</string>
     <string name="update_none">لديك أحدث نسخة.</string>
     <string name="update_no_answer">تعذّر التحقق الآن. حاول لاحقًا.</string>
     <string name="update_check">النسخة %1$s · تحقق من التحديثات</string>
     <string name="setup_samsung_hint">على هاتف سامسونج، افتح «التطبيقات المثبتة» أولًا.</string>
-    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تتضمن Skydive، مثل Pro.</string>
+    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تتضمن البث المباشر، مثل Pro.</string>
     <string name="setup_ai_free">مجاني</string>
     <string name="setup_ai_gemini_about">يتحدث معك ويرى شاشتك. يحتاج إلى مفتاح مجاني من Google دون بطاقة بنكية.</string>
     <string name="setup_key_refused">لا تقبل Google هذا المفتاح. انسخ المفتاح كاملًا مرة أخرى.</string>
     <string name="setup_ai_more">خيارات أخرى</string>
     <string name="setup_ai_single">ChatGPT، طلب واحد في كل مرة</string>
-    <string name="setup_ai_single_about">يعمل دون Skydive. تنطبق حدود خطتك.</string>
+    <string name="setup_ai_single_about">يعمل دون البث المباشر. تنطبق حدود خطتك.</string>
 
     <!-- Battery & Shortcut Tips -->
-    <string name="battery_tip_title">أبقِ PhoneDive يعمل في الخلفية</string>
+    <string name="battery_tip_title">أبقِ المتبصر يعمل في الخلفية</string>
     <string name="battery_tip_desc">بعض الهواتف توقف التطبيقات في الخلفية لتوفير البطارية. اسمح باستخدام البطارية دون قيود لمنع ذلك.</string>
     <string name="btn_allow">سماح</string>
     <string name="btn_not_now">ليس الآن</string>
-    <string name="shortcut_tip_desc">أضف زر PhoneDive إلى الإعدادات السريعة (اسحب شريط الإشعارات ← تعديل) أو فعّله كمساعد افتراضي.</string>
+    <string name="shortcut_tip_desc">أضف زر المتبصر إلى الإعدادات السريعة (اسحب شريط الإشعارات ← تعديل) أو فعّله كمساعد افتراضي.</string>
 
     <!-- Starter Chips -->
     <string name="starter_open_youtube">افتح يوتيوب</string>
@@ -131,7 +131,7 @@
     <string name="backup_auto">تلقائي (المزوّد التالي الجاهز)</string>
     <string name="backup_off">إيقاف</string>
     <string name="dialog_backup_provider_title">المزوّد الاحتياطي</string>
-    <string name="hint_backup_provider">إذا تعثّر النموذج الرئيسي قبل التنفيذ، يحوّل PhoneDive تلقائياً للاحتياطي.</string>
+    <string name="hint_backup_provider">إذا تعثّر النموذج الرئيسي قبل التنفيذ، يحوّل المتبصر تلقائياً للاحتياطي.</string>
     <string name="switch_native_aec">إلغاء الصدى العتادي (AEC)</string>
     <string name="hint_native_aec">أندرويد 13+: تحدث أثناء تشغيل الفيديو أو الردود الصوتية بدون سماعات.</string>
     <string name="err_add_openrouter_key">أضف مفتاح OpenRouter في الإعدادات.</string>
@@ -232,7 +232,7 @@
     <string name="cap_macro">إعادة تشغيل الروتينات</string>
     <string name="cap_brain">الإشعارات والحافظة</string>
     <string name="cap_fast_capture">التقاط شاشة سريع 30 إطار/ث (MediaProjection)</string>
-    <string name="hint_fast_capture">مشاركة شاشة اختيارية عبر المعالج الرسومي لكل المزوّدين (~5 مللي ثانية بدون وميض). يستخدمها Skydive تلقائياً.</string>
+    <string name="hint_fast_capture">مشاركة شاشة اختيارية عبر المعالج الرسومي لكل المزوّدين (~5 مللي ثانية بدون وميض). يستخدمها البث المباشر تلقائياً.</string>
     <string name="hint_speech_languages">لغات النطق (en-US,ar-JO)</string>
     <string name="label_routines">الروتينات</string>
     <string name="hint_name">الاسم</string>
@@ -295,7 +295,7 @@
     <string name="risk_send_message">إرسال الرسالة</string>
     <string name="risk_call_fmt">الاتصال بـ %1$s</string>
     <string name="toast_paused_in_settings">توقفت الخدمة مؤقتاً في الإعدادات وستعود تلقائياً.</string>
-    <string name="toast_turn_on_controls_first">فعّل تحكم PhoneDive أولاً.</string>
+    <string name="toast_turn_on_controls_first">فعّل تحكم مباشر أولاً.</string>
 
     <!-- Action Step Verbs -->
     <string name="step_tap">ضغط</string>
@@ -327,16 +327,16 @@
     <string name="step_with_target_fmt">%1$s «%2$s»</string>
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
-    <string name="notif_channel_session">جلسة PhoneDive</string>
-    <string name="notif_listening_title">PhoneDive يستمع</string>
+    <string name="notif_channel_session">جلسة المتبصر — تحكم مباشر</string>
+    <string name="notif_listening_title">المتبصر — تحكم مباشر يستمع</string>
     <string name="notif_listening_text">تحدث في أي وقت. اضغط إنهاء للإيقاف.</string>
     <string name="notif_action_end">إنهاء</string>
     <string name="tile_set_up">إعداد</string>
     <string name="tile_active">نشط</string>
     <string name="tile_tap_to_talk">اضغط للتحدث</string>
-    <string name="widget_ask_phonedive">اسأل PhoneDive</string>
+    <string name="widget_ask_phonedive">اسأل المتبصر</string>
     <string name="voice_gemini_failed">فشل التحويل الصوتي في Gemini. سيتم استخدام صوت النظام مؤقتاً.</string>
-    <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في PhoneDive.</string>
+    <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في المتبصر.</string>
 
     <!-- Local Tools -->
     <string name="local_battery_fmt">البطارية %1$d%%</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">سريع</string>
     <string name="live_low">خفيف</string>
     <string name="live_medium">متوسط</string>
-    <string name="skydive_desktop">دليل Skydive لأجهزة Mac وWindows ↗</string>
-    <string name="provider_tag_skydive_webrtc">ChatGPT WebRTC</string>
-    <string name="skydive_sign_in">ربط ChatGPT لـ Skydive</string>
-    <string name="skydive_reconnect">إعادة ربط Skydive</string>
-    <string name="skydive_opening">جاري فتح تسجيل دخول ChatGPT لـ Skydive…</string>
-    <string name="skydive_signed_in">تم الاتصال بـ Skydive</string>
-    <string name="skydive_sign_in_required">اربط حساب ChatGPT ضمن خيار Skydive في الإعدادات أولاً.</string>
-    <string name="skydive_note">يتصل مباشرة بـ OpenAI Skydive عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم Skydive (Pro أو Business Premium أو تجربة Plus).</string>
-    <string name="skydive_status_connecting">جاري الاتصال بـ Skydive…</string>
+    <string name="البث المباشر_desktop">دليل البث المباشر لأجهزة Mac وWindows ↗</string>
+    <string name="provider_tag_البث المباشر_webrtc">ChatGPT WebRTC</string>
+    <string name="البث المباشر_sign_in">ربط ChatGPT لـ البث المباشر</string>
+    <string name="البث المباشر_reconnect">إعادة ربط البث المباشر</string>
+    <string name="البث المباشر_opening">جاري فتح تسجيل دخول ChatGPT لـ البث المباشر…</string>
+    <string name="البث المباشر_signed_in">تم الاتصال بـ البث المباشر</string>
+    <string name="البث المباشر_sign_in_required">اربط حساب ChatGPT ضمن خيار البث المباشر في الإعدادات أولاً.</string>
+    <string name="البث المباشر_note">يتصل مباشرة بـ OpenAI البث المباشر عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم البث المباشر (Pro أو Business Premium أو تجربة Plus).</string>
+    <string name="البث المباشر_status_connecting">جاري الاتصال بـ البث المباشر…</string>
     <string name="practice_first">افتح الآلة الحاسبة واضغط ٨ × ٧ ثم يساوي</string>
     <string name="practice_next">الآن أضف ٤</string>
     <string name="practice_hint">ابدأ جلسة. قل الطلب الأول أو اكتبه وتأكد من ظهور ٥٦. جرّب الطلب التالي وتأكد من ظهور ٦٠. عد إلى هنا واضغط إيقاف.</string>
@@ -372,7 +372,7 @@
     <string name="privacy_live">تتلقى OpenAI الشاشة المشتركة بما فيها الإشعارات الظاهرة والصوت الذي تشاركه. أوقف الجلسة قبل فتح محتوى خاص.</string>
     <string name="privacy_turn">قد يتلقى المزوّد المختار طلباتك ومحتوى الشاشة والإشعارات الظاهرة وصوتك عند مشاركته. أوقف الجلسة قبل فتح محتوى خاص.</string>
     <string name="setup_help">المساعدة والتشخيص</string>
-    <string name="setup_help_body">• رُفض الحساب أو وصل للحد؟ بدّل إلى مساعد آخر في الإعدادات.\n• توقفت مشاركة الشاشة؟ افتح قفل الهاتف وابدأ مجددًا.\n• تعذّر الصوت؟ اسمح بالميكروفون أو اختر الكتابة فقط.\n• لا تعمل النقرات؟ أعد تفعيل تحكم PhoneDive في إمكانية الوصول.</string>
+    <string name="setup_help_body">• رُفض الحساب أو وصل للحد؟ بدّل إلى مساعد آخر في الإعدادات.\n• توقفت مشاركة الشاشة؟ افتح قفل الهاتف وابدأ مجددًا.\n• تعذّر الصوت؟ اسمح بالميكروفون أو اختر الكتابة فقط.\n• لا تعمل النقرات؟ أعد تفعيل تحكم مباشر في إمكانية الوصول.</string>
     <string name="test_uncertain">تعذر التحقق من النقرة. أبقِ الهدف ظاهرًا وحاول مجددًا.</string>
     <string name="test_title">اختبر نقرة واحدة</string>
     <string name="test_note">أبقِ الهدف ظاهرًا. سينقر عليه التطبيق مرة واحدة على هذا الهاتف دون حساب ذكاء اصطناعي.</string>
@@ -385,12 +385,12 @@
     <string name="share_stopped">توقفت مشاركة الشاشة فانتهت الجلسة.</string>
     <string name="quiet_ended">انتهت الجلسة بعد دقيقتين من الهدوء.</string>
     <string name="allow_screens">استخدام لقطات شاشة متقطعة</string>
-    <string name="allow_screens_hint">عند البدء من اختصار دون مشاركة مباشرة، يمكن للتطبيق إرسال لقطات شاشة إلى Skydive باستخدام تسهيلات الاستخدام. هل تسمح بذلك لجلسات الاختصار القادمة؟</string>
+    <string name="allow_screens_hint">عند البدء من اختصار دون مشاركة مباشرة، يمكن للتطبيق إرسال لقطات شاشة إلى البث المباشر باستخدام تسهيلات الاستخدام. هل تسمح بذلك لجلسات الاختصار القادمة؟</string>
     <string name="help_preview">معاينة تفاصيل الدعم</string>
     <string name="help_copy">نسخ التفاصيل</string>
     <string name="test_repeat">اختبار النقر</string>
     <string name="test_visible">مرّر حتى يظهر الهدف بالكامل ثم أعد المحاولة.</string>
-    <string name="switch_quiet_auto_end">إنهاء جلسة Skydive الهادئة</string>
+    <string name="switch_quiet_auto_end">إنهاء جلسة البث المباشر الهادئة</string>
     <string name="hint_quiet_auto_end">بعد دقيقتين دون استخدام تنتهي الجلسة وتتوقف مشاركة الشاشة.</string>
     <string name="switch_yolo_mode">وضع YOLO (تخطي التأكيدات)</string>
     <string name="hint_yolo_mode">تنفيذ جميع الأوامر مباشرة دون إظهار نافذة التأكيد (نعم/لا).</string>
@@ -409,7 +409,7 @@
     <string name="fault_pd62_title">الميكروفون غير متاح</string>
     <string name="fault_pd62_steps">انتقل إلى الكتابة فقط الآن أو فعّل الميكروفون في إعدادات التطبيق.</string>
     <string name="fault_pd63_title">تعذّر التحكم بالهاتف</string>
-    <string name="fault_pd63_steps">أعد تفعيل تحكم PhoneDive في إمكانية الوصول وكرّر اختبار النقر.</string>
+    <string name="fault_pd63_steps">أعد تفعيل تحكم مباشر في إمكانية الوصول وكرّر اختبار النقر.</string>
     <string name="fault_pd64_title">تعذر الاتصال بـ %1$s</string>
     <string name="fault_pd64_steps">تحقق من الإنترنت وحاول مجددًا أو بدّل المساعد.</string>
     <string name="fault_pd65_title">تم الوصول إلى حد %1$s</string>
@@ -429,14 +429,14 @@
     <string name="sheet_opening">جارٍ فتح تسجيل الدخول…</string>
     <string name="tile_tip">أضف زر بدء بضغطة واحدة</string>
     <string name="mic_smart_name">اضغط للتحدث</string>
-    <string name="mic_live_about">تحدّث في أي وقت. يبقى PhoneDive مستمعًا.</string>
+    <string name="mic_live_about">تحدّث في أي وقت. يبقى المتبصر مستمعًا.</string>
     <string name="mic_smart_about">اضغط الكرة أو استمر بالضغط على خفض الصوت للتحدث.</string>
     <string name="mic_wake_about">قل «Hey Jarvis» للبدء.</string>
     <string name="mic_type_about">يبقى الميكروفون متوقفًا.</string>
     <string name="confirm_ask">اسألني أولًا</string>
     <string name="confirm_ask_about">توافق على الإجراءات الحساسة قبل تنفيذها.</string>
     <string name="confirm_yolo_about">ينفّذ كل شيء دون أن يسألك.</string>
-    <string name="about_skydive">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
+    <string name="about_البث المباشر">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
     <string name="about_gemini_live">محادثة صوتية مباشرة من Google.</string>
     <string name="about_openai_realtime">محادثة صوتية مباشرة بمفتاح OpenAI.</string>
     <string name="about_chatgpt">مهام خطوة بخطوة ضمن اشتراكك في ChatGPT.</string>
@@ -446,26 +446,26 @@
     <string name="about_claude">يعمل عبر جسر Claude على حاسوبك.</string>
     <string name="sheet_use">استخدم %1$s</string>
     <string name="section_about">عن التطبيق</string>
-    <string name="about_title">عن PhoneDive</string>
-    <string name="about_row_sub">عمر التميمي · omartamimi.com</string>
-    <string name="about_creator_label">تطوير</string>
-    <string name="about_creator_name">عمر التميمي</string>
-    <string name="about_creator_handle">@omartamimi.ai</string>
-    <string name="about_bio">مساعد ذكاء اصطناعي مجاني ومفتوح المصدر يشوف شاشتك ويتحكم بموبايلك بالصوت أو الكتابة — من تطوير عمر التميمي.</string>
+    <string name="about_title">عن المتبصر</string>
+    <string name="about_row_sub">المتبصر — abdhson</string>
+    <string name="about_creator_label">المطوّر:</string>
+    <string name="about_creator_name">عبدالسميع حاج محمد (abdhson)</string>
+    <string name="about_creator_handle">abdhson</string>
+    <string name="about_bio">المتبصر تطبيق ذكاء اصطناعي مساعد على أندرويد — محادثة، وكلاء، وتحكم صوتي وبصري مباشر بالشاشة في «تحكم مباشر».</string>
     <string name="about_version_fmt">الإصدار %1$s</string>
     <string name="about_links_title">الروابط الرسمية</string>
-    <string name="about_website">الموقع الرسمي</string>
+    <string name="about_website">المتبصر الرسمي</string>
     <string name="about_guide">دليل التثبيت</string>
-    <string name="about_github">GitHub (الكود المصدري)</string>
-    <string name="about_instagram">إنستغرام</string>
+    <string name="about_github">مستودع المتبصر الرسمي</string>
+    <string name="about_instagram">المتبصر الرسمي</string>
     <string name="about_license_title">الترخيص مفتوح المصدر (GNU GPLv3)</string>
-    <string name="about_license_body">جميع الحقوق محفوظة © 2026 عمر التميمي. مرخّص بموجب GNU GPLv3 مع شروط الإسناد في القسم 7(b). أي جهة تستخدم أو تعدّل أو تعيد توزيع هذا الكود أو التطبيق ملزمة بذكر عمر التميمي (omartamimi.com)، ووضع رابط github.com/tamtom/phonedive، وإبقاء شاشة «عن التطبيق» كما هي، ونشر كود أي نسخة معدّلة تحت GPLv3.</string>
-    <string name="about_view_license">عرض الترخيص الكامل</string>
+    <string name="about_license_body">يُوزَّع المتبصر بموجب رخصة GPL-3.0. تُعرض تراخيص المكونات مفتوحة المصدر كاملة داخل صفحة «تراخيص مفتوحة المصدر» في قسم «حول».</string>
+    <string name="about_view_license">عرض التراخيص الكاملة</string>
     <string name="about_back">رجوع</string>
 
     <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word & Experimental 24h Memory -->
     <string name="notif_channel_replies">ردود المساعد</string>
-    <string name="notif_reply_title">PhoneDive</string>
+    <string name="notif_reply_title">المتبصر — تحكم مباشر</string>
     <string name="overlay_mode_wake_custom_fmt">الوضع: %1$s</string>
     <string name="overlay_chip_wake_custom">نداء</string>
     <string name="mic_wake_custom_short">نداء</string>
@@ -486,7 +486,7 @@
     <string name="output_hint_notification">إرسال الردود كإشعارات وإخفاء نافذة المحادثة العائمة.</string>
     <string name="output_hint_both">عرض الردود في النافذة العائمة والإشعارات معاً.</string>
     <string name="output_hint_none">إيقاف نافذة المحادثة العائمة وإشعارات الردود بالكامل.</string>
-    <string name="output_hint_notif_perm">اسمح بصلاحية الإشعارات حتى يتمكن PhoneDive من إظهار إشعارات الردود.</string>
+    <string name="output_hint_notif_perm">اسمح بصلاحية الإشعارات حتى يتمكن «تحكم مباشر» من إظهار إشعارات الردود.</string>
     <string name="switch_mute_ai_voice">إيقاف صوت الذكاء الاصطناعي (صامت)</string>
     <string name="hint_mute_ai_voice">يكتم صوت المساعد بالكامل (القراءة الصوتية، الصوت المباشر، وتنبيهات التأكيد) حتى لا يتحدث تلقائياً.</string>
     <string name="tts_muted_note">صوت الذكاء الاصطناعي مكتوم بالأعلى. أوقفه لإعادة تفعيل الردود الصوتية.</string>
@@ -500,8 +500,35 @@
     <string name="toast_memory_24h_cleared">تم مسح ذاكرة الـ 24 ساعة</string>
 
     <!-- One-time Follow Developer Banner -->
-    <string name="follow_banner_title">من تطوير عمر التميمي</string>
-    <string name="follow_banner_desc">تابع @omartamimi.ai على إنستغرام لتحديثات PhoneDive وأدوات الذكاء الاصطناعي الجديدة.</string>
-    <string name="follow_banner_cta">تابع @omartamimi.ai</string>
-    <string name="phonedive_live_title">المتبصر — لايف (PhoneDive)</string>
+    <string name="follow_banner_title">المتبصر</string>
+    <string name="follow_banner_desc">تابع مستجدات المتبصر وأدوات الذكاء الاصطناعي الجديدة.</string>
+    <string name="follow_banner_cta">المتبصر</string>
+    <string name="phonedive_live_title">المتبصر — تحكم مباشر</string>
+    <string name="direct_control_title">تحكم مباشر</string>
+    <string name="direct_control_back">رجوع إلى المحادثة الرئيسية</string>
+    <string name="direct_control_history">سجل الأوامر</string>
+    <string name="direct_control_history_empty">لا توجد أوامر بعد — ابدأ التحكم المباشر وسيظهر آخر أمر هنا.</string>
+    <string name="direct_control_model">النموذج الذكي</string>
+    <string name="direct_control_listening">نمط الاستماع</string>
+    <string name="direct_control_language">اللغة</string>
+    <string name="direct_control_confirm_level">مستوى التأكيد</string>
+    <string name="direct_control_confirm_smart">ذكي — تأكيد قبل الإجراءات الحساسة</string>
+    <string name="direct_control_confirm_fast">فوري — تنفيذ مباشر</string>
+    <string name="direct_control_perm_on">الإذن مفعّل</string>
+    <string name="direct_control_perm_off">تفعيل الإذن</string>
+    <string name="direct_control_sub_ready">النموذج النشط: %1$s</string>
+    <string name="direct_control_sub_active">الجلسة تعمل — تحدّث أو اكتب أمراً للشاشة.</string>
+    <string name="direct_control_mute_mic">كتم الميكروفون</string>
+    <string name="direct_control_read_screen">قراءة الشاشة</string>
+    <string name="direct_control_read_screen_cmd">اقرأ الشاشة الحالية وصف ما تراه باختصار.</string>
+    <string name="direct_control_muted">تم كتم صوت الردود</string>
+    <string name="direct_control_unmuted">تم فتح صوت الردود</string>
+    <string name="direct_control_official_repo">مستودع المتبصر الرسمي</string>
+    <string name="direct_control_licenses">تراخيص مفتوحة المصدر</string>
+    <string name="direct_control_about_name">المتبصر — تحكم مباشر</string>
+    <string name="direct_control_group_connection">الاتصال والذكاء</string>
+    <string name="direct_control_group_voice">الصوت والاستماع</string>
+    <string name="direct_control_group_control">التحكم والأمان</string>
+    <string name="direct_control_group_appearance">المظهر والأيقونة العائمة</string>
+    <string name="direct_control_group_about">حول المتبصر</string>
 </resources>

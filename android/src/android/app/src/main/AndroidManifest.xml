@@ -639,11 +639,5 @@
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
 
-        <service
-            android:name=".live.LiveForegroundService"
-            android:exported="false"
-            android:stopWithTask="false"
-            android:foregroundServiceType="microphone|mediaProjection" />
-
     </application>
 </manifest>

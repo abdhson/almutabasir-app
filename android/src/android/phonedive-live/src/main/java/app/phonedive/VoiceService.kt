@@ -35,7 +35,7 @@ class VoiceService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val end = PendingIntent.getService(this, 1, Intent(this, VoiceService::class.java).setAction(ACTION_END), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_almutabasir_notif)
             .setContentTitle(res.getString(R.string.notif_listening_title))
             .setContentText(res.getString(R.string.notif_listening_text))
             .setContentIntent(open)
@@ -48,7 +48,7 @@ class VoiceService : Service() {
         if (hasMic) fgType = fgType or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         if (wantProjection) fgType = fgType or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         if (fgType == 0) {
-            L.i("PhoneDive", "voice service not started: neither microphone permission nor screen projection active")
+            L.i("DirectControl", "voice service not started: neither microphone permission nor screen projection active")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -58,7 +58,7 @@ class VoiceService : Service() {
             }
             .onFailure {
                 projectionFgsReady.value = false
-                L.i("PhoneDive", "voice service failed with type=$fgType (${it.message}); retrying mic-only")
+                L.i("DirectControl", "voice service failed with type=$fgType (${it.message}); retrying mic-only")
                 if (hasMic && wantProjection) {
                     runCatching { startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) }
                         .onFailure { stopSelf() }

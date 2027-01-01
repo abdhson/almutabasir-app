@@ -138,7 +138,7 @@ class DeepSeekPlanner(private val key: String, private val model: String) : Plan
             streamOnce(turn, includeImage = wantImage, enableThinking = turn.thinking, onText = tracking)
             // If reasoning consumed the full token cap and produced zero command output, retry fast with thinking off.
             if (turn.thinking && !emitted) {
-                L.w("PhoneDive", "DeepSeek thinking turn emitted 0 content -> retrying fast (thinking=false)")
+                L.w("DirectControl", "DeepSeek thinking turn emitted 0 content -> retrying fast (thinking=false)")
                 streamOnce(turn, includeImage = wantImage && model !in textOnlyModels, enableThinking = false, onText = tracking)
             }
         } catch (e: PlannerError) {

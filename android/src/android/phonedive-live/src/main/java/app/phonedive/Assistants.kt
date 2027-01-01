@@ -8,7 +8,7 @@ object Assistants {
     data class Model(val id: String, val name: String, val note: String = "")
 
     val all = listOf(
-        Provider("skydive", "Skydive", "Skydive", R.drawable.ic_ai_skydive, live = true),
+        Provider("skydive", "Live Stream", "Live Stream", R.drawable.ic_ai_skydive, live = true),
         Provider("gemini_live", "Gemini Live", "Gemini Live", R.drawable.ic_ai_gemini, live = true),
         Provider("openai_realtime", "OpenAI Realtime", "Realtime", R.drawable.ic_ai_openai, live = true),
         Provider("chatgpt", "ChatGPT", "ChatGPT", R.drawable.ic_ai_openai),
@@ -65,7 +65,7 @@ object Assistants {
             "chatgpt" -> return prefs.chatGptModels.map { Model(it.id, it.name, it.description) }.let { list ->
                 if (list.any { it.id == current }) list else listOf(Model(current, displayName(provider, current))) + list
             }
-            "skydive" -> return listOf(Model("", "Skydive"))
+            "skydive" -> return listOf(Model("", "Live Stream"))
             else -> emptyList()
         }
         return (known + current).distinct().map { Model(it, displayName(provider, it)) }

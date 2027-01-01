@@ -77,17 +77,25 @@ class MainActivity : Activity() {
     private lateinit var skyDrawable: DiveSkyDrawable
     private lateinit var heroCloud: DiveCloudView
     private lateinit var heroHeadline: TextView
+    private lateinit var heroSubline: TextView
+    private lateinit var permissionBadge: TextView
+    private lateinit var quickGridBox: LinearLayout
+    private lateinit var commandsGridBox: LinearLayout
+    private lateinit var micMuteBtn: android.widget.ImageButton
+    private lateinit var screenReadBtn: android.widget.ImageButton
+    private lateinit var confirmBadge: TextView
     private lateinit var statusDot: View
     private lateinit var statusBadge: TextView
     private lateinit var settingsToggleBtn: ImageView
+    private var topCapsuleRef: android.view.View? = null
     private lateinit var settingsDoneBtn: TextView
     private lateinit var cockpitPage: LinearLayout
     private lateinit var settingsPage: LinearLayout
     private lateinit var aboutPage: LinearLayout
-    private lateinit var heroChips: LinearLayout
+    private val heroChips: LinearLayout by lazy { LinearLayout(this).apply { visibility = View.GONE } }
     private lateinit var statusPill: LinearLayout
     private lateinit var dock: LinearLayout
-    private lateinit var suggestionRow: LinearLayout
+    private val suggestionRow: LinearLayout by lazy { LinearLayout(this).apply { visibility = View.GONE } }
     private lateinit var privacyLine: TextView
     private var practiceStarted = false
     private lateinit var setupBanner: LinearLayout
@@ -150,14 +158,14 @@ class MainActivity : Activity() {
     private val bgCard = DivePalette.CARD_FILL
     private val bgField = DivePalette.FIELD_FILL
     private val strokeSubtle = DivePalette.HAIRLINE
-    private val textPrimary = DivePalette.INK
-    private val textMuted = DivePalette.DETAIL
-    private val textHint = DivePalette.MUTED
+    private val textPrimary = 0xFFEDF2FB.toInt() // light text on ALMUTABASIR navy
+    private val textMuted = 0xFFB9C7E2.toInt()
+    private val textHint = 0xFF7E92B5.toInt()
     private val accentBlue = DivePalette.SKY_BLUE
     private val accentBlueDeep = DivePalette.SKY_DEEP
     private val accentGreen = DivePalette.SEA
     private val accentRed = DivePalette.CORAL_DEEP
-    private val dialogTheme = android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+    private val dialogTheme = android.R.style.Theme_DeviceDefault_Dialog_Alert
 
     override fun attachBaseContext(newBase: Context) {
         val lang = Prefs(newBase).appLanguage
@@ -176,7 +184,7 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         // ALMUTABASIR isolation edit: accept an optional Gemini key handed
         // over in memory by the host app's Live settings (never logged).
-        intent.getStringExtra("phonedive_live_gemini_key")?.takeIf { it.isNotBlank() }
+        intent.getStringExtra("almutabasir_direct_control_gemini_key") ?: intent.getStringExtra("phonedive_live_gemini_key")?.takeIf { it.isNotBlank() }
             ?.let { runCatching { prefs.geminiKey = it } }
         memory = Memory(this)
         chatGptAuth = ChatGptAuth(prefs)
@@ -196,73 +204,101 @@ class MainActivity : Activity() {
             setPadding(dp(20f), dp(48f), dp(20f), dp(36f))
         }
 
-        // ---- Top Airy Header ----
+        // ---- Compact top bar (56dp): back | emblem + title + live dot | history/settings ----
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
+            minimumHeight = dp(56f)
         }
+        // Back (RTL: points right toward the chat) — 44dp circle, returns to ALMUTABASIR chat
+        val backBtn = iconView(R.drawable.ic_arrow_back_rtl, textPrimary).apply {
+            contentDescription = getString(R.string.direct_control_back)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgCard)
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(10f) }
+            setOnClickListener { finish() }
+        }
+        header.addView(backBtn)
         val brandRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(8f) })
-        brandRow.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
-            textSize = 22f
-            letterSpacing = -0.025f
+        brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(8f) })
+        val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleCol.addView(TextView(this).apply {
+            text = getString(R.string.direct_control_title)
+            textSize = 18f
+            letterSpacing = -0.01f
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
         })
-        header.addView(brandRow)
-
         statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11f), dp(6f), dp(13f), dp(6f))
-            background = diveCardDrawable(d, 999f)
-            applySkyElevation(3f)
+            setPaddingRelative(dp(2f), dp(2f), dp(2f), dp(2f))
         }
         statusDot = View(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accentGreen) }
         }
         statusBadge = TextView(this).apply {
-            textSize = 12f
+            textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(textPrimary)
-            setPaddingRelative(dp(7f), 0, 0, 0)
+            setTextColor(textMuted)
+            setPaddingRelative(dp(6f), 0, 0, 0)
         }
         statusPill.addView(statusDot, LinearLayout.LayoutParams(dp(8f), dp(8f)))
         statusPill.addView(statusBadge)
-        header.addView(statusPill, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
+        titleCol.addView(statusPill)
+        brandRow.addView(titleCol)
+        header.addView(brandRow)
 
         settingsDoneBtn = TextView(this).apply {
             text = getString(R.string.action_done)
             textSize = 14f
             gravity = Gravity.CENTER
-            minHeight = dp(44f)
+            minHeight = dp(40f)
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(accentBlueDeep)
-            setPadding(dp(18f), 0, dp(18f), 0)
-            background = diveCardDrawable(d, 999f)
-            applySkyElevation(3f)
+            setPadding(dp(16f), 0, dp(16f), 0)
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgCard)
+            visibility = View.GONE
             setOnClickListener {
                 if (showingAbout) setAboutVisible(false) else setSettingsVisible(false)
             }
         }
         header.addView(settingsDoneBtn)
+        // Left capsule: command history + settings (40dp circles)
+        val topCapsule = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgCard)
+            visibility = View.GONE
+        }
+        val historyBtn = iconView(R.drawable.ic_history, textPrimary).apply {
+            contentDescription = getString(R.string.direct_control_history)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            setOnClickListener { showCommandHistorySheet() }
+        }
         settingsToggleBtn = iconView(R.drawable.ic_settings, textPrimary).apply {
             contentDescription = getString(R.string.action_settings)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
-            background = diveCardDrawable(d, 999f)
-            applySkyElevation(3f)
-            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginStart = dp(4f) }
             setOnClickListener { setSettingsVisible(true) }
         }
-        header.addView(settingsToggleBtn)
+        topCapsule.addView(historyBtn)
+        topCapsule.addView(settingsToggleBtn)
+        topCapsuleRef = topCapsule
+        header.addView(topCapsule)
         root.addView(header, lp(bottom = 14))
 
         // ==================== PAGE 1: CLEAN 1-SCREEN SUNLIT COCKPIT ====================
@@ -289,39 +325,72 @@ class MainActivity : Activity() {
             clipToPadding = false
         }
 
-        // Airy Hero Stage (floating DiveCloud + Origami Glider + crisp headline + capsule CTA)
+        // Compact live status card (24dp, gold edge when active) — replaces the giant cloud.
         val heroStage = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(4f), 0, dp(4f))
+            setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
+            background = diveCardDrawable(d, 24f, 0x33F5C542.toInt(), bgCard)
+            applySkyElevation(4f)
         }
         heroCloud = DiveCloudView(this)
-        heroStage.addView(heroCloud, LinearLayout.LayoutParams(dp(184f), dp(184f)).apply { bottomMargin = dp(6f) })
-
+        val pulseBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = diveCardDrawable(d, 18f, 0x55F5C542.toInt(), bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(56f), dp(56f)).apply { marginEnd = dp(14f) }
+        }
+        pulseBox.addView(heroCloud, LinearLayout.LayoutParams(dp(44f), dp(44f)))
+        heroStage.addView(pulseBox)
+        val heroTextCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
         heroHeadline = TextView(this).apply {
             text = getString(R.string.hero_headline_ready)
-            textSize = 28f
-            letterSpacing = -0.03f
-            gravity = Gravity.CENTER
+            textSize = 17f
+            gravity = Gravity.START
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
         }
-        heroStage.addView(heroHeadline, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16f) })
+        heroTextCol.addView(heroHeadline, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3f) })
+        heroSubline = TextView(this).apply {
+            textSize = 12.5f
+            setTextColor(textMuted)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        heroTextCol.addView(heroSubline, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6f) })
+        permissionBadge = TextView(this).apply {
+            textSize = 11.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(DivePalette.INK)
+            gravity = Gravity.CENTER
+            setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+            background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 999f)
+            setOnClickListener { openAccessibilitySettings() }
+        }
+        heroTextCol.addView(permissionBadge, LinearLayout.LayoutParams(-2, -2))
+        heroStage.addView(heroTextCol)
+        cockpitMain.addView(heroStage, lp(bottom = 14))
 
-        // What the next session uses. Each chip changes its own setting.
-        heroChips = LinearLayout(this).apply {
+        // Quick-settings Bento grid 2x2 (76dp, 18dp) — opens dark bottom sheets.
+        quickGridBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
         }
-        heroStage.addView(heroChips, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22f) })
+        cockpitMain.addView(quickGridBox, lp(bottom = 12))
 
-        startButton = pillButton(getString(R.string.btn_start_diving), accentBlue, large = true) { handleStartOrStopTap() }
-        heroStage.addView(startButton, LinearLayout.LayoutParams(-1, -2))
-        cockpitMain.addView(heroStage, lp(bottom = 14))
+        // Quick commands grid (2 columns, 64dp) — replaces the old horizontal strip.
+        commandsGridBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        cockpitMain.addView(commandsGridBox, lp(bottom = 12))
 
         // Actionable Coded Session Fault Card (PD-60..PD-65)
         faultCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
@@ -335,32 +404,50 @@ class MainActivity : Activity() {
         shortcutTipBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
         cockpitMain.addView(shortcutTipBox, lp())
 
-        // Dock at the bottom of the screen: suggestions and the command field
+        // Thumb-zone dock: gold start (68%, 58dp, 20dp) + mic-mute + screen-read (58dp),
+        // then the quick text input (same shape as ALMUTABASIR chat composer).
         dock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = root.layoutDirection
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(4f), 0, 0)
+            setPadding(dp(16f), dp(8f), dp(16f), dp(4f))
+            background = diveCardDrawable(d, 24f, strokeSubtle, bgCard)
         }
-        suggestionRow = LinearLayout(this).apply {
+        val dockRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPaddingRelative(dp(20f), dp(4f), dp(12f), dp(6f))
         }
-        dock.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            clipChildren = false
-            clipToPadding = false
-            addView(suggestionRow)
-        }, lp(bottom = 8))
+        startButton = pillButton(getString(R.string.btn_start_diving), accentBlue, large = true) { handleStartOrStopTap() }
+        startButton.minimumHeight = dp(58f)
+        dockRow.addView(startButton, LinearLayout.LayoutParams(0, dp(58f), 1f).apply { marginEnd = dp(10f) })
+        micMuteBtn = iconView(R.drawable.ic_mic, textPrimary).apply {
+            contentDescription = getString(R.string.direct_control_mute_mic)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
+            background = diveCardDrawable(d, 20f, strokeSubtle, bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(58f), dp(58f)).apply { marginEnd = dp(10f) }
+            setOnClickListener { toggleMicMute() }
+        }
+        screenReadBtn = iconView(R.drawable.ic_screen, textPrimary).apply {
+            contentDescription = getString(R.string.direct_control_read_screen)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
+            background = diveCardDrawable(d, 20f, strokeSubtle, bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(58f), dp(58f))
+            setOnClickListener { readScreenAloud() }
+        }
+        dockRow.addView(micMuteBtn)
+        dockRow.addView(screenReadBtn)
+        dock.addView(dockRow, LinearLayout.LayoutParams(-1, dp(58f)).apply { bottomMargin = dp(10f) })
         val runWrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPaddingRelative(dp(20f), dp(6f), dp(6f), dp(6f))
-            background = diveCardDrawable(d, 999f, Color.WHITE, bgField)
-            applySkyElevation(6f)
+            setPaddingRelative(dp(16f), dp(4f), dp(6f), dp(4f))
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgField)
+            applySkyElevation(4f)
         }
         val quickInput = EditText(this).apply {
             hint = getString(R.string.hint_quick_command)
@@ -372,7 +459,7 @@ class MainActivity : Activity() {
             background = null
             setPaddingRelative(0, dp(9f), dp(8f), dp(9f))
         }
-        val runBtn = iconView(R.drawable.ic_send, Color.WHITE).apply {
+        val runBtn = iconView(R.drawable.ic_send, DivePalette.INK).apply {
             contentDescription = getString(R.string.btn_run)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
@@ -399,7 +486,7 @@ class MainActivity : Activity() {
         }
         runWrap.addView(quickInput, LinearLayout.LayoutParams(0, -2, 1f))
         runWrap.addView(runBtn, LinearLayout.LayoutParams(dp(44f), dp(44f)))
-        dock.addView(runWrap, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(16f); marginEnd = dp(16f) })
+        dock.addView(runWrap, LinearLayout.LayoutParams(-1, -2))
         privacyLine = TextView(this).apply {
             textSize = 11.5f
             setTextColor(textMuted)
@@ -430,7 +517,7 @@ class MainActivity : Activity() {
         settingsPage.addView(appLangCard, lp(bottom = 18))
 
         // ---- Section 1: Model ----
-        settingsPage.addView(sectionLabel(getString(R.string.section_model)), lp(bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_connection)), lp(bottom = 8))
         val modelCard = card()
         providerChips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         providerConfig = LinearLayout(this).apply {
@@ -442,7 +529,7 @@ class MainActivity : Activity() {
         settingsPage.addView(modelCard, lp(bottom = 18))
 
         // ---- Section 2: Voice & Input ----
-        settingsPage.addView(sectionLabel(getString(R.string.section_voice)), lp(bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_voice)), lp(bottom = 8))
         val voiceCard = card()
         voiceCard.addView(rowLabel(getString(R.string.label_listening)), lp(bottom = 6))
         micBar = segmentedContainer()
@@ -569,13 +656,13 @@ class MainActivity : Activity() {
         settingsPage.addView(voiceCard, lp(bottom = 18))
 
         // ---- Section 3: Access (Required + Keep Alive) ----
-        settingsPage.addView(sectionLabel(getString(R.string.section_required_access)), lp(bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_control)), lp(bottom = 8))
         val accessCard = card()
         permList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         accessCard.addView(permList)
         settingsPage.addView(accessCard, lp(bottom = 14))
 
-        settingsPage.addView(sectionLabel(getString(R.string.section_optional_shortcuts)), lp(bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_appearance)), lp(bottom = 8))
         val optAccessCard = card()
         optionalPermList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         optAccessCard.addView(optionalPermList)
@@ -720,7 +807,7 @@ class MainActivity : Activity() {
         expCard.addView(memory24hRow)
         settingsPage.addView(expCard)
 
-        settingsPage.addView(sectionLabel(getString(R.string.section_about)), lp(top = 18, bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_about)), lp(top = 18, bottom = 8))
         val aboutCard = card().apply {
             val aboutRow = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -749,43 +836,8 @@ class MainActivity : Activity() {
             })
             addView(aboutRow)
 
-            val settingsSocials = listOf(
-                Triple(getString(R.string.about_instagram), "@omartamimi.ai", INSTAGRAM_URL),
-                Triple(getString(R.string.about_website), "omartamimi.com", "https://omartamimi.com"),
-                Triple(getString(R.string.about_github), "github.com/tamtom/phonedive", "https://github.com/tamtom/phonedive"),
-            )
-            settingsSocials.forEach { (label, subtitle, url) ->
-                addView(View(this@MainActivity).apply { setBackgroundColor(strokeSubtle) }, LinearLayout.LayoutParams(-1, 1))
-                val sRow = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(10f), 0, dp(10f))
-                    setOnClickListener { openExternalUrl(url) }
-                }
-                val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-                col.addView(TextView(this@MainActivity).apply {
-                    text = label
-                    textSize = 14f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(textPrimary)
-                })
-                col.addView(TextView(this@MainActivity).apply {
-                    text = subtitle
-                    textSize = 12.5f
-                    setTextColor(accentBlueDeep)
-                }, lp(top = 1))
-                sRow.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-                sRow.addView(TextView(this@MainActivity).apply {
-                    text = "↗"
-                    textSize = 14f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(textHint)
-                })
-                addView(sRow)
-            }
         }
         settingsPage.addView(aboutCard, lp(bottom = 14))
-        settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 4))
         root.addView(settingsPage)
 
         // ==================== PAGE 3: ABOUT & LICENSE SCREEN ====================
@@ -826,7 +878,7 @@ class MainActivity : Activity() {
 
         val creatorCard = card()
         creatorCard.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
+            text = getString(R.string.direct_control_about_name)
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(textPrimary)
@@ -837,7 +889,7 @@ class MainActivity : Activity() {
             setTextColor(textHint)
         }, lp(top = 2, bottom = 10))
         creatorCard.addView(TextView(this).apply {
-            text = "${getString(R.string.about_creator_label)} ${getString(R.string.about_creator_name)} (${getString(R.string.about_creator_handle)})"
+            text = getString(R.string.about_creator_name)
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(accentBlueDeep)
@@ -848,10 +900,7 @@ class MainActivity : Activity() {
         page.addView(sectionLabel(getString(R.string.about_links_title)), lp(bottom = 8))
         val linksCard = card()
         val links = listOf(
-            Triple(getString(R.string.about_website), "omartamimi.com", "https://omartamimi.com"),
-            Triple(getString(R.string.about_guide), "omartamimi.com/tools/phonedive", "https://omartamimi.com/tools/phonedive/"),
-            Triple(getString(R.string.about_github), "github.com/tamtom/phonedive", "https://github.com/tamtom/phonedive"),
-            Triple(getString(R.string.about_instagram), "@omartamimi.ai", INSTAGRAM_URL),
+            Triple(getString(R.string.direct_control_official_repo), "github.com/abdhson/almutabasir-app", "https://github.com/abdhson/almutabasir-app"),
         )
         links.forEachIndexed { idx, (label, subtitle, url) ->
             val row = LinearLayout(this).apply {
@@ -888,11 +937,8 @@ class MainActivity : Activity() {
         }
         page.addView(linksCard, lp(bottom = 16))
 
-        page.addView(sectionLabel(getString(R.string.about_license_title)), lp(bottom = 8))
-        val licenseCard = card()
-        licenseCard.addView(setupDetail(getString(R.string.about_license_body)), lp(bottom = 10))
-        licenseCard.addView(setupLink(getString(R.string.about_view_license)) { showFullLicenseDialog() })
-        page.addView(licenseCard, lp(bottom = 24))
+        // Hidden legal page entry (bottom of About only): «تراخيص مفتوحة المصدر».
+        page.addView(setupLink(getString(R.string.direct_control_licenses)) { showFullLicenseDialog() }, lp(top = 4, bottom = 24))
         return page
     }
 
@@ -904,9 +950,7 @@ class MainActivity : Activity() {
             .setTitle(R.string.about_license_title)
             .setMessage(text)
             .setPositiveButton(R.string.action_done, null)
-            .setNeutralButton(R.string.about_github) { _, _ ->
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tamtom/phonedive/blob/main/LICENSE"))) }
-            }
+
             .show()
     }
 
@@ -924,6 +968,7 @@ class MainActivity : Activity() {
         settingsPage.visibility = if (show && !showingAbout) View.VISIBLE else View.GONE
         aboutPage.visibility = if (show && showingAbout) View.VISIBLE else View.GONE
         settingsToggleBtn.visibility = if (show) View.GONE else View.VISIBLE
+        topCapsuleRef?.visibility = if (show) View.GONE else View.VISIBLE
         settingsDoneBtn.visibility = if (show) View.VISIBLE else View.GONE
         settingsDoneBtn.text = getString(if (showingAbout) R.string.about_back else R.string.action_done)
         if (Build.VERSION.SDK_INT < 33) {
@@ -1144,6 +1189,14 @@ class MainActivity : Activity() {
             else -> R.string.hero_headline_ready
         })
         renderHeroChips()
+        renderQuickGrid()
+        heroSubline.text = when {
+            on -> getString(R.string.direct_control_sub_active)
+            else -> getString(R.string.direct_control_sub_ready, Assistants.currentName(prefs))
+        }
+        permissionBadge.text = if (access) getString(R.string.direct_control_perm_on) else getString(R.string.direct_control_perm_off)
+        permissionBadge.visibility = if (access) View.VISIBLE else View.VISIBLE
+        topCapsuleRef?.visibility = if (showingSettings) View.GONE else View.VISIBLE
 
         startButton.text = getString(when {
             !access -> R.string.btn_enable_controls
@@ -1153,8 +1206,9 @@ class MainActivity : Activity() {
         startButton.background = when {
             !access -> diveGradientPill(d, 0xFF47607F.toInt(), 0xFF2E425B.toInt())
             on -> diveGradientPill(d, DivePalette.CORAL, DivePalette.CORAL_DEEP)
-            else -> diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP)
+            else -> diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 20f)
         }
+        startButton.setTextColor(if (on) Color.WHITE else DivePalette.INK)
         startButton.applySkyElevation(6f, when {
             !access -> 0x260C1E38
             on -> 0x48D93F41
@@ -1162,12 +1216,12 @@ class MainActivity : Activity() {
         })
 
         renderSetupBanner(access, mic)
-        renderUpdateCard()
+        updateBox.visibility = View.GONE
         val homeReady = on || !setupRequired(access, mic)
         cockpitMain.visibility = if (homeReady) View.VISIBLE else View.GONE
         dock.visibility = if (homeReady && !showingSettings) View.VISIBLE else View.GONE
         renderFaultCard()
-        renderFollowBanner(on)
+        followBannerBox.visibility = View.GONE
         renderShortcutTip(access, mic)
         renderSuggestions()
         privacyLine.text = getString(R.string.privacy_short_fmt, Assistants.provider(prefs.provider).title)
@@ -1320,7 +1374,7 @@ class MainActivity : Activity() {
                             origin.contentEquals(IntArray(2).also { target.getLocationOnScreen(it) })
                         val elapsed = (touchedAt ?: android.os.SystemClock.uptimeMillis()) - began
                         val ok = sent && touchedAt != null && elapsed in 0..2500 && stable && svc === AgentService.instance
-                        L.i("PhoneDive", "PD_METRIC test_tap_ms=$elapsed ok=${if (ok) 1 else 0}")
+                        L.i("DirectControl", "PD_METRIC test_tap_ms=$elapsed ok=${if (ok) 1 else 0}")
                         Toast.makeText(this@MainActivity, if (ok) R.string.test_passed else R.string.test_uncertain, Toast.LENGTH_LONG).show()
                         run.isEnabled = true
                         if (ok) {
@@ -1490,44 +1544,9 @@ class MainActivity : Activity() {
     }
 
     /** Asks GitHub for the newest version at most twice a day, or at once when the user asks. */
-    private fun checkForUpdate(asked: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (!asked && now - prefs.updateCheckedAt < Updates.CHECK_EVERY_MS) return
-        scope.launch {
-            val latest = Updates.latest()
-            if (latest != null) {
-                prefs.updateCheckedAt = now
-                prefs.latestVersion = latest
-                if (asked) prefs.laterVersion = ""
-                renderUpdateCard()
-            }
-            if (asked) Toast.makeText(this@MainActivity, getString(when {
-                latest == null -> R.string.update_no_answer
-                Updates.isNewer(latest, BuildConfig.VERSION_NAME) -> R.string.update_title
-                else -> R.string.update_none
-            }, latest), Toast.LENGTH_LONG).show()
-        }
-    }
+    private fun checkForUpdate(asked: Boolean = false) { /* ALMUTABASIR: no external update checks. */ }
 
-    private fun renderUpdateCard() {
-        updateBox.removeAllViews()
-        val latest = prefs.latestVersion
-        val show = Updates.isNewer(latest, BuildConfig.VERSION_NAME) && prefs.laterVersion != latest &&
-            AgentService.instance?.sessionOn != true
-        updateBox.visibility = if (show) View.VISIBLE else View.GONE
-        if (!show) return
-        updateBox.addView(card().apply {
-            addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.update_title, latest); textSize = 16f
-                setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
-            }, lp(bottom = 4))
-            addView(setupDetail(getString(R.string.update_desc)), lp(bottom = 10))
-            addView(pillButton(getString(R.string.update_button), accentBlue) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL)))
-            })
-            addView(setupLink(getString(R.string.btn_not_now)) { prefs.laterVersion = latest; renderUpdateCard() }, lp(top = 6))
-        }, lp(bottom = 14))
-    }
+    private fun renderUpdateCard() { updateBox.removeAllViews(); updateBox.visibility = View.GONE }
 
     private fun batteryTipCard() = card().apply {
         addView(TextView(this@MainActivity).apply {
@@ -1554,56 +1573,7 @@ class MainActivity : Activity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
-    private fun renderFollowBanner(sessionActive: Boolean) {
-        followBannerBox.removeAllViews()
-        if (sessionActive || prefs.dismissedFollowBanner) {
-            followBannerBox.visibility = View.GONE
-            return
-        }
-        followBannerBox.visibility = View.VISIBLE
-        val banner = card().apply {
-            val header = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            header.addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.follow_banner_title)
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(textPrimary)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            header.addView(iconView(R.drawable.ic_close, textHint).apply {
-                contentDescription = getString(R.string.btn_not_now)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
-                setOnClickListener {
-                    prefs.dismissedFollowBanner = true
-                    renderFollowBanner(sessionActive)
-                }
-            }, LinearLayout.LayoutParams(dp(38f), dp(38f)))
-            addView(header)
-            addView(setupDetail(getString(R.string.follow_banner_desc)), lp(top = 2, bottom = 12))
-            val followBtn = Button(this@MainActivity).apply {
-                text = getString(R.string.follow_banner_cta)
-                isAllCaps = false
-                textSize = 14.5f
-                setTextColor(Color.WHITE)
-                setTypeface(typeface, Typeface.BOLD)
-                gravity = Gravity.CENTER
-                minHeight = dp(44f)
-                background = diveGradientPill(d, 0xFFE1306C.toInt(), 0xFFF77737.toInt(), 999f)
-                applySkyElevation(3f, 0x45E1306C)
-                setPadding(dp(18f), dp(10f), dp(18f), dp(10f))
-                setOnClickListener {
-                    prefs.dismissedFollowBanner = true
-                    renderFollowBanner(sessionActive)
-                    openExternalUrl(INSTAGRAM_URL)
-                }
-            }
-            addView(followBtn, lp())
-        }
-        followBannerBox.addView(banner, lp(bottom = 12))
-    }
+    private fun renderFollowBanner(sessionActive: Boolean) { followBannerBox.removeAllViews(); followBannerBox.visibility = View.GONE }
 
     private fun renderShortcutTip(access: Boolean, mic: Boolean) {
         shortcutTipBox.removeAllViews()
@@ -1679,113 +1649,219 @@ class MainActivity : Activity() {
     }
 
     /** One row of requests to tap. The practice task comes first until the user tried it. */
-    private fun renderSuggestions() {
-        suggestionRow.removeAllViews()
-        if (!prefs.finishedPractice) {
-            val label = getString(if (practiceStarted) R.string.practice_next else R.string.practice_first)
-            suggestionRow.addView(suggestion(label, R.drawable.ic_calculate) {
-                if (practiceStarted) prefs.finishedPractice = true else practiceStarted = true
-            })
-        }
-        suggestionRow.addView(suggestion(getString(R.string.starter_battery), R.drawable.ic_battery))
-        suggestionRow.addView(suggestion(getString(R.string.starter_open_youtube), R.drawable.ic_play))
-        suggestionRow.addView(suggestion(getString(R.string.starter_open_whatsapp), R.drawable.ic_chat))
-        suggestionRow.addView(suggestion(getString(R.string.starter_open_settings), R.drawable.ic_settings))
-    }
-
-    private fun suggestion(prompt: String, icon: Int, onSent: () -> Unit = {}) = chip(prompt, icon, menu = false) {
-        AgentService.instance?.let { svc ->
-            onSent()
-            submitRequest(svc, prompt)
-            renderSuggestions()
-        } ?: openAccessibilitySettings()
-    }.apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) } }
-
-    // ---- Home chips: the current choice is also the control for it ----
-
-    private fun chip(label: String, icon: Int, menu: Boolean = true, primary: Boolean = false, onClick: (View) -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(if (primary) 46f else 42f)
-        setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
-        background = diveCardDrawable(d, 999f, Color.WHITE, if (primary) Color.WHITE else bgCard)
-        applySkyElevation(if (primary) 5f else 2f, 0x260C1E38)
-        val iconSize = dp(if (primary) 20f else 17f)
-        addView(iconView(icon, if (primary) accentBlueDeep else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
-        contentDescription = label
-        addView(TextView(this@MainActivity).apply {
-            text = label
-            textSize = if (primary) 15.5f else 13.5f
-            maxLines = 1
-            maxWidth = dp(if (primary) 220f else if (menu) 104f else 190f)
-            ellipsize = TextUtils.TruncateAt.END
-            setTextColor(textPrimary)
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        if (menu) addView(iconView(R.drawable.ic_expand, textMuted), LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginStart = dp(2f) })
-        setOnClickListener {
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            onClick(this)
-        }
-    }
-
     private fun renderHeroChips() {
-        heroChips.removeAllViews()
-        val assistant = Assistants.provider(prefs.provider)
-        heroChips.addView(chip(Assistants.currentName(prefs), assistant.icon, primary = true) { showModelSheet() },
-            LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(10f) })
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            clipChildren = false
-            clipToPadding = false
-        }
-        val wakeTitle = if (prefs.usesCustomWakeWord) prefs.effectiveWakeWord.take(16) else getString(R.string.mic_wake)
-        val wakeAbout = getString(R.string.mic_wake_about_fmt, prefs.effectiveWakeWord)
-        val modes = listOf(
-            Triple("live", getString(R.string.mic_live_full), getString(R.string.mic_live_about)) to R.drawable.ic_mic,
-            Triple("smart", getString(R.string.mic_smart_name), getString(R.string.mic_smart_about)) to R.drawable.ic_tap,
-            Triple("wake", wakeTitle, wakeAbout) to R.drawable.ic_wake,
-            Triple("type", getString(R.string.mic_type_full), getString(R.string.mic_type_about)) to R.drawable.ic_keyboard,
-        )
-        val (mode, modeIcon) = modes.firstOrNull { it.first.first == prefs.micMode } ?: modes.first()
-        row.addView(chip(mode.second, modeIcon) { anchor ->
-            showChoices(anchor, modes.map { (m, icon) ->
-                Choice(m.second, m.third, icon, m.first == prefs.micMode) {
-                    prefs.micMode = m.first
-                    AgentService.instance?.applySettings()
-                    refresh()
-                }
-            })
-        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
-
-        val autoLabel = getString(R.string.lang_auto)
-        row.addView(chip(VoiceLanguages.displayName(prefs.languageMode, autoLabel), R.drawable.ic_language) { anchor ->
-            val current = prefs.languageMode
-            showChoices(anchor, VoiceLanguages.presets.map { opt ->
-                Choice(if (opt.code == VoiceLanguages.AUTO_CODE) autoLabel else opt.nativeName, selected = opt.code == current) {
-                    prefs.languageMode = opt.code
-                    AgentService.instance?.applySettings()
-                    refresh()
-                }
-            } + Choice(getString(R.string.option_other_language), selected = VoiceLanguages.presets.none { it.code == current }) { askCustomVoiceLanguage() })
-        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
-
-        val yolo = prefs.yoloMode
-        row.addView(chip(getString(if (yolo) R.string.badge_yolo else R.string.confirm_ask), if (yolo) R.drawable.ic_bolt else R.drawable.ic_shield) { anchor ->
-            fun set(on: Boolean) {
-                prefs.yoloMode = on
-                AgentService.instance?.applySettings()
-                refresh()
-            }
-            showChoices(anchor, listOf(
-                Choice(getString(R.string.confirm_ask), getString(R.string.confirm_ask_about), R.drawable.ic_shield, !yolo) { set(false) },
-                Choice(getString(R.string.badge_yolo), getString(R.string.confirm_yolo_about), R.drawable.ic_bolt, yolo) { set(true) },
-            ))
-        })
-        heroChips.addView(row)
+        // ALMUTABASIR redesign: old hero chips replaced by the 2x2 quick grid.
+        renderQuickGrid()
     }
+
+    private fun renderSuggestions() {
+        commandsGridBox.removeAllViews()
+        val cmds = listOf(
+            getString(R.string.starter_open_whatsapp) to R.drawable.ic_chat,
+            getString(R.string.starter_open_youtube) to R.drawable.ic_play,
+            getString(R.string.starter_open_settings) to R.drawable.ic_settings,
+            getString(R.string.starter_battery) to R.drawable.ic_battery,
+        )
+        cmds.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                clipChildren = false
+                clipToPadding = false
+            }
+            pair.forEachIndexed { idx, (label, icon) ->
+                val card = suggestion(label, icon)
+                card.minimumHeight = dp(64f)
+                row.addView(card, LinearLayout.LayoutParams(0, dp(64f), 1f).apply {
+                    if (idx == 0) marginEnd = dp(12f)
+                })
+            }
+            commandsGridBox.addView(row, LinearLayout.LayoutParams(-1, dp(64f)).apply { bottomMargin = dp(12f) })
+        }
+    }
+
+    /** 2x2 quick-settings grid: model / listening mode / language / confirmation level. */
+    private fun renderQuickGrid() {
+        if (!::quickGridBox.isInitialized) return
+        quickGridBox.removeAllViews()
+        fun tile(icon: Int, title: String, value: String, onClick: () -> Unit): LinearLayout {
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
+                background = diveCardDrawable(d, 18f, strokeSubtle, bgCard)
+                minimumHeight = dp(76f)
+                isClickable = true
+                setOnClickListener { onClick() }
+            }
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(iconView(icon, accentBlue).apply {
+                setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                layoutParams = LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(6f) }
+            })
+            head.addView(TextView(this@MainActivity).apply {
+                text = title; textSize = 13f; setTextColor(textMuted); setTypeface(typeface, Typeface.BOLD)
+            })
+            col.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4f) })
+            col.addView(TextView(this@MainActivity).apply {
+                text = value; textSize = 15f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            return col
+        }
+        val assistant = Assistants.provider(prefs.provider)
+        val wakeTitle = if (prefs.usesCustomWakeWord) prefs.effectiveWakeWord.take(14) else getString(R.string.mic_wake)
+        val modeLabel = when (prefs.micMode) {
+            "live" -> getString(R.string.mic_live_full)
+            "wake" -> wakeTitle
+            "type" -> getString(R.string.mic_type_full)
+            else -> getString(R.string.mic_smart_name)
+        }
+        val autoLabel = getString(R.string.lang_auto)
+        val langLabel = VoiceLanguages.displayName(prefs.languageMode, autoLabel)
+        val confirmLabel = when {
+            prefs.yoloMode -> getString(R.string.direct_control_confirm_fast)
+            else -> getString(R.string.direct_control_confirm_smart)
+        }
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        row1.addView(tile(assistant.icon, getString(R.string.direct_control_model), Assistants.currentName(prefs)) { showModelSheet() },
+            LinearLayout.LayoutParams(0, dp(76f), 1f).apply { marginEnd = dp(12f) })
+        row1.addView(tile(R.drawable.ic_mic, getString(R.string.direct_control_listening), modeLabel) { showListeningModeSheet() },
+            LinearLayout.LayoutParams(0, dp(76f), 1f))
+        quickGridBox.addView(row1, LinearLayout.LayoutParams(-1, dp(76f)).apply { bottomMargin = dp(12f) })
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        row2.addView(tile(R.drawable.ic_language, getString(R.string.direct_control_language), langLabel) { showLanguageSheet() },
+            LinearLayout.LayoutParams(0, dp(76f), 1f).apply { marginEnd = dp(12f) })
+        row2.addView(tile(R.drawable.ic_shield, getString(R.string.direct_control_confirm_level), confirmLabel) { showConfirmLevelSheet() },
+            LinearLayout.LayoutParams(0, dp(76f), 1f))
+        quickGridBox.addView(row2, LinearLayout.LayoutParams(-1, dp(76f)))
+    }
+
+    /** Dark bottom-sheet style chooser (28dp top corners, drag handle, 56dp gold-selected rows). */
+    private fun showDirectControlSheet(title: String, rows: List<Pair<String, Boolean>>, onPick: (Int) -> Unit) {
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(10f), dp(20f), dp(20f))
+            background = diveCardDrawable(d, 28f, strokeSubtle, bgCard)
+        }
+        sheet.addView(View(this).apply {
+            background = diveCardDrawable(d, 999f, strokeSubtle, bgField)
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(4f)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(14f) }
+        })
+        sheet.addView(TextView(this).apply {
+            text = title; textSize = 18f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12f) }
+        })
+        val dialog = android.app.AlertDialog.Builder(this, dialogTheme).setView(sheet).create()
+        rows.forEachIndexed { index, (label, selected) ->
+            val row = TextView(this).apply {
+                text = label; textSize = 15f
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(56f)
+                setPadding(dp(16f), 0, dp(16f), 0)
+                setTextColor(if (selected) DivePalette.INK else textPrimary)
+                setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                background = if (selected) diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 18f)
+                             else diveCardDrawable(d, 18f, strokeSubtle, bgField)
+                setOnClickListener { dialog.dismiss(); onPick(index) }
+                layoutParams = LinearLayout.LayoutParams(-1, dp(56f)).apply { bottomMargin = dp(8f) }
+            }
+            sheet.addView(row)
+        }
+        dialog.show()
+    }
+
+    private fun showListeningModeSheet() {
+        val wakeTitle = if (prefs.usesCustomWakeWord) prefs.effectiveWakeWord.take(16) else getString(R.string.mic_wake)
+        val labels = listOf(
+            getString(R.string.mic_smart_name) to getString(R.string.mic_smart_about),
+            getString(R.string.mic_live_full) to getString(R.string.mic_live_about),
+            wakeTitle to getString(R.string.mic_wake_about_fmt, prefs.effectiveWakeWord),
+            getString(R.string.mic_type_full) to getString(R.string.mic_type_about),
+        )
+        val codes = listOf("smart", "live", "wake", "type")
+        showDirectControlSheet(getString(R.string.direct_control_listening),
+            labels.mapIndexed { i, (t, a) -> "$t — $a" to (codes[i] == prefs.micMode) }) { i ->
+            prefs.micMode = codes[i]
+            AgentService.instance?.applySettings()
+            refresh()
+        }
+    }
+
+    private fun showLanguageSheet() {
+        val autoLabel = getString(R.string.lang_auto)
+        val current = prefs.languageMode
+        val labels = VoiceLanguages.presets.map { opt ->
+            (if (opt.code == VoiceLanguages.AUTO_CODE) autoLabel else opt.nativeName) to (opt.code == current)
+        }
+        showDirectControlSheet(getString(R.string.direct_control_language), labels) { i ->
+            prefs.languageMode = VoiceLanguages.presets[i].code
+            AgentService.instance?.applySettings()
+            refresh()
+        }
+    }
+
+    private fun showConfirmLevelSheet() {
+        // Maps onto the engine's existing confirmation gate: yolo = immediate,
+        // otherwise smart confirmations (sensitive actions ask first).
+        val labels = listOf(
+            getString(R.string.direct_control_confirm_smart) to !prefs.yoloMode,
+            getString(R.string.direct_control_confirm_fast) to prefs.yoloMode,
+        )
+        showDirectControlSheet(getString(R.string.direct_control_confirm_level), labels) { i ->
+            prefs.yoloMode = (i == 1)
+            AgentService.instance?.applySettings()
+            refresh()
+        }
+    }
+
+    private fun showCommandHistorySheet() {
+        val last = AgentService.instance?.agent?.lastTaskSummaryForUi().orEmpty()
+        val rows = if (last.isBlank()) listOf(getString(R.string.direct_control_history_empty) to true)
+                   else listOf(last to false)
+        showDirectControlSheet(getString(R.string.direct_control_history), rows) { /* read-only */ }
+    }
+
+    private fun toggleMicMute() {
+        val svc = AgentService.instance ?: run {
+            Toast.makeText(this, getString(R.string.toast_enable_controls_first), Toast.LENGTH_SHORT).show(); return
+        }
+        val nowMuted = !prefs.muteAiVoice
+        prefs.muteAiVoice = nowMuted
+        svc.applySettings()
+        Toast.makeText(this, getString(if (nowMuted) R.string.direct_control_muted else R.string.direct_control_unmuted), Toast.LENGTH_SHORT).show()
+        refresh()
+    }
+
+    private fun readScreenAloud() {
+        val svc = AgentService.instance ?: run {
+            Toast.makeText(this, getString(R.string.toast_enable_controls_first), Toast.LENGTH_SHORT).show(); return
+        }
+        submitRequest(svc, getString(R.string.direct_control_read_screen_cmd))
+    }
+
+
+
+
+
+    /** 2x2 quick-settings grid: model / listening mode / language / confirmation level. */
+
+
+    /** Dark bottom-sheet style chooser (28dp top corners, drag handle, 56dp gold-selected rows). */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private fun showModelSheet() {
         ModelSheet(
@@ -2978,6 +3054,6 @@ class MainActivity : Activity() {
         const val REQ_POST_NOTIF = 104
         const val STATE_SHOWING_SETTINGS = "showing_settings"
         const val STATE_SHOWING_ABOUT = "showing_about"
-        const val INSTAGRAM_URL = "https://www.instagram.com/omartamimi.ai/"
+        const val INSTAGRAM_URL = "https://github.com/abdhson/almutabasir-app"
     }
 }

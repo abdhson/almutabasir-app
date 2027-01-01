@@ -131,7 +131,7 @@ class SileroVad(private val context: Context) {
     companion object {
         const val FRAME = 512
         private const val CONTEXT = 64
-        private const val TAG = "PhoneDive"
+        private const val TAG = "DirectControl"
     }
 }
 
@@ -629,7 +629,7 @@ class GeminiTranscriber(private val context: Context, private val prefs: Prefs, 
     }
 
     companion object {
-        private const val TAG = "PhoneDive"
+        private const val TAG = "DirectControl"
         private const val READY = 0
         private const val INTERIM = 1
         private const val FINAL = 2
