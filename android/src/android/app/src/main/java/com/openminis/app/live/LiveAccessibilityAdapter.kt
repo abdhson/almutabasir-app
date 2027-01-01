@@ -799,13 +799,12 @@ class LiveAccessibilityAdapter(private val context: Context) {
 
     private fun recoverSetText(svc: MinisAccessibilityService, args: JSONObject, fresh: UiTreeSnapshot): ActionResult? {
         val text = args.optString("text"); val hint = args.optString("hint")
-        val item = if (hint.isNotBlank()) {
+        val hintItem = if (hint.isNotBlank()) {
             fresh.items.filter { it.actions.contains('e') && !it.ref.password }
                 .mapNotNull { c -> LiveAccessibilityActionRules.textMatchScore(hint, c.label).takeIf { it > 0 }?.let { c to it } }
                 .sortedByDescending { it.second }.firstOrNull()?.first
         } else null
-            ?: fresh.items.firstOrNull { it.actions.contains('e') && !it.ref.password }
-            ?: return null
+        val item = hintItem ?: fresh.items.firstOrNull { it.actions.contains('e') && !it.ref.password } ?: return null
         val node = resolveNode(svc, item.ref, item.ref.path) ?: return null
         return try {
             if (safeAccessibilityCall(false) { node.isPassword }) null
