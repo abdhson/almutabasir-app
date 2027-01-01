@@ -61,16 +61,16 @@ class AgentService(private val host: AccessibilityService) : ContextWrapper(host
     val rootInActiveWindow get() = host.rootInActiveWindow
     val windows get() = host.windows
     val inputMethod get() = host.inputMethod
-    val packageName: String get() = host.packageName
-    val filesDir get() = host.filesDir
-    val mainExecutor get() = host.mainExecutor
+    override val packageName: String get() = host.packageName
+    override val filesDir get() = host.filesDir
+    override val mainExecutor get() = host.mainExecutor
     fun dispatchGesture(gesture: android.accessibilityservice.GestureDescription, callback: AccessibilityService.GestureResultCallback?, handler: android.os.Handler?) = host.dispatchGesture(gesture, callback, handler)
     fun performGlobalAction(action: Int) = host.performGlobalAction(action)
     fun findFocus(focus: Int) = host.findFocus(focus)
     fun takeScreenshot(displayId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshot(displayId, executor, callback)
     fun takeScreenshotOfWindow(windowId: Int, executor: java.util.concurrent.Executor, callback: AccessibilityService.TakeScreenshotCallback) = host.takeScreenshotOfWindow(windowId, executor, callback)
-    fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
-    fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
+    override fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, permission: String?, handler: android.os.Handler?, flags: Int) = host.registerReceiver(receiver, filter, permission, handler, flags)
+    override fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter, flags: Int) = host.registerReceiver(receiver, filter, flags)
     override fun unregisterReceiver(receiver: BroadcastReceiver) = host.unregisterReceiver(receiver)
     // Service starts must target the real host service, not this wrapper.
     override fun startService(intent: Intent) = host.startService(intent)
