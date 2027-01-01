@@ -5,7 +5,7 @@
     <string name="notif_service_name">ALMUTABASIR — Direct Control</string>
     <string name="text_action_label">Ask ALMUTABASIR</string>
 
-    <!-- Status & Header -->
+    <!-- Status &amp; Header -->
     <string name="status_active">Active</string>
     <string name="status_ready">Ready</string>
     <string name="status_setup">Setup</string>
@@ -13,7 +13,7 @@
     <string name="hero_headline_active">Listening now…</string>
     <string name="action_done">Done</string>
 
-    <!-- Hero & Quick Run -->
+    <!-- Hero &amp; Quick Run -->
     <string name="btn_start_diving">Start Diving</string>
     <string name="btn_stop_session">Stop Session</string>
     <string name="btn_enable_controls">Enable Controls</string>
@@ -65,7 +65,7 @@
     <string name="setup_ai_single">ChatGPT, one request at a time</string>
     <string name="setup_ai_single_about">Works without Live Stream. Your plan\'s limits apply.</string>
 
-    <!-- Battery & Shortcut Tips -->
+    <!-- Battery &amp; Shortcut Tips -->
     <string name="battery_tip_title">Keep ALMUTABASIR on in the background</string>
     <string name="battery_tip_desc">Some phones stop apps in the background to save battery. Allow unrestricted battery use to prevent this.</string>
     <string name="btn_allow">Allow</string>
@@ -154,7 +154,7 @@
     <string name="hint_claude_effort">Effort (low)</string>
     <string name="hint_bridge_url">Bridge URL</string>
 
-    <!-- Thinking & ChatGPT Pickers -->
+    <!-- Thinking &amp; ChatGPT Pickers -->
     <string name="label_thinking">Thinking</string>
     <string name="thinking_auto">Adaptive</string>
     <string name="thinking_off">Off</string>
@@ -185,7 +185,7 @@
     <string name="effort_minimal">Minimal</string>
     <string name="effort_none">None</string>
 
-    <!-- Voice & Speech -->
+    <!-- Voice &amp; Speech -->
     <string name="label_listening">Listening</string>
     <string name="mic_smart">Smart</string>
     <string name="mic_smart_full">Smart PTT</string>
@@ -219,7 +219,7 @@
     <string name="switch_quiet_after_actions">Quiet after actions</string>
     <string name="hint_quiet_after_actions">Gemini stays quiet during actions and can ask for clarification.</string>
 
-    <!-- Permissions, Capabilities, Routines & Notes -->
+    <!-- Permissions, Capabilities, Routines &amp; Notes -->
     <string name="perm_accessibility">Accessibility Controls</string>
     <string name="perm_microphone">Microphone</string>
     <string name="perm_battery">Unrestricted Battery (keep alive)</string>
@@ -245,7 +245,7 @@
     <string name="btn_add">Add</string>
     <string name="empty_notes">No notes yet</string>
 
-    <!-- Overlay & Agent States -->
+    <!-- Overlay &amp; Agent States -->
     <string name="state_listening">Listening</string>
     <string name="state_follow_up">Follow up</string>
     <string name="state_processing">Processing</string>
@@ -273,7 +273,7 @@
     <string name="confirm_proceed_now">Proceed now</string>
     <string name="confirm_cue_countdown_fmt">%1$s. Proceeding in %2$d seconds, say cancel to stop.</string>
 
-    <!-- Prompts, Confirmations & Runtime Alerts -->
+    <!-- Prompts, Confirmations &amp; Runtime Alerts -->
     <string name="prompt_yes">Yes</string>
     <string name="prompt_no">No</string>
     <string name="prompt_stopped">Stopped</string>
@@ -326,7 +326,7 @@
     <string name="step_home">Home</string>
     <string name="step_with_target_fmt">%1$s \"%2$s\"</string>
 
-    <!-- Foreground Notification, Tile, Widget & Voice -->
+    <!-- Foreground Notification, Tile, Widget &amp; Voice -->
     <string name="notif_channel_session">ALMUTABASIR — Direct Control session</string>
     <string name="notif_listening_title">ALMUTABASIR — Direct Control is listening</string>
     <string name="notif_listening_text">Talk to it at any time. Tap End to stop.</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">Fast</string>
     <string name="live_low">Low</string>
     <string name="live_medium">Medium</string>
-    <string name="live stream_desktop">Live Stream setup for Mac and Windows ↗</string>
+    <string name="skydive_desktop">Live Stream setup for Mac and Windows ↗</string>
     <string name="provider_tag_live stream_webrtc">ChatGPT WebRTC</string>
-    <string name="live stream_sign_in">Connect ChatGPT for Live Stream</string>
-    <string name="live stream_reconnect">Reconnect Live Stream</string>
-    <string name="live stream_opening">Opening ChatGPT sign-in for Live Stream…</string>
-    <string name="live stream_signed_in">Connected to Live Stream</string>
-    <string name="live stream_sign_in_required">Connect your ChatGPT account under Live Stream in Settings first.</string>
-    <string name="live stream_note">Connects directly to OpenAI Live Stream over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Live Stream access (Pro, Business Premium, or Plus trial).</string>
-    <string name="live stream_status_connecting">Connecting to Live Stream…</string>
+    <string name="skydive_sign_in">Connect ChatGPT for Live Stream</string>
+    <string name="skydive_reconnect">Reconnect Live Stream</string>
+    <string name="skydive_opening">Opening ChatGPT sign-in for Live Stream…</string>
+    <string name="skydive_signed_in">Connected to Live Stream</string>
+    <string name="skydive_sign_in_required">Connect your ChatGPT account under Live Stream in Settings first.</string>
+    <string name="skydive_note">Connects directly to OpenAI Live Stream over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Live Stream access (Pro, Business Premium, or Plus trial).</string>
+    <string name="skydive_status_connecting">Connecting to Live Stream…</string>
     <string name="practice_first">Open Calculator and press 8 × 7 then equals</string>
     <string name="practice_next">Now add 4</string>
     <string name="practice_hint">Start a session. Say or type the first request and check for 56. Try the follow-up and look for 60. Return here and tap Stop.</string>
@@ -463,7 +463,7 @@
     <string name="about_view_license">View full licenses</string>
     <string name="about_back">Back</string>
 
-    <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word & Experimental 24h Memory -->
+    <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word &amp; Experimental 24h Memory -->
     <string name="notif_channel_replies">Assistant replies</string>
     <string name="notif_reply_title">ALMUTABASIR — Direct Control</string>
     <string name="overlay_mode_wake_custom_fmt">Mode: %1$s</string>
@@ -526,9 +526,9 @@
     <string name="direct_control_official_repo">Official ALMUTABASIR repository</string>
     <string name="direct_control_licenses">Open-source licenses</string>
     <string name="direct_control_about_name">ALMUTABASIR — Direct Control</string>
-    <string name="direct_control_group_connection">Connection & intelligence</string>
-    <string name="direct_control_group_voice">Voice & listening</string>
-    <string name="direct_control_group_control">Control & safety</string>
-    <string name="direct_control_group_appearance">Appearance & floating bubble</string>
+    <string name="direct_control_group_connection">Connection &amp; intelligence</string>
+    <string name="direct_control_group_voice">Voice &amp; listening</string>
+    <string name="direct_control_group_control">Control &amp; safety</string>
+    <string name="direct_control_group_appearance">Appearance &amp; floating bubble</string>
     <string name="direct_control_group_about">About ALMUTABASIR</string>
 </resources>

@@ -5,7 +5,7 @@
     <string name="notif_service_name">المتبصر — تحكم مباشر</string>
     <string name="text_action_label">اسأل المتبصر</string>
 
-    <!-- Status & Header -->
+    <!-- Status &amp; Header -->
     <string name="status_active">نشط</string>
     <string name="status_ready">جاهز</string>
     <string name="status_setup">إعداد</string>
@@ -13,7 +13,7 @@
     <string name="hero_headline_active">يستمع الآن…</string>
     <string name="action_done">تم</string>
 
-    <!-- Hero & Quick Run -->
+    <!-- Hero &amp; Quick Run -->
     <string name="btn_start_diving">ابدأ التحكم</string>
     <string name="btn_stop_session">إيقاف الجلسة</string>
     <string name="btn_enable_controls">تفعيل التحكم</string>
@@ -65,7 +65,7 @@
     <string name="setup_ai_single">ChatGPT، طلب واحد في كل مرة</string>
     <string name="setup_ai_single_about">يعمل دون البث المباشر. تنطبق حدود خطتك.</string>
 
-    <!-- Battery & Shortcut Tips -->
+    <!-- Battery &amp; Shortcut Tips -->
     <string name="battery_tip_title">أبقِ المتبصر يعمل في الخلفية</string>
     <string name="battery_tip_desc">بعض الهواتف توقف التطبيقات في الخلفية لتوفير البطارية. اسمح باستخدام البطارية دون قيود لمنع ذلك.</string>
     <string name="btn_allow">سماح</string>
@@ -154,7 +154,7 @@
     <string name="hint_claude_effort">الجهد (low)</string>
     <string name="hint_bridge_url">رابط الجسر</string>
 
-    <!-- Thinking & ChatGPT Pickers -->
+    <!-- Thinking &amp; ChatGPT Pickers -->
     <string name="label_thinking">التفكير</string>
     <string name="thinking_auto">تكيّفي</string>
     <string name="thinking_off">إيقاف</string>
@@ -185,7 +185,7 @@
     <string name="effort_minimal">أدنى</string>
     <string name="effort_none">بدون</string>
 
-    <!-- Voice & Speech -->
+    <!-- Voice &amp; Speech -->
     <string name="label_listening">الاستماع</string>
     <string name="mic_smart">ذكي</string>
     <string name="mic_smart_full">ضغط ذكي</string>
@@ -219,7 +219,7 @@
     <string name="switch_quiet_after_actions">هدوء بعد تنفيذ الأوامر</string>
     <string name="hint_quiet_after_actions">يسكت Gemini أثناء التنفيذ ويقدر يسألك إذا احتاج توضيح.</string>
 
-    <!-- Permissions, Capabilities, Routines & Notes -->
+    <!-- Permissions, Capabilities, Routines &amp; Notes -->
     <string name="perm_accessibility">تحكم إمكانية الوصول</string>
     <string name="perm_microphone">الميكروفون</string>
     <string name="perm_battery">بطارية غير مقيدة (للبقاء نشطاً)</string>
@@ -245,7 +245,7 @@
     <string name="btn_add">إضافة</string>
     <string name="empty_notes">لا توجد ملاحظات بعد</string>
 
-    <!-- Overlay & Agent States -->
+    <!-- Overlay &amp; Agent States -->
     <string name="state_listening">استماع</string>
     <string name="state_follow_up">متابعة</string>
     <string name="state_processing">معالجة</string>
@@ -273,7 +273,7 @@
     <string name="confirm_proceed_now">متابعة الآن</string>
     <string name="confirm_cue_countdown_fmt">%1$s. المتابعة خلال %2$d ثوانٍ، قل إلغاء للإيقاف.</string>
 
-    <!-- Prompts, Confirmations & Runtime Alerts -->
+    <!-- Prompts, Confirmations &amp; Runtime Alerts -->
     <string name="prompt_yes">نعم</string>
     <string name="prompt_no">لا</string>
     <string name="prompt_stopped">تم الإيقاف</string>
@@ -326,7 +326,7 @@
     <string name="step_home">الرئيسية</string>
     <string name="step_with_target_fmt">%1$s «%2$s»</string>
 
-    <!-- Foreground Notification, Tile, Widget & Voice -->
+    <!-- Foreground Notification, Tile, Widget &amp; Voice -->
     <string name="notif_channel_session">جلسة المتبصر — تحكم مباشر</string>
     <string name="notif_listening_title">المتبصر — تحكم مباشر يستمع</string>
     <string name="notif_listening_text">تحدث في أي وقت. اضغط إنهاء للإيقاف.</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">سريع</string>
     <string name="live_low">خفيف</string>
     <string name="live_medium">متوسط</string>
-    <string name="البث المباشر_desktop">دليل البث المباشر لأجهزة Mac وWindows ↗</string>
+    <string name="skydive_desktop">دليل البث المباشر لأجهزة Mac وWindows ↗</string>
     <string name="provider_tag_البث المباشر_webrtc">ChatGPT WebRTC</string>
-    <string name="البث المباشر_sign_in">ربط ChatGPT لـ البث المباشر</string>
-    <string name="البث المباشر_reconnect">إعادة ربط البث المباشر</string>
-    <string name="البث المباشر_opening">جاري فتح تسجيل دخول ChatGPT لـ البث المباشر…</string>
-    <string name="البث المباشر_signed_in">تم الاتصال بـ البث المباشر</string>
-    <string name="البث المباشر_sign_in_required">اربط حساب ChatGPT ضمن خيار البث المباشر في الإعدادات أولاً.</string>
-    <string name="البث المباشر_note">يتصل مباشرة بـ OpenAI البث المباشر عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم البث المباشر (Pro أو Business Premium أو تجربة Plus).</string>
-    <string name="البث المباشر_status_connecting">جاري الاتصال بـ البث المباشر…</string>
+    <string name="skydive_sign_in">ربط ChatGPT لـ البث المباشر</string>
+    <string name="skydive_reconnect">إعادة ربط البث المباشر</string>
+    <string name="skydive_opening">جاري فتح تسجيل دخول ChatGPT لـ البث المباشر…</string>
+    <string name="skydive_signed_in">تم الاتصال بـ البث المباشر</string>
+    <string name="skydive_sign_in_required">اربط حساب ChatGPT ضمن خيار البث المباشر في الإعدادات أولاً.</string>
+    <string name="skydive_note">يتصل مباشرة بـ OpenAI البث المباشر عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم البث المباشر (Pro أو Business Premium أو تجربة Plus).</string>
+    <string name="skydive_status_connecting">جاري الاتصال بـ البث المباشر…</string>
     <string name="practice_first">افتح الآلة الحاسبة واضغط ٨ × ٧ ثم يساوي</string>
     <string name="practice_next">الآن أضف ٤</string>
     <string name="practice_hint">ابدأ جلسة. قل الطلب الأول أو اكتبه وتأكد من ظهور ٥٦. جرّب الطلب التالي وتأكد من ظهور ٦٠. عد إلى هنا واضغط إيقاف.</string>
@@ -463,7 +463,7 @@
     <string name="about_view_license">عرض التراخيص الكاملة</string>
     <string name="about_back">رجوع</string>
 
-    <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word & Experimental 24h Memory -->
+    <!-- Issue #2: Output Display, AI Voice Mute, Custom Wake Word &amp; Experimental 24h Memory -->
     <string name="notif_channel_replies">ردود المساعد</string>
     <string name="notif_reply_title">المتبصر — تحكم مباشر</string>
     <string name="overlay_mode_wake_custom_fmt">الوضع: %1$s</string>
