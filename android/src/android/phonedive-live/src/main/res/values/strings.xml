@@ -357,7 +357,7 @@
     <string name="live_low">Low</string>
     <string name="live_medium">Medium</string>
     <string name="skydive_desktop">Live Stream setup for Mac and Windows ↗</string>
-    <string name="provider_tag_live stream_webrtc">ChatGPT WebRTC</string>
+    <string name="provider_tag_skydive_webrtc">ChatGPT WebRTC</string>
     <string name="skydive_sign_in">Connect ChatGPT for Live Stream</string>
     <string name="skydive_reconnect">Reconnect Live Stream</string>
     <string name="skydive_opening">Opening ChatGPT sign-in for Live Stream…</string>
@@ -436,7 +436,7 @@
     <string name="confirm_ask">Ask first</string>
     <string name="confirm_ask_about">You approve sensitive actions before they run.</string>
     <string name="confirm_yolo_about">Runs everything without asking you.</string>
-    <string name="about_live stream">Watches your screen live and talks with you. Uses your ChatGPT account.</string>
+    <string name="about_skydive">Watches your screen live and talks with you. Uses your ChatGPT account.</string>
     <string name="about_gemini_live">Live voice conversation from Google.</string>
     <string name="about_openai_realtime">Live voice conversation with an OpenAI key.</string>
     <string name="about_chatgpt">Step-by-step tasks with your ChatGPT plan.</string>

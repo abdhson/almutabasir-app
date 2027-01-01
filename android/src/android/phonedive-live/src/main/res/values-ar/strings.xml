@@ -357,7 +357,7 @@
     <string name="live_low">خفيف</string>
     <string name="live_medium">متوسط</string>
     <string name="skydive_desktop">دليل البث المباشر لأجهزة Mac وWindows ↗</string>
-    <string name="provider_tag_البث المباشر_webrtc">ChatGPT WebRTC</string>
+    <string name="provider_tag_skydive_webrtc">ChatGPT WebRTC</string>
     <string name="skydive_sign_in">ربط ChatGPT لـ البث المباشر</string>
     <string name="skydive_reconnect">إعادة ربط البث المباشر</string>
     <string name="skydive_opening">جاري فتح تسجيل دخول ChatGPT لـ البث المباشر…</string>
@@ -436,7 +436,7 @@
     <string name="confirm_ask">اسألني أولًا</string>
     <string name="confirm_ask_about">توافق على الإجراءات الحساسة قبل تنفيذها.</string>
     <string name="confirm_yolo_about">ينفّذ كل شيء دون أن يسألك.</string>
-    <string name="about_البث المباشر">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
+    <string name="about_skydive">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
     <string name="about_gemini_live">محادثة صوتية مباشرة من Google.</string>
     <string name="about_openai_realtime">محادثة صوتية مباشرة بمفتاح OpenAI.</string>
     <string name="about_chatgpt">مهام خطوة بخطوة ضمن اشتراكك في ChatGPT.</string>
