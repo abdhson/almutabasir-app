@@ -6,7 +6,7 @@ name: Android
 
 on:
   push:
-    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/chat-core, feat/gemini-live-mode]
+    branches: [main, feature/skydive-voice, feature/multi-agent, fix/multi-agent-reliability, fix/chat-core, feat/gemini-live-mode, feat/phonedive-live-port]
   pull_request:
   workflow_dispatch:
 
