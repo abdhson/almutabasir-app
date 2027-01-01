@@ -510,3 +510,9 @@ The host app (`:app`) was touched only to depend on the module and to add
 one drawer entry (`PhoneDiveEntry`) that opens it via Intent. Chat, agents,
 Relay, Google Drive/OAuth, PRoot and the existing
 `MinisAccessibilityService` are unchanged.
+6. Dependency pins inside the module lowered (okhttp 5.5.1→4.12.0,
+   core-ktx 1.20.0→1.15.0, browser 1.10.0→1.8.0): upstream pins require
+   AGP ≥ 8.9.1/9.1.0 and compileSdk 37, while this host build is
+   AGP 8.7.3 / compileSdk 36 (checkDebugAarMetadata). The copied code uses
+   no APIs from the newer versions (verified by grep); coroutines 1.11.0,
+   Material 1.14.0, ONNX Runtime 1.32.0 and Stream WebRTC 1.3.10 are kept.
