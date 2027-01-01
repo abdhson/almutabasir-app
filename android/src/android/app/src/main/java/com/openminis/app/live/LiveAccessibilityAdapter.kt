@@ -95,6 +95,10 @@ class LiveAccessibilityAdapter(private val context: Context) {
             return@withLock responseEnvelope(true, canonical, snapshot = before).put("frameRequested", true)
         }
 
+        if (isLockScreen(before)) {
+            return@withLock responseEnvelope(false, canonical, "auth_screen_waiting_for_unlock", before)
+                .put("waitingForUnlock", true)
+        }
         val expectedSnapshot = args.optString("snapshotId").takeIf(String::isNotBlank)
         if (!LiveAccessibilityActionRules.snapshotMatches(expectedSnapshot, before.snapshotId) && canonical in NODE_ACTIONS) {
             return@withLock responseEnvelope(false, canonical, "stale_snapshot", before)
@@ -138,6 +142,12 @@ class LiveAccessibilityAdapter(private val context: Context) {
         responseEnvelope(result.ok, canonical, result.error, after).apply {
             put("activeHeader", activeHeader(after))
             result.matchedLabel?.let { put("matchedLabel", it) }
+            if (canonical in setOf("set_text", "type_text") && result.ok) {
+                val sendLabel = result.matchedLabel?.takeIf(String::isNotBlank)
+                put("typedNotSent", sendLabel == null)
+                put("sendButton", sendLabel ?: "")
+                put("hint", if (sendLabel != null) "تمت الكتابة؛ زر الإرسال ظاهر ($sendLabel) ولم يُضغط بعد — اضغطه لإتمام الإرسال ثم تحقق من ظهور الرسالة" else "تمت الكتابة في حقل الإدخال، لم يُضغط زر الإرسال بعد")
+            }
             result.method.takeIf(String::isNotBlank)?.let { put("method", it) }
             result.gestureResult?.let { put("gestureResult", it.name) }
             result.xPx?.let { put("xPx", it) }
@@ -657,8 +667,17 @@ class LiveAccessibilityAdapter(private val context: Context) {
                 if (!submitted) submitted = clickAdjacentSubmit(svc, ref)
                 if (!submitted) return ActionResult(false, "node", "submit_unsupported")
             }
-            return ActionResult(true, "node")
+            return ActionResult(true, "node", matchedLabel = sendButtonLabelOrNull(svc, ref) ?: "")
         } finally { safeAccessibilityCall(Unit) { node.recycle() } }
+    }
+
+    private fun sendButtonLabelOrNull(svc: MinisAccessibilityService, edited: UiNodeRef): String? {
+        val snapshot = currentSnapshot ?: return null
+        val labels = setOf("send", "إرسال", "ابعث", "ارسل")
+        return snapshot.items.firstOrNull { c ->
+            c.actions.contains('c') && !c.ref.password && c.ref.packageName == edited.packageName &&
+                c.label.trim().lowercase(Locale.ROOT) in labels
+        }?.label
     }
 
     private fun scroll(svc: MinisAccessibilityService, args: JSONObject, snapshot: UiTreeSnapshot): ActionResult {
@@ -795,6 +814,12 @@ class LiveAccessibilityAdapter(private val context: Context) {
             }
         }
         return ActionResult(false, "node", if (foundPassword) "password_field_blocked" else "focused_field_not_found")
+    }
+
+    private fun isLockScreen(snapshot: UiTreeSnapshot): Boolean {
+        val labels = snapshot.items.joinToString(" ") { it.label }.lowercase(Locale.ROOT)
+        val markers = listOf("بصمة", "وجه", "pin", "pattern", "password", "كلمة المرور", "غير مقفل", "قفل الشاشة", "face unlock", "fingerprint")
+        return markers.any { labels.contains(it) } && snapshot.packageName.contains("systemui", ignoreCase = true)
     }
 
     private fun recoverSetText(svc: MinisAccessibilityService, args: JSONObject, fresh: UiTreeSnapshot): ActionResult? {

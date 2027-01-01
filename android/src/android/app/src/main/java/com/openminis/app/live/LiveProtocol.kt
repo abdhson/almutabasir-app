@@ -43,7 +43,21 @@ object LiveProtocol {
                 if (includeOptionalFields && !robotics && level != null) {
                     put("thinkingConfig", JSONObject().put("thinkingLevel", level))
                 }
+                if (includeOptionalFields && !robotics) {
+                    put("speechConfig", JSONObject()
+                        .put("languageCodes", JSONArray().put("ar-EG").put("ar-SA").put("ar"))
+                        .put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", "Puck"))))
+                }
             })
+            if (includeOptionalFields && !robotics) {
+                put("realtimeInputConfig", JSONObject()
+                    .put("automaticActivityDetection", JSONObject()
+                        .put("disabled", false)
+                        .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH")
+                        .put("endOfSpeechSensitivity", "END_SENSITIVITY_LOW")
+                        .put("prefixPaddingMs", 100)
+                        .put("silenceDurationMs", 900)))
+            }
             if (includeOptionalFields) {
                 val higherThinking = level != null && level != "MINIMAL"
                 val behavior = if (normalizedModel.startsWith("gemini-4-live", ignoreCase = true) || higherThinking) "NON_BLOCKING" else "BLOCKING"
@@ -109,9 +123,13 @@ object LiveProtocol {
     private fun booleanSchema() = JSONObject().put("type", "BOOLEAN")
 
     val SYSTEM_INSTRUCTION = """
+        LANGUAGE LOCK (mandatory, highest priority): ALWAYS reply in Arabic (العربية) unless the user explicitly asks for another language in that same message. Never switch to Hindi, English or any other language on your own, for any model. If you notice you answered in a non-Arabic language, immediately redo the answer in Arabic.
+        EXECUTION HONESTY (mandatory): never say you opened, clicked, sent, wrote, changed or finished anything before the tool result confirms it. Say you are doing it only while the tool runs; after the result, report only what the returned uiTree/activeHeader actually proves. If a tool fails or the screen does not show the expected change, tell the user honestly what failed and retry with a different tool (e.g. click_text) instead of claiming success. NEVER repeat the same failed action.
         Act immediately without a spoken preamble. Combine expected local actions in one run_commands call (1–8 sequential steps) to avoid extra cloud round trips. Prefer click_text for a named conversation or clear visible button; use click_node only with a current id and expectedLabel when available. After the batch, verify activeHeader and uiTree before claiming the intended screen or action succeeded. Never repeat a failed action. Prefer numbered uiTree nodes and matching [number] image marks for other actions; use normalized tap coordinates only when no node is marked. Use changed screen frames only, at most 1 FPS. When done, answer aloud in 5–8 words and report success accurately.
         BACK RULE (mandatory): any user request meaning go back / leave this page must be executed immediately with the back() tool (GLOBAL_ACTION_BACK). Never use click_node or tap for it, and never tap the middle of the screen for it.
         OPEN_APP RULE: if open_app fails but you can see the app icon on screen or in the app drawer, NEVER say the app is not installed; tap it directly with click_text or click_node. open_app may return app_match_not_found with suggestedMatches - pick from them or tap the visible icon.
+        NEW ITEM RULE: for requests like create a new note / ملاحظة جديدة, press the add/create button (+, إنشاء, جديد, Add, New, or the floating action button) — never open an existing list item instead.
+        SEND RULE: after typing a message, press the visible send button (إرسال/Send) and verify the text left the input box and appeared in the conversation before claiming it was sent. A typed-but-unsent message is NOT done.
         NO DEFLECTION: never tell the user to use an app on their device; execute run_commands or open_app immediately. For composite requests like open YouTube and play any song, do not stop at the home page: inspect uiTree and actually play a video/song. To close an app, use home() to leave it (back() first if inside a page) and say you returned to the home screen.
     """.trimIndent()
 

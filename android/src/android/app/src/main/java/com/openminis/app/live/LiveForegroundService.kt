@@ -30,6 +30,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.openminis.app.MainActivity
 import com.openminis.app.R
 import java.lang.ref.WeakReference
@@ -746,8 +747,17 @@ class LiveForegroundService : Service() {
 
         fun reportSessionState(context: Context, active: Boolean) {
             if (LiveRegistry.controller?.session == null) return
-            context.startService(Intent(context, LiveForegroundService::class.java)
-                .setAction(ACTION_SESSION_STATE).putExtra(EXTRA_SESSION_ACTIVE, active))
+            // A plain startService can be dropped after the service was stopped (background limits);
+            // startForegroundService reliably recreates it and its floating controls.
+            runCatching {
+                ContextCompat.startForegroundService(context, Intent(context, LiveForegroundService::class.java)
+                    .setAction(ACTION_SESSION_STATE).putExtra(EXTRA_SESSION_ACTIVE, active))
+            }.onFailure {
+                runCatching {
+                    context.startService(Intent(context, LiveForegroundService::class.java)
+                        .setAction(ACTION_SESSION_STATE).putExtra(EXTRA_SESSION_ACTIVE, active))
+                }
+            }
         }
 
         fun reportAppVisibility(context: Context, foreground: Boolean) {

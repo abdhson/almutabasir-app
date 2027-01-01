@@ -583,11 +583,22 @@ class LiveController(
         Thread({
             val startedAt = SystemClock.elapsedRealtime()
             liveAccessibilityAdapter?.onActionStart = { LiveForegroundService.hidePopoverNow(context) }
-            val result = runCatching {
-                (liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it })
-                    .execute(LiveProtocol.canonicalToolName(call.name), call.args)
-            }.getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
+            val adapter = liveAccessibilityAdapter ?: LiveAccessibilityAdapter(context).also { liveAccessibilityAdapter = it }
+            val canonicalName = LiveProtocol.canonicalToolName(call.name)
+            val done = java.util.concurrent.CountDownLatch(1)
+            @Volatile var toolResult: JSONObject? = null
+            Thread({
+                toolResult = runCatching { adapter.execute(canonicalName, call.args) }
+                    .getOrElse { JSONObject().put("ok", false).put("error", "tool_failed") }
+                done.countDown()
+            }, "GeminiLiveToolWorker").start()
+            val finished = try { done.await(TOOL_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+            val result = if (finished) (toolResult ?: JSONObject().put("ok", false).put("error", "tool_failed"))
+                else JSONObject().put("ok", false).put("error", "tool_timeout")
+                    .put("hint", "توقفت الأداة بعد ${TOOL_TIMEOUT_MS}ms؛ أعد المحاولة بخطوة أصغر أو بأداة مختلفة، ولا تكرر نفس الخطوة")
             result.put("toolMs", (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L))
+            result.put("timeoutMs", TOOL_TIMEOUT_MS)
             finishToolCall(call, result, actionLabel)
         }, "GeminiLiveAccessibilityAction").start()
     }
@@ -834,6 +845,7 @@ class LiveController(
 
     companion object {
         const val REQUEST_AUDIO = 4801
+        const val TOOL_TIMEOUT_MS = 25_000L
         val THINKING_LEVELS = setOf(LiveProtocol.THINKING_AUTO, "MINIMAL", "LOW", "MEDIUM", "HIGH")
         fun projectionIntent(context: Context): Intent = context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()
     }

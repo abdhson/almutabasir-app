@@ -77,4 +77,12 @@ class LiveFieldFixesTest {
         assertEquals("ملاحظات", LiveAccessibilityActionRules.stripDefiniteArticle("الملاحظات"))
         assertEquals("ساعه", LiveAccessibilityActionRules.stripDefiniteArticle("ساعه"))
     }
+
+    @Test fun diagnosticsRedactApiKeyLikeStrings() {
+        val raw = "key=AIzaSyD1234567890abcdef user@mail.com token sk-abcdefghij1234"
+        val safe = LiveDiagnostics.redact(raw)
+        assertFalse(safe.contains("AIzaSyD1234567890abcdef"))
+        assertFalse(safe.contains("user@mail.com"))
+        assertFalse(safe.contains("sk-abcdefghij1234"))
+    }
 }
