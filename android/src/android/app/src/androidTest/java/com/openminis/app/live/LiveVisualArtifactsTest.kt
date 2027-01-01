@@ -243,7 +243,7 @@ class LiveVisualArtifactsTest {
             compose.waitUntil(5_000) { !runBlocking { LiveSettingsStore(context).uiPreferences().showGeminiLiveButton } }
             compose.runOnIdle { scenario.intValue = 1 }
             compose.waitForIdle()
-            compose.waitUntil(5_000) { compose.onNodeWithTag("live-header-button").fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("live-header-button").fetchSemanticsNodes().isEmpty() }
             saveScreenshot(outputDir, "02c-home-header-live-hidden.png")
             compose.runOnIdle { scenario.intValue = 4 }
             compose.waitForIdle()
