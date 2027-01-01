@@ -457,7 +457,7 @@ dependency is added. Source repositories and license texts:
 - JetBrains Koog: https://github.com/JetBrains/koog and
   https://github.com/JetBrains/koog/blob/develop/LICENSE.txt
 
-## tamtom/phonedive — v1.0.11 (reference only, no code copied)
+## tamtom/phonedive — v1.0.11 (reference + isolated copy on `feat/phonedive-live-isolated`)
 
 - Project: https://github.com/tamtom/phonedive (release v1.0.11)
 - License: GNU General Public License v3.0 (GPL-3.0-only), full text in `third_party/phonedive/LICENSE`
