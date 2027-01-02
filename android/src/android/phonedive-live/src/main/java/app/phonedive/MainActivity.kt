@@ -30,6 +30,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -182,10 +183,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         applyLightEdgeToEdge(this)
         prefs = Prefs(this)
-        // ALMUTABASIR isolation edit: accept an optional Gemini key handed
-        // over in memory by the host app's Live settings (never logged).
-        intent.getStringExtra("almutabasir_direct_control_gemini_key") ?: intent.getStringExtra("phonedive_live_gemini_key")?.takeIf { it.isNotBlank() }
-            ?.let { runCatching { prefs.geminiKey = it } }
+        // Key isolation: Direct Control uses ONLY its own encrypted store
+        // (Prefs above). No key is accepted from the host chat automatically;
+        // the single manual import lives in the «المفاتيح والمزودون» section.
         memory = Memory(this)
         chatGptAuth = ChatGptAuth(prefs)
         skydiveAuth = SkydiveAuth(prefs)
@@ -517,7 +517,7 @@ class MainActivity : Activity() {
         settingsPage.addView(appLangCard, lp(bottom = 18))
 
         // ---- Section 1: Model ----
-        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_connection)), lp(bottom = 8))
+        settingsPage.addView(sectionLabel(getString(R.string.direct_control_group_keys)), lp(bottom = 8))
         val modelCard = card()
         providerChips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         providerConfig = LinearLayout(this).apply {
@@ -551,7 +551,7 @@ class MainActivity : Activity() {
             text = getString(R.string.btn_save)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(DivePalette.INK)
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
             background = rounded(accentBlue, 12f)
             setOnClickListener {
@@ -747,7 +747,7 @@ class MainActivity : Activity() {
         noteCard.addView(noteApp, lp(bottom = 6))
         val saveNoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val saveNoteBtn = TextView(this).apply {
-            text = getString(R.string.btn_add); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = getString(R.string.btn_add); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(DivePalette.INK)
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
             background = rounded(accentBlue, 12f)
             setOnClickListener {
@@ -1217,7 +1217,7 @@ class MainActivity : Activity() {
 
         renderSetupBanner(access, mic)
         updateBox.visibility = View.GONE
-        val homeReady = on || !setupRequired(access, mic)
+        val homeReady = on || (!setupRequired(access, mic) && prefs.hasActiveCredentials)
         cockpitMain.visibility = if (homeReady) View.VISIBLE else View.GONE
         dock.visibility = if (homeReady && !showingSettings) View.VISIBLE else View.GONE
         renderFaultCard()
@@ -1399,7 +1399,9 @@ class MainActivity : Activity() {
                 addView(setupLink(getString(R.string.link_type_instead)) { prefs.micMode = "type"; refresh() }, lp(top = 6))
             }
             SetupStep.AI -> {
-                addView(setupDetail(getString(R.string.setup_ai_desc)), lp(bottom = 10))
+                addView(setupDetail(getString(R.string.setup_ai_desc)), lp(bottom = 6))
+                addView(mutedText(getString(R.string.direct_control_keys_isolated_note)), lp(bottom = 4))
+                addView(setupLink(getString(R.string.direct_control_group_keys)) { setSettingsVisible(true) }, lp(bottom = 10))
                 addView(aiChoice("skydive", "ChatGPT", getString(R.string.setup_ai_chatgpt_about)) {
                     signInForSetup(R.string.skydive_opening, "skydive") { skydiveAuth.signIn(this@MainActivity) }
                 }, lp(bottom = 8))
@@ -1428,8 +1430,7 @@ class MainActivity : Activity() {
             SetupStep.ACCESS -> {
                 addView(setupDetail(getString(R.string.setup_access_desc) + samsungHint()), lp(bottom = 10))
                 addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
-                addGuidePicture(if (usesVivoPictures()) R.drawable.guide_vivo_switch else R.drawable.guide_switch, R.string.setup_access_desc)
-                addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
+                addGuideAccessCard()
                 if (RestrictedSettings.mayBlock(this@MainActivity)) {
                     addView(setupLink(getString(R.string.setup_block_again)) { prefs.restrictedStage = 0; refresh() }, lp(top = 6))
                 }
@@ -1510,10 +1511,7 @@ class MainActivity : Activity() {
             Toast.makeText(this@MainActivity, R.string.setup_block_toast_tap, Toast.LENGTH_LONG).show()
             openAccessibilitySettings()
         }, lp(bottom = 12))
-        val vivo = usesVivoPictures()
-        addGuidePicture(if (vivo) R.drawable.guide_vivo_tap else R.drawable.guide_block_tap, R.string.setup_block_toast_tap)
-        addGuidePicture(if (vivo) R.drawable.guide_vivo_allow else R.drawable.guide_block_allow, R.string.setup_step_block)
-        addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
+        addGuideBlockCard()
         addView(setupLink(getString(R.string.setup_block_skip_tap)) { openRestrictionMenu() }, lp(top = 6))
     }
 
@@ -1527,20 +1525,115 @@ class MainActivity : Activity() {
         openAppInfo()
     }
 
-    /** The vivo pictures are in English. */
-    private fun usesVivoPictures() =
-        android.os.Build.MANUFACTURER.equals("vivo", ignoreCase = true) && prefs.appLanguage == Strings.LANG_EN
+    /** Programmed RTL guide card (navy/gold) replacing the old screenshot pictures. */
+    private fun guideNumBadge(n: Int) = TextView(this).apply {
+        text = n.toString(); textSize = 12f; gravity = Gravity.CENTER
+        setTypeface(typeface, Typeface.BOLD); setTextColor(DivePalette.INK)
+        background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 999f)
+    }
 
-    /** A marked screenshot of the Settings screen that the user sees next. */
-    private fun LinearLayout.addGuidePicture(picture: Int, description: Int) {
-        addView(ImageView(this@MainActivity).apply {
-            setImageResource(picture)
-            adjustViewBounds = true
-            contentDescription = getString(description)
+    private fun guideStepRow(n: Int, textRes: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(guideNumBadge(n), LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(10f) })
+        addView(TextView(this@MainActivity).apply {
+            text = getString(textRes); textSize = 13.5f; setTextColor(textPrimary)
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
+
+    private fun guideCardBase() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
+        background = diveCardDrawable(d, 20f, accentBlue, bgCard)
+    }
+
+    private fun guideHeader(titleRes: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(DiveGliderView(this@MainActivity), LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(10f) })
+        addView(TextView(this@MainActivity).apply {
+            text = getString(titleRes); textSize = 15f; setTypeface(typeface, Typeface.BOLD); setTextColor(textPrimary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
+
+    /** Accessibility step illustration drawn in code: service row, gold switch mock, Allow/Deny. */
+    private fun LinearLayout.addGuideAccessCard() {
+        val cardBox = guideCardBase()
+        cardBox.addView(guideHeader(R.string.guide_access_title), lp(bottom = 12))
+        val row = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            background = rounded(bgCard, 12f, strokeSubtle)
+        }
+        row.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_access_row); textSize = 13.5f; setTextColor(textPrimary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val switchMock = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+            background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 999f)
+            addView(View(this@MainActivity).apply {
+                background = rounded(Color.WHITE, 999f)
+            }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
+        }
+        row.addView(switchMock, LinearLayout.LayoutParams(dp(46f), dp(26f)))
+        cardBox.addView(row, lp(bottom = 10))
+        val btnRow = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_access_allow); textSize = 13f; gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD); setTextColor(DivePalette.INK)
+            setPadding(0, dp(9f), 0, dp(9f))
+            background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 12f)
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10f) })
+        btnRow.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_access_deny); textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(textMuted)
+            setPadding(0, dp(9f), 0, dp(9f))
+            background = rounded(Color.TRANSPARENT, 12f, strokeSubtle)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        cardBox.addView(btnRow, lp(bottom = 12))
+        cardBox.addView(guideStepRow(1, R.string.guide_step1), lp(bottom = 8))
+        cardBox.addView(guideStepRow(2, R.string.guide_step2))
+        addView(cardBox, lp(bottom = 10))
+        addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f }, lp(bottom = 8))
+    }
+
+    /** Restricted-settings step illustration drawn in code: warning dialog mock with Close. */
+    private fun LinearLayout.addGuideBlockCard() {
+        val cardBox = guideCardBase()
+        cardBox.addView(guideHeader(R.string.guide_block_title), lp(bottom = 4))
+        cardBox.addView(mutedText(getString(R.string.guide_block_sub)), lp(bottom = 12))
+        val dialog = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
             background = rounded(Color.WHITE, 14f)
-            foreground = rounded(Color.TRANSPARENT, 14f, strokeSubtle)
-            clipToOutline = true
-        }, lp(bottom = 8))
+        }
+        dialog.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_block_dialog_title); textSize = 14.5f
+            setTypeface(typeface, Typeface.BOLD); setTextColor(0xFF0E1626.toInt())
+        }, lp(bottom = 6))
+        dialog.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_block_dialog_body); textSize = 12.5f; setTextColor(0xFF3A465E.toInt())
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }, lp(bottom = 6))
+        dialog.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_block_dialog_body2); textSize = 12.5f; setTextColor(0xFF3A465E.toInt())
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }, lp(bottom = 10))
+        dialog.addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.guide_block_close); textSize = 13f; gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD); setTextColor(DivePalette.INK)
+            setPadding(0, dp(9f), 0, dp(9f))
+            background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 12f)
+        }, LinearLayout.LayoutParams(-1, -2))
+        cardBox.addView(dialog, lp(bottom = 12))
+        cardBox.addView(guideStepRow(3, R.string.guide_step3), lp(bottom = 8))
+        cardBox.addView(guideStepRow(4, R.string.guide_step4))
+        addView(cardBox, lp(bottom = 10))
+        addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f }, lp(bottom = 8))
     }
 
     /** Asks GitHub for the newest version at most twice a day, or at once when the user asks. */
@@ -1692,9 +1785,9 @@ class MainActivity : Activity() {
         commandsGridBox.removeAllViews()
         val cmds = listOf(
             getString(R.string.starter_open_whatsapp) to R.drawable.ic_chat,
-            getString(R.string.starter_open_youtube) to R.drawable.ic_play,
-            getString(R.string.starter_open_settings) to R.drawable.ic_settings,
-            getString(R.string.starter_battery) to R.drawable.ic_battery,
+            getString(R.string.starter_new_note) to R.drawable.ic_note,
+            getString(R.string.starter_read_screen_card) to R.drawable.ic_screen,
+            getString(R.string.starter_alarm) to R.drawable.ic_alarm,
         )
         cmds.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
@@ -2240,6 +2333,24 @@ class MainActivity : Activity() {
         if (prefs.provider != "skydive" && prefs.provider != "gemini_live" && prefs.provider != "openai_realtime") {
             addBackupProviderPicker()
         }
+        // Manual-only Gemini import from ALMUTABASIR chat (never automatic):
+        // copies the chat key ONCE into this isolated encrypted store.
+        providerConfig.addView(divider(), lp(top = 6, bottom = 10))
+        providerConfig.addView(mutedText(getString(R.string.direct_control_keys_isolated_note)), lp(bottom = 8))
+        providerConfig.addView(setupLink(getString(R.string.direct_control_import_gemini)) {
+            val imported = runCatching {
+                com.openminis.app.directcontrol.DirectControlEntry.importGeminiKeyFromChatManually(this@MainActivity)
+            }.getOrDefault(false)
+            Toast.makeText(
+                this@MainActivity,
+                getString(if (imported) R.string.direct_control_import_ok else R.string.direct_control_import_none),
+                Toast.LENGTH_LONG
+            ).show()
+            if (imported) {
+                AgentService.instance?.applySettings()
+                renderProviders()
+            }
+        }, lp(bottom = 4))
     }
 
     // ---- Segmented Voice & TTS Controls ----
@@ -2527,7 +2638,7 @@ class MainActivity : Activity() {
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-        background = diveCardDrawable(d, 24f)
+        background = diveCardDrawable(d, 20f)
         applySkyElevation(4f)
     }
 
@@ -3003,7 +3114,7 @@ class MainActivity : Activity() {
     private fun segmentBtn(label: String, active: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label; textSize = 13f; gravity = Gravity.CENTER
         setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
-        setTextColor(if (active) Color.WHITE else textPrimary)
+        setTextColor(if (active) DivePalette.INK else textPrimary)
         setPadding(0, dp(9f), 0, dp(9f))
         background = if (active) diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 11f) else null
         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -3038,6 +3149,8 @@ class MainActivity : Activity() {
         })
         addView(Switch(this@MainActivity).apply {
             isChecked = checked
+            thumbTintList = ColorStateList.valueOf(accentBlue)
+            trackTintList = ColorStateList.valueOf((accentBlue and 0xFFFFFF) or 0x55000000)
             setOnCheckedChangeListener { _, v -> onChange(v) }
         })
     }
@@ -3054,7 +3167,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         addView(field, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
         addView(TextView(this@MainActivity).apply {
-            text = btnLabel; textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = btnLabel; textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(DivePalette.INK)
             setPadding(dp(15f), dp(10f), dp(15f), dp(10f))
             background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 14f)
             setOnClickListener { onSave() }
@@ -3062,7 +3175,7 @@ class MainActivity : Activity() {
     }
 
     private fun pillButton(label: String, color: Int, large: Boolean = false, onClick: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = if (large) 16.5f else 15f; setTextColor(Color.WHITE)
+        text = label; isAllCaps = false; textSize = if (large) 16.5f else 15f; setTextColor(if (color == accentBlue) DivePalette.INK else Color.WHITE)
         setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
         minHeight = dp(if (large) 58f else 50f)
         background = when (color) {

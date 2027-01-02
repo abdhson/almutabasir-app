@@ -228,102 +228,46 @@ class DiveSkyDrawable(var calm: Boolean = false) : Drawable() {
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 }
 
-/** Shared Origami Paper Glider vector painter (directly matching PhoneDive's App Icon). */
+/** ALMUTABASIR gold sound-wave emblem painter (five rounded bars, gold gradient). */
 internal object DiveGliderPainter {
-    private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
-    }
 
     fun draw(canvas: Canvas, left: Float, top: Float, size: Float, outlined: Boolean = false) {
-        fun x(f: Float) = left + size * f
-        fun y(f: Float) = top + size * f
-
-        // Soft drop shadow under the origami glider
+        // Soft shadow ellipse under the emblem
         paint.shader = null
         paint.color = if (outlined) 0x1E0C1E38 else 0x360C1E38
-        path.reset()
-        path.moveTo(x(0.10f), y(0.47f))
-        path.lineTo(x(0.92f), y(0.76f))
-        path.lineTo(x(0.43f), y(0.88f))
-        path.close()
-        canvas.drawPath(path, paint)
-
-        // A shader draws with the alpha of the paint color, so the wings need an opaque color again.
-        paint.color = Color.WHITE
-        // Vibrant warm amber-to-coral under-wing keel (prominently visible like AppIcon-1024.png)
+        canvas.drawOval(left + size * 0.18f, top + size * 0.82f, left + size * 0.82f, top + size * 0.93f, paint)
+        // Five vertical rounded bars forming a sound wave, gold gradient top-to-bottom
         paint.shader = LinearGradient(
-            x(0.26f), y(0.56f), x(0.90f), y(0.80f),
-            0xFFFFAD33.toInt(), 0xFFF25A3B.toInt(), Shader.TileMode.CLAMP,
+            left, top + size * 0.10f, left, top + size * 0.90f,
+            DivePalette.SKY_START, DivePalette.SKY_DEEP, Shader.TileMode.CLAMP,
         )
-        path.reset()
-        path.moveTo(x(0.26f), y(0.54f))
-        path.lineTo(x(0.90f), y(0.72f))
-        path.lineTo(x(0.44f), y(0.84f))
-        path.lineTo(x(0.31f), y(0.74f))
-        path.close()
-        canvas.drawPath(path, paint)
-
-        // Upper folded bright origami wing
-        paint.shader = LinearGradient(
-            x(0.48f), y(0.14f), x(0.93f), y(0.71f),
-            Color.WHITE, 0xFFECF6FF.toInt(), Shader.TileMode.CLAMP,
-        )
-        path.reset()
-        path.moveTo(x(0.48f), y(0.14f))
-        path.lineTo(x(0.93f), y(0.71f))
-        path.lineTo(x(0.40f), y(0.46f))
-        path.close()
-        canvas.drawPath(path, paint)
-
-        // Center origami fold shadow
-        paint.shader = LinearGradient(
-            x(0.40f), y(0.46f), x(0.93f), y(0.71f),
-            0xFFB6D9F8.toInt(), 0xFF8CBCEB.toInt(), Shader.TileMode.CLAMP,
-        )
-        path.reset()
-        path.moveTo(x(0.40f), y(0.46f))
-        path.lineTo(x(0.93f), y(0.71f))
-        path.lineTo(x(0.30f), y(0.59f))
-        path.close()
-        canvas.drawPath(path, paint)
-
-        // Front pure crisp white folded wing
-        paint.shader = LinearGradient(
-            x(0.07f), y(0.41f), x(0.93f), y(0.71f),
-            Color.WHITE, 0xFFF3F9FF.toInt(), Shader.TileMode.CLAMP,
-        )
-        path.reset()
-        path.moveTo(x(0.07f), y(0.41f))
-        path.lineTo(x(0.36f), y(0.36f))
-        path.lineTo(x(0.93f), y(0.71f))
-        path.lineTo(x(0.22f), y(0.55f))
-        path.close()
-        canvas.drawPath(path, paint)
+        val heights = floatArrayOf(0.34f, 0.56f, 0.80f, 0.56f, 0.34f)
+        val barW = size * 0.115f
+        val gap = size * 0.075f
+        val totalW = barW * 5 + gap * 4
+        var x = left + (size - totalW) / 2f
+        val midY = top + size * 0.50f
+        for (h in heights) {
+            val hh = size * h
+            val r = barW / 2f
+            canvas.drawRoundRect(x, midY - hh / 2f, x + barW, midY + hh / 2f, r, r, paint)
+            x += barW + gap
+        }
         paint.shader = null
-
         if (outlined) {
-            edgePaint.color = 0x520C1E38
-            edgePaint.strokeWidth = (size * 0.036f).coerceAtLeast(1.3f)
-            path.reset()
-            path.moveTo(x(0.07f), y(0.41f))
-            path.lineTo(x(0.36f), y(0.36f))
-            path.lineTo(x(0.48f), y(0.14f))
-            path.lineTo(x(0.93f), y(0.71f))
-            path.lineTo(x(0.44f), y(0.84f))
-            path.lineTo(x(0.31f), y(0.74f))
-            path.lineTo(x(0.28f), y(0.57f))
-            path.lineTo(x(0.22f), y(0.55f))
-            path.close()
-            canvas.drawPath(path, edgePaint)
+            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = 0x33F5C542
+                strokeWidth = (size * 0.045f).coerceAtLeast(1.2f)
+            }
+            val inset = size * 0.055f
+            canvas.drawRoundRect(left + inset, top + inset, left + size - inset, top + size - inset, size * 0.22f, size * 0.22f, ring)
         }
     }
 }
 
-/** Crisp vector header wordmark emblem showing PhoneDive's Origami Glider. */
+/** Crisp vector header wordmark emblem: the ALMUTABASIR gold sound wave. */
 class DiveGliderView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val side = min(width, height).toFloat()
@@ -333,9 +277,8 @@ class DiveGliderView(context: Context) : View(context) {
 }
 
 /**
- * Floating 6-lobe scalloped glass cloud emblem inspired by Mobile Dive's FlightCloud,
- * rendered in PhoneDive's AppIcon sky-blue, sunlit gold, and coral-amber palette with
- * the Origami Paper Glider floating inside. Gently hovers at rest and spins on tap.
+ * Floating 6-lobe scalloped glass cloud emblem in the ALMUTABASIR navy/gold palette
+ * with the gold sound-wave emblem floating inside. Gently hovers at rest and spins on tap.
  */
 class DiveCloudView(context: Context) : View(context) {
     var live: Boolean = false
@@ -561,8 +504,8 @@ class DiveCloudView(context: Context) : View(context) {
             canvas.drawLine(cx, cy - h2, cx, cy + h2, symbolPaint)
             canvas.drawLine(cx + dx, cy - h3, cx + dx, cy + h3, symbolPaint)
         } else {
-            val gliderSize = side * 0.60f
-            DiveGliderPainter.draw(canvas, cx - gliderSize / 2f - side * 0.01f, cy - gliderSize / 2f + side * 0.01f, gliderSize, outlined = false)
+            val emblemSize = side * 0.60f
+            DiveGliderPainter.draw(canvas, cx - emblemSize / 2f - side * 0.01f, cy - emblemSize / 2f + side * 0.01f, emblemSize, outlined = false)
         }
         canvas.restoreToCount(rootSave)
     }

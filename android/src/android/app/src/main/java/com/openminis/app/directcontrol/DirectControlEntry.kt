@@ -3,9 +3,7 @@ package com.openminis.app.directcontrol
 import android.content.Context
 import android.content.Intent
 import app.phonedive.MainActivity as DirectControlMainActivity
-import com.openminis.app.MinisApp
 import com.openminis.app.accessibility.MinisAccessibilityService
-import com.openminis.app.data.model.ProviderType
 
 /**
  * Single entry point into «تحكم مباشر» (Direct Control).
@@ -13,35 +11,33 @@ import com.openminis.app.data.model.ProviderType
  * Direct Control is a native section of ALMUTABASIR: it runs in the same
  * process, uses the same permissions and shares the one unified
  * accessibility service (MinisAccessibilityService) through a bridge.
- * Opening it creates/attaches that bridge and shares ALMUTABASIR's saved
- * Gemini API key automatically — the user never re-enters it. The key is
- * handled in memory only: never logged and never committed.
+ *
+ * KEY ISOLATION: Direct Control keeps its own encrypted key/provider store
+ * (Android Keystore AES-GCM inside the :phonedive-live module). The chat
+ * Gemini key is NEVER copied automatically — the only bridge is the explicit
+ * manual import button inside Direct Control's «المفاتيح والمزودون» section.
+ * Keys are never logged and never committed.
  */
 object DirectControlEntry {
 
-    const val EXTRA_GEMINI_KEY = "almutabasir_direct_control_gemini_key"
+    /**
+     * MANUAL-ONLY import of the chat Gemini key into Direct Control's isolated
+     * store. Invoked solely by the user's tap on the import button inside
+     * Direct Control. Returns true when a key was imported.
+     */
+    fun importGeminiKeyFromChatManually(context: Context): Boolean = runCatching {
+        MinisAccessibilityService.getInstance()?.importGeminiKeyFromChat() ?: false
+    }.getOrDefault(false)
 
-    /** Reads ALMUTABASIR's saved Gemini key (first enabled Gemini instance). */
-    fun savedGeminiKey(context: Context): String? = runCatching {
-        val app = context.applicationContext as? MinisApp ?: return@runCatching null
-        val repo = app.providerRepositoryOrNull ?: return@runCatching null
-        repo.enabledInstances(ProviderType.gemini).firstOrNull()?.let { repo.loadApiKey(it.id) }
-    }.getOrNull()?.takeIf { it.isNotBlank() }
-
-    fun createIntent(context: Context, apiKey: String?): Intent =
-        Intent(context, DirectControlMainActivity::class.java).apply {
-            if (!apiKey.isNullOrBlank()) putExtra(EXTRA_GEMINI_KEY, apiKey)
-        }
+    fun createIntent(context: Context): Intent =
+        Intent(context, DirectControlMainActivity::class.java)
 
     /** Opens Direct Control, attaching the unified accessibility bridge first. */
     fun open(context: Context) {
         runCatching {
-            MinisAccessibilityService.getInstance()?.let { service ->
-                service.directControlBridge()
-                service.syncDirectControlGeminiKey()
-            }
+            MinisAccessibilityService.getInstance()?.directControlBridge()
         }
-        val intent = createIntent(context, savedGeminiKey(context))
+        val intent = createIntent(context)
         if (context !is android.app.Activity) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

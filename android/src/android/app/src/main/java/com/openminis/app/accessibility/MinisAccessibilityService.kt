@@ -159,19 +159,27 @@ class MinisAccessibilityService : AccessibilityService() {
     /** True when Direct Control was opened at least once and its bridge is live. */
     fun directControlActive(): Boolean = directControl != null
 
-    /** Shares ALMUTABASIR's saved Gemini key with Direct Control (in-memory only; never logged). */
-    fun syncDirectControlGeminiKey() {
+    /**
+     * MANUAL-ONLY import: copies ALMUTABASIR chat's saved Gemini key into Direct
+     * Control's isolated store. Called exclusively when the user taps the
+     * «استيراد مفتاح Gemini من شات المتبصر» button inside Direct Control —
+     * never automatically. Returns true when a key was imported. Never logged.
+     */
+    fun importGeminiKeyFromChat(): Boolean {
         val bridge = directControl ?: return
-        if (!bridge.isAttached()) return
+        if (!bridge.isAttached()) return false
         val key = runCatching {
             val app = applicationContext as? com.openminis.app.MinisApp ?: return@runCatching null
             val repo = app.providerRepositoryOrNull ?: return@runCatching null
             repo.enabledInstances(com.openminis.app.data.model.ProviderType.gemini)
                 .firstOrNull()?.let { repo.loadApiKey(it.id) }
         }.getOrNull()
-        if (!key.isNullOrBlank() && bridge.prefs.geminiKey.isNullOrBlank()) {
+        return if (!key.isNullOrBlank()) {
             bridge.prefs.geminiKey = key
             bridge.prefs.provider = "gemini_live"
+            true
+        } else {
+            false
         }
     }
 
@@ -214,10 +222,10 @@ class MinisAccessibilityService : AccessibilityService() {
             AppLogger.warning(TAG, "markGranted failed: ${t.message}")
         }
         // Unified bridge: if Direct Control was used before a rebind, re-attach it
-        // to this fresh service instance and share the saved Gemini key.
+        // to this fresh service instance. Direct Control keeps its OWN isolated
+        // key store; the chat Gemini key is never copied automatically here.
         directControl?.let { bridge ->
             runCatching { bridge.attach() }
-            runCatching { syncDirectControlGeminiKey() }
         }
     }
 

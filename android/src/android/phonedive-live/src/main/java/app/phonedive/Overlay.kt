@@ -718,7 +718,7 @@ class Overlay(private val svc: AgentService) {
         private var cursorTilt = 0f
         private var lastMove = 0L
         private val cursorBitmap: Bitmap? = runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_cursor_glider)
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_cursor_wave)
         }.getOrNull()
         private val cursorW = dp(CURSOR_W_DP)
         private val cursorH = dp(CURSOR_W_DP * CURSOR_ASPECT)
