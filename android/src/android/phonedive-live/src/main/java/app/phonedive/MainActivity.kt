@@ -213,7 +213,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(56f)
         }
         // Back (RTL: points right toward the chat) — 44dp circle, returns to ALMUTABASIR chat
-        val backBtn = iconView(R.drawable.ic_arrow_back_rtl, textPrimary).apply {
+        val backBtn = iconView(R.drawable.ic_arrow_back_rtl, DivePalette.SKY_BLUE).apply {
             contentDescription = getString(R.string.direct_control_back)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
@@ -233,8 +233,10 @@ class MainActivity : Activity() {
             text = getString(R.string.direct_control_title)
             textSize = 18f
             letterSpacing = -0.01f
-            setTextColor(textPrimary)
+            setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
+            background = rounded(0x660E1626, 10f)
+            setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
         })
         statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1404,7 +1406,8 @@ class MainActivity : Activity() {
                 addView(setupLink(getString(R.string.direct_control_group_keys)) { setSettingsVisible(true) }, lp(bottom = 10))
                 addView(aiChoice("skydive", "ChatGPT", getString(R.string.setup_ai_chatgpt_about)) {
                     signInForSetup(R.string.skydive_opening, "skydive") { skydiveAuth.signIn(this@MainActivity) }
-                }, lp(bottom = 8))
+                }, lp(bottom = 6))
+                addView(chatGptNoteLight(), lp(bottom = 8))
                 addView(aiChoice("gemini_live", "Google Gemini", getString(R.string.setup_ai_gemini_about), getString(R.string.setup_ai_free)) {
                     showKeyEntry = !showKeyEntry
                     refresh()
@@ -1421,7 +1424,8 @@ class MainActivity : Activity() {
                 if (showMoreAi) {
                     addView(aiChoice("chatgpt", getString(R.string.setup_ai_single), getString(R.string.setup_ai_single_about)) {
                         signInForSetup(R.string.toast_opening_chatgpt, "chatgpt") { chatGptAuth.signIn(this@MainActivity) }
-                    })
+                    }, lp(bottom = 6))
+                    addView(chatGptNoteLight())
                 } else {
                     addView(setupLink(getString(R.string.setup_ai_more)) { showMoreAi = true; refresh() })
                 }
@@ -1477,20 +1481,34 @@ class MainActivity : Activity() {
                 addView(LinearLayout(this@MainActivity).apply {
                     gravity = Gravity.CENTER_VERTICAL
                     addView(TextView(this@MainActivity).apply {
-                        text = name; textSize = 15f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
+                        text = name; textSize = 15f; setTextColor(0xFF0E1626.toInt()); setTypeface(typeface, Typeface.BOLD)
                     })
                     if (badge != null) addView(TextView(this@MainActivity).apply {
-                        text = badge; textSize = 11f; setTextColor(accentGreen); setTypeface(typeface, Typeface.BOLD)
+                        text = badge; textSize = 11f; setTextColor(0xFF0F5132.toInt()); setTypeface(typeface, Typeface.BOLD)
                         setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
-                        background = rounded((accentGreen and 0xFFFFFF) or 0x24000000, 999f)
+                        background = rounded(0xFFD1FAE5.toInt(), 999f)
                     }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8f) })
                 })
-                addView(TextView(this@MainActivity).apply { text = about; textSize = 12.5f; setTextColor(textMuted) }, lp(top = 2))
+                addView(TextView(this@MainActivity).apply { text = about; textSize = 12.5f; setTextColor(0xFF334155.toInt()) }, lp(top = 2))
             }, LinearLayout.LayoutParams(0, -2, 1f))
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
         }
+
+    /** ChatGPT subscription warning drawn for light (white) surfaces: dark amber text, amber icon. */
+    private fun chatGptNoteLight() = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+        background = rounded(0xFFFEF3C7.toInt(), 12f, 0xFFD97706.toInt())
+        addView(iconView(R.drawable.ic_warning, 0xFFD97706.toInt()), LinearLayout.LayoutParams(dp(20f), dp(20f)).apply { marginEnd = dp(8f) })
+        addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.chatgpt_subscription_note); textSize = 12.5f
+            setTextColor(0xFF92400E.toInt()); setTypeface(typeface, Typeface.BOLD)
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
 
     private fun samsungHint() =
         if (AccessGuide.current().isSamsung) "\n\n" + getString(R.string.setup_samsung_hint) else ""
@@ -2034,7 +2052,7 @@ class MainActivity : Activity() {
             text = getString(titleRes, fault.provider)
             textSize = 13.5f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(textPrimary)
+            setTextColor(0xFF0E1626.toInt())
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
         headerRow.addView(TextView(this).apply {
@@ -2048,7 +2066,7 @@ class MainActivity : Activity() {
         cardBox.addView(TextView(this).apply {
             text = fault.detail
             textSize = 12f
-            setTextColor(textPrimary)
+            setTextColor(0xFF334155.toInt())
         }, lp(bottom = 4))
         cardBox.addView(mutedText(getString(stepsRes)), lp(bottom = 10))
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -2260,6 +2278,13 @@ class MainActivity : Activity() {
                     }
                 }
                 providerConfig.addView(btn, lp(bottom = 8))
+                providerConfig.addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.chatgpt_subscription_note); textSize = 12.5f
+                    setTextColor(DivePalette.SKY_BLUE); setTypeface(typeface, Typeface.BOLD)
+                    setLineSpacing(dp(2f).toFloat(), 1f)
+                    setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                    background = rounded(0x33F5C542, 12f)
+                }, lp(bottom = 10))
                 addChatGptModelPickers()
                 addThinkingPicker()
                 providerConfig.addView(mutedText(getString(R.string.skydive_desktop)).apply {

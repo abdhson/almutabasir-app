@@ -555,4 +555,5 @@
     <string name="starter_new_note">New note</string>
     <string name="starter_alarm">Set an alarm</string>
     <string name="starter_read_screen_card">Read screen</string>
+    <string name="chatgpt_subscription_note">⚠ Note: requires a premium subscription (such as Pro / Premium or a paid plan that supports live streaming) to enable screen control.</string>
 </resources>

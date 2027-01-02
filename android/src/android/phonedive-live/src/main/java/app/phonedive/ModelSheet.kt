@@ -226,6 +226,17 @@ class ModelSheet(
         detail.addView(text(p.title, 19f, DivePalette.INK, bold = true))
         detail.addView(text(str(ABOUT.getValue(shown)), 13f, DivePalette.DETAIL),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f); bottomMargin = dp(12f) })
+        if (shown == "chatgpt" || shown == "skydive") {
+            val note = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = GradientDrawable().apply { cornerRadius = 12f * d; setColor(0xFFFEF3C7.toInt()); setStroke(dp(1f), 0xFFD97706.toInt()) }
+                addView(activity.iconView(R.drawable.ic_warning, 0xFFD97706.toInt()), LinearLayout.LayoutParams(dp(20f), dp(20f)).apply { marginEnd = dp(8f) })
+                addView(text(str(R.string.chatgpt_subscription_note), 12.5f, 0xFF92400E.toInt(), bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            detail.addView(note, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12f) })
+        }
 
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         detail.addView(ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -426,7 +437,7 @@ class ModelSheet(
         gravity = Gravity.CENTER
         minHeight = dp(48f)
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(Color.WHITE)
+        setTextColor(DivePalette.INK)
         background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP)
         layoutParams = LinearLayout.LayoutParams(-1, -2)
         setOnClickListener { onClick() }

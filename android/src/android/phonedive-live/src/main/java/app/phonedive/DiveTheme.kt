@@ -410,12 +410,12 @@ class DiveCloudView(context: Context) : View(context) {
         // Soft colored ambient halo beneath the cloud
         val haloColor = when {
             alert -> 0x48D93F41
-            live -> 0x480D9488
-            else -> 0x45218DFA
+            live -> 0x48F5C542
+            else -> 0x452E425B
         }
         glowPaint.shader = RadialGradient(
             cx, cy + side * 0.08f, side * 0.62f,
-            intArrayOf(haloColor, 0x00218DFA), null, Shader.TileMode.CLAMP,
+            intArrayOf(haloColor, 0x00F5C542), null, Shader.TileMode.CLAMP,
         )
         canvas.drawCircle(cx, cy + side * 0.08f, side * 0.62f, glowPaint)
 
@@ -427,8 +427,8 @@ class DiveCloudView(context: Context) : View(context) {
 
         val baseColors = when {
             alert -> intArrayOf(DivePalette.SUN_GOLD, DivePalette.CORAL, DivePalette.CORAL_DEEP)
-            live -> intArrayOf(0xFF4CEBD6.toInt(), DivePalette.SEA_LIGHT, DivePalette.SKY_BLUE, DivePalette.SUN_GOLD)
-            else -> intArrayOf(0xFF62D8FF.toInt(), DivePalette.SKY_BLUE, DivePalette.SKY_DEEP, 0xFFFCAB70.toInt())
+            live -> intArrayOf(DivePalette.SKY_START, DivePalette.SKY_BLUE, DivePalette.SKY_DEEP, DivePalette.SUN_GOLD)
+            else -> intArrayOf(0xFF2E425B.toInt(), DivePalette.INK, DivePalette.SKY_DEEP, DivePalette.SKY_BLUE)
         }
         fillPaint.shader = LinearGradient(left, top, left + side, top + side, baseColors, null, Shader.TileMode.CLAMP)
         canvas.drawRect(left, top, left + side, top + side, fillPaint)
@@ -440,17 +440,17 @@ class DiveCloudView(context: Context) : View(context) {
         )
         canvas.drawRect(left, top, left + side, top + side, fillPaint)
 
-        // Moving bright sky-cyan internal bloom
+        // Moving soft golden internal bloom (ALMUTABASIR navy/gold identity)
         fillPaint.shader = RadialGradient(
             left + side * (0.28f + wave * 0.10f), top + side * 0.42f, side * 0.50f,
-            intArrayOf(if (alert) 0x44FFF2CC else 0xD46BE8FF.toInt(), 0x006BE8FF), null, Shader.TileMode.CLAMP,
+            intArrayOf(if (alert) 0x44FFF2CC else 0x59F5C542, 0x00F5C542), null, Shader.TileMode.CLAMP,
         )
         canvas.drawRect(left, top, left + side, top + side, fillPaint)
 
-        // Warm coral-amber sunset shimmer on lower right
+        // Warm gold shimmer on lower right (kept only for the alert state)
         fillPaint.shader = RadialGradient(
             left + side * 0.78f, top + side * 0.86f, side * 0.42f,
-            intArrayOf(if (alert) 0xD8F0654A.toInt() else 0x9EF0654A.toInt(), 0x00F0654A), null, Shader.TileMode.CLAMP,
+            intArrayOf(if (alert) 0xD8F0654A.toInt() else 0x00F5C542, 0x00F5C542), null, Shader.TileMode.CLAMP,
         )
         canvas.drawRect(left, top, left + side, top + side, fillPaint)
 

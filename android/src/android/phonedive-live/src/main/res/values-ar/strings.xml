@@ -555,4 +555,5 @@
     <string name="starter_new_note">ملاحظة جديدة</string>
     <string name="starter_alarm">ضبط منبّه</string>
     <string name="starter_read_screen_card">قراءة الشاشة</string>
+    <string name="chatgpt_subscription_note">⚠ ملاحظة: يتطلب اشتراكاً مميزاً أو بريميوم (مثل Pro / Premium أو خطة مدفوعة تدعم البث المباشر) لتفعيل التحكم بالشاشة.</string>
 </resources>
