@@ -167,7 +167,7 @@ class MinisAccessibilityService : AccessibilityService() {
      * never automatically. Returns true when a key was imported. Never logged.
      */
     fun importGeminiKeyFromChat(): Boolean {
-        val bridge = directControl ?: return
+        val bridge = directControl ?: return false
         if (!bridge.isAttached()) return false
         val key = runCatching {
             val app = applicationContext as? com.openminis.app.MinisApp ?: return@runCatching null
