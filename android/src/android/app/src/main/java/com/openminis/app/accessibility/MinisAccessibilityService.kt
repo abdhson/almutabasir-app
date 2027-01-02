@@ -152,6 +152,7 @@ class MinisAccessibilityService : AccessibilityService() {
             directControl ?: DirectControlAgentService(this).also { bridge ->
                 directControl = bridge
                 bridge.attach()
+                app.phonedive.DirectControlKeyImport.hostImporter = { importGeminiKeyFromChat() }
             }
         }
     }
@@ -226,6 +227,7 @@ class MinisAccessibilityService : AccessibilityService() {
         // key store; the chat Gemini key is never copied automatically here.
         directControl?.let { bridge ->
             runCatching { bridge.attach() }
+            app.phonedive.DirectControlKeyImport.hostImporter = { importGeminiKeyFromChat() }
         }
     }
 

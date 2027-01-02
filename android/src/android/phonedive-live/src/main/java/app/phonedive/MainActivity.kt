@@ -2339,7 +2339,7 @@ class MainActivity : Activity() {
         providerConfig.addView(mutedText(getString(R.string.direct_control_keys_isolated_note)), lp(bottom = 8))
         providerConfig.addView(setupLink(getString(R.string.direct_control_import_gemini)) {
             val imported = runCatching {
-                com.openminis.app.directcontrol.DirectControlEntry.importGeminiKeyFromChatManually(this@MainActivity)
+                DirectControlKeyImport.importGeminiKeyFromChatManually()
             }.getOrDefault(false)
             Toast.makeText(
                 this@MainActivity,
